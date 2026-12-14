@@ -155,7 +155,8 @@ final class IntroductionUITests: ScreenTestCase {
         let server = ["-ImmersiaDebugHosting", "signedOut", "-ImmersiaDebugGroupFilm", "none"]
         var app = launchFirst(server + ["-ImmersiaDebugJoinLink", "https://join.immersia.test/j/OpenEventCodeForTests0"])
         XCTAssertTrue(app.staticTexts["join-title"].exists(within: 15), "The link opens the Join Confirmation")
-        XCTAssertFalse(app.staticTexts["Your journal begins here."].exists)
+        app.buttons["Cancel"].tap()
+        assertJournal(app, "The Film Journal is under the Join Confirmation")
         app.terminate()
         app = later(server)
         app.launch()

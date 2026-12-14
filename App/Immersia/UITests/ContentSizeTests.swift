@@ -41,6 +41,9 @@ final class ContentSizeTests: ScreenTestCase {
         /// A symbol drawn inside the element's frame, which the list keeps near one size: the text is measured
         /// below it (`above`) or beside it (`leading`), by the symbol's accessibility identifier.
         var symbol: (identifier: String, side: SymbolSide)? = nil
+        /// The width at the row's end that holds a symbol growing with the text and hidden from accessibility, left out so
+        /// the symbol cannot stand for words that do not grow.
+        var trailing: CGFloat = 0
         /// The identifier of a text element above whose line box this element's taller frame reaches: the text is
         /// measured below that element's frame.
         var below: String? = nil
@@ -68,6 +71,7 @@ final class ContentSizeTests: ScreenTestCase {
                 frame = CGRect(x: frame.minX, y: max(frame.minY, above.maxY), width: frame.width,
                                height: frame.maxY - max(frame.minY, above.maxY))
             }
+            frame.size.width -= trailing
             guard let symbol else { return frame }
             var images: [CGRect] = []
             func visit(_ element: XCUIElementSnapshot) {
@@ -208,7 +212,7 @@ final class ContentSizeTests: ScreenTestCase {
         Target(name: "Backup", type: .staticText, labelPrefix: "Films, sealed captures"),
         Target(name: "Photos row", type: .button, identifier: "settings-Saving to Photos"),
         Target(name: "Photos exports", type: .staticText, labelPrefix: "Exports are optional."),
-        Target(name: "Introduction row", type: .button, identifier: "show-introduction"),
+        Target(name: "Introduction row", type: .button, identifier: "show-introduction", trailing: 80),
         Target(name: "Version", type: .staticText, label: "Immersia 1.0"),
     ]
 
