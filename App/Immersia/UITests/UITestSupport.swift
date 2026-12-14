@@ -13,6 +13,17 @@ extension XCUIScreen {
     }
 }
 
+extension XCUIApplication {
+    /// The app as it opens after its first launch, on the Film Journal: every screen test starts here, except the ones
+    /// about the introduction, which a first launch shows instead (PRD 2.1 FR-02). The argument stands over the
+    /// app's own record for this launch only and leaves that record as it was.
+    @MainActor static func pastIntroduction() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ImmersiaIntroductionSeen", "YES"]
+        return app
+    }
+}
+
 /// A freshly booted simulator answers slowly for its first minutes on CI: the first test of its first session met up to
 /// 170 s of stalls, where the first test of a second session on the same simulator met at most 4.4 s
 /// (Evidence/NativeApp/main-ci-flakes-075.md). That cost fell inside the session's first test, whose 3 minutes it once
@@ -70,7 +81,7 @@ class ScreenTestCase: XCTestCase {
     /// The first launch, tap and screenshot of a class: launch, open the Camera catalog if the Journal offers it, capture
     /// the screen and quit.
     private static func launchOnce() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launch()
         let start = app.buttons["start-film"]
         if start.waitForExistence(timeout: 10) { start.tap() }
@@ -82,7 +93,7 @@ class ScreenTestCase: XCTestCase {
     /// and a second launch, since in one stalled first test a launch made after the class's first one still took 5.4 s and
     /// setting up its automation session 12.2 s (Evidence/NativeApp/main-ci-flakes-075.md).
     private static func warmUpPass() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launch()
         let start = app.buttons["start-film"]
         if start.waitForExistence(timeout: 10) {

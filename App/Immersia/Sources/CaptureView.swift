@@ -1215,7 +1215,7 @@ private struct ShootingToggleStyle: ToggleStyle {
 
 /// The shutter (K00): a red circle in a white ring 5 points out; Stop recording is a red square in the ring; a shutter
 /// that cannot be used is grey in a grey ring, with no red.
-private struct ShutterStyle: ButtonStyle {
+struct ShutterStyle: ButtonStyle {
     let recording: Bool
     @Environment(\.isEnabled) private var isEnabled
 

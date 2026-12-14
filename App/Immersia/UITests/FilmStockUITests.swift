@@ -48,13 +48,13 @@ final class FilmStockUITests: ScreenTestCase {
     }
 
     private func loadBlackAndWhite(id: String, name: String, capacity: String) throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launchArguments += ["-ImmersiaDebugTestingUnlock", "YES"]
         // An earlier test can leave Camera declined, so Load Film asks afresh and a person allows it.
         app.resetAuthorizationStatus(for: .camera)
         var allowed = false
         let monitor = addUIInterruptionMonitor(withDescription: "Camera access request") { alert in
-            let allow = alert.buttons["Allow"]
+            let allow = alert.buttons["Allow"].firstMatch
             guard alert.label.localizedCaseInsensitiveContains("Camera"), allow.exists else { return false }
             allow.tap()
             allowed = true

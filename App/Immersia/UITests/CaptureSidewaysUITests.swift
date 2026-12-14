@@ -21,7 +21,7 @@ final class CaptureSidewaysUITests: ScreenTestCase {
     }
 
     func testDisposableFocusSwitchShowsAutoAndFixedInTheStripUnderTheViewfinder() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         let title = try openShootingScreen(app, id: "disposable1990s", developsAtOnce: false)
         defer { deleteFilm(titled: title, app) }
 
@@ -77,7 +77,7 @@ final class CaptureSidewaysUITests: ScreenTestCase {
     }
 
     func testNewSuper8AsksForMicrophoneAndDecliningShowsThatClipsWillBeSilent() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         let title = try openShootingScreen(app, id: "super8HomeMovie", developsAtOnce: false, declineMicrophone: true)
         defer { deleteFilm(titled: title, app) }
@@ -91,7 +91,7 @@ final class CaptureSidewaysUITests: ScreenTestCase {
     /// In Manual the 6×6 adds its Focus button beside the switch. At the largest text size the switch stays in the strip
     /// and the camera's notice still shows whole over the area in every hold.
     func testSixBySixInManualShowsTheWholeNoticeAtTheLargestTextSize() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         defer { XCUIDevice.shared.orientation = .portrait }
         let title = try openShootingScreen(app, id: "mediumFormat6x6")
@@ -122,7 +122,7 @@ final class CaptureSidewaysUITests: ScreenTestCase {
     /// At the largest text size the top bar stays fixed while the full Viewfinder area keeps its size and place. Held on its
     /// side, Done and the count turn in place in the bar's corners, also turned straight from one side to the other.
     func testSixBySixShootingScreenKeepsItsViewfinderAtTheLargestTextSize() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         defer { XCUIDevice.shared.orientation = .portrait }
         let title = try openShootingScreen(app, id: "mediumFormat6x6")
@@ -166,7 +166,7 @@ final class CaptureSidewaysUITests: ScreenTestCase {
     /// With Develop at once off, as the captain turns it off in Settings to test the real experience, the shooting screen
     /// has no notice, as in a Release build; turned on again it shows the notice, and the viewfinder is where it was.
     func testTheDevelopAtOnceNoticeShowsOnlyWhileTheSwitchIsOnAndLeavesTheViewfinderInPlace() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         let title = try openShootingScreen(app, id: "disposable1990s", developsAtOnce: false)
         defer { deleteFilm(titled: title, app) }
         let off = try wait(app)
@@ -214,7 +214,7 @@ final class CaptureSidewaysUITests: ScreenTestCase {
         var cameraAllowed = false
         microphonePromptWasDeclined = false
         let monitor = addUIInterruptionMonitor(withDescription: "Camera and microphone requests") { [weak self] alert in
-            let allow = alert.buttons["Allow"]
+            let allow = alert.buttons["Allow"].firstMatch
             if alert.label.localizedCaseInsensitiveContains("Camera"), allow.exists {
                 allow.tap()
                 cameraAllowed = true
@@ -279,7 +279,7 @@ final class CaptureSidewaysUITests: ScreenTestCase {
                 deny.tap()
                 microphonePromptWasDeclined = true
             } else {
-                let allow = alert.buttons["Allow"]
+                let allow = alert.buttons["Allow"].firstMatch
                 XCTAssertTrue(allow.exists, "The microphone prompt offers Allow")
                 allow.tap()
             }
@@ -302,7 +302,7 @@ final class CaptureSidewaysUITests: ScreenTestCase {
     }
 
     private func check(id: String, name: String, showsNotice: Bool = true, largest: Bool = false) throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         if largest { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         defer { XCUIDevice.shared.orientation = .portrait }
         let title = try openShootingScreen(app, id: id)

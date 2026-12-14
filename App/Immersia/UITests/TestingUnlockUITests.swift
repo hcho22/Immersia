@@ -4,7 +4,7 @@ extension XCUIApplication {
     /// The app with the Debug-only testing unlock switched off for this launch, so a test sees
     /// the same Trial and subscription gate as a Release build. The persisted switch is unchanged.
     static func shippingGate() -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launchArguments += ["-ImmersiaDebugTestingUnlock", "NO"]
         return app
     }
@@ -20,14 +20,14 @@ final class TestingUnlockUITests: ScreenTestCase {
     /// the switch off and then on, and the off test turns it off from on, the state both tests end in, so each makes
     /// its own change across a relaunch in either order.
     func testUnlockIndicatorShowsAfterTheSettingsSwitchIsTurnedOn() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         setUnlock(app, on: false)
         setUnlock(app, on: true)
         assertLoadAndPlans(app, unlocked: true)
     }
 
     func testUnlockIndicatorHidesAfterTheSettingsSwitchIsTurnedOff() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         // Leaves the unlock on, the Debug default, even when an assertion below fails.
         addTeardownBlock { @MainActor in self.setUnlock(app, on: true) }
         setUnlock(app, on: false)

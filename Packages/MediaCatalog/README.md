@@ -12,10 +12,12 @@ actual retained approval and complete license text. Instrumentals require rights
 to bundle audio into exported Movies. `syntheticTestOnly` is rejected by the public
 initializer; only package tests can use the internal fixture initializer.
 
-The app's production manifest is intentionally empty and stays empty until the
-captain supplies his own sample shots, one for each Camera and Film Stock, and
-until a license allows a soundtrack inside exported Movies (DEC-05, the captain,
-2026-10-13). A Movie's soundtrack can be changed later, any number of times,
+The app's production manifest holds no Camera sample until the captain supplies his
+own shots, one for each Camera and Film Stock, and no soundtrack until a license
+allows one inside exported Movies (DEC-05, the captain, 2026-10-13). It holds the
+first launch's introduction pictures, stills of any Camera under the `introduction`
+purpose, so that they never show as Camera samples
+(`Evidence/NativeApp/introduction-089.md`). A Movie's soundtrack can be changed later, any number of times,
 without developing again (DEC-11, the same day), so the manifest no longer
 carries a reselection setting; one written with the earlier
 `soundtrackReselection` key still loads. Run `swift test --package-path

@@ -68,6 +68,18 @@ extension CameraPackage {
         return "Sound: Recorded while filming when microphone access is allowed. The first request appears when you open the Camera."
     }
 
+    /// The one line Choose a Camera shows under the dial (the captain, 2026-12-13). Load Film, the next screen, gives the
+    /// look in full (`lookLines`) and when the pictures show (`revealLabel`).
+    var catalogLine: String {
+        switch id {
+        case .disposable1990s: "1990s disposable camera"
+        case .instant1970s: "1970s instant camera"
+        case .mediumFormat6x6: "Borderless square picture"
+        case .super8HomeMovie: "1960s home-movie camera"
+        case .cinema16mm: "Visible grain and soft dark edges"
+        }
+    }
+
     /// How a Film from this Camera develops on the chosen Film Stock, one Load Film row per line; the 6×6 gives each
     /// Film Stock's look a line of its own, and the 16mm names the glow of the stock chosen (PRD 2.1 section 6.2).
     /// Names a look only in descriptive terms, never a maker or a film.

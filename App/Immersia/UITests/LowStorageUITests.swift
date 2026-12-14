@@ -107,7 +107,7 @@ final class LowStorageUITests: ScreenTestCase {
         // An earlier test can leave Camera declined, so Load Film asks afresh and a person allows it.
         app.resetAuthorizationStatus(for: .camera)
         let monitor = addUIInterruptionMonitor(withDescription: "Camera access request") { alert in
-            let allow = alert.buttons["Allow"]
+            let allow = alert.buttons["Allow"].firstMatch
             guard alert.label.localizedCaseInsensitiveContains("Camera"), allow.exists else { return false }
             allow.tap()
             return true
@@ -159,7 +159,7 @@ final class LowStorageUITests: ScreenTestCase {
 
     /// The app with its free-space reading set, behind the shipping gate unless a test loads a Film with the unlock.
     private func configured(freeSpace: String, size: String? = nil, unlocked: Bool = false) -> XCUIApplication {
-        let app = unlocked ? XCUIApplication() : XCUIApplication.shippingGate()
+        let app = unlocked ? XCUIApplication.pastIntroduction() : XCUIApplication.shippingGate()
         if unlocked { app.launchArguments += ["-ImmersiaDebugTestingUnlock", "YES"] }
         app.launchArguments += ["-ImmersiaDebugFreeSpace", freeSpace]
         if let size { app.launchArguments += ["-UIPreferredContentSizeCategoryName", size] }

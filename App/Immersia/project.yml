@@ -113,6 +113,8 @@ targets:
           - GroupFilmLoad.swift
           - HostingSetup.swift
           - ImmersiaApp.swift
+          - Introduction.swift
+          - IntroductionView.swift
           - JournalView.swift
           - DebugRollStore.swift
           - RollShop.swift
@@ -120,6 +122,10 @@ targets:
           - ServerChecksView.swift
           - SettingsView.swift
           - SubscriptionView.swift
+          # The introduction's pictures, which the mini-app never shows; its own catalog, Clip/Resources/MediaCatalog.json,
+          # lists none.
+          - Resources/Introduction
+          - Resources/MediaCatalog.json
     dependencies:
       - package: FilmDomain
       - package: FilmPersistence

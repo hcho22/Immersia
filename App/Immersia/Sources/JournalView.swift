@@ -11,13 +11,54 @@ private enum JournalRoute: Hashable {
 struct JournalView: View {
     @Environment(JournalModel.self) private var model
     @Environment(\.groupFilms) private var groupFilms
+    @Environment(\.introduction) private var introduction
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var setup = false
+    /// The Camera the introduction ended on, for the catalog it opens; nil for Start a Film.
+    @State private var firstCamera: CameraID?
     @State private var settings = false
     @State private var path: [JournalRoute] = []
 
     var body: some View {
         @Bindable var model = model
+        Group {
+            if let introduction, introduction.isShowing {
+                IntroductionView(leave: { introduction.leave() }) { camera in
+                    firstCamera = camera
+                    introduction.leave()
+                    setup = true
+                }
+            } else {
+                journal
+            }
+        }
+        .sheet(isPresented: $setup, onDismiss: { firstCamera = nil }) {
+            CameraCatalogView(startingWith: firstCamera) { film in setup = false; path.append(.film(film.id)) }
+        }
+        .sheet(isPresented: $settings) { SettingsView() }
+        // A Join Code's link opened in the app (v2 V2-FR-19), and the event to show after Load Film, joining or the alert.
+        .sheet(item: Binding(get: { groupFilms?.joinRequest }, set: { groupFilms?.joinRequest = $0 })) { request in
+            JoinConfirmationView(code: request.code)
+        }
+        // A link can reach the app after the Journal has opened; it ends the introduction too.
+        .onChange(of: groupFilms?.joinRequest, initial: true) { _, request in if request != nil { introduction?.leave() } }
+        .onChange(of: groupFilms?.openEvent) { _, eventID in
+            guard let eventID else { return }
+            introduction?.leave()
+            setup = false
+            settings = false
+            groupFilms?.openEvent = nil
+            path = [.event(eventID)]
+        }
+        .alert(item: Binding(get: { groupFilms?.ending }, set: { groupFilms?.ending = $0 })) { ending in
+            Alert(title: Text(ending.title), message: Text(ending.message), dismissButton: .default(Text("OK")))
+        }
+        .alert(item: $model.alert) { alert in
+            Alert(title: Text(alert.title), message: Text(alert.message), dismissButton: .default(Text("OK")))
+        }
+    }
+
+    private var journal: some View {
         NavigationStack(path: $path) {
             FilmList(archived: false)
                 .safeAreaBar(edge: .bottom, spacing: 10) { startFilm }
@@ -47,27 +88,6 @@ struct JournalView: View {
                     case .event(let id): GroupFilmEventView(eventID: id)
                     }
                 }
-        }
-        .sheet(isPresented: $setup) {
-            CameraCatalogView { film in setup = false; path.append(.film(film.id)) }
-        }
-        .sheet(isPresented: $settings) { SettingsView() }
-        // A Join Code's link opened in the app (v2 V2-FR-19), and the event to show after Load Film, joining or the alert.
-        .sheet(item: Binding(get: { groupFilms?.joinRequest }, set: { groupFilms?.joinRequest = $0 })) { request in
-            JoinConfirmationView(code: request.code)
-        }
-        .onChange(of: groupFilms?.openEvent) { _, eventID in
-            guard let eventID else { return }
-            setup = false
-            settings = false
-            groupFilms?.openEvent = nil
-            path = [.event(eventID)]
-        }
-        .alert(item: Binding(get: { groupFilms?.ending }, set: { groupFilms?.ending = $0 })) { ending in
-            Alert(title: Text(ending.title), message: Text(ending.message), dismissButton: .default(Text("OK")))
-        }
-        .alert(item: $model.alert) { alert in
-            Alert(title: Text(alert.title), message: Text(alert.message), dismissButton: .default(Text("OK")))
         }
     }
 

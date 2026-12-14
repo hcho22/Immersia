@@ -3,19 +3,26 @@ import FilmDomain
 import SwiftUI
 
 /// Choose a Camera (B01): the five Cameras on a dial, the Photo Cameras on its upper arc and the Movie Cameras on its
-/// lower one, with the chosen Camera in its middle and its look beneath, and Choose to go on to Load Film. At the larger
+/// lower one, with the chosen Camera in its middle and one line about it beneath, and Choose to go on to Load Film. At the larger
 /// text sizes, where the dial cannot hold the Cameras' names, they stand in a column instead.
 struct CameraCatalogView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.hosting) private var hosting
     var loaded: (Film) -> Void
-    @State private var chosen = CameraCatalog.all.first { $0.medium == .photo } ?? CameraCatalog.all[0]
+    @State private var chosen: CameraPackage
     @State private var width: CGFloat = 0
     /// Whether a finger is dragging the screen. A drag is never a choice: on CI's iOS 26.5 simulator a drag that began
     /// beside the 16mm row, moved the screen with the finger and lifted at rest chose the 16mm after the Super 8 was
     /// chosen (run 44932061664, Evidence/NativeApp/orbit-083.md), so the Cameras take no press until it ends.
     @State private var dragging = false
+
+    /// Start a Film opens on the first Photo Camera, the Disposable; the introduction opens on the Camera it ended on.
+    init(startingWith camera: CameraID? = nil, loaded: @escaping (Film) -> Void) {
+        self.loaded = loaded
+        let first = CameraCatalog.all.first { $0.medium == .photo } ?? CameraCatalog.all[0]
+        _chosen = State(initialValue: camera.map(CameraCatalog.package(for:)) ?? first)
+    }
 
     var body: some View {
         NavigationStack {
@@ -25,15 +32,11 @@ struct CameraCatalogView: View {
                         if dynamicTypeSize >= .xxLarge { column } else { CameraDial(chosen: $chosen).padding(.top, 8) }
                     }
                     .disabled(dragging)
-                    VStack(spacing: 8) {
-                        ForEach(chosen.lookLines(filmStock: nil), id: \.self) { line in
-                            Text(SpokenText.shown(line)).orbitFont(.body).foregroundStyle(Orbit.body)
-                        }
-                        Text(chosen.revealLabel).orbitFont(.footnote).foregroundStyle(Orbit.label)
-                    }
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 24)
+                    Text(chosen.catalogLine).orbitFont(.body).foregroundStyle(Orbit.body)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 24)
+                        .accessibilityIdentifier("camera-line")
                     // In the column, Choose follows the Cameras, so none sits under it.
                     if dynamicTypeSize >= .xxLarge { choose }
                     // Group Film, only where the app has a server (v2 Stage 1): Personal stays the default (V2-FR-10).

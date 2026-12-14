@@ -64,7 +64,7 @@ The store is under `Application Support/GroupFilms`, or in the App Group's conta
 ## The Mini-app (v2 Stage 3)
 
 Stage 3 adds the mini-app, an App Clip (`ImmersiaClip` in `project.yml`; `Evidence/NativeApp/v2-stage3-miniapp-086.md`).
-It builds the full app's own Group Film sources with the `APPCLIP` compilation condition and its own three files under `Clip/`; it links no sign-in SDK and leaves out the Journal, the catalog, Settings, the subscription and hosting.
+It builds the full app's own Group Film sources with the `APPCLIP` compilation condition and its own files under `Clip/`; it links no sign-in SDK and leaves out the Journal, the catalog, Settings, the subscription and hosting.
 A guest's Group Films are kept in the App Group folder both apps open (`GroupFilmsFolder` in `Packages/ImmersiaServer`), and the mini-app's guest identity in its own Keychain item that the full app reads, so installing the full app finds the same place, Roll, pictures and upload queue.
 Three schemes build it:
 
@@ -134,7 +134,9 @@ The same day, after a study of preserved 1970s prints, he chose the Instant's co
 On 2026-10-30 he gave the Instant the Disposable's flash switch and a flash look of its own, a brighter subject and dark background, which a Film loaded since develops with as treatment version 5 (`film-look-5`) (`Evidence/NativeApp/instant-flash-082.md`).
 His own sample shots, instrumental licenses, support/privacy wording, measured budgets and launch approval remain open.
 `Sources/Resources/MediaCatalog.json` configures rights-verified bundled Camera
-samples and instrumentals. It is empty until he supplies his shots and a license
+samples and instrumentals. It holds only the introduction's eight pictures, made from
+one CC0 photograph (`Evidence/NativeApp/introduction-089.md`), and the App Clip's own
+`Clip/Resources/MediaCatalog.json` none, until he supplies his shots and a license
 allows a soundtrack inside exported Movies, so no synthetic sample or unlicensed
 music is exposed. See `Packages/MediaCatalog`
 and `Evidence/NativeApp/2026-10-01-media-workflows.md` for configuration, retained

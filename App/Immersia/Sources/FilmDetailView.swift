@@ -442,7 +442,7 @@ private struct RenameFilm: View {
 
 /// The Film's big ring (C01): 240 points with a 12-point ring and the count on the surface in its middle, or white once
 /// the Film is ready to develop (G01).
-private struct FilmRing<Content: View>: View {
+struct FilmRing<Content: View>: View {
     let progress: Double
     let white: Bool
     @ViewBuilder let content: Content
@@ -489,7 +489,7 @@ private struct ProcessingRing: View {
 
 /// A Film's sealed exposures (C01): a dot for each one taken, grey, and an empty one for each the Film can still take.
 /// VoiceOver reads it as one element, "Sealed", with the count of sealed exposures.
-private struct SealedDots: View {
+struct SealedDots: View {
     let sealed: Int
     let toTake: Int
 

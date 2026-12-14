@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class DevelopedPreviewUITests: ScreenTestCase {
     func testTheSettingsSwitchHoldsAcrossLaunchesAndTheLaunchArgumentTurnsItOffForOneLaunch() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         // Leaves the switch on, the Debug default, even when an assertion below fails.
         addTeardownBlock { @MainActor in self.setSwitch(app, on: true) }
         setSwitch(app, on: false)
@@ -19,7 +19,7 @@ final class DevelopedPreviewUITests: ScreenTestCase {
         retainScreenshot(app, name: "Settings-develop-at-once-on")
         app.terminate()
 
-        let turnedOff = XCUIApplication()
+        let turnedOff = XCUIApplication.pastIntroduction()
         turnedOff.launchArguments += ["-ImmersiaDebugDevelopedPreview", "NO"]
         XCTAssertEqual(switchValue(turnedOff), "0", "The launch argument turns previews off")
         turnedOff.terminate()

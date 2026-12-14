@@ -14,7 +14,7 @@ final class GroupFilmUITests: ScreenTestCase {
             alert.buttons["Don’t Allow"].tap()
             return true
         }
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launchArguments += ["-ImmersiaDebugHosting", hosting, "-ImmersiaDebugGroupFilm", scenario,
                                 "-KeyboardAutocorrection", "NO"]
         if let link { app.launchArguments += ["-ImmersiaDebugJoinLink", link] }

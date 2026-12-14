@@ -17,7 +17,7 @@ final class MovieCapacityUITests: ScreenTestCase {
     }
 
     private func check(size: String?) throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launchArguments += ["-ImmersiaDebugTestingUnlock", "YES"]
         // With autocorrection off the title field receives only the typed keys; otherwise the tap that focuses it
         // makes UIKit accept an autocorrection of the suggestion's last word
@@ -29,7 +29,7 @@ final class MovieCapacityUITests: ScreenTestCase {
         app.resetAuthorizationStatus(for: .microphone)
         var allowed = false
         let monitor = addUIInterruptionMonitor(withDescription: "Camera and microphone requests") { alert in
-            let allow = alert.buttons["Allow"]
+            let allow = alert.buttons["Allow"].firstMatch
             // Read before the tap: the alert is gone once Allow is tapped, and a query of it then fails the test.
             let asksForCamera = alert.label.localizedCaseInsensitiveContains("Camera")
             guard allow.exists,

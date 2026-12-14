@@ -12,6 +12,7 @@ import class Vision.VNRecognizeTextRequest
 /// text must grow by at least 4 percent at every step from L to AX XXXL, never shrink below L, and never be clipped by
 /// its frame or the screen. Navigation titles are not measured; the Film Journal's and Choose a Camera's, and the dial's
 /// capacity lines below XXL, are read back from a screenshot to check they draw whole.
+/// The introduction's five steps are not measured for growth: each text is brought whole between the bars and read back.
 @MainActor
 final class ContentSizeTests: ScreenTestCase {
     /// A text element to measure, found in an accessibility snapshot by type and identifier, exact label or label prefix.
@@ -175,6 +176,7 @@ final class ContentSizeTests: ScreenTestCase {
         Target(name: "Super 8 capacity", type: .staticText, label: "3 minutes 20 seconds of film"),
         Target(name: "16mm", type: .staticText, label: "16mm", clearance: "2 minutes 47 seconds of film"),
         Target(name: "16mm capacity", type: .staticText, label: "2 minutes 47 seconds of film"),
+        Target(name: "Camera line", type: .staticText, identifier: "camera-line"),
     ]
 
     /// Settings as a Debug build shows it with the testing unlock off, including the testing section, in two halves:
@@ -206,6 +208,7 @@ final class ContentSizeTests: ScreenTestCase {
         Target(name: "Backup", type: .staticText, labelPrefix: "Films, sealed captures"),
         Target(name: "Photos row", type: .button, identifier: "settings-Saving to Photos"),
         Target(name: "Photos exports", type: .staticText, labelPrefix: "Exports are optional."),
+        Target(name: "Introduction row", type: .button, identifier: "show-introduction"),
         Target(name: "Version", type: .staticText, label: "Immersia 1.0"),
     ]
 
@@ -333,6 +336,67 @@ final class ContentSizeTests: ScreenTestCase {
     func testLandscapeSettingsBottomTextAtAccessibilityExtraLarge() throws { checkLandscapeSettings("AccessibilityXL", fromEnd: true) }
     func testLandscapeSettingsBottomTextAtAccessibilityExtraExtraLarge() throws { checkLandscapeSettings("AccessibilityXXL", fromEnd: true) }
     func testLandscapeSettingsBottomTextAtAccessibilityExtraExtraExtraLarge() throws { checkLandscapeSettings("AccessibilityXXXL", fromEnd: true) }
+
+    func testIntroductionTextAtExtraSmall() throws { checkIntroduction("XS") }
+    func testIntroductionTextAtSmall() throws { checkIntroduction("S") }
+    func testIntroductionTextAtMedium() throws { checkIntroduction("M") }
+    func testIntroductionTextAtLarge() throws { checkIntroduction("L") }
+    func testIntroductionTextAtExtraLarge() throws { checkIntroduction("XL") }
+    func testIntroductionTextAtExtraExtraLarge() throws { checkIntroduction("XXL") }
+    func testIntroductionTextAtExtraExtraExtraLarge() throws { checkIntroduction("XXXL") }
+    func testIntroductionTextAtAccessibilityMedium() throws { checkIntroduction("AccessibilityM") }
+    func testIntroductionTextAtAccessibilityLarge() throws { checkIntroduction("AccessibilityL") }
+    func testIntroductionTextAtAccessibilityExtraLarge() throws { checkIntroduction("AccessibilityXL") }
+    func testIntroductionTextAtAccessibilityExtraExtraLarge() throws { checkIntroduction("AccessibilityXXL") }
+    func testIntroductionTextAtAccessibilityExtraExtraExtraLarge() throws { checkIntroduction("AccessibilityXXXL") }
+
+    /// The introduction's five screens (PRD 2.1 FR-02): every word and button comes whole between the screen's edges and
+    /// its bars, scrolling where it has to, and reads to its last word as drawn.
+    private func checkIntroduction(_ category: String) {
+        let app = launchFirst(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(category)"])
+        let accessibility = Self.sizes.firstIndex(of: category)! >= Self.sizes.firstIndex(of: "AccessibilityM")!
+        func read(_ words: [String], action: String, pinned: Bool, _ screen: String) {
+            // The step fades in.
+            XCTAssertTrue(app.staticTexts[words[0]].exists(within: 15), "\(screen) \(category) shows")
+            Thread.sleep(forTimeInterval: 0.6)
+            attach(XCUIScreen.main.uprightScreenshot(), "\(category) introduction \(screen)")
+            let button = app.buttons[action]
+            // Over the top bar's way out, where the step has one, and over the action that stays on the home area.
+            let leave = app.buttons["introduction-leave"]
+            let top = leave.exists ? leave.frame.maxY : 50
+            for text in words.map({ app.staticTexts[$0].firstMatch }) + (action.isEmpty ? [] : [button]) {
+                let bottom = pinned && text != button ? button.frame.minY : app.frame.maxY
+                scrollUp(app, by: 100) { text.frame.maxY <= bottom && text.isHittable }
+                let frame = text.frame, name = "\(text.label) on \(screen) at \(category)"
+                XCTAssertLessThanOrEqual(frame.maxY, bottom, name)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, name)
+                XCTAssertLessThanOrEqual(frame.maxX, app.frame.maxX, name)
+                // The shutter is drawn, not worded.
+                if text.label == "Take the practice picture" { continue }
+                XCTAssertGreaterThanOrEqual(frame.minY, top, name)
+                let drawn = readText(in: XCUIScreen.main.uprightScreenshot(), frame.insetBy(dx: -4, dy: -2), window: app.frame)
+                // Vision reads a letter for another now and then ("off." as "oft."), and a button's icon as a
+                // mark of its own, so the words are counted, and the last one's letters, which a line cut short has fewer of.
+                let shown = drawn.split(whereSeparator: \.isWhitespace).filter { $0.contains { $0.isLetter || $0.isNumber } }
+                let expected = text.label.split(whereSeparator: \.isWhitespace)
+                XCTAssertTrue(shown.count == expected.count && shown.last?.count == expected.last?.count && !drawn.contains("…")
+                              && !drawn.contains("..."), "\(name), read as \"\(drawn)\"")
+            }
+            if accessibility { attach(XCUIScreen.main.uprightScreenshot(), "\(category) introduction \(screen) end") }
+            if !action.isEmpty { button.tap() }
+        }
+        read(["Your journal begins here.", "Take one practice picture.\nIt develops in 6 seconds."], action: "introduction-begin",
+             pinned: !accessibility, "opening")
+        read(["Every exposure is intentional.", "A sample scene. Your camera is off."], action: "introduction-shutter", pinned: true,
+             "practice")
+        read(["Your picture is sealed", "You cannot see it yet. A real Film stays sealed until you finish it and develop it."],
+             action: "introduction-develop", pinned: !accessibility, "sealed")
+        read(["Developing"], action: "", pinned: false, "developing")
+        XCTAssertTrue(app.images["introduction-print"].waitForExistence(timeout: 20), "The print \(category)")
+        read(["6×6 in color", "Natural, warm color, very fine grain and gentle contrast", "The same picture on every Camera"],
+             action: "introduction-choose", pinned: !accessibility, "print")
+        XCTAssertTrue(app.navigationBars["Choose a Camera"].waitForExistence(timeout: 10), "Catalog \(category)")
+    }
 
     /// Super 8's description and orientation rows are measured in one case; its title and access rows are separate so
     /// the longest copy at accessibility sizes stays inside the three-minute per-test allowance.
@@ -706,7 +770,9 @@ final class ContentSizeTests: ScreenTestCase {
                     return nil
                 }.first
             let distance = missed.map { max(-step, min(step, (top + bottom) / 2 - $0)) } ?? (upward ? step : -step)
-            drag(app, by: distance, landscape: window.width > window.height)
+            let leaving = ["Subscription", "Show the introduction again"]
+                .compactMap { Target(name: "", type: .button, label: $0).find(in: root)?.frame }
+            drag(app, by: distance, landscape: window.width > window.height, clearOf: leaving)
         }
         for target in targets where !results.contains(where: { $0.0.name == target.name }) {
             if target.optional && !seen.contains(target.name) { continue }
@@ -721,8 +787,15 @@ final class ContentSizeTests: ScreenTestCase {
     /// that starts while the indicator still shows from the previous one grabs it and scrubs the list back toward
     /// its start (Evidence/NativeApp/scroll-indicator-drag-053.md). In landscape the margin includes the safe area
     /// beside the Dynamic Island, where a drag 17 pt from the edge did not scroll, so it starts 44 pt in.
-    private func drag(_ app: XCUIApplication, by distance: CGFloat, landscape: Bool = false) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: landscape ? 0.05 : 0.02, dy: distance < 0 ? 0.7 : 0.25))
+    ///
+    /// In landscape that margin holds Settings' full-width rows. The list follows the finger, so a drag that began on a row
+    /// lifts on it, and on iOS 27.2 one begun on Subscription opened it. A drag that would begin on one of `rows`, which
+    /// leave Settings, begins in the space below it instead.
+    private func drag(_ app: XCUIApplication, by distance: CGFloat, landscape: Bool = false, clearOf rows: [CGRect] = []) {
+        var start = app.coordinate(withNormalizedOffset: CGVector(dx: landscape ? 0.05 : 0.02, dy: distance < 0 ? 0.7 : 0.25))
+        if let row = rows.first(where: { $0.contains(start.screenPoint) }) {
+            start = start.withOffset(CGVector(dx: 0, dy: row.maxY + 6 - start.screenPoint.y))
+        }
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.2)
     }
