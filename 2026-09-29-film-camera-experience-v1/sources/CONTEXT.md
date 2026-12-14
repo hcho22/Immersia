@@ -113,6 +113,10 @@ _Avoid_: Apple Photos library, shared album, Camera catalog
 The primary **Film Library** action that begins setup of a new **Film**.
 _Avoid_: Capture, Join Film, apply filter
 
+**Introduction**:
+The first launch's one practice picture of a sample scene, sealed, developed and shown as each Camera makes it, on an iPhone with no Films; Settings shows it again.
+_Avoid_: Trial Film, tutorial Film, Camera Preview
+
 **Load Film**:
 The explicit final setup confirmation that fixes a Film's selected **Camera**, and for the 6×6 and the 16mm its **Film Stock**, before capture becomes available.
 _Avoid_: Capture, Development, Trial Activation

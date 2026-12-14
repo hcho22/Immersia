@@ -3032,6 +3032,59 @@ How the dark and tinted adaptations look, and how Clear renders the icon, are th
 **Write down.**
 A screenshot of the home screen in each style, and, for Tinted, each color tried.
 
+## The Introduction on a Real iPhone
+
+On 2026-12-13 the captain chose what a first launch shows, "One slow frame": one practice picture of a sample scene, sealed, developed for 6 seconds and shown as each Camera makes it ([089](introduction-089.md)).
+The candidate, `e154d71`, does not hold it; pin a commit that does before running these.
+A first launch needs an iPhone with no Films of Immersia's, so install fresh only where no Film on the phone matters: deleting the app deletes its Films.
+Where that is not possible, Settings > Show the introduction again shows the same screens, and G01's once-only part and G02 wait.
+Each scenario reads **UNTESTED: physical execution deferred**.
+
+### G01 - A fresh install, once
+
+**Steps.**
+
+1. Turn on Airplane Mode after installing, and open Immersia for the first time.
+2. Take the practice picture, develop it without touching anything, and look at all seven looks.
+3. Tap **Choose my first Film** with the Super 8 look showing, then close Choose a Camera.
+4. Close the app from the app switcher and open it again.
+
+**Expect.**
+The introduction opens with no permission request and no connection.
+The development ring fills in 6 seconds and the print shows by itself.
+Choose a Camera opens on the Super 8, the Film Journal under it is empty, the Trial is unused, and the second launch opens the Film Journal.
+
+**It fails if.**
+iOS asks for any permission, the camera light comes on, a Film or a Photos picture appears, or the second launch shows the introduction.
+
+### G02 - A join link as the very first launch
+
+**Steps.**
+
+1. With the app installed fresh and never opened, open a Group Film's join link in Messages.
+2. Leave the Join Confirmation, close the app and open it again.
+
+**Expect.**
+The Join Confirmation opens with no introduction, and the next launch opens the Film Journal.
+
+**It fails if.**
+The introduction shows at either launch, over the Join Confirmation or for a moment before it.
+
+### G03 - VoiceOver, Reduce Motion and the largest text
+
+**Steps.**
+
+1. Open the introduction from Settings with VoiceOver on and go through it by swiping.
+2. Do it again with Reduce Motion on, and again with text at the largest accessibility size.
+
+**Expect.**
+VoiceOver starts each step at its heading, and reaches the shutter, Develop Film and every look by name.
+With Reduce Motion the ring moves a second at a time and no step fades or blinks.
+At the largest size every word can be scrolled to and no button covers one.
+
+**It fails if.**
+VoiceOver is left on a control that has gone, a button has no name, or words are cut short.
+
 ## The Rename to Immersia on a Real iPhone
 
 The rename PRD's section 5 asks for these eight checks ([PRD](../../2026-09-29-film-camera-experience-v1/2026-12-01-immersia-rename-prd.md)).

@@ -120,6 +120,16 @@ Shown it at two strengths on renders of flash-lit and unlit prints, he chose the
 **Firstmate's stated defaults**: every open Instant Film gets the switch, those loaded before the build that adds it included, since flash is one of the capture controls that Load Film does not freeze (section 6); the person's choice stays as set while the camera stops and starts again around each print; and the Instant keeps the phone's automatic exposure, so its viewfinder shows no low-light cue.
 The Instant's capture character and developed look in section 6.1 and FR-04 are amended in place, each with a short note marked "2026-10-30"; the decision is recorded in the tracker's decisions table, and no FR, DEC or section number changes.
 
+**Decision of 2026-12-13 (amended in place, no version change).**
+The captain asked for onboarding that keeps the app's purpose in mind, "to slow down and make a film journal using different films", and chose the design "One slow frame" from three clickable previews.
+A first launch now opens an introduction: one practice picture of a sample scene is taken, sealed and developed while the person waits, then shown as each Camera makes it.
+He chose the 6×6 as its first Camera, "Your journal begins here." as its opening line and 6 seconds as its development wait.
+He also asked for shorter Camera descriptions on Choose a Camera ("too wordy"), and chose one line for every Camera; Load Film keeps its full text.
+FR-02 states the first-run behavior and FR-03 the shorter descriptions, each marked "2026-12-13", and Journey 1's step 1 follows them.
+This settles the two open questions about onboarding: what the first-run screens show (section 5.1, Journey 1), and whether the first launch after a restore shows onboarding (Journey 4 and section 18, question 9).
+The introduction's sample pictures are an exception to DEC-05's rule, for the introduction only (section 15).
+No FR, DEC or section number changes.
+
 **Decisions of 2026-10-16 (amended in version 2.1, no version change).**
 After trying the build on his iPhone, the captain made three decisions, recorded in [ADR 0017](adr/0017-the-shooting-screen-never-turns-and-the-6x6-has-a-normal-viewfinder-and-native-zoom.md) and in the tracker's decisions table:
 
@@ -353,7 +363,7 @@ Wherever a step says "open", nothing in this PRD decides it, and any behavior th
 
 | Step | What happens | Source |
 | --- | --- | --- |
-| 1 | The person installs the app and opens it.<br>No Account or sign-in is asked for.<br>Home is the Film Library with Start a Film as the primary action. | FR-02; stories 2 and 44; principle 9 |
+| 1 | The person installs the app and opens it.<br>No Account or sign-in is asked for.<br>The introduction opens once, and Skip, Not now or finishing it leads on.<br>Home is the Film Library with Start a Film as the primary action. | FR-02; stories 2 and 44; principle 9 |
 | 2 | They browse Camera samples, capacity, controls, Reveal Rule and audio before committing.<br>Browsing consumes nothing and creates no Trial Film. | Story 1; FR-03; section 6.1 |
 | 3 | They choose the 1990s Disposable and confirm Load Film after seeing its 27-exposure capacity and its roll-level Reveal Rule.<br>The title is optional, with a suggested default.<br>The Camera cannot be swapped once loaded. | Stories 4 and 5; FR-02; FR-03; section 6.1 |
 | 4 | The Film starts as a Trial Film from this iPhone's entitlement.<br>Starting it needs no connectivity.<br>The entitlement is consumed only by the first successfully saved capture. | Story 43; FR-21; DEC-15 |
@@ -367,6 +377,8 @@ Wherever a step says "open", nothing in this PRD decides it, and any behavior th
 | 12 | They choose Save Developed to Photos.<br>A denied permission or a failed write is not shown as success.<br>Saving developed output and saving originals are independent choices. | Story 40; FR-08 |
 | 13 | The app explains that Films are protected only if the person has an iOS device backup, and that a Photos export is a flattened result, not a restorable Film.<br>Where and when it explains this is open. | Story 40; principle 8; FR-08 |
 
+> **2026-12-13:** Step 1's introduction was added that day (see "Decision of 2026-12-13" in the document guide and FR-02).
+
 > **2026-10-28:** Step 7's "Finish & Develop Early" was "Rewind & Develop Early" until the captain renamed it that day; the step is otherwise unchanged (see "Decision of 2026-10-28" in the document guide).
 
 **Open in this journey.**
@@ -377,7 +389,6 @@ Wherever a step says "open", nothing in this PRD decides it, and any behavior th
 - When the originals choice in step 9 appears relative to the reveal, and its wording, are open.
   FR-08 presents the choice at personal Development and offers Save Originals to Photos after eligible reveal, and settles nothing more.
   This journey does not add a third option.
-- What the first-run screens show, including any onboarding, is not specified by a requirement.
 - Whether the person can browse the Film Journal while a Film develops is open.
 - Whether Settings has a default for saving to Photos is open, given that FR-08 makes both saving choices per Film.
 - Whether Save Developed to Photos in step 12 covers the whole Film only or also a single photo is open.
@@ -457,8 +468,6 @@ Deleting a Trial Film that has captured never restores eligibility (FR-18, FR-21
 
 **Open in this journey.**
 
-- Whether the first launch after a restore shows onboarding is open.
-  The PRD does not say, and the restored iPhone has Films but no Trial record.
 - Backup size, and how large Films affect backup and restore, are measured by the early check in ARC-12 and are not settled here.
 
 #### Journey 5 - Several Films, an Instant pack, and tidying the Journal
@@ -557,6 +566,22 @@ Personal setup suggests a Camera-and-roll-number title, such as “Disposable �
 
 Archive is an explicit, optional, reversible hide from that user's main library. Provide an archived list and restore action. It does not change reveal, release Trial eligibility, or restore deleted media. Never archive automatically.
 
+**First launch (2026-12-13).**
+The first launch of an iPhone with no Films opens the introduction, once:
+
+1. "Your journal begins here.", with a word on what follows, and Take a practice picture.
+2. A 6×6 viewfinder with a still sample scene and a red shutter, which says the camera is off.
+3. "Your picture is sealed", with Develop Film.
+4. Development, 6 seconds long, with nothing to do until it finishes.
+5. The developed picture, and the same picture as every other Camera and Film Stock makes it, with Choose my first Film, which opens Choose a Camera on the Camera of the last look shown.
+
+Skip, on the first three, and Not now, on the last, open the Film Journal; Development has neither.
+An iPhone that already has a Film never shows it, a restored one included, and neither does a launch from a Group Film's join link, which opens the Join Confirmation instead.
+Closing the app partway counts as seeing it.
+Show the introduction again, under Films in Settings, replays it at any time.
+The introduction asks for no permission, names no price, Subscription or Account, and needs no connection.
+Its practice picture is the app's own sample: it opens no camera, makes no Film, uses no Trial and is saved nowhere.
+
 **Acceptance:** Library thumbnails, contact sheets, search/navigation surfaces, and archive entries cannot leak sealed or inaccessible content. A title change never changes Camera, chronology, capacity, or reveal.
 
 ### FR-03 — Setup, Camera Preview, and Load Film
@@ -566,6 +591,9 @@ Archive is an explicit, optional, reversible hide from that user's main library.
 Start a Film begins with Camera selection. Anyone may browse curated sample photos or a short sample movie before subscribing or starting the Trial. Show capacity, authentic controls, Reveal Rule, and audio behavior. Do not show a live filtered feed or the user's sealed media.
 
 Browsing does not create a Trial Film, consume eligibility, or lock a Camera. Load Film is the explicit final confirmation of the Camera package, capacity, and Reveal Rule before capture. On the 6×6 Medium Format and the 16mm Cinema it also confirms the Film Stock, color or black-and-white, which is fixed for that Film and never changes mid-Film or after Development (ADR 0014). Once loaded, the Camera cannot be replaced even before the first capture. Supported focus, flash, and exposure controls remain adjustable; they are not frozen by Load Film.
+
+Choose a Camera says one short line about each Camera, beside its name and capacity: the Disposable "1990s disposable camera", the Instant "1970s instant camera", the 6×6 "Borderless square picture", the Super 8 "1960s home-movie camera" and the 16mm "Visible grain and soft dark edges". (Added 2026-12-13.)
+The full look, controls, audio behavior and Reveal Rule are on Load Film, before the Camera is locked.
 
 **Acceptance:** Canceling preview/setup has no entitlement side effect. Loading is neither a capture nor Development, and cannot bypass permissions or entitlement checks.
 
@@ -1312,7 +1340,7 @@ These are unresolved choices, not newly approved features. Their tasks appear as
 | DEC-02 | Monthly/yearly prices, offers, restoration/refund/revocation handling. Timing (captain decision): decide after testing willingness to pay with TestFlight testers and before billing work starts in M2 | One-plan structure is fixed; commercial and edge entitlement behavior are not. Nothing in M0 and M1 depends on the price. |
 | DEC-03 | Native stack. Settled 2026-09-30: minimum iOS 26 and iPhone only; v1 needs no backend or auth vendors. The native stack itself stays open for M0; the architecture baseline lists GRDB (D4) and Swift 6, SwiftUI and Xcode Cloud (D8) only as defaults D4 and D8, not a decision | Required to turn proposed modules into deployable architecture. |
 | DEC-04 | Render specs. **Partly decided 2026-10-05 and 2026-10-06 (captain, version 2.0):** each Camera's Format Reference, picture shape, look, imperfections and frame rate are set in section 6. Still open: exact tone, contrast and grain values for each Camera and Film Stock; the Instant's contrast and the amount of its print-to-print variation, which wait on a study of preserved 1970s prints; toning controls; export codecs/resolution/audio guarantees. **Partly decided 2026-10-13 (captain):** photos export as JPEG, the Disposable at no more than 12,000,000 pixels in its borderless 3:2 shape and the 6×6 at 3072 × 3072; Movies export as H.264 in a `.mov` at 1920 × 1440, or 1440 × 1920 for a portrait Movie, the Super 8 at 18 frames a second and the 16mm at 24, silent; an Instant print exports exactly as it was developed, 2282 × 2774, the 2048 × 2048 picture on its white card ("instant export size: A,  leave Movies as they are"), and Movies keep no color tags. **Decided later on 2026-10-13 (captain), on review boards of their own:** the Instant's contrast, its print-to-print variation unchanged, and the toning strength ([A.1 and A.3 of the 2026-10-13 addendum](2026-09-29-film-camera-experience-v1-open-decision-recommendations.md#a1-and-a3---the-instants-contrast-and-variation-and-the-toning-strength)). Still open: the native 4:3 format size of Movie capture, provisional in the tracker's DEC-04 | Prototype samples are illustrative, not validated emulation, and no developed output has been compared with a Format Reference. |
-| DEC-05 | Curated sample rights and built-in soundtrack export licensing. **Decided 2026-10-13 (captain):** only material he owns or has written rights to; the samples are his own shots, one for each Camera and Film Stock; no built-in soundtrack until a license allows it inside exported Movies. Still open: the shots themselves | Final production assets and usage rights are not selected. |
+| DEC-05 | Curated sample rights and built-in soundtrack export licensing. **Decided 2026-10-13 (captain):** only material he owns or has written rights to; the samples are his own shots, one for each Camera and Film Stock; no built-in soundtrack until a license allows it inside exported Movies. **Exception, 2026-12-13 (captain):** the introduction alone shows eight pictures made from one photograph its author released under CC0, which he approved on the onboarding preview; the Camera samples stay his own shots. Still open: the shots themselves | Final production assets and usage rights are not selected. |
 | DEC-09 | **Decided 2026-09-30 (captain):** Disable early Development until a Film has a saved capture; offer Delete Film for empty Films; after the last Movie clip is discarded retain an empty Film with numbered discarded placeholders and no playback or export. | Avoids inventing meaningless empty developed media while preserving chronology and the no-refund privacy rule. |
 | DEC-11 | Darkroom ranges/crop boundaries (Instant prints have no crop, version 2.0), Instant source-choice presentation, personal soundtrack reselection rules. **Decided 2026-10-13 (captain):** print exposure -3.0 to +3.0 stops; Dodge and Burn -3.0 to +3.0 stops; color filtration -30 to +30; contrast grades 0 to 5 (2026-10-07); crop per photo, with the 6×6 staying square and no crop for an Instant print; Reset returns the exact original; the Instant asks about keeping the original after each print; a soundtrack can be changed later without developing again | Medium constraints are agreed; exact interactions are not. |
 | DEC-12 | Storage-pressure handling, durability/performance budgets, accessibility/device acceptance matrix. **Decided 2026-10-13 (captain), as targets not yet measured:** the oldest supported phone is the iPhone 11; a photo saves in under 1 second; a 27-photo roll develops in under 45 seconds; a full Super 8 Movie assembles in under 90 seconds; the app warns below 2 GB free. They are measured when an iPhone 11 is available, the 16mm Cinema's 167-second Movie among them. The warning below 2 GB free is built (tracker CAP-15): the captain approved on 2026-10-13 that it shows above Load Film, and above Open Camera or Develop Film on the Film screen, and stops nothing ("low storage - approve") | Native media behavior is untested. |
@@ -1397,6 +1425,8 @@ Rows tagged [v2 Groups] record decisions made for the Group design, which versio
 | A shooting screen that turns with the iPhone | Captain decision, 2026-10-16 (ADR 0017), after he saw a Camera held sideways with its viewfinder running off the screen: "viewfinder should be same size whether the user is shooting portrait or landscape style. Adjust the text when shooting so that its legible when shooting both styles", and "Like iPhone Camera" when asked how it should work. The screen keeps its portrait layout in every hold, the viewfinder keeps its size and place, and only the words and icons turn to read upright. Photos still save the way the iPhone was held. |
 | A single lens on every Camera | Captain decision, 2026-10-16 (ADR 0017): "6x6 - allow zoom as allowed by camera native (0.5x, 1x, 3x, 5x, etc.)". The 6×6's rear camera offers the steps of the iPhone's own lenses, and a sensor-crop step only where the camera reports one; the front camera and every other Camera keep their single lens. |
 | "Rewind & Develop Early" for ending a photo roll early | Captain decision, 2026-10-28 (DEC-01, for this label only): "Finish & Develop Early", chosen over "Wind On & Develop Early" and over keeping the old name, because neither photo Roll Camera's original rewinds its film at the end. The early-finish rule and the Movie Cameras' "Stop & Develop Early" are unchanged. |
+| No requirement for the first-run screens; two open questions about onboarding | Captain decision, 2026-12-13: the introduction "One slow frame", once, on an iPhone with no Films (FR-02). |
+| The full look and Reveal Rule under each Camera on Choose a Camera | Captain decision, 2026-12-13, "too wordy": one short line each (FR-03); Load Film keeps the full text. |
 
 The ADR compilation preserves historical text unchanged. Where an ADR is narrower or older than later detailed rules, its collection notes identify the applicable qualification rather than rewriting its history.
 
@@ -1444,6 +1474,7 @@ Section 5.1 names each one where a journey reaches it.
 7. Whether a lapsed subscriber who never used the Trial still gets the Trial, because FR-21 says "non-subscriber".
 8. Whether the person can browse the Film Journal while a Film develops.
 9. Whether the first launch after a backup restore shows onboarding, since the restored iPhone has Films but no Trial record.
+   **Answered 2026-12-13:** it does not; the introduction shows only on an iPhone with no Films (FR-02).
 
 **Prototype question answered after version 1.4.**
 

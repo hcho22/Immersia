@@ -94,8 +94,9 @@ These are reversible engineering defaults in the code, not approved decisions:
 - **Render output.** Export sizes and formats and the Darkroom's ranges are no longer provisional: the captain approved them on 2026-10-13.
   Nor are the Instant's contrast and print-to-print variation or the toning range, which he decided the same day ([`Evidence/NativeApp/instant-study-and-toning-061.md`](Evidence/NativeApp/instant-study-and-toning-061.md)).
   The looks themselves are no longer provisional (see Cameras above); the earlier versions, `film-look-1-provisional` and `film-look-2-provisional`, stay renderable unchanged for Films that started with them.
-- **Assets.** [`App/Immersia/Sources/Resources/MediaCatalog.json`](App/Immersia/Sources/Resources/MediaCatalog.json) is empty, so the build shows no Camera samples and no built-in soundtracks (the Soundtrack picker stays hidden).
-  By the captain's decision of 2026-10-13 (DEC-05) it stays empty until he supplies his own sample shots, one for each Camera and Film Stock, and until a license allows a soundtrack inside exported Movies.
+- **Assets.** [`App/Immersia/Sources/Resources/MediaCatalog.json`](App/Immersia/Sources/Resources/MediaCatalog.json) holds only the first launch's introduction pictures, so the build shows no Camera samples and no built-in soundtracks (the Soundtrack picker stays hidden).
+  Those eight pictures are made from one CC0 photograph, which the captain approved for the introduction on 2026-12-13 ([`Evidence/NativeApp/introduction-089.md`](Evidence/NativeApp/introduction-089.md)).
+  By the captain's decision of 2026-10-13 (DEC-05) it gains no Camera sample until he supplies his own shots, one for each Camera and Film Stock, and until a license allows a soundtrack inside exported Movies.
   Draft review material is in [`Evidence/AssetReview`](Evidence/AssetReview/README.md) and is not production clearance.
 - **Pricing.** No prices or live product IDs exist pending DEC-02.
 - **Lapsed subscribers.** A lapsed subscriber who never used the Trial is currently granted it, a provisional default for PRD open question 7.
