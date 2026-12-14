@@ -772,7 +772,7 @@ final class ContentSizeTests: ScreenTestCase {
             let distance = missed.map { max(-step, min(step, (top + bottom) / 2 - $0)) } ?? (upward ? step : -step)
             let leaving = ["Subscription", "Show the introduction again"]
                 .compactMap { Target(name: "", type: .button, label: $0).find(in: root)?.frame }
-            drag(app, by: distance, landscape: window.width > window.height, clearOf: leaving)
+            drag(app, by: distance, landscape: window.width > window.height, clearOf: leaving, within: top ... bottom)
         }
         for target in targets where !results.contains(where: { $0.0.name == target.name }) {
             if target.optional && !seen.contains(target.name) { continue }
@@ -790,11 +790,22 @@ final class ContentSizeTests: ScreenTestCase {
     ///
     /// In landscape that margin holds Settings' full-width rows. The list follows the finger, so a drag that began on a row
     /// lifts on it, and on iOS 27.2 one begun on Subscription opened it. A drag that would begin on one of `rows`, which
-    /// leave Settings, begins in the space below it instead.
-    private func drag(_ app: XCUIApplication, by distance: CGFloat, landscape: Bool = false, clearOf rows: [CGRect] = []) {
-        var start = app.coordinate(withNormalizedOffset: CGVector(dx: landscape ? 0.05 : 0.02, dy: distance < 0 ? 0.7 : 0.25))
-        if let row = rows.first(where: { $0.contains(start.screenPoint) }) {
-            start = start.withOffset(CGVector(dx: 0, dy: row.maxY + 6 - start.screenPoint.y))
+    /// leave Settings, begins in the space below it instead, or above it where that space is off the list, and is
+    /// shortened to end within `list`: one that ended 4 points from the screen's bottom edge did not scroll.
+    private func drag(_ app: XCUIApplication, by distance: CGFloat, landscape: Bool = false, clearOf rows: [CGRect] = [],
+                      within list: ClosedRange<CGFloat> = -.infinity ... .infinity) {
+        let (dx, dy) = (landscape ? 0.05 : 0.02, distance < 0 ? 0.7 : 0.25)
+        var start = app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
+        var distance = distance
+        if !rows.isEmpty {
+            // Not `start.screenPoint`, which stays in portrait coordinates while the interface is landscape.
+            let window = app.frame
+            let point = CGPoint(x: window.width * dx, y: window.height * dy)
+            if let row = rows.first(where: { $0.contains(point) }) {
+                let y = row.maxY + 6 < list.upperBound ? row.maxY + 6 : row.minY - 6
+                start = start.withOffset(CGVector(dx: 0, dy: y - point.y))
+                distance = max(list.lowerBound - y, min(list.upperBound - y, distance))
+            }
         }
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.2)

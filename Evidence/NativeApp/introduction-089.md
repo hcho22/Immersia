@@ -55,6 +55,18 @@ They found these faults, all corrected:
 - Choose a Camera's and Settings' size sweeps are scrolled by held drags.
   With one more row in Settings, a drag began on the Subscription row and opened it on iOS 27.2, as a drag on a catalog row did before.
   The sweep now begins its drags beside those rows.
+  In landscape `XCUICoordinate.screenPoint` stays in portrait coordinates, so the first version of that correction moved a drag that was already clear of the row, and the sweep stuck at the largest size here and on CI.
+  It works out the start from the window's own size instead.
+
+With the simulator's Reduce Motion on, the same screen tests passed and the development ring moved once a second in place of sweeping.
+
+One local failure is not the introduction's.
+On an iOS 27.2 simulator the local purchase test `testABoughtPackCarriesTheTokenIsCreditedOnceAndIsFinishedOnlyOnceTheServerHoldsIt` can stop at a "Sign in to Apple Account" prompt, because StoreKit asks Apple's sandbox for an account instead of using the local fixture.
+The app before this change and the app with it behaved alike.
+Each stopped in both of its runs made right after the app was removed from the simulator, and each passed all four of its runs of that one test with the app already there.
+Runs of the whole class with the app already there passed, except one, of the app before this change.
+Nothing was entered in the prompt.
+The documented fixture gate stays iOS 26.2, which CI uses.
 
 ## What only an iPhone can show
 
