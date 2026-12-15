@@ -95,6 +95,14 @@ class VerifyWebTests(unittest.TestCase):
         self.edit("Web/public/index.html", '<h1>', '<h1 style="color: red">')
         self.assertFails("inline script, style or handlers")
 
+    def test_a_style_element_fails_because_the_policy_blocks_it(self):
+        self.edit("Web/public/index.html", '<h1>', '<style>\nh1 { color: red; }\n</style>\n<h1>')
+        self.assertFails("inline script, style or handlers")
+
+    def test_an_inline_script_fails_because_the_policy_blocks_it(self):
+        self.edit("Web/public/index.html", '<h1>', '<script>\n  document.title = "x";\n</script>\n<h1>')
+        self.assertFails("inline script, style or handlers")
+
     def test_a_deploy_needs_the_app_store_id(self):
         self.assertEqual(self.run_check().returncode, 0)
         self.assertFails("APP_STORE_ID placeholder", "--deploy")

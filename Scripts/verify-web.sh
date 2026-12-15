@@ -47,7 +47,8 @@ if [ ! -f "$headers" ] || ! grep -q "Content-Security-Policy: default-src 'none'
 elif grep -E '^[[:space:]]*Content-Security-Policy:' "$headers" | grep -qE 'https?:|\*|unsafe-'; then
     fail "$headers lets the page load from another address or run inline code:" "$(grep -n 'Content-Security-Policy' "$headers")"
 fi
-found=$(search_pages '<script[^>]*>[[:space:]]*[^<[:space:]]|[[:space:]]style[[:space:]]*=|[[:space:]]on[a-z]+[[:space:]]*=')
+# A <script> without src= holds its code inline, whether or not that code starts on the tag's line.
+found=$(search_pages '<style\b|[[:space:]]style[[:space:]]*=|[[:space:]]on[a-z]+[[:space:]]*='; search_pages '<script\b' | grep -viE '<script\b[^>]*[[:space:]]src[[:space:]]*=' || true)
 [ -z "$found" ] || fail "the site has inline script, style or handlers, which its Content-Security-Policy blocks:" "$found"
 
 if [ "$deploy" = 1 ]; then
