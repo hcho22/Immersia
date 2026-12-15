@@ -74,6 +74,7 @@ if runs packages; then
     sh Scripts/verify-validation-parts.sh
     sh Scripts/verify-requirement-map.sh
     sh Scripts/verify-product-name.sh
+    sh Scripts/verify-web.sh
     for package in $mac_packages; do
         swift test --package-path "Packages/$package"
     done

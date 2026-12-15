@@ -1,0 +1,108 @@
+"""Scripts/verify-web.sh: the product site names no maker or film, shows no price and asks nothing of another site.
+
+The rules are the landing page plan's (no maker or film names, no price, no analytics, cookies or third-party
+requests, the App Store id in place before a deploy); each test plants one fault in a copy of the real site.
+"""
+import pathlib
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from support import ROOT
+
+
+class VerifyWebTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.directory.name)
+        (self.root / "Scripts").mkdir()
+        shutil.copy(pathlib.Path(ROOT) / "Scripts/verify-web.sh", self.root / "Scripts")
+        shutil.copytree(pathlib.Path(ROOT) / "Web", self.root / "Web", ignore=shutil.ignore_patterns("wrangler.jsonc", ".wrangler"))
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def run_check(self, *arguments):
+        return subprocess.run(["sh", "Scripts/verify-web.sh", *arguments], cwd=self.root, capture_output=True, text=True)
+
+    def edit(self, path, old, new):
+        file = self.root / path
+        text = file.read_text()
+        self.assertIn(old, text, f"{path} no longer holds the text this test plants its fault beside")
+        file.write_text(text.replace(old, new, 1))
+
+    def assertFails(self, needle, *arguments):
+        result = self.run_check(*arguments)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(needle, result.stderr)
+        return result
+
+    def test_the_site_as_built_passes(self):
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_maker_or_film_name_fails_and_is_shown(self):
+        for name in ("Kodak", "portra", "Tri-X", "Bolex", "Hasselblad", "Polaroid"):
+            with self.subTest(name):
+                self.edit("Web/public/index.html", "Visible grain", f"{name} grain")
+                result = self.assertFails("names a maker or a film")
+                self.assertIn("Web/public/index.html:", result.stderr)
+                self.edit("Web/public/index.html", f"{name} grain", "Visible grain")
+
+    def test_a_price_fails(self):
+        for price in ("$4.99", "4,99 EUR", "per month"):
+            with self.subTest(price):
+                self.edit("Web/public/index.html", "Your first Film is free", f"Then {price}. Your first Film is free")
+                self.assertFails("shows a price")
+                self.edit("Web/public/index.html", f"Then {price}. Your first Film is free", "Your first Film is free")
+
+    def test_anything_loaded_from_another_address_fails(self):
+        plants = [
+            ("Web/public/index.html", '<link rel="stylesheet" href="/styles.css">',
+             '<link rel="stylesheet" href="https://fonts.example.com/css">'),
+            ("Web/public/index.html", '<script src="/main.js" defer></script>', '<script src="//cdn.example.com/a.js"></script>'),
+            ("Web/public/index.html", 'src="/pictures/app-icon.webp"', 'src="https://example.com/icon.webp"'),
+            ("Web/public/styles.css", 'url("/pictures/introduction-scene.webp")', 'url("https://example.com/scene.webp")'),
+            ("Web/public/styles.css", "*, *::before", "@import 'other.css';\n*, *::before"),
+        ]
+        for path, old, new in plants:
+            with self.subTest(new):
+                self.edit(path, old, new)
+                self.assertFails("loads something from another address")
+                self.edit(path, new, old)
+
+    def test_a_link_the_reader_follows_is_not_a_request(self):
+        self.edit("Web/public/index.html", 'href="#cameras">See', 'href="https://apps.apple.com/app/id1">See')
+        self.assertEqual(self.run_check().returncode, 0)
+
+    def test_script_that_sends_or_stores_fails(self):
+        for code in ("document.cookie = 'a=1';", "fetch('/x');", "navigator.sendBeacon('/x');", "localStorage.setItem('a', 1);"):
+            with self.subTest(code):
+                self.edit("Web/public/main.js", "(() => {", f"(() => {{ {code}")
+                self.assertFails("sends or stores something")
+                self.edit("Web/public/main.js", f"(() => {{ {code}", "(() => {")
+
+    def test_the_content_security_policy_must_keep_the_page_to_its_own_files(self):
+        self.edit("Web/public/_headers", "img-src 'self'", "img-src 'self' https://example.com")
+        self.assertFails("lets the page load from another address")
+        self.edit("Web/public/_headers", "img-src 'self' https://example.com", "img-src 'self'")
+        self.edit("Web/public/_headers", "default-src 'none';", "default-src 'self';")
+        self.assertFails("must send a Content-Security-Policy")
+
+    def test_inline_style_fails_because_the_policy_blocks_it(self):
+        self.edit("Web/public/index.html", '<h1>', '<h1 style="color: red">')
+        self.assertFails("inline script, style or handlers")
+
+    def test_a_deploy_needs_the_app_store_id(self):
+        self.assertEqual(self.run_check().returncode, 0)
+        self.assertFails("APP_STORE_ID placeholder", "--deploy")
+        self.edit("Web/public/_redirects", "idAPP_STORE_ID", "id1234567890")
+        self.assertEqual(self.run_check("--deploy").returncode, 0)
+        self.edit("Web/public/_redirects", "https://apps.apple.com/app/id1234567890", "https://example.com/app")
+        self.assertFails("must send /app to the app's App Store page", "--deploy")
+
+
+if __name__ == "__main__":
+    unittest.main()
