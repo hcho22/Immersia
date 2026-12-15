@@ -66,7 +66,8 @@ if runs app && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
     # first boot, trustd installs the trust data it has just downloaded; on CI its pinning database update held every
     # trust check for three minutes, ending about ten minutes after the boot, in which StoreKit's local test server
     # could not sign an approved purchase (Evidence/NativeApp/main-ci-flakes-066.md). Booted here, the simulator does
-    # that during the app's builds, or run whole during the Mac tests.
+    # that during the app's two builds, and the StoreKit suites come late in the hosted tests' alphabetical order,
+    # more than ten minutes into them; run whole, it does that during the Mac tests.
     sh Scripts/quiet-simulator.sh "$IMMERSIA_STOREKIT_SIMULATOR_UDID"
 fi
 if runs packages; then
@@ -102,10 +103,6 @@ if runs app; then
     xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia \
         -destination 'generic/platform=iOS' -derivedDataPath DerivedData/ValidationDevice \
         CODE_SIGNING_ALLOWED=NO build
-    sh Scripts/verify-release-excludes-testing-unlock.sh
-    # The mini-app (v2 Stage 3): the App Clip inside the app, archived for devices in Release, thinned as the App Store
-    # thins it and held under Apple's 15 MB cap for a QR-opened App Clip, with nothing Debug-only in it.
-    sh Scripts/verify-app-clip-size.sh
 fi
 if runs app && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
     # The app's hosted tests, the local StoreKit tests among them, which need the iOS 26.2 billing simulator.
@@ -116,10 +113,18 @@ if runs app && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
         -only-testing:"$app_unit_test_target" \
         -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 \
         CODE_SIGNING_ALLOWED=NO test
-    # Nothing after this uses the billing simulator, so the screen tests that follow have the runner's 7 GB to share
-    # with one simulator, as in every other part.
+    # Nothing after this uses the billing simulator. Shut down, it leaves the runner's 7 GB to the Release builds that
+    # follow, which took 14 and 20 minutes on CI beside it against 4 to 6 before
+    # (Evidence/NativeApp/packages-part-margin-092.md), and the App Clip's screen tests run beside one simulator, as
+    # every other part's screen tests do.
     xcrun simctl shutdown "$IMMERSIA_STOREKIT_SIMULATOR_UDID" \
         || echo "validate-local: could not shut down the billing simulator $IMMERSIA_STOREKIT_SIMULATOR_UDID"
+fi
+if runs app; then
+    sh Scripts/verify-release-excludes-testing-unlock.sh
+    # The mini-app (v2 Stage 3): the App Clip inside the app, archived for devices in Release, thinned as the App Store
+    # thins it and held under Apple's 15 MB cap for a QR-opened App Clip, with nothing Debug-only in it.
+    sh Scripts/verify-app-clip-size.sh
 fi
 if runs harness && [ -n "${IMMERSIA_WORKFLOW_SIMULATOR_UDID:-}" ]; then
     pin_simulator "$IMMERSIA_WORKFLOW_SIMULATOR_UDID"

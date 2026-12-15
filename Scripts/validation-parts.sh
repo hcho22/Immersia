@@ -9,9 +9,9 @@
 # harness    the test targets of harness_probe
 # ui-text    text_size_suites of app_screen_test_target
 # ui-flows   every other suite of app_screen_test_target, then dark_suites again in dark appearance
-# app        the app's builds for simulators and devices and the Release check, the App Clip's size against Apple's
-#            cap (Scripts/verify-app-clip-size.sh), app_unit_test_target on the billing simulator, then
-#            mini_app_screen_test_target
+# app        the app's builds for simulators and devices, app_unit_test_target on the billing simulator, then with
+#            that simulator shut down the Release check, the App Clip's size against Apple's cap
+#            (Scripts/verify-app-clip-size.sh) and mini_app_screen_test_target
 #
 # The app's builds and hosted tests are in app rather than packages, which ran past its 110-minute limit with them on
 # CI's slower runners (Evidence/NativeApp/packages-part-margin-092.md).

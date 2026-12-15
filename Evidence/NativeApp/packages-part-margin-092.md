@@ -49,12 +49,13 @@ The ui-flows part took 102.1, 102.8 and 107.6 minutes in runs 49503624631, 47367
 
 The app's builds, the Release check and the hosted tests moved from packages into the part that held the App Clip's checks, now named `app` (`Scripts/validation-parts.sh`).
 The hosted tests build on what the simulator build leaves in `DerivedData/ValidationSimulator`, so the builds and the tests stay in one part.
-The app part keeps the App Clip's size check and screen tests and runs, in order: the billing simulator's boot, the app's builds, the Release check, the App Clip's size check, the hosted tests on the billing simulator, the billing simulator's shutdown, and the App Clip's screen tests on the iOS 26.5 simulator.
+The app part keeps the App Clip's size check and screen tests and runs, in order: the billing simulator's boot, the app's simulator and device builds, the hosted tests on the billing simulator, the billing simulator's shutdown, the Release check, the App Clip's size check, and the App Clip's screen tests on the iOS 26.5 simulator.
 
 The billing simulator still boots first, because trustd's first-boot trust data install held trust checks for about three minutes ending about ten minutes after its boot (record 066).
-In the app part the builds and the size check take 17 to 25 minutes before the hosted tests start, past those ten minutes.
-The billing simulator is shut down once its tests end, so the App Clip's screen tests share the runner's 7 GB with one simulator, as the screen tests of every other part do (record 075 read memory pressure at "warn" with one simulator).
-Run whole, as on a Mac here, the hosted tests now run after the app's builds and before the screen tests rather than last.
+In the app part the two builds take 9 to 14 minutes and the hosted tests' own build about 2 more before the first test.
+The StoreKit suites, `RollShopStoreKitTests` and `StoreKitSubscriptionTests`, come late in the hosted tests' alphabetical order, after `CaptureSidewaysTests`, `DevelopedPreviewsTests` and `DevelopmentStopTests` alone have taken more than 11 minutes.
+The billing simulator is shut down once its tests end, so the Release builds and the App Clip's screen tests share the runner's 7 GB with one simulator at most, as the screen tests of every other part do (record 075 read memory pressure at "warn" with one simulator).
+Run whole, as on a Mac here, the hosted tests now run after the app's builds and before the Release builds and the screen tests rather than last.
 
 A sixth part was not added: GitHub runs at most five macOS jobs of this repository's owner at once, so a sixth part waits for one of the five to end.
 Runners are already short: on 2026-12-15 runs 49552070843 and 49552133642 of main had three and two parts wait 103 to 133 minutes without a runner before they were cancelled.
@@ -68,8 +69,40 @@ From the phases above and a job's few minutes of setup, packages takes about 52 
 The app part takes about 50 to 55 minutes on the faster runner and 72 to 80 on the slower one.
 Both leave 30 minutes or more under the limit on a runner as slow as the slowest one read.
 
+## What the split took on CI
+
+Run 49595882550 ran the split with the Release builds before the hosted tests, as first written.
+GitHub gave its app and ui-flows parts no runner in the first attempt ("The job was not acquired by Runner of type hosted even after multiple attempts"), and they ran in the second.
+
+| Part | Job | Took | Validating |
+| --- | --- | --- | --- |
+| packages | 152725907068 | 33.6 min | 31.7 min |
+| app | 152826184558 | 79.9 min | 78.1 min |
+| ui-text | 152725907088 | 89.4 min | |
+| ui-flows | 152826184284 | 89.5 min | |
+
+Packages, phase by phase: the scripts' own tests 1.2 minutes (5.5 on the runner that was stopped, beside the billing simulator's boot), the Mac tests 16.0, the document checks and the backend's tests 2.0, and the iOS 26.5 simulator with RenderCore's tests in it 12.5.
+So packages validated in 40 % of the time it took on the faster of the two runners read above, and the job ended 76 minutes under the limit.
+
+The app part, phase by phase:
+
+| Phase | This run | Before, in packages or mini-app |
+| --- | --- | --- |
+| The two app builds and the Release check's Debug pass | 12.0 min | 8.6 and 13.9 min |
+| The Release check's Release build | 14.2 min | 3.9 and 5.6 min |
+| The App Clip's size check, a Release archive | 19.8 min | 4.3 min |
+| The hosted tests, with their build | 21.3 min | 17.8 min |
+| The App Clip's simulator and screen tests | 10.7 min | 18.0 min with a rerun |
+
+The two Release builds took 2.5 to 4.6 times as long as before, with the billing simulator booted 12 to 46 minutes earlier beside them.
+Before, the App Clip's archive ran in the mini-app part with no simulator booted, and the Release check ran in packages 40 to 60 minutes after the billing simulator's boot.
+The other phases took 0.6 to 1.4 times as long as before, so the runner was not slow overall.
+That is why the Release builds now run after the billing simulator's shutdown, with no simulator booted; if they take their earlier time there, the app part takes about 55 minutes.
+
 ## Not shown
 
-- These are estimates from one pair of runners; the split's own times on CI are on its pull request's runs, and a slower runner than any read here can still come.
+- One run measured the split, on runners that were not slow in their tests; a slower runner than any read here can still come.
+- That the booted billing simulator slowed the Release builds is inferred from one run, not measured: the runner's memory and processor were not sampled.
+  The app part's times after the reorder are on this change's later runs.
 - The ui-flows part is within 2 to 8 minutes of the same limit on its slower runs, and nothing here changes it.
 - Each phase's spread between runners is not explained; record 075 read the simulator's stalls, and this record read only times.

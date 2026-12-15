@@ -80,4 +80,4 @@ mini_app_suites=$(suites "$mini_app_screen_tests" 2> /dev/null | tr '\n' ' ' | s
 [ -f "$backend/package.json" ] || fail "backend names $backend, which has no package.json"
 
 [ "$failed" = 0 ] || exit 1
-echo "Validation parts: packages runs $(echo "$mac_packages" | wc -w | tr -d ' ') packages and $(echo "$mac_probes" | wc -w | tr -d ' ') probes; harness runs $harness_test_targets; ui-text runs $text_size_suites; ui-flows runs$flow_suites and, in dark, $dark_suites; app runs the app's builds, the App Clip's size check, $app_unit_test_target and $mini_app_suites."
+echo "Validation parts: packages runs $(echo "$mac_packages" | wc -w | tr -d ' ') packages and $(echo "$mac_probes" | wc -w | tr -d ' ') probes; harness runs $harness_test_targets; ui-text runs $text_size_suites; ui-flows runs$flow_suites and, in dark, $dark_suites; app runs the app's builds, $app_unit_test_target, the Release checks and $mini_app_suites."
