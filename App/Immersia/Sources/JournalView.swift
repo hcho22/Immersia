@@ -93,7 +93,7 @@ struct JournalView: View {
 
     /// Start a Film (A01): the round cream main action on the home area's top edge, 112 points across with its ring.
     /// Like a bar item, it keeps one size, its words follow the text size only up to the default Large, and larger sizes
-    /// get the Large Content Viewer.
+    /// get the Large Content Viewer, where lifting the finger starts a Film as a tap does.
     private var startFilm: some View {
         Button { setup = true } label: {
             Label { Text("Start a Film") } icon: {
@@ -102,7 +102,7 @@ struct JournalView: View {
         }
         .buttonStyle(OrbitRoundMainActionStyle(diameter: 112))
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .accessibilityShowsLargeContentViewer()
+        .largeContentViewer { setup = true }
         .accessibilityIdentifier("start-film")
         .disabled(model.initialRecoveryPending)
         // Room for the circle and its ring around the button's words, with the circle's foot on the home area (A01).

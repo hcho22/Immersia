@@ -2309,7 +2309,7 @@ nonmigration are both required; one cannot substitute for the other.
 | Canonical acceptance rows | Required runbook evidence |
 | --- | --- |
 | FR-01 A01...A11 | M01, M02, M04, M05, H03, H08, M09, M18...M20, M30, and for A11 (each look judged against its Format Reference, no aging added) L01, L03, L05 and I01; quality and rights decisions remain open. |
-| FR-02 A01...A02 | M03, M12, M24. |
+| FR-02 A01...A02 | M03, M12, M24, and X01 for Start a Film held at an accessibility text size. |
 | FR-03 A01...A03 | M01, M02, M06, T01. |
 | FR-04 A01...A06 | M04, M06...M08, M12, M15...M17, T02...T08, S03, S05; the viewfinder never previewing the developed result is also watched in L03 and L05; the shooting screen held sideways, the 6×6's viewfinder and its zoom steps are H01 to H10, the Instant's camera after each exposure is C01, and the control strip under the Viewfinder area and the top bar held sideways (2026-10-29) are U01 to U03. |
 | FR-05 A01...A06 | M07, M18...M20, M29, L03, L04, L06, and H04 for a clip's orientation; approved output specs still needed, and L08 puts one of them, color tags on a Movie, to the captain. |
@@ -3256,6 +3256,45 @@ A page does not open, or a page, its title or a file's name carries anything but
 
 **Write down, for each scenario.**
 The date, the commit, the iPhone and its iOS version, a screenshot, and PASS, FAIL, UNTESTED or INCONCLUSIVE with the reason.
+
+## The Large Content Viewer on Start a Film on a Real iPhone
+
+At the accessibility text sizes, **Start a Film** keeps its size and, like a bar's items, shows its symbol and words in the Large Content Viewer while a finger rests on it.
+Before this change, lifting that finger did nothing: a press of about 0.15 s or longer brought the viewer up and opened no catalog, and on CI a quick tap that the app read late did the same ([090](large-content-viewer-lift-090.md)).
+The build opens the catalog when the finger lifts over Start a Film, as lifting it over a UIKit control acts on that control, and lifting it anywhere else opens nothing.
+The simulator holds a 1-second press opening the catalog at an accessibility size (`JournalFlowTests`), and [090](large-content-viewer-lift-090.md) has the press lengths it tried; only a phone shows the viewer and its lift under a real finger.
+No candidate pinned so far holds this change; run X01 once the candidate holds it (The Candidate, above).
+Run by hand on HC_iPhone13 with the candidate installed.
+The scenario reads **UNTESTED: physical execution deferred**.
+
+### X01 - Start a Film held at an accessibility text size
+
+**Steps.**
+
+1. In Settings → Accessibility → Display & Text Size → Larger Text, turn on Larger Accessibility Sizes, drag the slider to the second-largest size, and open Immersia on the Journal.
+2. Touch and hold **Start a Film** for about a second, look at the screen, and lift the finger without moving it.
+3. Close the catalog, touch and hold Start a Film again, slide the finger well away from the button while the viewer shows, and lift it there.
+4. Tap Start a Film once, quickly.
+5. Set the text size back to the default (Larger Accessibility Sizes off, the slider in the middle), touch and hold Start a Film for about a second, and lift the finger.
+6. Without closing Immersia, switch to Settings, turn Larger Accessibility Sizes on again with the slider at the second-largest size, switch back to Immersia on the Journal, and touch and hold Start a Film for about a second before lifting the finger.
+
+**Expect.**
+
+- In step 2 the Large Content Viewer shows the plus and "Start a Film" in the middle of the screen while the finger rests, and when the finger lifts the viewer goes and **Choose a Camera** opens, once.
+- In step 3 the viewer goes when the finger lifts, and nothing opens.
+- In step 4 the catalog opens, as a tap always did.
+- In step 5 no viewer shows, and the catalog opens when the finger lifts.
+- In step 6, with no relaunch, the viewer shows and the catalog opens when the finger lifts, as in step 2.
+
+**It fails if.**
+The viewer shows and nothing opens when the finger lifts over Start a Film, the catalog opens twice, or something opens when the finger lifts away from the button.
+
+**What is a finding and not a failure.**
+Where the viewer shows and how long a press takes to bring it up are iOS's.
+The Darkroom's and the shooting screen's controls that show the viewer still do nothing when the finger lifts after it shows; that is known ([090](large-content-viewer-lift-090.md), "What is not shown") and not part of X01.
+
+**Write down.**
+The iPhone, its iOS version, a screen recording of steps 2 and 3, and what opened at each step.
 
 ## v2 Stage 1: the Backend and Sign-in on Real iPhones and the Real Services
 
