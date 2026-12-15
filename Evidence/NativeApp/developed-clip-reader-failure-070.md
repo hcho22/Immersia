@@ -131,3 +131,32 @@ Read its error, and the run's `failure-evidence-packages` artifact, against this
 | A decoder data error such as -12909 (`kVTVideoDecoderBadDataErr`), or the kept clip failing again when read elsewhere | The clip's bytes | A real defect, to look for in how developed 16mm clips are written |
 | An allocation error from Core Video or a memory-pressure kill of the test process | Memory on the virtual machine | A fault of the machine under pressure |
 | `invalidMedia` | A refusal of the media's shape, not a failed read | Something different from both sightings |
+
+## 2026-12-15: a third sighting, with the decoder's own error in the log
+
+### What the third sighting showed
+
+The packages part of `main`'s check on `637f624` (run 49472228653, first attempt, macOS 26.7.3, image macos-26-arm64 20261207.0551.1) failed in one test of 86 in FilmRuntime's Mac `swift test` run: `UnreadableMediaTests.testACaptureThatCannotBeReadWaitsUnsavedForItsRetry`.
+The test threw `PersistenceError.unreadableMedia` from `MediaVerification.swift:60` on a clip it had just written whole: "picture read did not finish: reader status failed (3) after 1 frames; error: AVFoundationErrorDomain -11821, "Cannot Decode"; underlying error: NSOSStatusErrorDomain -12137".
+That is the error pair the 2026-10-28 reproduction produced by killing the decoder service, and the first CI sighting whose error the log names.
+The two tests after it in the same process, which read clips too, passed (the third of the class cuts a clip off on purpose), and so did all 83 before it.
+The change under test, `637f624`, touches no clip reading: its only change to `Packages` is the Media Catalog's introduction pictures.
+
+### What the failure evidence showed
+
+The run's `failure-evidence-packages` artifact (kept 14 days) holds a system log and one crash report; the crash report is a Jetsam report dated 2026-12-01 that belongs to the runner image, not to this run, and no probe Film was kept because the failure was not in the probe.
+
+- In the test process (`xctest`) the log has, 1.5 seconds after the test started, `<<<< VT-DS >>>> signalled err=-12902` and `<<<< VTParavirtualization >>>> signalled err=-19093`.
+  The test's read ended there, after one frame.
+  The machine is a virtual machine, and VideoToolbox's paravirtualization layer, which passes decoding to the host, is what reported the error.
+- The system decoder service (`VTDecoderXPCService`) had not started yet: its first connection in the log is 8 seconds later, at the next test's first decode, and it ran without a crash, a memory-pressure kill or an interruption through the end of the log.
+  Every later read in the process, through that service, finished.
+- So no decoder service died, which rules out the first row of the table above.
+  The log shows the virtual machine's paravirtualized decoder failing one read and being unavailable or failing for that read only.
+
+### What this changes and what it does not
+
+- It is the table's second row, a fault of the machine's decoder for a while, now with the decoder's own codes (-12902, -19093) and the first evidence that the CI decoder is the paravirtualized one, not a software decoder as the section on 2026-10-28 supposed.
+  The row's other condition, the kept clip reading whole elsewhere, could not be checked: the clip was in a test's temporary folder that the test removed.
+- Nothing in the product or the test was changed, and nothing was retried: the product keeps what it had when a read fails and reads again later (`UnreadableMediaTests`), and this test needs its first read of a whole clip to succeed.
+- Three sightings in about two months, on three different tests, all on macos-26-arm64 and all on a developed clip that had just been written, remain unexplained by any code of ours; a fourth should be read against this section's two log lines first.
