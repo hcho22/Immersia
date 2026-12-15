@@ -1,0 +1,13 @@
+// The product site's Worker: static assets only, with no code of its own. Copy this file to wrangler.jsonc (ignored
+// by git) and deploy with `npx wrangler deploy` from this folder, as README.md says.
+{
+  "name": "immersia-site",
+  "compatibility_date": "2026-07-01",
+  "assets": {
+    "directory": "./public",
+    // An unknown address answers 404 with public/404.html.
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "immersiacamera.app", "custom_domain": true }],
+  "workers_dev": false
+}

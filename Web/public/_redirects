@@ -1,0 +1,4 @@
+# Every "Get the app" link on the site opens /app, which sends the reader to Immersia's App Store page.
+# APP_STORE_ID stands for the app's App Store id (digits only) until the listing exists; replace it before
+# deploying. `sh Scripts/verify-web.sh --deploy` refuses to pass while it is still here.
+/app https://apps.apple.com/app/idAPP_STORE_ID 302
