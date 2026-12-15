@@ -184,7 +184,7 @@ A single package can be tested on its own, for example `swift test --package-pat
 
 CI ([`.github/workflows/native.yml`](.github/workflows/native.yml)) runs the same script on `macos-26` with Xcode 26.5 for every pull request and push to `main`, creating its own iOS 26.5 and iOS 26.2 simulators and keeping the `.xcresult` bundles as artifacts.
 It runs the script as five parts side by side, chosen with `IMMERSIA_VALIDATE_PART` (`packages`, `harness`, `ui-text`, `ui-flows`, `mini-app`), each with a 110-minute limit, and one summary check, `local-native`, is green only when every part is.
-A pull request that changes only Markdown runs the `packages` part alone.
+A pull request that changes only Markdown, or only the product site in `Web/` and Markdown, runs the `packages` part alone.
 A failed screen test is run once more only when the simulator's own log shows it dropped that test's touch, and a run that passed that way says so ([`Evidence/NativeApp/dropped-touch-059.md`](Evidence/NativeApp/dropped-touch-059.md)).
 A failed `packages` part also keeps what the machine recorded about a media read that did not finish, as the `failure-evidence-packages` artifact ([`Scripts/collect-failure-evidence.sh`](Scripts/collect-failure-evidence.sh)).
 The scripts have their own tests: `python3 -m unittest discover -s Scripts/Tests`.
@@ -197,7 +197,9 @@ The scripts have their own tests: `python3 -m unittest discover -s Scripts/Tests
 | [`Packages`](Packages) | Local Swift packages the app is built from (below) |
 | [`Probes`](Probes) | Non-shipping probes and harnesses for Trial, receipt, export, accessibility and populated-Journal scenarios, the look review boards and the captain's look calibration files, each with its own README |
 | [`Evidence`](Evidence) | Dated test results, diagnoses and validation handoffs that back each requirement |
-| [`Scripts`](Scripts) | Local validation and document, requirement-map and Release checks |
+| [`Scripts`](Scripts) | Local validation and document, requirement-map, product site and Release checks |
+| [`Web`](Web/README.md) | The product site: one static landing page and its Cloudflare deploy configuration |
+| [`taste/immersia-app`](taste/immersia-app/index.html) | The app's look as a canvas of values, rules and pieces, which the product site is built from |
 | [`2026-09-29-film-camera-experience-v1`](2026-09-29-film-camera-experience-v1/README.md) | The v1 product package: PRD, ADRs, architecture, task tracker, evidence map and open-decision recommendations |
 | `2026-09-29-film-camera-experience-v1-documents.zip` | A ZIP of that package, kept in step with the directory |
 | [`2026-09-29-nostalgic-camera-app-market-research-hipstamatic.md`](2026-09-29-nostalgic-camera-app-market-research-hipstamatic.md) | Market research behind the product |
