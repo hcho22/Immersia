@@ -1,4 +1,4 @@
-"""Scripts/validation-scope.sh: only a pull request that changes Markdown alone skips the screen-test parts."""
+"""Scripts/validation-scope.sh: only a pull request that changes Markdown alone skips every part but packages."""
 import json
 import os
 import shutil
@@ -7,7 +7,7 @@ import unittest
 
 from support import ROOT
 
-EVERY = ["packages", "harness", "ui-text", "ui-flows", "mini-app"]
+EVERY = ["packages", "harness", "ui-text", "ui-flows", "app"]
 # The six files of the Markdown-only pull request whose check failed on a dropped touch on 2026-10-13.
 TEST_PLAN_PULL_REQUEST = [
     "AGENTS.md",
@@ -35,7 +35,7 @@ class ValidationScopeTests(unittest.TestCase):
         parts, note = self.scope("pull_request", TEST_PLAN_PULL_REQUEST)
         self.assertEqual(parts, ["packages"])
         self.assertIn("Markdown-only pull request (6 files)", note)
-        self.assertIn("harness, ui-text, ui-flows and mini-app were skipped", note)
+        self.assertIn("harness, ui-text, ui-flows and app were skipped", note)
         self.assertIn("document checks", note)
 
     def test_one_other_file_in_the_change_runs_everything(self):
@@ -70,7 +70,7 @@ class ValidationScopeTests(unittest.TestCase):
                                                   "Web/README.md"])
         self.assertEqual(parts, ["packages"])
         self.assertIn("only the product site in Web/ (3 files) and Markdown (0 files)", note)
-        self.assertIn("harness, ui-text, ui-flows and mini-app were skipped", note)
+        self.assertIn("harness, ui-text, ui-flows and app were skipped", note)
         parts, note = self.scope("pull_request", ["Web/public/styles.css", "README.md"])
         self.assertEqual(parts, ["packages"])
         self.assertIn("(1 files) and Markdown (1 files)", note)

@@ -50,7 +50,7 @@ jobs:
         run: |
           create() { xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "com.apple.CoreSimulator.SimRuntime.$2"; }
           case "$IMMERSIA_VALIDATE_PART" in
-            packages)
+            app)
               echo "IMMERSIA_SIMULATOR_UDID=$(create 'Immersia CI' iOS-26-5)" >> "$GITHUB_ENV"
               echo "IMMERSIA_STOREKIT_SIMULATOR_UDID=$(create 'Immersia Billing CI' iOS-26-2)" >> "$GITHUB_ENV" ;;
             harness)
