@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class HostingUITests: ScreenTestCase {
     private func app(hosting start: String? = nil) -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         if let start { app.launchArguments += ["-ImmersiaDebugHosting", start] }
         return app
     }

@@ -6,6 +6,32 @@ File names under `Code:` are in `App/Immersia/Sources/` unless a folder is given
 Parts marked "Debug builds only" are absent from a Release build.
 Parts marked "server builds only" show only in a build set up with Immersia's server, which the repository's own settings are not.
 
+## Introduction
+Where: the first launch of an iPhone with no Films, once, or Settings > Show the introduction again.
+What: take one practice picture of a sample scene, see it sealed, wait 6 seconds while it develops, then see it as each Camera makes it.
+Also called: onboarding, the tutorial, the welcome screens.
+Code: `IntroductionView.swift`, `Introduction.swift`
+
+### Skip
+Where: top left, on every step but Development; Not now on the last one.
+What: opens the Film Journal.
+
+### Take a practice picture
+Where: bottom of the first step, a wide cream button, then the red shutter.
+What: takes the practice picture; the camera stays off, and no Film or Trial is used.
+
+### Develop Film
+Where: bottom of the sealed step, a wide cream button.
+What: develops the practice picture, which then shows by itself.
+
+### Looks strip
+Where: under the developed picture, round thumbnails that scroll sideways.
+What: shows the same picture as each Camera and Film Stock makes it.
+
+### Choose my first Film
+Where: bottom of the last step, a wide cream button.
+What: opens Choose a Camera on the Camera of the look shown.
+
 ## Film Journal
 Where: the first screen when the app opens.
 What: see every Film and open one.
@@ -55,7 +81,7 @@ What: closes the sheet without loading a Film.
 
 ### Camera dial
 Where: center, Instant, Disposable and 6×6 on the upper arc, 16mm and Super 8 on the lower one; a plain column at the largest text sizes.
-What: tap a Camera to see its capacity and look.
+What: tap a Camera to see its capacity and one line about it.
 Also called: the camera wheel.
 
 ### Host a Group Film
@@ -420,8 +446,12 @@ Where: third row under "Films".
 What: opens in place to explain iPhone backups.
 
 ### Saving to Photos
-Where: last row under "Films".
+Where: fourth row under "Films".
 What: opens in place to explain what Photos receives.
+
+### Show the introduction again
+Where: last row under "Films".
+What: closes Settings and replays the introduction, changing no Film and no Trial.
 
 ## Subscription
 Where: Settings > Subscription, or the Subscription link on Load Film.

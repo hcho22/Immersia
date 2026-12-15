@@ -10,6 +10,7 @@ struct ImmersiaApp: App {
     @State private var groupFilms: GroupFilms?
     /// Buying Rolls, only where the app has a server (v2 Stage 4); nil in every build without one.
     @State private var rollShop: RollShop?
+    @State private var introduction = Introduction()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -29,15 +30,16 @@ struct ImmersiaApp: App {
                 if let model = launcher.model {
                     JournalView().environment(model)
                 } else if let failure = launcher.failure {
-                    JournalUnavailableView(failure: failure, detail: launcher.failureDetail, opening: launcher.opening) { Task { await launcher.open() } }
+                    JournalUnavailableView(failure: failure, detail: launcher.failureDetail, opening: launcher.opening) { Task { await open() } }
                 } else {
-                    ProgressView().task { await launcher.open() }
+                    ProgressView().task { await open() }
                 }
             }
             .orbitRoot()
             .environment(\.hosting, hosting)
             .environment(\.groupFilms, groupFilms)
             .environment(\.rollShop, rollShop)
+            .environment(\.introduction, introduction)
             // Reads the Host's Account in the background; nothing waits on it, and without a network it keeps what it knew.
             .task { await hosting?.refresh() }
             // A Join Code's link opens the app at the event's Join Confirmation (V2-FR-19), as a universal link or a URL.
@@ -64,6 +66,14 @@ struct ImmersiaApp: App {
             #endif
         }
     }
+
+    /// Opens the Journal, with the introduction decided before either draws.
+    private func open() async {
+        await launcher.open { model in
+            introduction.launched(hasFilms: model.filmsAreKnown ? !(model.films.isEmpty && groupFilms?.visiblePlaces.isEmpty != false) : nil,
+                                  joining: groupFilms?.joinRequest != nil)
+        }
+    }
 }
 
 /// Opens the Journal at most once at a time, so its single Trial owner is never duplicated.
@@ -80,13 +90,15 @@ final class JournalLauncher {
         self.makeModel = makeModel
     }
 
-    func open() async {
+    /// `decide` runs on the opened Journal before any view draws it.
+    func open(decide: (JournalModel) -> Void = { _ in }) async {
         guard !opening, model == nil else { return }
         opening = true
         defer { opening = false }
         do {
             let opened = try makeModel()
             await opened.recoverAtLaunch()
+            decide(opened)
             model = opened
             failure = nil
         } catch {

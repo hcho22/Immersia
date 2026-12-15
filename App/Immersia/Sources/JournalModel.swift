@@ -61,6 +61,8 @@ final class JournalModel {
     let storage: LowStorageCheck
     let screenAwake: DevelopmentScreenAwake
     var films: [Film] = []
+    /// Whether the Films have been read since launch, which an empty `films` alone does not say.
+    private(set) var filmsAreKnown = false
     var trialState: DeviceTrialState?
     var trialError: String?
     var alert: JournalAlert?
@@ -123,6 +125,7 @@ final class JournalModel {
     private func reloadFilms() {
         do {
             films = try repository.allFilms()
+            filmsAreKnown = true
             var pending: Set<UUID> = []
             // The Trial owner deletes Films off the main actor, so a listed Film can be gone by its check.
             for film in films {

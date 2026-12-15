@@ -57,6 +57,22 @@ final class BundleMediaCatalogTests: XCTestCase {
         XCTAssertThrowsError(try fixture.catalog(assets: [fixture.asset(cameras: [.instant1970s], purpose: .instrumental, kind: .audio, export: true)]))
     }
 
+    /// The introduction shows one still in every Camera's look, a Movie Camera's too (PRD 2.1 FR-02), and its
+    /// pictures stay out of the Camera samples, which Load Film offers as soon as there is one.
+    func testAnIntroductionPictureIsAStillOfAnyCameraAndNeverACameraSample() throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        let still = fixture.asset(cameras: [.super8HomeMovie, .instant1970s], purpose: .introduction, kind: .photo)
+        let catalog = try fixture.catalog(assets: [still])
+        XCTAssertEqual(catalog.assets(for: .super8HomeMovie, purpose: .introduction).map(\.id), ["fixture"])
+        XCTAssertTrue(catalog.assets(for: .super8HomeMovie, purpose: .cameraSample).isEmpty)
+        for kind in [CatalogMediaAsset.Kind.movie, .audio] {
+            XCTAssertThrowsError(try fixture.catalog(assets: [fixture.asset(cameras: [.super8HomeMovie], purpose: .introduction, kind: kind)])) {
+                XCTAssertEqual($0 as? MediaCatalogError, .incompatibleAsset)
+            }
+        }
+    }
+
     private struct Fixture {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("MediaCatalog-\(UUID())")
         let bytes = Data("synthetic catalog bytes, not decodable production media".utf8)

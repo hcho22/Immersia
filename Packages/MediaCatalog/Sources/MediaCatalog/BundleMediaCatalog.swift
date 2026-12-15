@@ -21,7 +21,12 @@ public struct MediaRights: Codable, Equatable, Sendable {
 }
 
 public struct CatalogMediaAsset: Codable, Equatable, Identifiable, Sendable {
-    public enum Purpose: String, Codable, Sendable { case cameraSample, instrumental }
+    public enum Purpose: String, Codable, Sendable {
+        case cameraSample, instrumental
+        /// A picture of the introduction a first launch shows. It is apart from `cameraSample`, since Load Film offers a
+        /// Camera's samples as soon as one is listed.
+        case introduction
+    }
     public enum Kind: String, Codable, Sendable { case photo, movie, audio }
     public let id: String
     public let title: String
@@ -83,12 +88,16 @@ public struct BundleMediaCatalog: Sendable {
                   [rights.creator, rights.source, rights.acquiredAt, rights.approvalReference].allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
                 throw MediaCatalogError.unapprovedRights
             }
-            if asset.purpose == .instrumental {
+            switch asset.purpose {
+            case .instrumental:
                 guard asset.kind == .audio, rights.permitsMovieExport,
                       asset.cameraIDs.allSatisfy({ CameraCatalog.package(for: $0).supportsBuiltInSoundtrack }) else {
                     throw MediaCatalogError.incompatibleAsset
                 }
-            } else {
+            case .introduction:
+                // A still of any Camera's look, a Movie Camera's too.
+                guard asset.kind == .photo else { throw MediaCatalogError.incompatibleAsset }
+            case .cameraSample:
                 guard asset.kind != .audio, asset.cameraIDs.allSatisfy({
                     (CameraCatalog.package(for: $0).medium == .photo) == (asset.kind == .photo)
                 }) else { throw MediaCatalogError.incompatibleAsset }

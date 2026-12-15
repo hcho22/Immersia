@@ -9,7 +9,7 @@ import XCTest
 @MainActor
 final class RollsUITests: ScreenTestCase {
     private func app(store scenario: String) -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication.pastIntroduction()
         app.launchArguments += ["-ImmersiaDebugHosting", "signedIn", "-ImmersiaDebugGroupFilm", "open",
                                 "-ImmersiaDebugRollStore", scenario]
         return app

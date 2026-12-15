@@ -2,7 +2,8 @@ import NativeAdapters
 import SwiftUI
 
 /// Settings (A04): Privacy as three circles with the app's privacy paragraph and the way to iPhone Settings, then the
-/// Films rows, Trial, Subscription, Storage and backup and Saving to Photos, each opening in place to its full words.
+/// Films rows: Trial, Storage and backup and Saving to Photos, each opening in place to its full words, Subscription, and
+/// the way back to the introduction.
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -10,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.hosting) private var hosting
     @Environment(\.groupFilms) private var groupFilms
     @Environment(\.rollShop) private var rollShop
+    @Environment(\.introduction) private var introduction
 
     private static var versionLine: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -62,6 +64,21 @@ struct SettingsView: View {
                     SettingsDetailRow(title: "Storage and backup") { Text(PrivacyCopy.backup) }
                     SettingsDetailRow(title: "Saving to Photos") {
                         Text("Exports are optional. Photos receives only the revealed media you choose. A developed export is a flattened result, not a restorable Film or edit history.")
+                    }
+                    if let introduction {
+                        Button { introduction.showAgain(); dismiss() } label: {
+                            HStack {
+                                Text("Show the introduction again").orbitFont(.body, weight: .semibold).foregroundStyle(.white)
+                                    .multilineTextAlignment(.leading)
+                                Spacer()
+                                Image(systemName: "arrow.counterclockwise").font(.orbit(size: 12, weight: .bold, relativeTo: .body))
+                                    .foregroundStyle(Orbit.label).accessibilityHidden(true)
+                            }
+                            .orbitRow()
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("show-introduction")
                     }
                     if let error = model.catalogError { OrbitNote(.error, error) }
                     Text(Self.versionLine).orbitFont(.footnote).foregroundStyle(Orbit.smallest)

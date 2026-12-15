@@ -1,4 +1,189 @@
 {
   "schemaVersion": 1,
-  "assets": []
+  "assets": [
+    {
+      "id": "introduction-scene",
+      "title": "The practice scene",
+      "cameraIDs": [
+        "mediumFormat6x6"
+      ],
+      "purpose": "introduction",
+      "kind": "photo",
+      "resourcePath": "introduction-scene.jpg",
+      "sha256": "913cc5d815e17d7acae16c8e1f8e837a46f84a512a5a4a7b1fdd6da292ae589f",
+      "rights": {
+        "clearance": "productionApproved",
+        "creator": "DimiTalen",
+        "source": "https://commons.wikimedia.org/wiki/File:Smallest_Jiz%C5%8D,_a_stone_wearing_a_red_hat_and_bib,_Kanmangafuchi_abyss,_Nikko,_2016.jpg",
+        "acquiredAt": "2026-12-13",
+        "approvalReference": "Evidence/NativeApp/introduction-089.md",
+        "licensePath": "introduction-license.txt",
+        "licenseSHA256": "5ae13192d32953e5e79821ef49cf9e24b0a7164389ff9855b5dbc2b7e3c9014c",
+        "permitsBundling": true,
+        "permitsMovieExport": false,
+        "attribution": ""
+      }
+    },
+    {
+      "id": "introduction-6x6-color",
+      "title": "6×6 in color",
+      "cameraIDs": [
+        "mediumFormat6x6"
+      ],
+      "purpose": "introduction",
+      "kind": "photo",
+      "resourcePath": "introduction-6x6-color.jpg",
+      "sha256": "b8051e95eb70815280915e6d1090800b3c1e9e044cca86156a7c08e719752f0c",
+      "rights": {
+        "clearance": "productionApproved",
+        "creator": "DimiTalen",
+        "source": "https://commons.wikimedia.org/wiki/File:Smallest_Jiz%C5%8D,_a_stone_wearing_a_red_hat_and_bib,_Kanmangafuchi_abyss,_Nikko,_2016.jpg",
+        "acquiredAt": "2026-12-13",
+        "approvalReference": "Evidence/NativeApp/introduction-089.md",
+        "licensePath": "introduction-license.txt",
+        "licenseSHA256": "5ae13192d32953e5e79821ef49cf9e24b0a7164389ff9855b5dbc2b7e3c9014c",
+        "permitsBundling": true,
+        "permitsMovieExport": false,
+        "attribution": ""
+      }
+    },
+    {
+      "id": "introduction-6x6-black-and-white",
+      "title": "6×6 in black and white",
+      "cameraIDs": [
+        "mediumFormat6x6"
+      ],
+      "purpose": "introduction",
+      "kind": "photo",
+      "resourcePath": "introduction-6x6-black-and-white.jpg",
+      "sha256": "804da3c81a54d72d617969e425ce5a29017f345f8bc49f09a3387a1cf1a05d22",
+      "rights": {
+        "clearance": "productionApproved",
+        "creator": "DimiTalen",
+        "source": "https://commons.wikimedia.org/wiki/File:Smallest_Jiz%C5%8D,_a_stone_wearing_a_red_hat_and_bib,_Kanmangafuchi_abyss,_Nikko,_2016.jpg",
+        "acquiredAt": "2026-12-13",
+        "approvalReference": "Evidence/NativeApp/introduction-089.md",
+        "licensePath": "introduction-license.txt",
+        "licenseSHA256": "5ae13192d32953e5e79821ef49cf9e24b0a7164389ff9855b5dbc2b7e3c9014c",
+        "permitsBundling": true,
+        "permitsMovieExport": false,
+        "attribution": ""
+      }
+    },
+    {
+      "id": "introduction-disposable",
+      "title": "Disposable",
+      "cameraIDs": [
+        "disposable1990s"
+      ],
+      "purpose": "introduction",
+      "kind": "photo",
+      "resourcePath": "introduction-disposable.jpg",
+      "sha256": "966d568873269ef36fa24fc7af9d688dcd0e354f0137664fffcfef852c258481",
+      "rights": {
+        "clearance": "productionApproved",
+        "creator": "DimiTalen",
+        "source": "https://commons.wikimedia.org/wiki/File:Smallest_Jiz%C5%8D,_a_stone_wearing_a_red_hat_and_bib,_Kanmangafuchi_abyss,_Nikko,_2016.jpg",
+        "acquiredAt": "2026-12-13",
+        "approvalReference": "Evidence/NativeApp/introduction-089.md",
+        "licensePath": "introduction-license.txt",
+        "licenseSHA256": "5ae13192d32953e5e79821ef49cf9e24b0a7164389ff9855b5dbc2b7e3c9014c",
+        "permitsBundling": true,
+        "permitsMovieExport": false,
+        "attribution": ""
+      }
+    },
+    {
+      "id": "introduction-instant",
+      "title": "Instant",
+      "cameraIDs": [
+        "instant1970s"
+      ],
+      "purpose": "introduction",
+      "kind": "photo",
+      "resourcePath": "introduction-instant.jpg",
+      "sha256": "ed49ff6fc3d82ed0cf67645544876a472aeaf586415a748f358687225bd37e68",
+      "rights": {
+        "clearance": "productionApproved",
+        "creator": "DimiTalen",
+        "source": "https://commons.wikimedia.org/wiki/File:Smallest_Jiz%C5%8D,_a_stone_wearing_a_red_hat_and_bib,_Kanmangafuchi_abyss,_Nikko,_2016.jpg",
+        "acquiredAt": "2026-12-13",
+        "approvalReference": "Evidence/NativeApp/introduction-089.md",
+        "licensePath": "introduction-license.txt",
+        "licenseSHA256": "5ae13192d32953e5e79821ef49cf9e24b0a7164389ff9855b5dbc2b7e3c9014c",
+        "permitsBundling": true,
+        "permitsMovieExport": false,
+        "attribution": ""
+      }
+    },
+    {
+      "id": "introduction-super-8",
+      "title": "Super 8",
+      "cameraIDs": [
+        "super8HomeMovie"
+      ],
+      "purpose": "introduction",
+      "kind": "photo",
+      "resourcePath": "introduction-super-8.jpg",
+      "sha256": "725f2ae85e173563c417c48ee886ca8876321109a9195f5c1fcde9206109940c",
+      "rights": {
+        "clearance": "productionApproved",
+        "creator": "DimiTalen",
+        "source": "https://commons.wikimedia.org/wiki/File:Smallest_Jiz%C5%8D,_a_stone_wearing_a_red_hat_and_bib,_Kanmangafuchi_abyss,_Nikko,_2016.jpg",
+        "acquiredAt": "2026-12-13",
+        "approvalReference": "Evidence/NativeApp/introduction-089.md",
+        "licensePath": "introduction-license.txt",
+        "licenseSHA256": "5ae13192d32953e5e79821ef49cf9e24b0a7164389ff9855b5dbc2b7e3c9014c",
+        "permitsBundling": true,
+        "permitsMovieExport": false,
+        "attribution": ""
+      }
+    },
+    {
+      "id": "introduction-16mm-color",
+      "title": "16mm in color",
+      "cameraIDs": [
+        "cinema16mm"
+      ],
+      "purpose": "introduction",
+      "kind": "photo",
+      "resourcePath": "introduction-16mm-color.jpg",
+      "sha256": "68fe44cb34446415deeaabc908ef7795a1babec30560b27b556883d37b0b63d7",
+      "rights": {
+        "clearance": "productionApproved",
+        "creator": "DimiTalen",
+        "source": "https://commons.wikimedia.org/wiki/File:Smallest_Jiz%C5%8D,_a_stone_wearing_a_red_hat_and_bib,_Kanmangafuchi_abyss,_Nikko,_2016.jpg",
+        "acquiredAt": "2026-12-13",
+        "approvalReference": "Evidence/NativeApp/introduction-089.md",
+        "licensePath": "introduction-license.txt",
+        "licenseSHA256": "5ae13192d32953e5e79821ef49cf9e24b0a7164389ff9855b5dbc2b7e3c9014c",
+        "permitsBundling": true,
+        "permitsMovieExport": false,
+        "attribution": ""
+      }
+    },
+    {
+      "id": "introduction-16mm-black-and-white",
+      "title": "16mm in black and white",
+      "cameraIDs": [
+        "cinema16mm"
+      ],
+      "purpose": "introduction",
+      "kind": "photo",
+      "resourcePath": "introduction-16mm-black-and-white.jpg",
+      "sha256": "8346bdb1bc2a14166c72468336ea863f30b06390b07a61dd777f7ecd438c922f",
+      "rights": {
+        "clearance": "productionApproved",
+        "creator": "DimiTalen",
+        "source": "https://commons.wikimedia.org/wiki/File:Smallest_Jiz%C5%8D,_a_stone_wearing_a_red_hat_and_bib,_Kanmangafuchi_abyss,_Nikko,_2016.jpg",
+        "acquiredAt": "2026-12-13",
+        "approvalReference": "Evidence/NativeApp/introduction-089.md",
+        "licensePath": "introduction-license.txt",
+        "licenseSHA256": "5ae13192d32953e5e79821ef49cf9e24b0a7164389ff9855b5dbc2b7e3c9014c",
+        "permitsBundling": true,
+        "permitsMovieExport": false,
+        "attribution": ""
+      }
+    }
+  ]
 }
