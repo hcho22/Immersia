@@ -104,6 +104,29 @@ final class CaptureSidewaysUITests: ScreenTestCase {
         try checkNoticeShowsWholeInEveryHold(app, name: "6×6-Manual-largest")
     }
 
+    /// At an accessibility text size a press on a shooting-screen control longer than about 0.15 s brings up the Large
+    /// Content Viewer, and lifting the finger over the control acts on it as a tap there does: over the focus switch's
+    /// Fixed half it chooses Fixed, and over Done it closes the screen (Evidence/NativeApp/large-content-viewer-lift-091.md).
+    /// The simulator has no lens, so the controls a lens brings (the Zoom Steps, the 6×6's sliders and the flash) and
+    /// Switch Camera, which has no lens to switch to, are left to a real iPhone (manual-validation.md, Y02).
+    func testControlsHeldAtAnAccessibilitySizeActWhenTheFingerLifts() throws {
+        let app = XCUIApplication.pastIntroduction()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXL"]
+        let title = try openShootingScreen(app, id: "disposable1990s", developsAtOnce: false)
+        defer { deleteFilm(titled: title, app) }
+        let focusMode = app.descendants(matching: .any)["capture-focus-mode"]
+        XCTAssertTrue(focusMode.exists(within: 10), "The Disposable offers its focus switch")
+        XCTAssertEqual(focusMode.value as? String, "Auto", "A new Film starts on Auto")
+        focusMode.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)).press(forDuration: 1)
+        let fixed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Fixed"), object: focusMode)
+        XCTAssertEqual(XCTWaiter().wait(for: [fixed], timeout: 5), .completed,
+                       "Fixed was not chosen when the finger lifted from a 1-second press on the focus switch's Fixed half")
+        let done = app.buttons["Done"]
+        done.press(forDuration: 1)
+        XCTAssertTrue(done.isGone(within: 10),
+                      "The shooting screen did not close when the finger lifted from a 1-second press on Done")
+    }
+
     /// What the screen shows, measured in the window's own portrait frame.
     private struct Layout: Equatable {
         var window: CGRect

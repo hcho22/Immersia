@@ -479,9 +479,10 @@ struct CaptureView: View {
         HStack(spacing: 0) {
             ForEach(steps) { step in
                 let selected = step == capture.controls.zoomStep
-                Button {
+                let select: @MainActor () -> Void = {
                     model.perform { try await capture.selectZoomStep(step) } failure: { error = $0 }
-                } label: {
+                }
+                Button(action: select) {
                     TurnedInPlace {
                         Text(step.label).font(.orbit(size: 12, weight: selected ? .extraBold : .bold, relativeTo: .footnote))
                             .lineLimit(1)
@@ -495,9 +496,9 @@ struct CaptureView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .largeContentViewer(action: select) { Text(step.label) }
                 .disabled(capture.phase != .idle || capture.busy)
                 .accessibilityLabel("Zoom \(step.spokenLabel)")
-                .accessibilityShowsLargeContentViewer { Text(step.label) }
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("zoom-\(step.label)")
             }
@@ -518,12 +519,12 @@ struct CaptureView: View {
                 .background(Orbit.button, in: Circle())
         }
         .buttonStyle(.plain)
+        .largeContentViewer(action: { openSlider = slider }) { Label(slider.name, systemImage: slider.symbol) }
         .disabled(!capture.lensIsLive)
         // "Focus" or "Exposure" with the slider's current value (FR-39).
         .accessibilityLabel(slider.name)
         .accessibilityValue(slider == .focus ? "\(Int((capture.focus * 100).rounded())) percent"
                                               : String(format: "%.1f EV", capture.exposure))
-        .accessibilityShowsLargeContentViewer { Label(slider.name, systemImage: slider.symbol) }
         .accessibilityIdentifier("strip-\(slider.identifier)")
         .controlStripLine(.settings)
     }
@@ -568,7 +569,7 @@ struct CaptureView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close \(slider.name)")
-            .accessibilityShowsLargeContentViewer { Label("Close \(slider.name)", systemImage: "xmark") }
+            .largeContentViewer(action: { openSlider = nil }) { Label("Close \(slider.name)", systemImage: "xmark") }
             .accessibilityIdentifier("strip-close-slider")
         }
         .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 4)
@@ -610,14 +611,15 @@ struct CaptureView: View {
         @Bindable var capture = controller
         if let film = model.film(filmID), film.completionState == .open, !shootingEnded {
             HStack(spacing: 32) {
-                Button("Switch Camera", systemImage: "arrow.triangle.2.circlepath.camera") {
+                let switchLens: @MainActor () -> Void = {
                     model.perform { try await capture.switchLens(film: film) } failure: { error = $0 }
                 }
-                .buttonStyle(ShootingButtonStyle())
-                .turnedWithTheHold()
-                .disabled(capture.phase != .idle || capture.busy)
-                .accessibilityShowsLargeContentViewer()
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                Button("Switch Camera", systemImage: "arrow.triangle.2.circlepath.camera", action: switchLens)
+                    .buttonStyle(ShootingButtonStyle())
+                    .turnedWithTheHold()
+                    .largeContentViewer(action: switchLens)
+                    .disabled(capture.phase != .idle || capture.busy)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 Button {
                     Task {
                         do { try await capture.shutter(film: film) }
@@ -639,8 +641,9 @@ struct CaptureView: View {
                     case .flashSwitch:
                         Toggle(isOn: $capture.flash) { Label("Flash", systemImage: capture.flash ? "bolt.fill" : "bolt.slash") }
                             .toggleStyle(ShootingToggleStyle())
-                            .turnedWithTheHold().disabled(capture.phase != .idle)
-                            .accessibilityShowsLargeContentViewer()
+                            .turnedWithTheHold()
+                            .largeContentViewer { capture.flash.toggle() }
+                            .disabled(capture.phase != .idle)
                     case .noFlash:
                         Image(systemName: "bolt.slash").font(.system(size: 20, weight: .regular))
                             .foregroundStyle(Orbit.disabledMark)
@@ -777,6 +780,7 @@ struct FocusModeSwitch: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .largeContentViewerLift { select(setting) }
             }
         }
         // Every segment as tall as the tallest, so the selected one's capsule is the same whichever is selected.
@@ -855,7 +859,7 @@ struct CaptureDoneRow: View {
                 .buttonStyle(.plain)
                 .contentShape(Self.tapArea)
                 .accessibilityLabel("Done")
-                .accessibilityShowsLargeContentViewer()
+                .largeContentViewer(action: done)
                 #if DEBUG
                 if developsAtOnce { DevelopAtOnceNotice() }
                 #endif
@@ -882,7 +886,7 @@ struct CaptureDoneRow: View {
         }
         .buttonStyle(.plain)
         .contentShape(Self.tapArea)
-            .accessibilityShowsLargeContentViewer()
+        .largeContentViewer(action: done)
         #if DEBUG
         DoneRowLayout {
             button

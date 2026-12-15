@@ -297,15 +297,41 @@ extension View {
     /// `accessibilityShowsLargeContentViewer()` does, and runs `action` when the finger that brought the viewer up lifts
     /// over the button, as UIKit does for its own controls. SwiftUI's viewer alone runs nothing on that lift, so a button
     /// with it does nothing for a press longer than about 0.15 s, or for a quick tap the app reads late
-    /// (Evidence/NativeApp/large-content-viewer-lift-090.md).
-    func largeContentViewer(action: @escaping () -> Void) -> some View {
-        accessibilityShowsLargeContentViewer()
-            .background { LargeContentViewerLift(action: action).allowsHitTesting(false) }
+    /// (Evidence/NativeApp/large-content-viewer-lift-090.md). It goes on the button, not inside its label, where SwiftUI
+    /// shows no viewer, and inside the button's `disabled(_:)`, since it reads whether the button is enabled from where it
+    /// sits (Evidence/NativeApp/large-content-viewer-lift-091.md).
+    func largeContentViewer(action: @escaping @MainActor () -> Void) -> some View {
+        accessibilityShowsLargeContentViewer().largeContentViewerLift(action: action)
+    }
+
+    /// The same, with the viewer showing `content`, as `accessibilityShowsLargeContentViewer(_:)` does.
+    func largeContentViewer<Content: View>(action: @escaping @MainActor () -> Void,
+                                           @ViewBuilder content: () -> Content) -> some View {
+        accessibilityShowsLargeContentViewer(content).largeContentViewerLift(action: action)
+    }
+
+    /// `largeContentViewer(action:)` while `shows` holds, and the button as it is otherwise. SwiftUI's viewer answers for
+    /// a button wherever its frame lies, also where a scroll view hides it under another control, and there it takes the
+    /// place of that control's own viewer (the Darkroom's 4:3 shape under the crop orientation button), so a button a
+    /// scroll view can hide that way shows the viewer only while it is wholly in sight.
+    @ViewBuilder func largeContentViewer(shows: Bool, action: @escaping @MainActor () -> Void) -> some View {
+        if shows {
+            largeContentViewer(action: action)
+        } else {
+            self
+        }
+    }
+
+    /// Runs `action` when the finger that brought up the Large Content Viewer of a control this view is a part of lifts
+    /// over this view, as a tap on this part does: the segments of a switch that shows the viewer as a whole each take
+    /// this, so the lift chooses the segment under the finger, as UIKit's segmented control does.
+    func largeContentViewerLift(action: @escaping @MainActor () -> Void) -> some View {
+        background { LargeContentViewerLift(action: action).allowsHitTesting(false) }
     }
 }
 
 private struct LargeContentViewerLift: UIViewRepresentable {
-    let action: () -> Void
+    let action: @MainActor () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
     func makeUIView(context: Context) -> LargeContentViewerLiftView { LargeContentViewerLiftView() }
@@ -316,11 +342,11 @@ private struct LargeContentViewerLift: UIViewRepresentable {
     }
 }
 
-/// A view the size of the button that takes no touches and follows the gesture of each Large Content Viewer interaction
-/// on its ancestors, which is SwiftUI's. A `UILargeContentViewerInteraction` of its own gets no touch over a SwiftUI
-/// button, whose gesture holds it, so its viewer never shows.
-private final class LargeContentViewerLiftView: UIView {
-    var action: () -> Void = {}
+/// A view the size of the button, or of the part of it that it acts for, that takes no touches and follows the gesture of
+/// each Large Content Viewer interaction on its ancestors, which is SwiftUI's. A `UILargeContentViewerInteraction` of its
+/// own gets no touch over a SwiftUI button, whose gesture holds it, so its viewer never shows.
+final class LargeContentViewerLiftView: UIView {
+    var action: @MainActor () -> Void = {}
     var offered = true
     /// SwiftUI adds its interaction only at the accessibility text sizes, also when the size changes while the app runs,
     /// so the ancestors are read again as each touch over this view begins, before the viewer's gesture can recognize.
@@ -363,8 +389,27 @@ private final class LargeContentViewerLiftView: UIView {
     /// The viewer's gesture ends when the finger lifts after the viewer showed; a quick tap fails it before it begins,
     /// and the button's own action runs instead.
     @objc private func viewerGestureChanged(_ recognizer: UIGestureRecognizer) {
-        guard recognizer.state == .ended, offered, bounds.contains(recognizer.location(in: self)) else { return }
+        guard recognizer.state == .ended else { return }
+        lifted(at: recognizer.location(in: self))
+    }
+
+    /// Runs the action for the viewer's finger lifting at `point`, in this view's space, where the button is enabled and
+    /// in sight there.
+    func lifted(at point: CGPoint) {
+        guard offered, shows(point) else { return }
         action()
+    }
+
+    /// Whether `point`, in this view's space, is in sight: inside this view and every layer above it that clips what it
+    /// holds, as a scroll view does, and under none that is hidden or transparent. Every such view watches the same
+    /// gesture, so a button scrolled out of sight under another control, or laid out unseen to keep its room (the 6×6's
+    /// closed slider under the strip), would otherwise act on a lift over that control.
+    private func shows(_ point: CGPoint) -> Bool {
+        guard bounds.contains(point) else { return false }
+        return sequence(first: layer, next: \.superlayer).allSatisfy { above in
+            !above.isHidden && above.opacity > 0
+                && (!above.masksToBounds || above.bounds.contains(layer.convert(point, to: above)))
+        }
     }
 }
 

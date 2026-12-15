@@ -806,7 +806,6 @@ private final class DarkroomLayoutProbe {
     @ObservationIgnored var printFrame = CGRect.null
     @ObservationIgnored var controlsFrame = CGRect.null
     @ObservationIgnored var toolFrames: [Int: CGRect] = [:]
-    @ObservationIgnored var resetFrame = CGRect.null
     var toolsFrame: CGRect { toolFrames[0] ?? .null }
 }
 
@@ -830,10 +829,7 @@ private struct DarkroomLayoutProbeView: View {
                 Slider(value: .constant(0.5))
                 Color.clear.frame(height: probe.extraControlsHeight)
             }.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.controlsFrame = $0 }
-        } reset: {
-            Button("Reset to Original", systemImage: "arrow.counterclockwise") { }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.resetFrame = $0 }
-        }
+        } resetToOriginal: { }
         .dynamicTypeSize(probe.dynamicTypeSize)
         .transformEnvironment(\.verticalSizeClass) { if probe.landscape { $0 = .compact } }
         .frame(height: probe.height)
