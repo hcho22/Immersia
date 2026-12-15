@@ -146,9 +146,11 @@
     requestAnimationFrame(() => {
       arranging = false;
       if (window.innerWidth !== size[0] || Math.abs(window.innerHeight - size[1]) > 160) arrange();
-      else onScroll();
+      else if (story.classList.contains('play')) onScroll();
     });
   }, { passive: true });
   reduced.addEventListener('change', arrange);
   arrange();
+  // The first arrangement usually runs before Manrope has loaded, with the fallback face's line breaks.
+  document.fonts.ready.then(arrange);
 })();

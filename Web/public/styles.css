@@ -96,6 +96,8 @@ button { font: inherit; color: inherit; }
 .seg { display: flex; padding: 3px; border-radius: 999px; background: var(--taste-button); font-weight: 700; font-size: 12px; }
 .seg span { padding: 8px 14px; border-radius: 999px; }
 .seg span.on { background: #fff; color: #000; }
+.seg.zoom span { padding: 8px 10px; color: var(--taste-ink-body); }
+.seg.zoom span.on { color: #000; font-weight: 800; }
 .shut { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px 0; }
 .rb { width: 50px; height: 50px; border-radius: 50%; background: var(--taste-button); display: grid; place-items: center; }
 .rb-empty { visibility: hidden; }
@@ -164,7 +166,7 @@ button { font: inherit; color: inherit; }
 .story.play .story-copy { display: block; grid-column: 1; grid-row: 1; }
 .story.play .story-copy .lab { text-align: left; margin-bottom: 28px; }
 .story.play .steps { display: flex; flex-direction: column; gap: 26px; }
-.story.play .step { opacity: .32; transition: opacity 300ms var(--taste-ease); }
+.story.play .step { margin-bottom: 0; opacity: .32; transition: opacity 300ms var(--taste-ease); }
 .story.play .step.on { opacity: 1; }
 .story.play .step .n { background: var(--taste-button); box-shadow: none; color: #fff; }
 .story.play .step.on .n { background: #fff; color: #000; }
