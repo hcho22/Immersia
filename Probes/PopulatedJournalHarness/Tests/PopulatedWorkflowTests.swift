@@ -940,6 +940,48 @@ final class PopulatedWorkflowTests: HarnessTestCase {
         XCTAssertFalse(app.buttons["Dodge / Burn"].exists, "\(name): Dodge/Burn is not a Darkroom tool")
     }
 
+    /// At an accessibility text size a press on a Darkroom button longer than about 0.15 s brings up the Large Content
+    /// Viewer, and lifting the finger over the button acts on it as a tap does
+    /// (Evidence/NativeApp/large-content-viewer-lift-091.md): a crop shape is chosen, the crop turns between sideways and
+    /// upright, the print turns a quarter each way, which turns the crop with it, and Reset to Original takes the crop away.
+    func testDarkroomButtonsHeldAtAnAccessibilitySizeActWhenTheFingerLifts() throws {
+        let app = launch(arguments: ["--developed-photo", "--hide-inspection-bar",
+                                     "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXL"])
+        openFilm(app)
+        let open = app.buttons["Open photo 1"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        tapWhole(app, open)
+        tapDarkroom(app)
+        XCTAssertTrue(app.navigationBars["Darkroom"].waitForExistence(timeout: 10))
+        tapWhole(app, app.buttons["Adjust"])
+        let original = app.buttons["darkroom-crop-shape-Original"]
+        let freeform = app.buttons["darkroom-crop-shape-Freeform"]
+        XCTAssertTrue(freeform.waitForExistence(timeout: 20), "Adjust offers the crop shapes")
+        XCTAssertTrue(freeform.isSelected, "A print with no crop is Freeform")
+
+        original.press(forDuration: 1)
+        XCTAssertTrue(waitForSelection(original),
+                      "Original was not chosen when the finger lifted from a 1-second press on it")
+        let orientation = app.buttons["darkroom-crop-orientation"]
+        for (button, name) in [(orientation, "the crop orientation"), (app.buttons["darkroom-rotate-right"], "Rotate right"),
+                               (app.buttons["darkroom-rotate-left"], "Rotate left")] {
+            let before = try XCTUnwrap(orientation.value as? String)
+            let turned = before == "Upright" ? "Sideways" : "Upright"
+            button.press(forDuration: 1)
+            XCTAssertTrue(waitForValue(orientation, in: [turned], timeout: 5),
+                          "The crop did not turn \(turned.lowercased()) when the finger lifted from a 1-second press on \(name)")
+        }
+
+        app.buttons["Reset to Original"].press(forDuration: 1)
+        XCTAssertTrue(waitForSelection(freeform),
+                      "The crop was not taken away when the finger lifted from a 1-second press on Reset to Original")
+    }
+
+    private func waitForSelection(_ element: XCUIElement) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: 5) == .completed
+    }
+
     /// The Darkroom locks portrait even when opened over the landscape photo view, then restores that view's orientation.
     func testDarkroomOpenedFromLandscapePhotoViewRestoresThePhotoView() throws {
         XCUIDevice.shared.orientation = .portrait

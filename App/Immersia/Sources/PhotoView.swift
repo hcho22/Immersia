@@ -12,14 +12,14 @@ import SwiftUI
 /// needs at the default text size (`controlBandHeight`). At larger text sizes, and under an error or the note about saved
 /// Dodge/Burn strokes, the band scrolls inside itself and shows that it does (`BandScrollView`); the print never
 /// shrinks. Rendering shows over the print. Reset to Original stays in the bottom bar.
-struct DarkroomLayout<Preview: View, Tools: View, Controls: View, Reset: View>: View {
+struct DarkroomLayout<Preview: View, Tools: View, Controls: View>: View {
     let rendering: Bool
     let error: String?
     @ViewBuilder let preview: Preview
     /// One button per tool, in a row across the band.
     @ViewBuilder let tools: Tools
     @ViewBuilder let controls: Controls
-    @ViewBuilder let reset: Reset
+    let resetToOriginal: @MainActor () -> Void
 
     /// The band's height: what the tallest tool needs at the default text size, with Orbit's tool row of round buttons
     /// named under them (I01), held whole on an iPhone SE by `PopulatedWorkflowTests`. It was 250 with a row of icons alone,
@@ -56,10 +56,10 @@ struct DarkroomLayout<Preview: View, Tools: View, Controls: View, Reset: View>: 
         // Reset to Original stays under the band (I01) at one height, as a bar's button does: its words grow no further
         // than the default text size, and larger sizes get the Large Content Viewer, so the print's area never changes.
         .safeAreaBar(edge: .bottom) {
-            reset
+            Button("Reset to Original", systemImage: "arrow.counterclockwise", action: resetToOriginal)
                 .buttonStyle(DarkroomResetStyle())
                 .dynamicTypeSize(...DynamicTypeSize.large)
-                .accessibilityShowsLargeContentViewer()
+                .largeContentViewer(action: resetToOriginal)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
         }
@@ -496,6 +496,8 @@ struct DarkroomView: View {
     @State private var shape = CropShape.freeform
     @State private var upright = false
     @State private var shapeRead = false
+    /// The crop shapes wholly in sight in their row, the ones that show the Large Content Viewer.
+    @State private var shapesInSight = Set<CropShape>()
     /// Whether the straighten dial is moving, which shows the crop box's grid.
     @State private var dialing = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -539,13 +541,11 @@ struct DarkroomView: View {
                 }
                 heading
                 controls
-            } reset: {
-                Button("Reset to Original", systemImage: "arrow.counterclockwise") {
-                    recipe.resetToOriginal()
-                    shapeRead = false
-                    readShape()
-                    render()
-                }
+            } resetToOriginal: {
+                recipe.resetToOriginal()
+                shapeRead = false
+                readShape()
+                render()
             }
             .navigationTitle("Darkroom").navigationBarTitleDisplayMode(.inline)
             .orbitSheetGround(screen: true)
@@ -677,9 +677,9 @@ struct DarkroomView: View {
             Text(tool.rawValue).font(.orbit(size: 13, weight: .bold, relativeTo: .footnote)).foregroundStyle(.white)
             if tool == .adjust {
                 Spacer()
-                Button { turn(left: true) } label: { turnLabel("Rotate left", systemImage: "rotate.left") }
+                Self.roundButton("Rotate left", systemImage: "rotate.left") { turn(left: true) }
                     .accessibilityIdentifier("darkroom-rotate-left")
-                Button { turn(left: false) } label: { turnLabel("Rotate right", systemImage: "rotate.right") }
+                Self.roundButton("Rotate right", systemImage: "rotate.right") { turn(left: false) }
                     .accessibilityIdentifier("darkroom-rotate-right")
             }
         }
@@ -687,19 +687,17 @@ struct DarkroomView: View {
         .frame(minHeight: 44)
     }
 
-    /// A quarter-turn button's icon, with the circle the bordered style draws around it 44 points across, a whole tap
-    /// target.
-    private func turnLabel(_ title: String, systemImage: String) -> some View {
-        Self.roundSymbol(title, systemImage: systemImage)
-    }
-
-    /// The icon of one of Adjust's round buttons, inside the 44-point circle the bordered style draws around it. Like the
-    /// tool row's icons it stops growing with the text size at the largest ordinary size, where it still fits its circle,
-    /// and the Large Content Viewer shows it larger.
-    private static func roundSymbol(_ title: String, systemImage: String) -> some View {
-        Label(title, systemImage: systemImage).labelStyle(.iconOnly).frame(width: 44, height: 44)
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .accessibilityShowsLargeContentViewer()
+    /// One of Adjust's round buttons: its icon inside the 44-point circle the bordered style draws around it, a whole tap
+    /// target. Like the tool row's icons it stops growing with the text size at the largest ordinary size, where it still
+    /// fits its circle, and the Large Content Viewer shows it larger. The viewer is the button's: inside its label it never
+    /// showed (Evidence/NativeApp/large-content-viewer-lift-091.md).
+    private static func roundButton(_ title: String, systemImage: String,
+                                    action: @escaping @MainActor () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage).labelStyle(.iconOnly).frame(width: 44, height: 44)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        }
+        .largeContentViewer(action: action)
     }
 
     @ViewBuilder private var controls: some View {
@@ -784,7 +782,13 @@ struct DarkroomView: View {
                             .accessibilityLabel(Self.spoken(choice))
                             .accessibilityAddTraits(shape == choice ? .isSelected : [])
                             .accessibilityIdentifier("darkroom-crop-shape-\(choice.rawValue)")
-                            .accessibilityShowsLargeContentViewer()
+                            .largeContentViewer(shows: shapesInSight.contains(choice)) { choose(choice) }
+                            // 0.99 rather than 1, so rounding cannot take the viewer from a shape the row shows whole;
+                            // the hundredth it can leave hidden is less than the 4 points between the row and the
+                            // crop orientation button.
+                            .onScrollVisibilityChange(threshold: 0.99) { inSight in
+                                if inSight { shapesInSight.insert(choice) } else { shapesInSight.remove(choice) }
+                            }
                             .id(choice)
                         }
                     }
@@ -799,11 +803,9 @@ struct DarkroomView: View {
                 .onChange(of: shape) { _, chosen in withAnimation { row.scrollTo(chosen) } }
                 .onChange(of: dynamicTypeSize) { row.scrollTo(shape) }
             }
-            Button {
+            Self.roundButton("Crop orientation", systemImage: upright ? "rectangle.portrait" : "rectangle") {
                 upright.toggle()
                 reshape()
-            } label: {
-                Self.roundSymbol("Crop orientation", systemImage: upright ? "rectangle.portrait" : "rectangle")
             }
             .buttonStyle(OrbitCircleButtonStyle())
             .disabled(!shape.turns)

@@ -2338,10 +2338,10 @@ nonmigration are both required; one cannot substitute for the other.
 | FR-01 A01...A11 | M01, M02, M04, M05, H03, H08, M09, M18...M20, M30, and for A11 (each look judged against its Format Reference, no aging added) L01, L03, L05 and I01; quality and rights decisions remain open. |
 | FR-02 A01...A02 | M03, M12, M24, G01 to G03 for the introduction, and X01 for Start a Film held at an accessibility text size. |
 | FR-03 A01...A03 | M01, M02, M06, T01. |
-| FR-04 A01...A06 | M04, M06...M08, M12, M15...M17, T02...T08, S03, S05; the viewfinder never previewing the developed result is also watched in L03 and L05; the shooting screen held sideways, the 6×6's viewfinder and its zoom steps are H01 to H10, the Instant's camera after each exposure is C01, and the control strip under the Viewfinder area and the top bar held sideways (2026-10-29) are U01 to U03. |
+| FR-04 A01...A06 | M04, M06...M08, M12, M15...M17, T02...T08, S03, S05; the viewfinder never previewing the developed result is also watched in L03 and L05; the shooting screen held sideways, the 6×6's viewfinder and its zoom steps are H01 to H10, the Instant's camera after each exposure is C01, the control strip under the Viewfinder area and the top bar held sideways (2026-10-29) are U01 to U03, and the shooting screen's controls held at an accessibility text size are Y02. |
 | FR-05 A01...A06 | M07, M18...M20, M29, L03, L04, L06, and H04 for a clip's orientation; approved output specs still needed, and L08 puts one of them, color tags on a Movie, to the captain. |
 | FR-06 A01...A05 | M09...M11, M24, L01, L02, L07, I03, S03, F01 and F02 for the early-finish action's label, and R01 to R05 for a Development that stops when Immersia leaves the screen and its words (2026-10-29). |
-| FR-07 A01...A05 (PRD 2.1 baseline) | M13, M14, M28, D01, D04, I02, W01 to W06 (current Darkroom layout and controls); FR-29 to FR-34 supersede the baseline orientation, Crop and Dodge/Burn tool details; Z01 to Z08 for Print Zoom in the photo view and the Darkroom and Adjust's crop box and straighten dial (2026-10-29). |
+| FR-07 A01...A05 (PRD 2.1 baseline) | M13, M14, M28, D01, D04, I02, W01 to W06 (current Darkroom layout and controls); FR-29 to FR-34 supersede the baseline orientation, Crop and Dodge/Burn tool details; Z01 to Z08 for Print Zoom in the photo view and the Darkroom and Adjust's crop box and straighten dial (2026-10-29), and Y01 for the Darkroom's buttons held at an accessibility text size. |
 | FR-08 A01...A10 | M12, M15...M17, M25, B01...B04; L04 for what an exported copy reports, D02 for its size and format, Q09 for the Instant's one question about its originals (D03 before 2026-10-26), and L08 for how an exported Movie looks elsewhere. |
 | FR-16 A01...A08 | M21...M23, T07, B03. |
 | FR-18 A01...A05 | M24, M25, T01, T07, T10, B03. |
@@ -3319,10 +3319,88 @@ The viewer shows and nothing opens when the finger lifts over Start a Film, the 
 
 **What is a finding and not a failure.**
 Where the viewer shows and how long a press takes to bring it up are iOS's.
-The Darkroom's and the shooting screen's controls that show the viewer still do nothing when the finger lifts after it shows; that is known ([090](large-content-viewer-lift-090.md), "What is not shown") and not part of X01.
+The Darkroom's and the shooting screen's controls that show the viewer are Y01 and Y02, not part of X01.
 
 **Write down.**
 The iPhone, its iOS version, a screen recording of steps 2 and 3, and what opened at each step.
+
+## The Large Content Viewer on the Darkroom and the Shooting Screen on a Real iPhone
+
+At the accessibility text sizes the Darkroom's and the shooting screen's buttons show their symbol or words in the Large Content Viewer while a finger rests on them, as Start a Film does (X01).
+Before this change, lifting that finger did nothing on any of them, and Adjust's round buttons showed no viewer at all ([091](large-content-viewer-lift-091.md), "Where 090 was wrong").
+The build acts when the finger lifts over the button it rests on, as a tap there does, and lifting it anywhere else does nothing ([091](large-content-viewer-lift-091.md)).
+Where one control shows the viewer for several parts, the focus switch's "Auto / Fixed" or "Auto / Manual", the lift chooses the part under the finger, as it does on UIKit's segmented control.
+The simulator holds a 1-second press on the Darkroom's shapes, turn buttons and Reset to Original (`PopulatedWorkflowTests`) and on the focus switch and Done (`CaptureSidewaysUITests`); it has no lens, so the Zoom Steps, the 6×6's Focus and Exposure buttons, Switch Camera and the flash are held only here.
+No candidate pinned so far holds this change; run Y01 and Y02 once the candidate holds it (The Candidate, above).
+Run by hand on HC_iPhone13 with the candidate installed.
+Each scenario reads **UNTESTED: physical execution deferred**.
+
+### Y01 - The Darkroom's buttons held at an accessibility text size
+
+**Steps.**
+
+1. In Settings → Accessibility → Display & Text Size → Larger Text, turn on Larger Accessibility Sizes and drag the slider to the second-largest size.
+2. In Immersia, open a developed picture of a Disposable or 6×6 Film, open the Darkroom and choose **Adjust**.
+3. Touch and hold **Original** in the row of crop shapes for about a second, look at the screen, and lift the finger without moving it.
+4. Touch and hold the crop orientation button, beside the row of shapes, for about a second and lift the finger.
+5. Touch and hold **Rotate right** for about a second and lift the finger, then do the same on **Rotate left**.
+6. Touch and hold **Square**, slide the finger up over the print while the viewer shows, and lift it there.
+7. Touch and hold **Reset to Original** for about a second and lift the finger.
+8. Tap Rotate right once, quickly.
+
+**Expect.**
+
+- In step 3 the viewer shows "Original" in the middle of the screen while the finger rests, and when the finger lifts the viewer goes and Original is the chosen shape, its crop box the picture's own shape.
+- In step 4 the viewer shows the button's rectangle symbol, never a crop shape's name such as "4:3", and when the finger lifts the crop box turns between upright and sideways once.
+- In step 5 the print turns a quarter turn right and then back, once each.
+- In step 6 the viewer goes when the finger lifts, and the shape stays Original.
+- In step 7 the print is back as it developed and the shape is Freeform again.
+- In step 8 the print turns a quarter turn, as a tap always did.
+
+**It fails if.**
+The viewer shows and nothing happens when the finger lifts over a button, a button acts twice, or a button acts when the finger lifts away from it.
+
+**What is a finding and not a failure.**
+Where the viewer shows and how long a press takes to bring it up are iOS's.
+The straighten dial shows the viewer and is dragged, not tapped, so lifting the finger from it does nothing more than end the viewer.
+
+**Write down.**
+The iPhone, its iOS version, a screen recording of steps 3 to 7, and what each step did.
+
+### Y02 - The shooting screen's controls held at an accessibility text size
+
+**Steps.**
+
+1. With the text size of Y01, load a 6×6 Film, or open one that is not complete, and open its camera.
+2. Touch and hold the focus switch over **Manual** for about a second, look at the screen, and lift the finger without moving it.
+3. Touch and hold a Zoom Step that is not the chosen one for about a second and lift the finger.
+4. Touch and hold the Focus button in the control strip for about a second and lift the finger; then touch and hold the close button at the end of the slider that opens for about a second and lift the finger.
+5. Do the same with the Exposure button.
+6. Touch and hold **Switch Camera** for about a second and lift the finger; do it again to come back to the rear lens.
+7. Touch and hold **Done**, slide the finger down over the viewfinder while the viewer shows, and lift it there.
+8. Touch and hold Done for about a second and lift the finger.
+9. Load a Disposable Film, or open one that is not complete, open its camera, and touch and hold the flash button for about a second before lifting the finger; do it again.
+10. Turn the iPhone sideways and repeat step 3 with the Zoom Steps of a 6×6 Film, then step 8.
+
+**Expect.**
+
+- In step 2 the viewer shows "Auto / Manual" while the finger rests, and when the finger lifts the switch is on Manual and the Focus button shows in the strip.
+- In step 3 the viewer shows the step's label, and when the finger lifts the viewfinder zooms to that step, once.
+- In steps 4 and 5 the slider opens in the strip when the finger lifts from its button, and closes when the finger lifts from its close button.
+- In step 6 the viewfinder changes to the front lens and back, once each.
+- In step 7 the viewer goes when the finger lifts and the shooting screen stays.
+- In step 8 the shooting screen closes.
+- In step 9 the flash turns on with the first lift and off with the second.
+- In step 10 the lifts act as they did upright.
+
+**It fails if.**
+The viewer shows and nothing happens when the finger lifts over a control, a control acts twice, or a control acts when the finger lifts away from it.
+
+**What is a finding and not a failure.**
+Where the viewer shows and how long a press takes to bring it up are iOS's.
+
+**Write down.**
+The iPhone, its iOS version, a screen recording of steps 2 to 9, and what each step did.
 
 ## v2 Stage 1: the Backend and Sign-in on Real iPhones and the Real Services
 
