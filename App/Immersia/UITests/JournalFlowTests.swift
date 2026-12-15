@@ -152,6 +152,18 @@ final class JournalFlowTests: ScreenTestCase {
         retainScreenshot(name: "Settings-landscape-accessibility-largest")
     }
 
+    /// At an accessibility text size a press on Start a Film longer than about 0.15 s brings up the Large Content Viewer,
+    /// and lifting the finger over the button opens the catalog, as lifting it over a UIKit control acts on that control
+    /// (Evidence/NativeApp/large-content-viewer-lift-090.md, which also has the CI run where a tap read late did nothing).
+    func testStartAFilmHeldAtAnAccessibilitySizeOpensTheCatalogOnLift() throws {
+        let app = XCUIApplication.shippingGate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXL"]
+        launchWithEmptyJournal(app)
+        app.buttons["start-film"].press(forDuration: 1)
+        XCTAssertTrue(app.navigationBars["Choose a Camera"].waitForExistence(timeout: 30),
+                      "The Camera catalog did not open when the finger lifted from a 1-second press on Start a Film")
+    }
+
     func testDeniedCameraAtLoadFilmLoadsNothingAndPointsToSettings() throws {
         let app = XCUIApplication.shippingGate()
         app.resetAuthorizationStatus(for: .camera)

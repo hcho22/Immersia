@@ -1,6 +1,7 @@
 import CoreText
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// Orbit, the app's look (the captain, 2026-11-20: "a - keep cream, approve and build it"): black, white and greys, one
 /// typeface, circles throughout, the red shutter or record button as the one bright color and a soft cream for each
@@ -289,6 +290,104 @@ struct OrbitRoundMainActionStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
+}
+
+extension View {
+    /// Shows this button in the Large Content Viewer at the accessibility text sizes, as
+    /// `accessibilityShowsLargeContentViewer()` does, and runs `action` when the finger that brought the viewer up lifts
+    /// over the button, as UIKit does for its own controls. SwiftUI's viewer alone runs nothing on that lift, so a button
+    /// with it does nothing for a press longer than about 0.15 s, or for a quick tap the app reads late
+    /// (Evidence/NativeApp/large-content-viewer-lift-090.md).
+    func largeContentViewer(action: @escaping () -> Void) -> some View {
+        accessibilityShowsLargeContentViewer()
+            .background { LargeContentViewerLift(action: action).allowsHitTesting(false) }
+    }
+}
+
+private struct LargeContentViewerLift: UIViewRepresentable {
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeUIView(context: Context) -> LargeContentViewerLiftView { LargeContentViewerLiftView() }
+
+    func updateUIView(_ view: LargeContentViewerLiftView, context: Context) {
+        view.action = action
+        view.offered = isEnabled
+    }
+}
+
+/// A view the size of the button that takes no touches and follows the gesture of each Large Content Viewer interaction
+/// on its ancestors, which is SwiftUI's. A `UILargeContentViewerInteraction` of its own gets no touch over a SwiftUI
+/// button, whose gesture holds it, so its viewer never shows.
+private final class LargeContentViewerLiftView: UIView {
+    var action: () -> Void = {}
+    var offered = true
+    /// SwiftUI adds its interaction only at the accessibility text sizes, also when the size changes while the app runs,
+    /// so the ancestors are read again as each touch over this view begins, before the viewer's gesture can recognize.
+    private lazy var touchWatch = TouchBeganRecognizer { [weak self] touch in
+        guard let self, bounds.contains(touch.location(in: self)) else { return }
+        watchViewers()
+    }
+    /// This view leaves each recognizer when it leaves the window, so none sends to it after it is gone.
+    private var watched: [Weak<UIGestureRecognizer>] = []
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        touchWatch.view?.removeGestureRecognizer(touchWatch)
+        for recognizer in watched.compactMap(\.value) {
+            recognizer.removeTarget(self, action: #selector(viewerGestureChanged(_:)))
+        }
+        watched = []
+        guard let window else { return }
+        window.addGestureRecognizer(touchWatch)
+        watchViewers()
+    }
+
+    private func watchViewers() {
+        let recognizers = sequence(first: self as UIView, next: { $0.superview })
+            .flatMap(\.interactions)
+            .compactMap { ($0 as? UILargeContentViewerInteraction)?.gestureRecognizerForExclusionRelationship }
+        for recognizer in recognizers where !watched.contains(where: { $0.value === recognizer }) {
+            recognizer.addTarget(self, action: #selector(viewerGestureChanged(_:)))
+            watched.append(Weak(recognizer))
+        }
+    }
+
+    /// The viewer's gesture ends when the finger lifts after the viewer showed; a quick tap fails it before it begins,
+    /// and the button's own action runs instead.
+    @objc private func viewerGestureChanged(_ recognizer: UIGestureRecognizer) {
+        guard recognizer.state == .ended, offered, bounds.contains(recognizer.location(in: self)) else { return }
+        action()
+    }
+}
+
+/// Reports each touch as it begins and fails at once, so it never holds a touch from another gesture.
+private final class TouchBeganRecognizer: UIGestureRecognizer {
+    private let began: (UITouch) -> Void
+
+    init(began: @escaping (UITouch) -> Void) {
+        self.began = began
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesEnded = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        touches.forEach(began)
+        state = .failed
+    }
+}
+
+private struct Weak<Value: AnyObject> {
+    weak var value: Value?
+    init(_ value: Value) { self.value = value }
 }
 
 /// An icon over its word, as the round main action and the Film Stock choice show them.

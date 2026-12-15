@@ -222,6 +222,8 @@ extension XCTestCase {
     /// runner that stalled, the simulator handed the app the finger 15.7 s after XCTest played it, and the sheet came right
     /// after (run 39307626086, Evidence/NativeApp/main-ci-flakes-073.md). 30 s is a margin over that 15.7 s, not a bound:
     /// it is just under the longest single stall read on CI, 32.1 s. A tap that never arrives still fails, 25 s later.
+    /// At an accessibility text size a tap the app reads late becomes a press on Start a Film's Large Content Viewer,
+    /// which opens the catalog when it lifts (Evidence/NativeApp/large-content-viewer-lift-090.md).
     func openCameraCatalog(_ app: XCUIApplication) {
         let start = app.buttons["start-film"]
         let catalog = app.navigationBars["Choose a Camera"]
