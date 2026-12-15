@@ -64,6 +64,25 @@ class ValidationScopeTests(unittest.TestCase):
                                                "2026-09-29-film-camera-experience-v1/adr/0016 notes.md"])
         self.assertEqual(parts, ["packages"])
 
+    def test_a_pull_request_changing_only_the_product_site_and_markdown_runs_packages_alone(self):
+        # The landing page's plan: a change only to Web/ skips the native parts; the packages part checks the site.
+        parts, note = self.scope("pull_request", ["Web/public/index.html", "Web/public/pictures/introduction-scene.webp",
+                                                  "Web/README.md"])
+        self.assertEqual(parts, ["packages"])
+        self.assertIn("only the product site in Web/ (3 files) and Markdown (0 files)", note)
+        self.assertIn("harness, ui-text, ui-flows and mini-app were skipped", note)
+        parts, note = self.scope("pull_request", ["Web/public/styles.css", "README.md"])
+        self.assertEqual(parts, ["packages"])
+        self.assertIn("(1 files) and Markdown (1 files)", note)
+
+    def test_the_site_beside_any_other_file_runs_everything(self):
+        for path in ("Scripts/verify-web.sh", "App/Immersia/Sources/Orbit.swift", "taste/immersia-app/index.html",
+                     "Website/index.html"):
+            with self.subTest(path):
+                parts, note = self.scope("pull_request", ["Web/public/index.html", path])
+                self.assertEqual(parts, EVERY)
+                self.assertIn(path, note)
+
     def test_a_push_to_main_runs_everything_whatever_it_changed(self):
         for paths in (TEST_PLAN_PULL_REQUEST, []):
             parts, note = self.scope("push", paths)

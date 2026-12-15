@@ -18,6 +18,7 @@ MAC = [
     "verify-validation-parts.sh",
     "verify-requirement-map.sh",
     "verify-product-name.sh",
+    "verify-web.sh",
     "swift test --package-path Packages/FilmDomain",
     "swift test --package-path Packages/MediaCatalog",
     "swift test --package-path Packages/RenderFixtures",
@@ -102,7 +103,8 @@ PARTS = {
 class ValidateLocalTests(unittest.TestCase):
     def validate(self, part=None, simulators=SIMULATORS, xcodebuild_exits="0", failures="harness-film-card-tap"):
         sandbox = Sandbox(self)
-        sandbox.record_instead("verify-validation-parts.sh", "verify-requirement-map.sh", "verify-product-name.sh", "verify-document-package.sh",
+        sandbox.record_instead("verify-validation-parts.sh", "verify-requirement-map.sh", "verify-product-name.sh", "verify-web.sh",
+                               "verify-document-package.sh",
                                "verify-release-excludes-testing-unlock.sh", "verify-app-clip-size.sh",
                                "quiet-simulator.sh")
         # The scripts' own tests are only recorded; the rerun check still runs for real.

@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   # Which parts this change needs: all five, or the packages part alone for a pull request that changes only
-  # Markdown (Scripts/validation-scope.sh). Every push to main runs all five.
+  # Markdown, or only the product site in Web/ and Markdown (Scripts/validation-scope.sh). Every push to main runs all five.
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5

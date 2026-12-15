@@ -30,6 +30,12 @@ class VerifyProductNameTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("App/a.swift:1", result.stderr)
 
+    def test_the_earlier_name_fails_on_the_product_site(self):
+        result = self.check("Web/public/index.html", "<title>Immerse</title>\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Web/public/index.html:1", result.stderr)
+        self.assertEqual(self.check("Web/public/immerse.webp", "x\n").returncode, 1)
+
     def test_the_earlier_name_in_a_path_fails(self):
         self.assertEqual(self.check("App/Immerse.swift", "x\n").returncode, 1)
 

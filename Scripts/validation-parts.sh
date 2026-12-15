@@ -3,9 +3,9 @@
 # Scripts/verify-validation-parts.sh holds the repository to them, so a package, probe, test target or
 # suite added later cannot be left out of every part unnoticed.
 #
-# packages   the Mac tests of mac_packages and mac_probes, the build of built_probes, the document and
-#            Release checks, the v2 backend's tests (backend), RenderCore's tests in the simulator and
-#            app_unit_test_target
+# packages   the Mac tests of mac_packages and mac_probes, the build of built_probes, the document, product
+#            site (Scripts/verify-web.sh) and Release checks, the v2 backend's tests (backend), RenderCore's tests
+#            in the simulator and app_unit_test_target
 # harness    the test targets of harness_probe
 # ui-text    text_size_suites of app_screen_test_target
 # ui-flows   every other suite of app_screen_test_target, then dark_suites again in dark appearance
