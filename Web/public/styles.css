@@ -291,12 +291,14 @@ h2 { font-weight: 800; font-size: clamp(2.25rem, 4.2vw, 3.25rem); line-height: 1
   .links { display: none; }
   .cams, .jr, .dk { grid-template-columns: 1fr; gap: 40px; }
   .prom { grid-template-columns: 1fr; gap: 44px; }
-  .story.play .story-pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-content: start; row-gap: 8px; padding-top: 20px; }
-  .story.play .story-copy { grid-row: 1; min-height: 8.5rem; }
+  /* The row gap clears the iPhone frame's 10 px ring (drawn as a shadow, so outside its box) with about 12 px to
+     spare. Every step sits in one grid cell, so the words keep the tallest step's height and the iPhone stays put. */
+  .story.play .story-pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-content: start; row-gap: 20px; padding-top: 20px; }
+  .story.play .story-copy { grid-row: 1; }
   .story.play .story-copy .lab { margin-bottom: 14px; }
-  .story.play .steps { display: block; }
-  .story.play .step { display: none; }
-  .story.play .step.on { display: grid; }
+  .story.play .steps { display: grid; }
+  .story.play .step { grid-area: 1 / 1; visibility: hidden; }
+  .story.play .step.on { visibility: visible; }
   .story.play .story-phones { grid-column: 1; grid-row: 2; align-self: start; zoom: .82; }
 }
 @media (max-width: 600px) {
