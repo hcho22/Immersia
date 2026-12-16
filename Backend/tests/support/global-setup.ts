@@ -1,7 +1,8 @@
 // Starts the local S3-compatible stand-in for R2 once for the whole test run: MinIO, on a free port, with fresh
 // random credentials and a private bucket. MinIO checks SigV4 presigned addresses, their expiry, their signed
 // headers (the content type) and `x-amz-checksum-sha256` as S3 does. It is not R2: Backend/README.md lists what only
-// the real bucket can show. Install it with `brew install minio`, or set MINIO_BINARY to its path.
+// the real bucket can show. Build it with `sh Scripts/install-r2-stand-in.sh <directory>` and set MINIO_BINARY to the
+// `minio` it writes there; without MINIO_BINARY the `minio` on PATH runs.
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -44,7 +45,12 @@ export async function setup(project: TestProject) {
   );
   const failedToStart = new Promise<never>((_, reject) => {
     minio!.once("error", (error) =>
-      reject(new Error(`The R2 stand-in could not start (${error.message}). Install MinIO with \`brew install minio\` or set MINIO_BINARY.`)),
+      reject(
+        new Error(
+          `The R2 stand-in could not start (${error.message}). Build MinIO with \`sh Scripts/install-r2-stand-in.sh <directory>\` ` +
+            "from the repository's root and set MINIO_BINARY to the `minio` it writes there.",
+        ),
+      ),
     );
   });
   const endpoint = `http://127.0.0.1:${port}`;
