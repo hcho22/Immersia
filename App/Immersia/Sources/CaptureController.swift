@@ -96,9 +96,11 @@ final class CaptureController {
         busy = true
         updateOrientation()
         microphoneUnavailable = false
-        // iOS makes the app inactive while it asks for the camera or the microphone, which pauses the camera
-        // (`pauseForInactiveScene`) and so ends any open that has already taken its session request. The questions come
-        // first, so the answer leads straight on to the camera starting.
+        // iOS makes the app inactive for a question about the camera or the microphone, which pauses the camera
+        // (`pauseForInactiveScene`) and so ends any open that has already taken its session request: iOS 26 while the
+        // question shows, iOS 27.2 just after the answer. The authorizer answers only once that has passed
+        // (`PermissionQuestionActivity`), and the questions come first, so the answer leads straight on to the camera
+        // starting.
         let allowed = authorizer.authorizationStatus() == .authorized ? true : await authorizer.requestAccess()
         if allowed, film.camera.recordsLiveSound == true {
             let status = authorizer.microphoneAuthorizationStatus()

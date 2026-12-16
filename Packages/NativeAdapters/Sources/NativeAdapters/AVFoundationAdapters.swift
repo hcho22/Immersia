@@ -1,5 +1,8 @@
 @preconcurrency import AVFoundation
 import Foundation
+#if os(iOS)
+import UIKit
+#endif
 
 public struct AVFoundationCaptureDeviceDiscoverer: CaptureDeviceDiscovering {
     public init() {}
@@ -101,11 +104,7 @@ public struct AVFoundationCaptureAuthorizer: CapturePermissionAuthorizing {
     }
 
     public func requestAccess() async -> Bool {
-        await withCheckedContinuation { continuation in
-            AVCaptureDevice.requestAccess(for: .video) { granted in
-                continuation.resume(returning: granted)
-            }
-        }
+        await ask(for: .video)
     }
 
     public func microphoneAuthorizationStatus() -> CaptureAuthorizationStatus {
@@ -119,8 +118,28 @@ public struct AVFoundationCaptureAuthorizer: CapturePermissionAuthorizing {
     }
 
     public func requestMicrophoneAccess() async -> Bool {
+        await ask(for: .audio)
+    }
+
+    /// Asks iOS for `media` access and returns the answer once iOS has finished with the question
+    /// (`PermissionQuestionActivity`), so the app is active again and no deactivation of the question's is still to come
+    /// when the caller acts on the answer. Once access is decided iOS shows no question and the answer returns at once.
+    private func ask(for media: AVMediaType) async -> Bool {
+        #if os(iOS)
+        guard AVCaptureDevice.authorizationStatus(for: media) == .notDetermined else { return await request(media) }
+        let activity = PermissionQuestionActivity(resignActive: UIApplication.willResignActiveNotification,
+                                                  becomeActive: UIApplication.didBecomeActiveNotification)
+        let granted = await request(media)
+        await activity.settled()
+        return granted
+        #else
+        return await request(media)
+        #endif
+    }
+
+    private func request(_ media: AVMediaType) async -> Bool {
         await withCheckedContinuation { continuation in
-            AVCaptureDevice.requestAccess(for: .audio) { granted in
+            AVCaptureDevice.requestAccess(for: media) { granted in
                 continuation.resume(returning: granted)
             }
         }

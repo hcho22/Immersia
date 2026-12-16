@@ -282,8 +282,8 @@ final class CaptureSidewaysUITests: ScreenTestCase {
         return title
     }
 
-    /// Opens the shooting screen, handles its microphone prompt, resumes if the permission sheet paused the Camera, and
-    /// waits for startup to finish in either the simulator's unavailable-camera error or an enabled shutter.
+    /// Opens the shooting screen, answers its microphone prompt, and waits for startup to finish in either the simulator's
+    /// unavailable-camera error or an enabled shutter.
     private func openCamera(_ app: XCUIApplication, resolveMicrophonePrompt: Bool = false,
                             expectsMicrophonePrompt: Bool = false) {
         let open = app.buttons["Open Camera"]
@@ -316,8 +316,9 @@ final class CaptureSidewaysUITests: ScreenTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [openEnded], timeout: 30), .completed,
                        "The camera's open ended in an error or a usable shutter")
         if expectsMicrophonePrompt {
-            // iOS makes the app inactive while it asks, which pauses the camera; the open that asked goes on to start
-            // the camera after the answer (S1), so it ends on the simulator's missing camera, never on a paused one.
+            // iOS makes the app inactive for the question, which pauses the camera: iOS 26 while it shows, iOS 27.2 about
+            // 0.4 s after the answer. The open that asked goes on to start the camera only after that (S1, record 093), so
+            // it ends on the simulator's missing camera, never on a paused one.
             XCTAssertTrue(unavailable.exists, "The open went on to start the camera after the microphone question")
             let paused = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Camera paused")).firstMatch
             XCTAssertFalse(paused.exists, "The microphone question does not leave the camera paused")
