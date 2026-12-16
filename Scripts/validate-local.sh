@@ -2,17 +2,17 @@
 set -eu
 cd "$(dirname "$0")/.."
 # Validation runs whole when IMMERSIA_VALIDATE_PART is unset, as on a Mac here. CI runs it as five parts side by
-# side, one per job (.github/workflows/native.yml): packages, harness, ui-text, ui-flows and mini-app.
+# side, one per job (.github/workflows/native.yml): packages, harness, ui-text, ui-flows and app.
 # Scripts/validation-parts.sh says what each part holds. A named part needs its simulators; run whole, a phase
 # whose simulator is not given is skipped.
 part=${IMMERSIA_VALIDATE_PART:-all}
 case "$part" in
     all) ;;
-    packages) : "${IMMERSIA_SIMULATOR_UDID:?the packages part needs IMMERSIA_SIMULATOR_UDID}" \
-                "${IMMERSIA_STOREKIT_SIMULATOR_UDID:?the packages part needs IMMERSIA_STOREKIT_SIMULATOR_UDID}" ;;
+    app) : "${IMMERSIA_SIMULATOR_UDID:?the app part needs IMMERSIA_SIMULATOR_UDID}" \
+           "${IMMERSIA_STOREKIT_SIMULATOR_UDID:?the app part needs IMMERSIA_STOREKIT_SIMULATOR_UDID}" ;;
     harness) : "${IMMERSIA_WORKFLOW_SIMULATOR_UDID:?the harness part needs IMMERSIA_WORKFLOW_SIMULATOR_UDID}" ;;
-    ui-text|ui-flows|mini-app) : "${IMMERSIA_SIMULATOR_UDID:?the $part part needs IMMERSIA_SIMULATOR_UDID}" ;;
-    *) echo "validate-local: unknown IMMERSIA_VALIDATE_PART \"$part\" (packages, harness, ui-text, ui-flows or mini-app)" >&2; exit 2 ;;
+    packages|ui-text|ui-flows) : "${IMMERSIA_SIMULATOR_UDID:?the $part part needs IMMERSIA_SIMULATOR_UDID}" ;;
+    *) echo "validate-local: unknown IMMERSIA_VALIDATE_PART \"$part\" (packages, harness, ui-text, ui-flows or app)" >&2; exit 2 ;;
 esac
 . Scripts/validation-parts.sh
 runs() { [ "$part" = all ] || [ "$part" = "$1" ]; }
@@ -61,11 +61,13 @@ finish() {
 trap finish EXIT
 xcodebuild -version
 swift --version
-if runs packages && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
-    # The billing simulator boots first, though its tests run last. Minutes after a new simulator's first boot,
-    # trustd installs the trust data it has just downloaded; on CI its pinning database update held every trust
-    # check for three minutes, in which StoreKit's local test server could not sign an approved purchase
-    # (Evidence/NativeApp/main-ci-flakes-066.md). Booted here, the simulator does that during the Mac tests.
+if runs app && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
+    # The billing simulator boots first, though its tests run after the app's builds. Minutes after a new simulator's
+    # first boot, trustd installs the trust data it has just downloaded; on CI its pinning database update held every
+    # trust check for three minutes, ending about ten minutes after the boot, in which StoreKit's local test server
+    # could not sign an approved purchase (Evidence/NativeApp/main-ci-flakes-066.md). Booted here, the simulator does
+    # that during the app's two builds, and the StoreKit suites come late in the hosted tests' alphabetical order,
+    # more than ten minutes into them; run whole, it does that during the Mac tests.
     sh Scripts/quiet-simulator.sh "$IMMERSIA_STOREKIT_SIMULATOR_UDID"
 fi
 if runs packages; then
@@ -91,13 +93,38 @@ if runs packages; then
     npm run --prefix "$backend" typecheck
     npm test --prefix "$backend"
     npm run --prefix "$backend" test:local-backend
+fi
+if runs app; then
+    # The hosted tests below build on what this simulator build leaves in DerivedData/ValidationSimulator, so the two
+    # stay in one part.
     xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia \
         -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData/ValidationSimulator \
         CODE_SIGNING_ALLOWED=NO build
     xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia \
         -destination 'generic/platform=iOS' -derivedDataPath DerivedData/ValidationDevice \
         CODE_SIGNING_ALLOWED=NO build
+fi
+if runs app && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
+    # The app's hosted tests, the local StoreKit tests among them, which need the iOS 26.2 billing simulator.
+    xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia \
+        -destination "platform=iOS Simulator,id=$IMMERSIA_STOREKIT_SIMULATOR_UDID" \
+        -derivedDataPath DerivedData/ValidationSimulator \
+        -resultBundlePath "DerivedData/StoreKit-$(date -u +%Y%m%dT%H%M%SZ).xcresult" \
+        -only-testing:"$app_unit_test_target" \
+        -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 \
+        CODE_SIGNING_ALLOWED=NO test
+    # Nothing after this uses the billing simulator. Shut down, it leaves the runner's 7 GB to the Release builds that
+    # follow, which took 14 and 20 minutes on CI beside it against 4 to 6 before
+    # (Evidence/NativeApp/packages-part-margin-092.md), and the App Clip's screen tests run beside one simulator, as
+    # every other part's screen tests do.
+    xcrun simctl shutdown "$IMMERSIA_STOREKIT_SIMULATOR_UDID" \
+        || echo "validate-local: could not shut down the billing simulator $IMMERSIA_STOREKIT_SIMULATOR_UDID"
+fi
+if runs app; then
     sh Scripts/verify-release-excludes-testing-unlock.sh
+    # The mini-app (v2 Stage 3): the App Clip inside the app, archived for devices in Release, thinned as the App Store
+    # thins it and held under Apple's 15 MB cap for a QR-opened App Clip, with nothing Debug-only in it.
+    sh Scripts/verify-app-clip-size.sh
 fi
 if runs harness && [ -n "${IMMERSIA_WORKFLOW_SIMULATOR_UDID:-}" ]; then
     pin_simulator "$IMMERSIA_WORKFLOW_SIMULATOR_UDID"
@@ -145,24 +172,10 @@ if runs ui-flows && [ -n "${IMMERSIA_SIMULATOR_UDID:-}" ]; then
         -project App/Immersia/Immersia.xcodeproj -scheme Immersia -derivedDataPath DerivedData/ValidationSimulator
     xcrun simctl ui "$IMMERSIA_SIMULATOR_UDID" appearance light
 fi
-if runs mini-app; then
-    # The mini-app (v2 Stage 3): the App Clip inside the app, archived for devices in Release, thinned as the App Store
-    # thins it and held under Apple's 15 MB cap for a QR-opened App Clip, with nothing Debug-only in it.
-    sh Scripts/verify-app-clip-size.sh
-fi
-if runs mini-app && [ -n "${IMMERSIA_SIMULATOR_UDID:-}" ]; then
+if runs app && [ -n "${IMMERSIA_SIMULATOR_UDID:-}" ]; then
     # Run whole, the render tests or the app's screen tests have pinned this simulator.
     [ "$part" = all ] || pin_simulator "$IMMERSIA_SIMULATOR_UDID"
     # The App Clip's own screen tests, which open it by an event's link against the Debug stand-in server.
     sh Scripts/screen-tests.sh "$IMMERSIA_SIMULATOR_UDID" MiniApp test "-only-testing:$mini_app_screen_test_target" \
         -project App/Immersia/Immersia.xcodeproj -scheme "$mini_app_scheme" -derivedDataPath DerivedData/MiniAppSimulator
-fi
-if runs packages && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
-    xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia \
-        -destination "platform=iOS Simulator,id=$IMMERSIA_STOREKIT_SIMULATOR_UDID" \
-        -derivedDataPath DerivedData/ValidationSimulator \
-        -resultBundlePath "DerivedData/StoreKit-$(date -u +%Y%m%dT%H%M%SZ).xcresult" \
-        -only-testing:"$app_unit_test_target" \
-        -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 \
-        CODE_SIGNING_ALLOWED=NO test
 fi

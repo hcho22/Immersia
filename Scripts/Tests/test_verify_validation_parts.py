@@ -121,10 +121,10 @@ class VerifyValidationPartsTests(unittest.TestCase):
         self.assertNotIn("ScreenTestCase", result.stdout)
 
 
-    def test_the_mini_app_part_must_have_a_suite_to_run(self):
+    def test_the_mini_app_must_have_a_suite_to_run(self):
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertRegex(result.stdout, r"mini-app runs the App Clip's size check and MiniAppUITests")
+        self.assertRegex(result.stdout, r"app runs the app's builds, ImmersiaTests, the Release checks and MiniAppUITests")
         for source in glob.glob(os.path.join(self.tree, "App/Immersia/ClipUITests/*.swift")):
             os.remove(source)
         self.assertRefuses("App/Immersia/ClipUITests holds no suite")

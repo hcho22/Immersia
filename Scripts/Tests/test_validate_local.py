@@ -36,12 +36,17 @@ MAC = [
     "npm run --prefix Backend typecheck",
     "npm test --prefix Backend",
     "npm run --prefix Backend test:local-backend",
+]
+# The app's builds for simulators and devices, in the app part with the hosted tests (BILLING), which build on the
+# simulator build's DerivedData.
+APP_BUILDS = [
     "xcodebuild " + APP + " -destination generic/platform=iOS Simulator -derivedDataPath DerivedData/ValidationSimulator"
     " CODE_SIGNING_ALLOWED=NO build",
     "xcodebuild " + APP + " -destination generic/platform=iOS -derivedDataPath DerivedData/ValidationDevice"
     " CODE_SIGNING_ALLOWED=NO build",
-    "verify-release-excludes-testing-unlock.sh",
 ]
+# The Release builds run once the billing simulator's tests are over and it is shut down.
+RELEASE = ["verify-release-excludes-testing-unlock.sh"]
 HARNESS = [
     "quiet-simulator.sh HARNESS-SIM",
     "xcodebuild -quiet -project Probes/PopulatedJournalHarness/PopulatedJournalHarness.xcodeproj"
@@ -73,7 +78,7 @@ DARK = [
     " -only-testing:ImmersiaUITests/HostingUITests "
     + ALLOWANCE + " test-without-building",
 ]
-# The billing simulator boots before the Mac tests, so its first-boot work is over when its tests run last.
+# The billing simulator boots before the app's builds, so its first-boot work is over when its tests run after them.
 BOOT_BILLING = ["quiet-simulator.sh BILLING-SIM"]
 BILLING = [
     "xcodebuild " + APP + " -destination platform=iOS Simulator,id=BILLING-SIM"
@@ -89,14 +94,14 @@ CLIP_SCREEN = [
     " -resultBundlePath DerivedData/MiniApp-<time>.xcresult -only-testing:ImmersiaClipUITests " + ALLOWANCE + " test",
 ]
 VERSIONS = ["xcodebuild -version", "swift --version"]
-WHOLE = (VERSIONS + BOOT_BILLING + MAC + HARNESS + PIN_APP + RENDER + light(EVERY_SCREEN_SUITE) + DARK + CLIP_SIZE
-         + CLIP_SCREEN + BILLING)
+WHOLE = (VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + HARNESS + PIN_APP + RENDER
+         + light(EVERY_SCREEN_SUITE) + DARK + CLIP_SCREEN)
 PARTS = {
-    "packages": VERSIONS + BOOT_BILLING + MAC + PIN_APP + RENDER + BILLING,
+    "packages": VERSIONS + MAC + PIN_APP + RENDER,
     "harness": VERSIONS + HARNESS,
     "ui-text": VERSIONS + PIN_APP + light(TEXT_SIZES),
     "ui-flows": VERSIONS + PIN_APP + light(OTHER_SUITES) + DARK,
-    "mini-app": VERSIONS + CLIP_SIZE + PIN_APP + CLIP_SCREEN,
+    "app": VERSIONS + BOOT_BILLING + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + PIN_APP + CLIP_SCREEN,
 }
 
 
@@ -131,8 +136,8 @@ class ValidateLocalTests(unittest.TestCase):
         result, commands = self.validate(simulators=shared)
         self.assertEqual(result.returncode, 0, result.stderr)
         harness = [command.replace("HARNESS-SIM", "APP-SIM") for command in HARNESS]
-        self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + harness + PIN_APP + RENDER + light(EVERY_SCREEN_SUITE) + DARK
-                         + CLIP_SIZE + CLIP_SCREEN + BILLING)
+        self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + harness
+                         + PIN_APP + RENDER + light(EVERY_SCREEN_SUITE) + DARK + CLIP_SCREEN)
 
     def test_each_part_runs_its_own_share(self):
         for part, expected in PARTS.items():
@@ -153,22 +158,21 @@ class ValidateLocalTests(unittest.TestCase):
     def test_run_whole_without_simulators_it_runs_the_mac_share_alone(self):
         result, commands = self.validate(simulators={})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(commands, VERSIONS + MAC + CLIP_SIZE)
+        self.assertEqual(commands, VERSIONS + MAC + APP_BUILDS + RELEASE + CLIP_SIZE)
 
     def test_the_part_and_simulators_of_the_job_running_these_tests_do_not_reach_them(self):
-        # The packages part runs these tests with its own part and simulators in the environment.
-        job = {"IMMERSIA_VALIDATE_PART": "packages", "IMMERSIA_SIMULATOR_UDID": "JOB-SIM",
-               "IMMERSIA_STOREKIT_SIMULATOR_UDID": "JOB-BILLING-SIM"}
+        # The packages part runs these tests with its own part and simulator in the environment.
+        job = {"IMMERSIA_VALIDATE_PART": "packages", "IMMERSIA_SIMULATOR_UDID": "JOB-SIM"}
         with mock.patch.dict(os.environ, job):
             result, commands = self.validate(simulators={})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(commands, VERSIONS + MAC + CLIP_SIZE)
+        self.assertEqual(commands, VERSIONS + MAC + APP_BUILDS + RELEASE + CLIP_SIZE)
 
     def test_a_named_part_refuses_to_run_without_its_simulator(self):
-        for part, missing in (("packages", "IMMERSIA_STOREKIT_SIMULATOR_UDID"), ("harness", "IMMERSIA_WORKFLOW_SIMULATOR_UDID"),
+        for part, missing in (("packages", "IMMERSIA_SIMULATOR_UDID"), ("harness", "IMMERSIA_WORKFLOW_SIMULATOR_UDID"),
                               ("ui-text", "IMMERSIA_SIMULATOR_UDID"), ("ui-flows", "IMMERSIA_SIMULATOR_UDID"),
-                              ("mini-app", "IMMERSIA_SIMULATOR_UDID")):
-            with self.subTest(part):
+                              ("app", "IMMERSIA_SIMULATOR_UDID"), ("app", "IMMERSIA_STOREKIT_SIMULATOR_UDID")):
+            with self.subTest(part=part, missing=missing):
                 simulators = {name: udid for name, udid in SIMULATORS.items() if name != missing}
                 result, commands = self.validate(part, simulators=simulators)
                 self.assertNotEqual(result.returncode, 0)
@@ -182,11 +186,12 @@ class ValidateLocalTests(unittest.TestCase):
         self.assertEqual(commands, [])
 
     def test_a_failure_no_record_excuses_stops_validation_there(self):
-        # Run whole, the harness run is the fourth xcodebuild call, after the version and the two app builds.
-        result, commands = self.validate(xcodebuild_exits="0 0 0 65", failures="app-start-a-film-tap-and-a-timeout")
+        # Run whole, the harness run is the fifth xcodebuild call, after the version, the two app builds and the
+        # hosted tests.
+        result, commands = self.validate(xcodebuild_exits="0 0 0 0 65", failures="app-start-a-film-tap-and-a-timeout")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Populated failed, and the simulator's log and the result bundle do not excuse every failed test", result.stderr)
-        self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + HARNESS)
+        self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + HARNESS)
 
     def test_a_run_that_passed_through_a_rerun_says_so_last(self):
         sandbox_result, commands = self.validate("harness", xcodebuild_exits="0 65 0")

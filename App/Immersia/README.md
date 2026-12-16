@@ -72,7 +72,7 @@ Three schemes build it:
 - `ImmersiaClip` is the App Clip by itself, with its screen tests (`ClipUITests`), which open it by an event's link against the Debug stand-in server; run from Xcode, set its `_XCAppClipURL` to a link.
 - `ImmersiaWithClip` is the app with the App Clip inside it, which is what is archived once Stage 3 is proved; it needs the App Clip's App ID, the App Group and the two entitlements files of `Backend/SETUP.md`, step 1a.
 
-`sh Scripts/verify-app-clip-size.sh` archives `ImmersiaWithClip` unsigned, thins it as the App Store does and fails when the App Clip is over its budget under Apple's 15 MB cap; validation's `mini-app` part runs it and the App Clip's screen tests.
+`sh Scripts/verify-app-clip-size.sh` archives `ImmersiaWithClip` unsigned, thins it as the App Store does and fails when the App Clip is over its budget under Apple's 15 MB cap; validation's `app` part runs it and the App Clip's screen tests.
 The Host's switch for the view-only web album is on the event's page after the reveal; the join page and the web album themselves are `Backend/worker`.
 
 ## Product Configuration
