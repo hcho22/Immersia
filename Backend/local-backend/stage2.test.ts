@@ -62,7 +62,7 @@ beforeAll(async () => {
 }, 240_000);
 
 afterAll(async () => {
-  backend?.stop();
+  await backend?.stop();
   await clerk?.close();
   await apns?.close();
   await relay?.close();

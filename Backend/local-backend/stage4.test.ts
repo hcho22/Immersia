@@ -38,7 +38,7 @@ beforeAll(async () => {
 }, 240_000);
 
 afterAll(async () => {
-  backend?.stop();
+  await backend?.stop();
   await apple?.close();
   await clerk?.close();
 });
