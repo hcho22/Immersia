@@ -56,14 +56,22 @@ final class PermissionQuestionActivityTests: XCTestCase {
 
     /// Starts `settled()` and returns once it is waiting, failing if it returned first.
     private func startWaiting(_ activity: PermissionQuestionActivity) async -> Task<Duration, Never> {
-        let returned = Mutex(false)
+        let returned = Returned()
         let wait = Task {
             let waited = await ContinuousClock().measure { await activity.settled(within: Self.bound) }
-            returned.withLock { $0 = true }
+            returned.set()
             return waited
         }
-        while !activity.isWaiting, !returned.withLock({ $0 }) { await Task.yield() }
+        while !activity.isWaiting, !returned.value { await Task.yield() }
         XCTAssertTrue(activity.isWaiting, "The wait returned before anything settled the question")
         return wait
+    }
+
+    /// Whether a wait started by `startWaiting` has returned. A class, so the waiting task can share it: the compiler in
+    /// Xcode 26.5 refuses a task that captures a local `Mutex`.
+    private final class Returned: Sendable {
+        private let state = Mutex(false)
+        var value: Bool { state.withLock { $0 } }
+        func set() { state.withLock { $0 = true } }
     }
 }
