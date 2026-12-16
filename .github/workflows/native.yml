@@ -60,7 +60,8 @@ jobs:
           esac
       # The v2 backend's tests (packages part) store pictures in MinIO, the local stand-in for Cloudflare R2, built from
       # source with Go, since neither MinIO nor Homebrew will keep a binary of it (Scripts/install-r2-stand-in.sh).
-      # The image keeps Go only in its tool cache, off the PATH. The script picks MinIO's own toolchain, so any Go from 1.21 does.
+      # The image keeps Go only in its tool cache, off the PATH. The script picks MinIO's own toolchain, so any Go from
+      # 1.21 on does.
       - name: Install Go for the R2 stand-in
         if: matrix.part == 'packages'
         uses: actions/setup-go@v7

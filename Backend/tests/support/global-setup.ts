@@ -47,8 +47,9 @@ export async function setup(project: TestProject) {
     minio!.once("error", (error) =>
       reject(
         new Error(
-          `The R2 stand-in could not start (${error.message}). Build MinIO with \`sh Scripts/install-r2-stand-in.sh <directory>\` ` +
-            "from the repository's root and set MINIO_BINARY to the `minio` it writes there.",
+          `The R2 stand-in could not start (${error.message}). ` +
+            "Build MinIO with `sh Scripts/install-r2-stand-in.sh <directory>` from the repository's root " +
+            "and set MINIO_BINARY to the `minio` it writes there.",
         ),
       ),
     );
