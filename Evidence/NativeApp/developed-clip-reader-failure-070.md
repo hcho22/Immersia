@@ -3,7 +3,8 @@
 Captain's standing instruction: fix test failures and flakiness even when they are not caused by the current work, and start a bug fix from the failure as a person would meet it.
 On 2026-10-17 RenderCore's `FilmLookTests.testADevelopedClipReadsTheLightItWasRecordedIn` failed once, in the packages part of run 39085816736 (pull request 40, commit 38cb644), and passed in the rerun of the same job.
 This record says what the log shows, what was tried to reproduce it (nothing reproduced it), what is and is not known, and what changed: a failed read of a clip in the tests' helpers and in `NativeMovieRenderer.developClip` now names its error.
-The last section adds the second sighting of 2026-10-28, a reproduction of it by hand, and the change that makes `VerifiedMedia`'s reads, which guard Development, export and a capture's save, name their error too.
+The section of 2026-10-28 adds the second sighting, a reproduction of it by hand, and the change that makes `VerifiedMedia`'s reads, which guard Development, export and a capture's save, name their error too.
+The section of 2026-12-15 adds a third sighting, whose log names the decoder's own error, and the section of 2026-12-16 says which read that error ended and that the fault is the CI virtual machine's decoder, which no code here can avoid.
 GitHub's Macs are Apple silicon virtual machines and this Mac is an Intel i9; every number from CI is read from the job's own log.
 
 ## The failure
@@ -139,7 +140,7 @@ Read its error, and the run's `failure-evidence-packages` artifact, against this
 The packages part of `main`'s check on `637f624` (run 49472228653, first attempt, macOS 26.7.3, image macos-26-arm64 20261207.0551.1) failed in one test of 86 in FilmRuntime's Mac `swift test` run: `UnreadableMediaTests.testACaptureThatCannotBeReadWaitsUnsavedForItsRetry`.
 The test threw `PersistenceError.unreadableMedia` from `MediaVerification.swift:60` on a clip it had just written whole: "picture read did not finish: reader status failed (3) after 1 frames; error: AVFoundationErrorDomain -11821, "Cannot Decode"; underlying error: NSOSStatusErrorDomain -12137".
 That is the error pair the 2026-10-28 reproduction produced by killing the decoder service, and the first CI sighting whose error the log names.
-The two tests after it in the same process, which read clips too, passed (the third of the class cuts a clip off on purpose), and so did all 83 before it.
+The two tests after it in the same process, which read clips too, passed (each reads a clip cut off on purpose), and so did all 83 before it.
 The change under test, `637f624`, touches no clip reading: its only change to `Packages` is the Media Catalog's introduction pictures.
 
 ### What the failure evidence showed
@@ -147,16 +148,60 @@ The change under test, `637f624`, touches no clip reading: its only change to `P
 The run's `failure-evidence-packages` artifact (kept 14 days) holds a system log and one crash report; the crash report is a Jetsam report dated 2026-12-01 that belongs to the runner image, not to this run, and no probe Film was kept because the failure was not in the probe.
 
 - In the test process (`xctest`) the log has, 1.5 seconds after the test started, `<<<< VT-DS >>>> signalled err=-12902` and `<<<< VTParavirtualization >>>> signalled err=-19093`.
-  The test's read ended there, after one frame.
+  They are most likely the end of the test's first read, of the cut-off clip, not of the read that failed the test (2026-12-16, below).
   The machine is a virtual machine, and VideoToolbox's paravirtualization layer, which passes decoding to the host, is what reported the error.
 - The system decoder service (`VTDecoderXPCService`) had not started yet: its first connection in the log is 8 seconds later, at the next test's first decode, and it ran without a crash, a memory-pressure kill or an interruption through the end of the log.
-  Every later read in the process, through that service, finished.
+  Every later read in the process, through that service, ended as its test expected.
 - So no decoder service died, which rules out the first row of the table above.
-  The log shows the virtual machine's paravirtualized decoder failing one read and being unavailable or failing for that read only.
+  The log shows the virtual machine's paravirtualized decoder failing the test's reads and no other read in the process.
 
 ### What this changes and what it does not
 
 - It is the table's second row, a fault of the machine's decoder for a while, now with the decoder's own codes (-12902, -19093) and the first evidence that the CI decoder is the paravirtualized one, not a software decoder as the section on 2026-10-28 supposed.
   The row's other condition, the kept clip reading whole elsewhere, could not be checked: the clip was in a test's temporary folder that the test removed.
 - Nothing in the product or the test was changed, and nothing was retried: the product keeps what it had when a read fails and reads again later (`UnreadableMediaTests`), and this test needs its first read of a whole clip to succeed.
-- Three sightings in about two months, on three different tests, all on macos-26-arm64 and all on a developed clip that had just been written, remain unexplained by any code of ours; a fourth should be read against this section's two log lines first.
+- Three sightings in about two months, on three different tests, all on macos-26-arm64 and all on a clip that had just been written, remain unexplained by any code of ours; a fourth should be read against this section's two log lines first.
+
+## 2026-12-16: the third sighting read again, and who owns the fault
+
+The kept log was read again, line by line, against the test's code and the two tests that ran after it in the same process.
+This section corrects which read the two VideoToolbox lines belong to, shows that the test process decoded inside itself until the failure and through the decoder service after it, and finds that no code in this repository can choose the decoder.
+
+### What the kept log adds
+
+- The failing test reads twice, both through a capture's save: first a clip cut off three quarters of the way through, which must fail, then the whole clip, which failed the test.
+  Each of the class's two other tests reads a cut-off clip too, later in the same process, and each logged `<<<< SampleGen >>>> signalled err=-12551` when its read reached the cut, as FilmPersistence's cut-off reads did earlier in the log.
+  The failing test logged no such line between its start and its end, so its first read stopped before the cut.
+  The two VideoToolbox lines, 1.5 seconds into the test, are therefore most likely that first read's, and the test's check of the first read, which accepts any AVFoundation error with an error under it, passed on the decoder's error.
+  The second read, of the whole clip, then failed after one frame with no VideoToolbox line of its own, and the test ended 7 seconds after the two lines.
+  This rests on a line that is absent, not on a line that names the read.
+- Until the failure, no process in the 20 minutes of log decoded through the system's decoder service.
+  None of the four test processes it shows connected to `com.apple.coremedia.videodecoder`, and no `VTDecoderXPCService` ran, though the failing process had run FilmRuntime's tests, clip reads among them, for 9 minutes: every decode ran inside the test process, on the path whose paravirtualization layer signalled the error.
+- From the next test on, the process connected to the decoder service 16 times, to one `VTDecoderXPCService` that started at the first connection, and every read in those tests ended as its test expected.
+  So after the paravirtualized decoder failed, VideoToolbox decoded the process's later clips through its decoder service instead, which is why the class's two other tests passed.
+
+### Main's packages part around it
+
+- Of `main`'s failed runs from `097a276` on, this is the only one whose packages part failed: `9c31383` failed in its ui-text part and `097a276` had its harness and mini-app parts cancelled, and the packages part passed in both.
+- After it, the packages part passed on `4156973` and `8dd546c`.
+  On `694bb61`, `d270925` and `3db9d83` it never ran: each time it was cancelled before any runner took it, which has nothing to do with clip reading.
+
+### Who owns the fault
+
+- VideoToolbox chooses a decoder by the decoder specification a decoding session is made with.
+  This was read in macOS 26.7.3 (25G342), the build the runner had, on an Apple silicon Mac.
+  Its exported symbols include two decoder specification keys that are not documented, `kVTVideoDecoderSpecification_AllowParavirtualizedDecoder` and `kVTVideoDecoderSpecification_RequireParavirtualizedDecoder`, which its decoder selection reads against each decoder's mark of being paravirtualized.
+  On CI, with neither passed, the paravirtualized decoder was chosen, as the log shows.
+- `AVAssetReader`, which makes every read in the app and in its tests, takes no decoder specification: its documented output settings pass decompression properties to a decoder already chosen.
+  So no read through `AVAssetReader`, in the app or in a test, can keep off the virtual machine's decoder, and nothing in the clip, the test or the app was found at fault.
+  Rewriting the product's reads around VideoToolbox's own sessions to avoid a fault that only CI's virtual machines show would change the product for CI's sake, and was not done.
+- The fault belongs to the hosted runner: Apple's paravirtualized video decoding in GitHub's macOS virtual machines, which this repository cannot change.
+  A report to the runner image's maintainers, with this section's evidence, is the way to its owner.
+- Nothing in the product, the tests or the workflow was changed, and nothing was retried.
+
+### What stays open
+
+- The first two sightings kept no log, so whether they were the same decoder is not shown.
+- Why the paravirtualized decoder failed is not shown: -19093 is not a documented code.
+  VideoToolbox's paravirtualization layer can log a timeout while it waits for the host's reply, but the collection keeps only the error and fault lines of the test processes, and no such line was kept.
+- A fourth sighting should be read for the two lines above and for which decoder its process had used until then: decodes inside the process, or connections to `com.apple.coremedia.videodecoder`.
