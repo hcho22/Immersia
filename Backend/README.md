@@ -45,7 +45,9 @@ A build without a server configuration (`App/Immersia/Config/Server.xcconfig`) s
 
 ## Running the tests
 
-They need Node 22 or later and MinIO (`brew install minio`, or `MINIO_BINARY` set to its path).
+They need Node 22 or later and MinIO.
+MinIO no longer publishes binaries of its community release and Homebrew disables its formula on 2027-02-17, so `sh Scripts/install-r2-stand-in.sh <directory>`, run from the repository's root, builds MinIO's last release from source with Go 1.21 or later; set `MINIO_BINARY` to the `minio` it writes there.
+Without `MINIO_BINARY` the tests run the `minio` on `PATH`.
 
 ```sh
 npm ci --prefix Backend
@@ -56,7 +58,7 @@ npm run --prefix Backend test:local-backend
 
 `npm test` runs the function tests in about five seconds.
 `test:local-backend` downloads Convex's local backend at a pinned release into `~/.cache/immersia` once, checks it against its SHA-256, pushes the functions to it with Convex's CLI and runs Stage 1's path end to end, including `swift test --filter LocalBackendTests` in `Packages/ImmersiaServer`; it takes about a minute and a half.
-`sh Scripts/validate-local.sh` runs all four in its packages part, and CI installs MinIO for that part.
+`sh Scripts/validate-local.sh` runs all four in its packages part, and CI builds MinIO with that script for that part.
 
 Convex's CLI no longer makes an anonymous local deployment without a login (convex 1.51), so the end-to-end run starts the open-source backend binary itself as a self-hosted deployment, with a fresh instance secret and its telemetry off.
 

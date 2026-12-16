@@ -58,10 +58,21 @@ jobs:
             *)
               echo "IMMERSIA_SIMULATOR_UDID=$(create 'Immersia CI' iOS-26-5)" >> "$GITHUB_ENV" ;;
           esac
-      # The v2 backend's tests (packages part) store pictures in MinIO, the local stand-in for Cloudflare R2.
+      # The v2 backend's tests (packages part) store pictures in MinIO, the local stand-in for Cloudflare R2, built from
+      # source with Go, since neither MinIO nor Homebrew will keep a binary of it (Scripts/install-r2-stand-in.sh).
+      # The image keeps Go only in its tool cache, off the PATH. The script picks MinIO's own toolchain, so any Go from
+      # 1.21 on does.
+      - name: Install Go for the R2 stand-in
+        if: matrix.part == 'packages'
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          cache: false
       - name: Install the R2 stand-in
         if: matrix.part == 'packages'
-        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install minio
+        run: |
+          sh Scripts/install-r2-stand-in.sh "$RUNNER_TEMP/r2-stand-in"
+          echo "MINIO_BINARY=$RUNNER_TEMP/r2-stand-in/minio" >> "$GITHUB_ENV"
       - name: Validate
         run: sh Scripts/validate-local.sh
       # A packages part that failed keeps what the machine recorded about a media read that did not finish: the video
