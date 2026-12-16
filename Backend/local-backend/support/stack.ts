@@ -121,7 +121,7 @@ function signJwt(key: KeyObject, kid: string, claims: Record<string, unknown>, l
 }
 
 // `siteUrl` is where the deployment serves its HTTP routes (convex/http.ts), as https://<name>.convex.site does.
-export type LocalBackend = { url: string; siteUrl: string; adminKey: string; stop: () => void };
+export type LocalBackend = { url: string; siteUrl: string; adminKey: string; stop: () => Promise<void> };
 
 export async function startConvexBackend(): Promise<LocalBackend & { process: ChildProcess }> {
   const binary = await convexBackendBinary();
@@ -154,11 +154,27 @@ export async function startConvexBackend(): Promise<LocalBackend & { process: Ch
     siteUrl: `http://127.0.0.1:${sitePort}`,
     adminKey,
     process: child,
-    stop: () => {
-      child.kill("SIGTERM");
+    stop: async () => {
+      await stopBackend(child);
       rmSync(state, { recursive: true, force: true });
     },
   };
+}
+
+// Ctrl-C's SIGINT is the backend's own shutdown: it drains open requests, then drops its Node action executors, which
+// kills each executor's process and removes its temp folder. SIGTERM ends the binary at once and leaves every executor
+// it started running, reparented to init, until the machine restarts. A second SIGINT ends the drain early (a request
+// a timed-out test left open holds it) and still drops the executors.
+async function stopBackend(child: ChildProcess, drainSeconds = 10) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise<true>((resolveExit) => child.once("exit", () => resolveExit(true)));
+  child.kill("SIGINT");
+  let timer: NodeJS.Timeout | undefined;
+  const drained = await Promise.race([exited, new Promise<false>((r) => (timer = setTimeout(() => r(false), drainSeconds * 1000)))]);
+  clearTimeout(timer);
+  if (drained) return;
+  child.kill("SIGINT");
+  await exited;
 }
 
 // Sets the deployment's environment and pushes the functions with Convex's own CLI, as a real deployment is pushed.

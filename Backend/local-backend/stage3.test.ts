@@ -46,7 +46,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await page?.stop();
   await limited?.stop();
-  backend?.stop();
+  await backend?.stop();
   await clerk?.close();
 });
 
