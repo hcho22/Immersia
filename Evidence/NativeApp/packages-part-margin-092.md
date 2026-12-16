@@ -99,10 +99,31 @@ Before, the App Clip's archive ran in the mini-app part with no simulator booted
 The other phases took 0.6 to 1.4 times as long as before, so the runner was not slow overall.
 That is why the Release builds now run after the billing simulator's shutdown, with no simulator booted; if they take their earlier time there, the app part takes about 55 minutes.
 
+## What the reordered split took on CI
+
+Two runs read the order above, with the Release builds after the billing simulator's shutdown.
+Run 49653023206 ran the app part before main gained its product site check, and run 49675039389 ran every part after it.
+
+| Part | Run 49653023206 | Run 49675039389 |
+| --- | --- | --- |
+| packages | no runner before it was cancelled | 39.7 min (job 153009266001) |
+| app | 52.5 min (51.0 validating) | 49.7 min (48.2 validating, job 153009265966) |
+| harness | no runner | 87.7 min |
+| ui-text | cancelled with the run | 101.1 min |
+| ui-flows | cancelled with the run | 83.0 min |
+
+The app part in run 49675039389, phase by phase: the two app builds 11.8 minutes, the hosted tests with their build 16.3, the Release check 4.1 (its Release build 3.2), the App Clip's size check 3.6, and the iOS 26.5 simulator with the App Clip's screen tests 12.1.
+Run 49653023206 gave the Release check about 3 minutes and the App Clip's size check 3.7.
+So with no simulator booted the Release builds took their earlier time again, against 14.2 and 19.8 minutes beside the billing simulator.
+
+Packages in run 49675039389: the scripts' own tests 1.6 minutes, the Mac tests 17.4, the document and site checks and the backend's tests 2.0, and the iOS 26.5 simulator with RenderCore's tests 16.5.
+It took 6.1 minutes longer than in run 49595882550, 4 of them in the simulator phase, and still ended 70 minutes under the limit.
+
 ## Not shown
 
-- One run measured the split, on runners that were not slow in their tests; a slower runner than any read here can still come.
-- That the booted billing simulator slowed the Release builds is inferred from one run, not measured: the runner's memory and processor were not sampled.
-  The app part's times after the reorder are on this change's later runs.
+- Three runs measured the split; a runner as slow as the one stopped above, or slower, can still come.
+- That the booted billing simulator slowed the Release builds is inferred, not measured: the runner's memory and processor were not sampled.
+  Two runs with the reorder gave the Release builds their earlier time again, which fits it.
 - The ui-flows part is within 2 to 8 minutes of the same limit on its slower runs, and nothing here changes it.
+- The ui-text part took 100.9 and 101.1 minutes in runs 49567330338 and 49675039389, against 68 to 84 in the runs of 2026-12-02 to 2026-12-04, and nothing here changes it either.
 - Each phase's spread between runners is not explained; record 075 read the simulator's stalls, and this record read only times.
