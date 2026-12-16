@@ -1,5 +1,4 @@
 @testable import NativeAdapters
-import Synchronization
 import XCTest
 
 /// On the iOS 27.2 simulator, allowing the microphone at a new Super 8 or 16mm Film's first shooting-screen open left
@@ -18,14 +17,15 @@ final class PermissionQuestionActivityTests: XCTestCase {
         let activity = PermissionQuestionActivity(center: center, resignActive: resignActive, becomeActive: becomeActive)
         // The answer comes with nothing posted, and the wait starts.
         XCTAssertFalse(activity.hasSettled, "Nothing has settled the question at the answer")
+        let started = ContinuousClock.now
         let wait = await startWaiting(activity)
         center.post(name: resignActive, object: nil)
         XCTAssertFalse(activity.hasSettled, "The app resigning active after the answer does not settle the question")
         XCTAssertTrue(activity.isWaiting, "The wait ended while the app was inactive")
         center.post(name: becomeActive, object: nil)
         XCTAssertTrue(activity.hasSettled, "The app becoming active again settles the question")
-        let waited = await wait.value
-        XCTAssertLessThan(waited, Self.bound, "The pair, not the bound, ended the wait")
+        await wait.value
+        XCTAssertLessThan(ContinuousClock.now - started, Self.bound, "The pair, not the bound, ended the wait")
     }
 
     /// iOS 26: the app resigns active while the question shows and becomes active again after the answer.
@@ -34,11 +34,13 @@ final class PermissionQuestionActivityTests: XCTestCase {
         let activity = PermissionQuestionActivity(center: center, resignActive: resignActive, becomeActive: becomeActive)
         center.post(name: resignActive, object: nil)
         XCTAssertFalse(activity.hasSettled, "The app resigning active while the question shows does not settle it")
+        let started = ContinuousClock.now
         let wait = await startWaiting(activity)
         center.post(name: becomeActive, object: nil)
         XCTAssertTrue(activity.hasSettled, "The app becoming active after the answer settles the question")
-        let waited = await wait.value
-        XCTAssertLessThan(waited, Self.bound, "The app becoming active, not the bound, ended the wait")
+        await wait.value
+        XCTAssertLessThan(ContinuousClock.now - started, Self.bound,
+                          "The app becoming active, not the bound, ended the wait")
     }
 
     /// An iOS that sends no pair at all still lets the answer through once the wait runs out.
@@ -54,24 +56,15 @@ final class PermissionQuestionActivityTests: XCTestCase {
     /// Long enough that a wait the pair ends is far inside it.
     private static let bound = Duration.seconds(60)
 
-    /// Starts `settled()` and returns once it is waiting, failing if it returned first.
-    private func startWaiting(_ activity: PermissionQuestionActivity) async -> Task<Duration, Never> {
-        let returned = Returned()
-        let wait = Task {
-            let waited = await ContinuousClock().measure { await activity.settled(within: Self.bound) }
-            returned.set()
-            return waited
-        }
-        while !activity.isWaiting, !returned.value { await Task.yield() }
+    /// Starts `settled()` and returns once it is waiting, failing if it is not waiting within 5 s, as when it returned at
+    /// once. The task only calls `settled()`: Xcode 26.5's compiler could not check one that also captured a local
+    /// `Mutex`, or one that read `Self` and timed the wait inside it.
+    private func startWaiting(_ activity: PermissionQuestionActivity) async -> Task<Void, Never> {
+        let bound = Self.bound
+        let wait = Task { await activity.settled(within: bound) }
+        let giveUp = ContinuousClock.now + .seconds(5)
+        while !activity.isWaiting, ContinuousClock.now < giveUp { await Task.yield() }
         XCTAssertTrue(activity.isWaiting, "The wait returned before anything settled the question")
         return wait
-    }
-
-    /// Whether a wait started by `startWaiting` has returned. A class, so the waiting task can share it: the compiler in
-    /// Xcode 26.5 refuses a task that captures a local `Mutex`.
-    private final class Returned: Sendable {
-        private let state = Mutex(false)
-        var value: Bool { state.withLock { $0 } }
-        func set() { state.withLock { $0 = true } }
     }
 }
