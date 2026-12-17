@@ -1,22 +1,35 @@
 # Physical v1 Validation Handoff
 
-Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, and re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons.
+Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons, and re-pinned on 2026-12-16 to the build that also holds the camera that stays on after a first answer to the camera or microphone question on iOS 27.
 Text in history keeps the product's earlier name, Immerse ([ADR 0035](../../2026-09-29-film-camera-experience-v1/adr/0035-the-product-is-named-immersia-and-every-identifier-takes-the-name-before-launch.md)).
 **Plan only; every physical scenario below is deferred and unaccepted. v1 is not ready for manual sign-off.**
 Nothing in this plan has been run on a phone.
 
 ## The Candidate
 
-The software candidate is commit `d2709254cd3e135dfaa1440c1a64bdbe9bf02cce` on `main`, the squash of https://github.com/hcho22/Immersia/pull/96, which makes every button that shows the Large Content Viewer at the accessibility text sizes act when the finger lifts over it, on the Darkroom and the shooting screen.
-It holds everything the pin before it, `637f624`, did, and these changes merged since:
+The software candidate is commit `162ff3ea27ae44f80ff76419b40ab5195a83d455` on `main`, the squash of https://github.com/hcho22/Immersia/pull/102, which keeps the camera on after a first answer to the camera or microphone question on iOS 27.
+It holds everything the pin before it, `d270925`, did, and these changes merged since:
+
+| Pull request | What it changed | Where | Record |
+| --- | --- | --- | --- |
+| https://github.com/hcho22/Immersia/pull/97 | Documents only: the last re-pin, to the Darkroom's and shooting screen's lift | None of `App`, `Packages`, `Backend` | - |
+| https://github.com/hcho22/Immersia/pull/98 | The product's landing page | `Web`; none of `App`, `Packages`, `Backend` | - |
+| https://github.com/hcho22/Immersia/pull/99 | How CI splits its checks: the app's builds and hosted tests moved out of the packages part | Workflow, scripts and READMEs, `App`'s among them; no app source | [packages-part-margin-092](packages-part-margin-092.md) |
+| https://github.com/hcho22/Immersia/pull/100 | CI builds the R2 stand-in from source | Workflow, `Scripts` and `Backend`'s README; no server code | [r2-stand-in-093](r2-stand-in-093.md) |
+| https://github.com/hcho22/Immersia/pull/101 | Documents only: the clip reader's CI failure traced to the runner's video decoder | None of `App`, `Packages`, `Backend` | [070](developed-clip-reader-failure-070.md) |
+| https://github.com/hcho22/Immersia/pull/103 | The backend's end-to-end run stops the Node processes it started | `Backend` tests; no server code | - |
+| https://github.com/hcho22/Immersia/pull/102 | On iOS 27 the app acts on a first camera or microphone answer only once iOS has made it inactive and active again, about 0.4 s later, so the camera a new Super 8 or 16mm Film starts on that answer stays on, where it stopped behind "Camera paused. Saved captures are unchanged." iOS 26 behaves as before | `App`, `Packages` | [093](permission-question-activity-093.md) |
+
+Their device checks are named in "What changed between `d270925` and this pin" below.
+The pin before this one, `d270925`, the squash of https://github.com/hcho22/Immersia/pull/96, which makes every button that shows the Large Content Viewer at the accessibility text sizes act when the finger lifts over it, on the Darkroom and the shooting screen, held everything `637f624` did, and these changes merged after `637f624`:
 
 | Pull request | What it changed | Where | Record |
 | --- | --- | --- | --- |
 | https://github.com/hcho22/Immersia/pull/95 | Documents only: the last re-pin, with the introduction's and Start a Film's scenarios | None of `App`, `Packages`, `Backend` | - |
 | https://github.com/hcho22/Immersia/pull/96 | At the accessibility text sizes, lifting the finger over a Darkroom or shooting-screen button after its Large Content Viewer showed does what a tap there does, where it did nothing. The Darkroom's turn buttons now show the viewer, which they did not | `App` | [091](large-content-viewer-lift-091.md) |
 
-Their device checks are named in "What changed between `637f624` and this pin" below.
-The pin before this one, `637f624`, the squash of https://github.com/hcho22/Immersia/pull/94, which opens the catalog when the finger lifts from Start a Film's Large Content Viewer, held everything `e154d71` did, and these changes merged after `e154d71`:
+Their device checks are named in "What changed between `637f624` and `d270925`" below.
+The pin before that one, `637f624`, the squash of https://github.com/hcho22/Immersia/pull/94, which opens the catalog when the finger lifts from Start a Film's Large Content Viewer, held everything `e154d71` did, and these changes merged after `e154d71`:
 
 | Pull request | What it changed | Where | Record |
 | --- | --- | --- | --- |
@@ -143,7 +156,7 @@ To check it out and confirm it:
 
 ```sh
 git fetch origin
-git checkout --detach d2709254cd3e135dfaa1440c1a64bdbe9bf02cce
+git checkout --detach 162ff3ea27ae44f80ff76419b40ab5195a83d455
 git rev-parse HEAD     # must print the hash above
 git status --short     # must print nothing
 ```
@@ -151,9 +164,9 @@ git status --short     # must print nothing
 Re-pin before any manual run if the app has changed since this commit.
 The app is built from `App/Immersia`, the local packages under `Packages` and Clerk's iOS SDK 1.7.3 (`App/Immersia/project.yml`).
 The v2 scenarios also need the server in `Backend`.
-To tell whether any of it has changed, run `git diff --stat d2709254cd3e135dfaa1440c1a64bdbe9bf02cce origin/main -- App Packages Backend`.
+To tell whether any of it has changed, run `git diff --stat 162ff3ea27ae44f80ff76419b40ab5195a83d455 origin/main -- App Packages Backend`.
 No output means the software is the same and this pin stands.
-When this was written `d270925` was the newest commit on `main` that changes any of them, and also the newest commit on `main`, so that command printed nothing.
+When this was written `162ff3e` was the newest commit on `main` that changes any of them, and also the newest commit on `main`, so that command printed nothing.
 Any output in `App` or `Packages` means the candidate has changed: write the new commit's full hash here, and reassess every scenario the change touches before running it.
 A change to tests or to a README only, under `App`, changes no app, but a test change still moves the pin, so the plan names the commit that was built.
 Output in `Backend` alone leaves the app as it is: deploy the changed server and reassess the V, S, J, K and N scenarios it touches.
@@ -163,6 +176,8 @@ reassess affected scenarios after any production, asset, signing or OS change.
 The earlier pins are history; do not test any of them as the candidate.
 Their hashes, paths and commands are as they were at that commit, under the earlier name.
 
+- `d2709254cd3e135dfaa1440c1a64bdbe9bf02cce` on `main` (https://github.com/hcho22/Immersia/pull/96), the pin from 2026-12-15 to 2026-12-16.
+  It holds everything `162ff3e` does in the app except https://github.com/hcho22/Immersia/pull/102: on iOS 27 a new Super 8 or 16mm Film's first shooting screen stops its camera behind the paused note after the microphone answer, so it cannot pass O01 or O02.
 - `637f624cd27b4a061ddfa4f25e3c761137fd07e6` on `main` (https://github.com/hcho22/Immersia/pull/94), the pin from 2026-12-14 to 2026-12-15.
   It holds everything `d270925` does except https://github.com/hcho22/Immersia/pull/96: lifting the finger from a Darkroom or shooting-screen button's Large Content Viewer does nothing, and Adjust's turn buttons show no viewer, so it cannot pass Y01 or Y02.
 - `e154d71c622c1870d253e2a878706defd8d94119` on `main` (https://github.com/hcho22/Immersia/pull/90), the pin from 2026-12-04 to 2026-12-14.
@@ -203,7 +218,17 @@ and [QA-14 handoff](launch-readiness.md). It does not replace those IDs, change
 original ADRs, include deferred Groups/Accounts, or check any tracker box.
 The counts are the ones `Scripts/verify-requirement-map.sh` checks since this re-pin (163 intake IDs since the 2026-10-29 amendment's tasks, and 136 clauses since FR-36 to FR-41 gained theirs on 2026-10-30); 137 intake IDs were the count after CAP-15, the warning below 2 GB free, was added on 2026-10-13, and 154 after the 2026-10-26 amendment; the 122 tasks and 72 clauses this plan cited before were the counts before PRD 2.0 added fourteen tasks and two clauses (FR-01 A11 and FR-07 A05), and 136 intake IDs the count before CAP-15.
 
-### What changed between `637f624` and this pin
+### What changed between `d270925` and this pin
+
+Each line names the record to read and the scenarios below that carry its device checks.
+
+| Change since `d270925` | Record | Scenarios |
+| --- | --- | --- |
+| On iOS 27, the camera stays on after a first answer to the camera or microphone question | [093](permission-question-activity-093.md) | [O01](#o01---allowing-the-microphone-at-a-new-super-8s-first-open), [O02](#o02---declining-the-microphone-at-a-new-16mms-first-open); Q06 asks the same of a first open on any iOS |
+
+Nothing else a person sees in the app changed: the rest of `git diff d270925 162ff3e -- App Packages Backend` is tests, a comment and READMEs.
+
+### What changed between `637f624` and `d270925`
 
 Each line names the record to read and the scenarios below that carry its device checks.
 
@@ -420,7 +445,8 @@ The rows after it were recorded at the earlier candidates they name and keep the
 
 | Observed software gate | Bound evidence and limit |
 | --- | --- |
-| Gates at the pinned candidate `d270925` | The pull request check of https://github.com/hcho22/Immersia/pull/96 passed at its head `c0b5b0a`, whose tree is the same as `d270925`'s, on the second attempt of run 49503624631: its first attempt passed the scope, ui-text, ui-flows, harness and mini-app parts, but its packages part was cancelled at its 110-minute limit with every test it had reached passing, and the rerun of the failed jobs passed it (82 minutes). The new tests failed on `637f624`'s code and passed ten runs in a row each after the change ([091](large-content-viewer-lift-091.md)). A Mac and simulators only, and the simulator has no camera: the Zoom Steps, Focus and Exposure, Switch Camera and the flash were never held, and no iPhone ran anything. |
+| Gates at the pinned candidate `162ff3e` | The pull request check of https://github.com/hcho22/Immersia/pull/102 passed at its head `c84ed51` on the second attempt of run 49886365443. That head's `App` and `Packages` are the same as `162ff3e`'s; the trees differ by https://github.com/hcho22/Immersia/pull/100 and https://github.com/hcho22/Immersia/pull/103, which change CI's setup and the backend's tests. The first attempt passed the scope, app, harness, ui-flows and ui-text parts, the harness part with one screen test, a black-and-white 6×6 toning test, passing only on its rerun under the dropped-touch record; the packages part never got a hosted Mac and was cancelled, and the rerun of the failed jobs passed it and `local-native`. `main`'s own check on `162ff3e` (run 49945336773) had not finished when this was written. CI runs iOS 26, where the question still makes the app inactive while it shows; the two iOS 27.2 simulator tests failed before the change and passed ten runs in a row each after it ([093](permission-question-activity-093.md)). A Mac and simulators only, and the simulator has no camera or microphone: no iPhone ran anything. |
+| Gates at the earlier pin `d270925` (history) | The pull request check of https://github.com/hcho22/Immersia/pull/96 passed at its head `c0b5b0a`, whose tree is the same as `d270925`'s, on the second attempt of run 49503624631: its first attempt passed the scope, ui-text, ui-flows, harness and mini-app parts, but its packages part was cancelled at its 110-minute limit with every test it had reached passing, and the rerun of the failed jobs passed it (82 minutes). The new tests failed on `637f624`'s code and passed ten runs in a row each after the change ([091](large-content-viewer-lift-091.md)). A Mac and simulators only, and the simulator has no camera: the Zoom Steps, Focus and Exposure, Switch Camera and the flash were never held, and no iPhone ran anything. |
 | Gates at the earlier pin `637f624` (history) | The pull request check of https://github.com/hcho22/Immersia/pull/94 passed at its head `edc273c`, whose tree is the same as `637f624`'s, on its first attempt (run 49456082986, all five parts and `local-native`), and no part's notes name a test that passed only through a rerun. https://github.com/hcho22/Immersia/pull/93 passed at its head `ffd7781`, whose tree is the same as `36aee99`'s, on the sixth attempt of run 49322497104: in the attempts before it, parts were cancelled because no hosted Mac took them, and the packages part of the fourth was cancelled at its 110-minute limit. An earlier head, `14afacc` (run 49294088224), failed in the ui-text part. **`main`'s own check on `36aee99` did not pass** (run 49426953554, first attempt): its packages part was cancelled at its 110-minute limit and `local-native` failed after it; the scope, ui-text, ui-flows, harness and mini-app parts passed with no rerun. **`main`'s own check on `637f624` did not pass** (run 49472228653, first attempt, not rerun when this was written): its packages part failed on one test of 86, `UnreadableMediaTests.testACaptureThatCannotBeReadWaitsUnsavedForItsRetry`, which read a whole clip it had just written and met the virtual machine's video decoder failing (-11821 over -12137, with VideoToolbox errors -12902 and -19093 in the log); [070](developed-clip-reader-failure-070.md), "2026-12-15", has the evidence and the reading, and the commit changes no clip reading. `local-native` failed after it; the scope, mini-app, harness, ui-text and ui-flows parts passed, and no part's notes name a test that passed only through a rerun. A Mac and simulators only, and the simulator has no camera or microphone: no iPhone ran anything. |
 | Gates at the earlier pin `e154d71` (history) | The pull request check of https://github.com/hcho22/Immersia/pull/90 passed at its head `cf1f95c`, whose tree is the same as `e154d71`'s, on the second attempt of run 47247267516. Its first attempt passed the scope, ui-text, ui-flows, harness and mini-app parts, but its packages part was cancelled at its 110-minute limit, 1 h 50 min after it started, while it was building and running the app's hosted tests, with no test failure in its log, and `local-native` failed after it; the second attempt ran the packages part again, which passed in 1 h 46 min, and `local-native` passed. No part's notes name a test that passed only through a rerun. `main`'s own check on `e154d71` (run 47348381205, https://github.com/hcho22/Immersia/actions/runs/47348381205) passed on its first attempt: the scope, packages, ui-text, ui-flows, harness and mini-app parts and `local-native` all passed, and every part's notes say no screen test was rerun. A Mac and simulators only, and the simulator has no camera or microphone: no iPhone ran anything, and neither the real Clerk and Convex services nor Apple's age range sheet took part. |
 | Gates at the earlier pin `26f33c7` (history) | The pull request check of https://github.com/hcho22/Immersia/pull/87 passed at its head `115a92f`, whose tree is the same as `26f33c7`'s, on its first attempt (run 46902984409, all five parts and `local-native`), and its notes say no screen test was rerun in any part. Its earlier head `eccfe42` (run 46817323015) failed in the ui-flows part on `JournalFlowTests.testLargestDynamicTypeCatalogAndLandscapeSettings`; [088](largest-text-command-scroll-088.md) records the cause and the test's fix, which `115a92f` holds. **`main`'s own check on `26f33c7` failed** (run 46948128834, first attempt, not rerun when this was written): its packages and harness parts never started, because no hosted Mac took them ("The job was not acquired by Runner of type hosted even after multiple attempts"), so GitHub cancelled both and `local-native` failed after them. Its scope, mini-app, ui-text and ui-flows parts passed with no rerun, and no test failed. Packages and harness have therefore run on this tree only in the pull request's check. A Mac and simulators only, and the simulator has no camera or microphone: no iPhone ran anything. |
@@ -2159,7 +2185,7 @@ Every capture develops, one after another in the order it was saved, and none is
 That is how to tell the switch's state without opening Settings: while it is on, those four Cameras' shooting screens show **Develop at once** with a hammer beside **Done**, from before the first capture, and with it off, as on the Instant at any time, nothing shows there.
 The roll itself stays sealed and develops exactly as before, and the Instant is unchanged.
 Release, TestFlight and App Store builds have none of it (`sh Scripts/verify-release-excludes-testing-unlock.sh`).
-The candidate, `d270925`, holds it, as did the pins of 2026-12-14, `637f624`, of 2026-12-04, `e154d71`, of 2026-12-02, `26f33c7`, of 2026-11-01, `48c6afe`, of 2026-10-30, `4410d45`, of 2026-10-29, `25fdec1`, and of 2026-10-28, `d5fd1af`.
+The candidate, `162ff3e`, holds it, as did the pins of 2026-12-15, `d270925`, of 2026-12-14, `637f624`, of 2026-12-04, `e154d71`, of 2026-12-02, `26f33c7`, of 2026-11-01, `48c6afe`, of 2026-10-30, `4410d45`, of 2026-10-29, `25fdec1`, and of 2026-10-28, `d5fd1af`.
 A card over the viewfinder is a developed result shown before Development, which FR-04 rules out for the product, so **turn the switch off for every scenario outside P01 to P05**, and above all for L03 and L05, which watch that the viewfinder never previews the developed result; no **Develop at once** beside **Done** shows it is off.
 Run by hand on HC_iPhone13 with the [Debug testing unlock](#debug-testing-unlock) on, with the common steps of [Looks on a Real iPhone](#before-you-start).
 Each scenario reads **UNTESTED: physical execution deferred**.
@@ -2401,7 +2427,7 @@ completion stays withheld until every required check, decision and hardware gate
 is resolved and recorded. Actual publication needs separate release authority.
 ## 2026-10-26 phone-feedback acceptance
 
-These cases map one-to-one to the physical-iPhone rows in the amendment's section 5.4. Every case is **UNTESTED: physical execution deferred**. The candidate pinned on 2026-10-28, `d5fd1af`, was this change's merge, the candidates pinned on 2026-10-29, `25fdec1`, on 2026-10-30, `4410d45`, on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, and on 2026-12-15, `d270925`, hold it too, and the captain must authorize physical execution. Simulator screenshots and package results do not count as phone results. Use test Films and a non-private scene; preserve receipts without keeping private pictures, recordings, or audio.
+These cases map one-to-one to the physical-iPhone rows in the amendment's section 5.4. Every case is **UNTESTED: physical execution deferred**. The candidate pinned on 2026-10-28, `d5fd1af`, was this change's merge, the candidates pinned on 2026-10-29, `25fdec1`, on 2026-10-30, `4410d45`, on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, on 2026-12-15, `d270925`, and on 2026-12-16, `162ff3e`, hold it too, and the captain must authorize physical execution. Simulator screenshots and package results do not count as phone results. Use test Films and a non-private scene; preserve receipts without keeping private pictures, recordings, or audio.
 
 | Case | Physical-only acceptance row | State |
 | --- | --- | --- |
@@ -2512,7 +2538,7 @@ Run only against the pinned candidate and only after the captain authorizes the 
 On 2026-10-28 the captain renamed the photo Roll Cameras' early-finish action from **Rewind & Develop Early** to **Finish & Develop Early**, because neither original rewinds its film at the end; the Movie Cameras keep **Stop & Develop Early**, the Instant still has no early end, and the rule is unchanged: the rest of the roll is wasted after the confirmation that names the exact number of exposures ([078](finish-and-develop-early-078.md), DEC-01 in part).
 He also gave the photo item the skip-to-end symbol (⏭, `forward.end`) in place of skip-back (⏮, `backward.end`), which the Movie's item keeps.
 The simulator holds the label and its symbol on the Disposable and the 6×6 at the default text size and at AX XXXL, and the Movie's label and symbol beside them (`FinishEarlyWorkflowTests`); only a phone shows how the menu reads and how VoiceOver says it.
-The candidate pinned on 2026-10-29, `25fdec1`, was this change's merge, and the candidates pinned on 2026-10-30, `4410d45`, on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, and on 2026-12-15, `d270925`, hold it too; the pin before them, `d5fd1af`, does not hold it (The Candidate, above).
+The candidate pinned on 2026-10-29, `25fdec1`, was this change's merge, and the candidates pinned on 2026-10-30, `4410d45`, on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, on 2026-12-15, `d270925`, and on 2026-12-16, `162ff3e`, hold it too; the pin before them, `d5fd1af`, does not hold it (The Candidate, above).
 Run by hand on HC_iPhone13 with the [Debug testing unlock](#debug-testing-unlock) on and **Develop at once** off, with the common steps of [Looks on a Real iPhone](#before-you-start), on test Films that can be finished.
 Each scenario reads **UNTESTED: physical execution deferred**.
 
@@ -2560,7 +2586,7 @@ On 2026-10-28 a 16mm Film on **Color** with one clip of about 16 seconds, stoppe
 [079](development-stop-079.md) traces it to Development stopping when Immersia leaves the screen, as an auto-lock makes it do, with iOS taking the clip's video encoder at that moment, so the stop was reported as a failure and blamed on storage.
 The build now keeps the screen on while any Development runs, says when Development stopped because Immersia left the screen, names every other cause in its own words, and mentions storage only for a full iPhone.
 The simulator keeps an app's video encoder in the background and never locks by itself, so only a phone shows these.
-The candidates pinned on 2026-10-30, `4410d45`, on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, and on 2026-12-15, `d270925`, hold it; the pin before them, `25fdec1`, does not (The Candidate, above).
+The candidates pinned on 2026-10-30, `4410d45`, on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, on 2026-12-15, `d270925`, and on 2026-12-16, `162ff3e`, hold it; the pin before them, `25fdec1`, does not (The Candidate, above).
 Run by hand on HC_iPhone13 with the [Debug testing unlock](#debug-testing-unlock) on and **Develop at once** off, with the common steps of [Looks on a Real iPhone](#before-you-start), and Immersia opened from the Home Screen so no debugger is attached.
 Before starting, write down **Settings > Display & Brightness > Auto-Lock** and leave it at 30 seconds, the default, unless a step says otherwise.
 Each scenario reads **UNTESTED: physical execution deferred**.
@@ -2687,7 +2713,7 @@ Print Zoom: in the full-screen photo view of every photo Camera, the Instant pri
 Adjust's crop box: corner and edge handles, a pinch or drag on the print under the box, the box re-centering after a handle is let go, a rule-of-thirds grid while anything moves, the shapes Original, Freeform, Square, 4:3 and 3:2 sideways or upright on the Disposable, a square box with no shapes on the 6×6, and a straighten dial from -45° to +45° in tenths; the Instant keeps quarter turns only.
 The Darkroom's controls band is 250 points tall where it was 330, so the print area is 80 points taller on every iPhone.
 The simulator holds the gestures' results, the shapes, the square 6×6, the Instant's turns, the dial's range and every earlier recipe's bytes (`PrintZoomWorkflowTests`, `DarkroomCropTests`); only a phone shows how they feel by hand, how sharp the furthest zoom is, and how the oldest supported iPhone keeps up.
-The candidates pinned on 2026-10-30, `4410d45`, on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, and on 2026-12-15, `d270925`, hold it; the pin before them, `25fdec1`, does not (The Candidate, above).
+The candidates pinned on 2026-10-30, `4410d45`, on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, on 2026-12-15, `d270925`, and on 2026-12-16, `162ff3e`, hold it; the pin before them, `25fdec1`, does not (The Candidate, above).
 Run by hand on HC_iPhone13 with the [Debug testing unlock](#debug-testing-unlock) on and **Develop at once** off, with the common steps of [Looks on a Real iPhone](#before-you-start), on developed test prints of the Disposable, the 6×6 and the Instant, at least one of them photographed with fine detail such as text or leaves.
 Each scenario reads **UNTESTED: physical execution deferred**.
 
@@ -2884,7 +2910,7 @@ The build puts the Zoom Steps, the focus switch and the 6×6's Focus and Exposur
 Held sideways, the top bar stays above the Viewfinder area: Done and the count (such as "27" or "3:20") turn in place in its corners, and the Camera's name is hidden while VoiceOver still reads it with the whole count; in every hold Done keeps a little space between it and the Viewfinder area ([081](shooting-strip-081.md), FR-39 and FR-40 of the 2026-10-29 amendment).
 For a build holding this change these supersede H01's and H02's statements that the focus switch, the 6×6's rows and the Zoom Steps float over the bottom of the Viewfinder area and that the turned header runs down the area's side or scrolls across the screen; P01 points to U03 for the notice held sideways.
 The simulator measures the strip under the area on every Camera, over the area's bottom edge on the iPhone SE (3rd generation) and the same in every hold, and the top bar in both sideways holds (`CaptureSidewaysTests`, `CaptureSidewaysUITests`); only a phone shows how the strip sits under a thumb, how the 6×6's slider swap feels with a lens running, and how the turned pieces read in the hand.
-The candidate pinned on 2026-10-30, `4410d45`, was this change's merge, and the candidates pinned on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, and on 2026-12-15, `d270925`, hold it too; the pin before them, `25fdec1`, does not hold it (The Candidate, above).
+The candidate pinned on 2026-10-30, `4410d45`, was this change's merge, and the candidates pinned on 2026-11-01, `48c6afe`, on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, on 2026-12-15, `d270925`, and on 2026-12-16, `162ff3e`, hold it too; the pin before them, `25fdec1`, does not hold it (The Candidate, above).
 Run by hand on HC_iPhone13 with the [Debug testing unlock](#debug-testing-unlock) on, with the common steps of [Looks on a Real iPhone](#before-you-start), **Portrait Orientation Lock** off in Control Center, and one test Film of each of the five Cameras.
 Each scenario reads **UNTESTED: physical execution deferred**.
 
@@ -2971,7 +2997,7 @@ The choice stays as set while the camera stops and starts again around each prin
 The same day he asked for a developed flash look on the Instant too ("add harsh flash look for instant too", then "real flash - brighter subject"): on an Instant Film loaded with this build, a print the flash lit develops with the subject in the middle lit clearly brighter, close to blowing out on a near face, and the background falling away dark, the white card unchanged; an Instant Film loaded before keeps its treatment version and develops its flash-lit prints with no flash look.
 The common steps and H01 name the Instant's flash button beside the Disposable's.
 The simulator holds the switch's place and the note on lenses with and without flash, that an exposure asks for flash only when the switch is on and the lens has it, that the choice outlasts a print's stop and restart and ends with a lens switch or another Film, and that a print whose capture records the flash fired develops with the flash look in version 5, with the card unchanged, and with none in version 4 (`CaptureControllerIntegrationTests`, `CaptureBehaviorTests`, `FilmLookTests`, `InstantVersionTests`, `TreatmentVersionDevelopmentTests`); the simulator has no camera, so only a phone shows the flash firing and the print it lights.
-The candidate pinned on 2026-11-01, `48c6afe`, was this change's merge, and the candidates pinned on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, and on 2026-12-15, `d270925`, hold it too; the pin before them, `4410d45`, does not hold it (The Candidate, above).
+The candidate pinned on 2026-11-01, `48c6afe`, was this change's merge, and the candidates pinned on 2026-12-02, `26f33c7`, on 2026-12-04, `e154d71`, on 2026-12-14, `637f624`, on 2026-12-15, `d270925`, and on 2026-12-16, `162ff3e`, hold it too; the pin before them, `4410d45`, does not hold it (The Candidate, above).
 Run by hand on HC_iPhone13 with the [Debug testing unlock](#debug-testing-unlock) on, with the common steps of [Looks on a Real iPhone](#before-you-start), on a test Instant Film loaded with the candidate, with at least seven exposures left, in a room dim enough that a flash shows: E01 to E03 take six exposures (three in E01, one in E02 and two in E03), and the seventh keeps the pack open, so the camera can still open again after E03 step 2.
 Each scenario reads **UNTESTED: physical execution deferred**.
 
@@ -3050,7 +3076,7 @@ The flash button's state after each step.
 On 2026-11-21 the captain chose the app icon, "Tilted Spread": an open journal seen from above whose two pages are two frames on one film strip, tilted and running off every edge, in the paper palette ("lets go with tilted spread. i like this color vs orbits cream"), and asked for it now, ahead of the public name ("yes replace it, add it now").
 The build gives Immersia that icon, where it had none, in its default, dark and tinted appearances, with no lettering ([083](app-icon-083.md)).
 The simulator shows the icon on the home screen in the Default, Dark and Tinted styles ([083](app-icon-083.md), "What the simulator showed"); only a phone shows how it reads on a real display, at arm's length, and in the Clear style, which iOS makes from the default icon.
-The candidate pinned on 2026-12-02, `26f33c7`, was the first pin that holds it, and the candidates pinned on 2026-12-14, `637f624`, and on 2026-12-15, `d270925`, hold it too (The Candidate, above).
+The candidate pinned on 2026-12-02, `26f33c7`, was the first pin that holds it, and the candidates pinned on 2026-12-14, `637f624`, on 2026-12-15, `d270925`, and on 2026-12-16, `162ff3e`, hold it too (The Candidate, above).
 Run by hand on HC_iPhone13 with the candidate installed.
 The scenario reads **UNTESTED: physical execution deferred**.
 
@@ -3084,7 +3110,7 @@ A screenshot of the home screen in each style, and, for Tinted, each color tried
 ## The Introduction on a Real iPhone
 
 On 2026-12-13 the captain chose what a first launch shows, "One slow frame": one practice picture of a sample scene, sealed, developed for 6 seconds and shown as each Camera makes it ([089](introduction-089.md)).
-The candidate pinned on 2026-12-14, `637f624`, is the first pin that holds it, and the candidate, `d270925`, holds it too (The Candidate, above).
+The candidate pinned on 2026-12-14, `637f624`, is the first pin that holds it, and the candidate, `162ff3e`, holds it too (The Candidate, above).
 Run by hand on HC_iPhone13 with the candidate installed.
 A first launch needs an iPhone with no Films of Immersia's, so install fresh only where no Film on the phone matters: deleting the app deletes its Films.
 Where that is not possible, Settings > Show the introduction again shows the same screens, and G01's once-only part and G02 wait.
@@ -3159,7 +3185,7 @@ The captain runs them; an agent needs its own scope for every step, the deletion
 **Prepare the services, for N03 and N06 to N08 only.**
 
 1. On the Mac, run the setup wizard, `bash Scripts/setup-v2-services.sh`, from the repository's root to its end; it redoes the stages the rename changed and ends with a check ([SETUP](../../Backend/SETUP.md), steps 1 to 7).
-2. Build `d270925` in Debug with the `App/Immersia/Config/Server.local.xcconfig` it wrote: scheme **Immersia** on the Host's iPhone, **ImmersiaWithClip** where a step says so.
+2. Build `162ff3e` in Debug with the `App/Immersia/Config/Server.local.xcconfig` it wrote: scheme **Immersia** on the Host's iPhone, **ImmersiaWithClip** where a step says so.
 3. Have a second iPhone on iOS 26 (G1) with neither app installed, with Developer Mode on.
 
 In every scenario, "Immerse" on a screen, in a message, in a file's name or on a page is a failure, apart from an event title or note somebody typed and old pictures in Photos.
@@ -3169,7 +3195,7 @@ In every scenario, "Immerse" on a screen, in a message, in a file's name or on a
 **Steps.**
 
 1. Finish the iPhone's preparation above, then search the iPhone for Immerse.
-2. Build and run `d270925` with scheme **Immersia**, as "Xcode Build and Run" says.
+2. Build and run `162ff3e` with scheme **Immersia**, as "Xcode Build and Run" says.
 3. Tap **Skip** on the introduction, then look at the Film Journal and, in Xcode, at the app's bundle identifier.
 
 **Expect.**
@@ -3313,7 +3339,7 @@ At the accessibility text sizes, **Start a Film** keeps its size and, like a bar
 Before this change, lifting that finger did nothing: a press of about 0.15 s or longer brought the viewer up and opened no catalog, and on CI a quick tap that the app read late did the same ([090](large-content-viewer-lift-090.md)).
 The build opens the catalog when the finger lifts over Start a Film, as lifting it over a UIKit control acts on that control, and lifting it anywhere else opens nothing.
 The simulator holds a 1-second press opening the catalog at an accessibility size (`JournalFlowTests`), and [090](large-content-viewer-lift-090.md) has the press lengths it tried; only a phone shows the viewer and its lift under a real finger.
-The candidate pinned on 2026-12-14, `637f624`, is the first pin that holds it, and the candidate, `d270925`, holds it too (The Candidate, above).
+The candidate pinned on 2026-12-14, `637f624`, is the first pin that holds it, and the candidate, `162ff3e`, holds it too (The Candidate, above).
 Run by hand on HC_iPhone13 with the candidate installed.
 The scenario reads **UNTESTED: physical execution deferred**.
 
@@ -3353,7 +3379,7 @@ Before this change, lifting that finger did nothing on any of them, and Adjust's
 The build acts when the finger lifts over the button it rests on, as a tap there does, and lifting it anywhere else does nothing ([091](large-content-viewer-lift-091.md)).
 Where one control shows the viewer for several parts, the focus switch's "Auto / Fixed" or "Auto / Manual", the lift chooses the part under the finger, as it does on UIKit's segmented control.
 The simulator holds a 1-second press on the Darkroom's shapes, turn buttons and Reset to Original (`PopulatedWorkflowTests`) and on the focus switch and Done (`CaptureSidewaysUITests`); it has no lens, so the Zoom Steps, the 6×6's Focus and Exposure buttons, Switch Camera and the flash are held only here.
-The candidate pinned on 2026-12-15, `d270925`, is the first pin that holds it (The Candidate, above).
+The candidate pinned on 2026-12-15, `d270925`, is the first pin that holds it, and the candidate, `162ff3e`, holds it too (The Candidate, above).
 Run by hand on HC_iPhone13 with the candidate installed.
 Each scenario reads **UNTESTED: physical execution deferred**.
 
@@ -3431,7 +3457,7 @@ Before this change, on iOS 27, the first shooting screen of a new Super 8 or 16m
 The build acts on an answer only once iOS has made the app inactive and active again, or 2 s after the answer if iOS does neither, so the camera starts after that.
 The iOS 27.2 simulator holds the order of the app's steps (`CaptureSidewaysUITests`); it has no camera, so only a phone shows the viewfinder running.
 [Q06](#q06---recorded-sound-on-movie-clips) asks the same of a first open on any iOS; O01 and O02 need an iPhone on iOS 27 or later.
-No pinned candidate holds this yet: the first pin after this change is the first that does (The Candidate, above).
+The candidate pinned on 2026-12-16, `162ff3e`, is the first pin that holds it (The Candidate, above).
 Each scenario reads **UNTESTED: physical execution deferred**.
 
 ### O01 - Allowing the microphone at a new Super 8's first open
