@@ -3424,6 +3424,65 @@ Where the viewer shows and how long a press takes to bring it up are iOS's.
 **Write down.**
 The iPhone, its iOS version, a screen recording of steps 2 to 9, and what each step did.
 
+## The First Answer to the Camera and Microphone Questions on an iOS 27 iPhone
+
+iOS 27 keeps the app active while it asks for the camera or the microphone, and makes it inactive about 0.4 s after the answer, where iOS 26 made it inactive while the question showed ([093](permission-question-activity-093.md)).
+Before this change, on iOS 27, the first shooting screen of a new Super 8 or 16mm Film started its camera after the microphone answer and stopped it again behind "Camera paused. Saved captures are unchanged." and Resume Camera.
+The build acts on an answer only once iOS has made the app inactive and active again, or 2 s after the answer if iOS does neither, so the camera starts after that.
+The iOS 27.2 simulator holds the order of the app's steps (`CaptureSidewaysUITests`); it has no camera, so only a phone shows the viewfinder running.
+[Q06](#q06---recorded-sound-on-movie-clips) asks the same of a first open on any iOS; O01 and O02 need an iPhone on iOS 27 or later.
+No pinned candidate holds this yet: the first pin after this change is the first that does (The Candidate, above).
+Each scenario reads **UNTESTED: physical execution deferred**.
+
+### O01 - Allowing the microphone at a new Super 8's first open
+
+**Prepare.**
+Immersia must not yet have its camera and microphone answers on the iPhone, changed only under the captain's approved device procedure, as in Q06.
+Write down both answers' states first, so they can be restored.
+
+**Steps.**
+
+1. Start a Film, choose the Super 8, and tap **Load Film**; answer **Allow** to the camera question.
+2. On the Film's screen tap **Open Camera**, answer **Allow** to the microphone question, and watch the screen for 5 seconds without touching it.
+3. Record a clip of about 3 seconds and tap **Done**.
+
+**Expect.**
+
+- In step 1 the Film's screen opens once the question closes, with no error.
+- In step 2 the viewfinder shows the live picture about a second after the answer and stays live, and "Camera paused. Saved captures are unchanged." and Resume Camera never show.
+- In step 3 the clip saves, with sound.
+
+**It fails if.**
+The viewfinder starts and then stops, or the paused note or Resume Camera shows, after the answer.
+
+**What is a finding and not a failure.**
+How long iOS takes to close the question, and a moment with no picture before the camera starts.
+
+**Write down.**
+The iPhone, its iOS version, a screen recording of steps 1 and 2, and whether the paused note showed.
+
+### O02 - Declining the microphone at a new 16mm's first open
+
+**Prepare.**
+As O01, with Immersia's microphone answer not yet given.
+
+**Steps.**
+
+1. Load a 16mm Film, answering **Allow** if the camera question shows.
+2. On the Film's screen tap **Open Camera**, answer **Don't Allow** to the microphone question, and watch the screen for 5 seconds without touching it.
+3. Record a clip of about 3 seconds and tap **Done**.
+
+**Expect.**
+
+- In step 2 the viewfinder shows the live picture and stays live, "Microphone access is off. Movie clips will be silent." shows over it, and the paused note and Resume Camera never show.
+- In step 3 the clip saves, silent.
+
+**It fails if.**
+The viewfinder starts and then stops, or the paused note or Resume Camera shows, after the answer.
+
+**Write down.**
+The iPhone, its iOS version, a screen recording of step 2, and both answers' states before and after.
+
 ## v2 Stage 1: the Backend and Sign-in on Real iPhones and the Real Services
 
 These are the proofs the [v2 PRD](../../2026-09-29-film-camera-experience-v1/2026-11-22-film-camera-experience-v2-prd.md)'s Stage 1 ends with (section 12): sign-up, a second iPhone, eight days signed in, Delete Account, a picture-sized upload that cannot be read without a grant, a push from Convex, and every v1 personal Film action with the network off.
