@@ -28,6 +28,8 @@ struct DarkroomLayout<Preview: View, Tools: View, Controls: View>: View {
     /// The space between the band's rows.
     private static var spacing: CGFloat { 12 }
     private static var bottomMargin: CGFloat { 12 }
+    /// The space between the band's sides and what it holds, the tool row included.
+    static var contentInset: CGFloat { 12 }
 
     var body: some View {
         GeometryReader { geometry in
@@ -43,7 +45,7 @@ struct DarkroomLayout<Preview: View, Tools: View, Controls: View>: View {
                         controls
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12).padding(.top, 16)
+                    .padding(.horizontal, Self.contentInset).padding(.top, 16)
                     .padding(.bottom, Self.bottomMargin)
                 }
                 .accessibilityIdentifier("darkroom-control-band")
@@ -102,6 +104,114 @@ private struct BandScrollView<Content: View>: View {
                 try? await Task.sleep(for: .seconds(0.6))
                 if !Task.isCancelled { flashes += 1 }
             }
+    }
+}
+
+/// The Darkroom's tools as a row of round buttons, each with its name under it (I01), in equal slots across the band.
+///
+/// Every name is drawn at one size (`DarkroomToolNames`), on one baseline, so the row reads as a set and a long name is
+/// never smaller or higher than the rest, and neighbouring names always keep space between them, so each reads as its
+/// own word. A name is centred under its button and may run past its slot where its neighbour's name is short; it never
+/// moves the slots, so the buttons stay evenly spaced and each one's tap area is its slot.
+struct DarkroomToolRow: View {
+    let tools: [DarkroomView.PrintTool]
+    @Binding var selection: DarkroomView.PrintTool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The row's width, which the names' size depends on; nil until the row is first laid out.
+    @State private var width: CGFloat?
+
+    var body: some View {
+        let names = DarkroomToolNames(tools.map(\.rawValue), rowWidth: width, textSize: dynamicTypeSize)
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(tools) { tool in
+                // A round tool button with its name under it (I01), white when chosen.
+                Button { selection = tool } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: tool.symbol).font(.system(size: 17, weight: .regular)).accessibilityHidden(true)
+                            .foregroundStyle(selection == tool ? Color.black : Color.white)
+                            .frame(width: 44, height: 44)
+                            .background(selection == tool ? Color.white : Orbit.button, in: Circle())
+                        // The button's label says its name; the word under it is what it shows.
+                        Text(names.text(tool.rawValue))
+                            .font(names.font)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(selection == tool ? Color.white : Orbit.label)
+                            .fixedSize()
+                            // As wide as the slot whatever the name's width, so a name running past it moves no slot.
+                            .frame(minWidth: 0, maxWidth: .infinity)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tool.rawValue).help(tool.rawValue)
+                .accessibilityAddTraits(selection == tool ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}
+
+/// The one size and the lines the Darkroom's tool names are drawn in, in a row of equal slots (`DarkroomToolRow`).
+///
+/// The size is the one the text size asks for, through the extra large size, unless a pair of neighbouring names would
+/// then come closer than `gap`, or the first or last name would run out of the row: then it is the largest size at which
+/// neither happens. Pairs set it rather than the widest name alone, since a long name beside a short one has room to
+/// spare. A name of more than one word ("Chemical toning") takes a line per word where that lets every name be larger,
+/// and one line where it fits. No name is cut short or shrunk on its own.
+@MainActor
+struct DarkroomToolNames {
+    /// The least space between two neighbouring names, in points: about two word spaces at their size. About a point
+    /// apart, no wider than the space between a name's own letters, "Exposure", "Contrast" and "Filtration" read as one
+    /// word.
+    static let gap: CGFloat = 6
+    /// The names follow the text size this far and no further: larger names would make the row taller and push the
+    /// selected tool's controls down the band, whose height is fixed.
+    static let largestTextSize = DynamicTypeSize.xLarge
+
+    /// The names' size in points.
+    let size: CGFloat
+    /// Whether a name of more than one word takes a line per word.
+    let wordPerLine: Bool
+
+    init(_ names: [String], rowWidth: CGFloat?, textSize: DynamicTypeSize) {
+        let category = UIContentSizeCategory(min(textSize, Self.largestTextSize))
+        let font = OrbitFonts.uiFont(.semibold, size: 11, relativeTo: .caption2,
+                                     compatibleWith: UITraitCollection(preferredContentSizeCategory: category))
+        guard let rowWidth, rowWidth > 0, !names.isEmpty else {
+            size = font.pointSize
+            wordPerLine = false
+            return
+        }
+        let slot = rowWidth / CGFloat(names.count)
+        // A line's width grows in proportion to its size (the names have no tracking), so one measure at the asked-for
+        // size gives every smaller one.
+        func width(_ line: some StringProtocol) -> CGFloat {
+            ceil((String(line) as NSString).size(withAttributes: [.font: font]).width)
+        }
+        func largest(_ widths: [CGFloat]) -> CGFloat {
+            var scale: CGFloat = 1
+            for (left, right) in zip(widths, widths.dropFirst()) {
+                scale = min(scale, (slot - Self.gap) / ((left + right) / 2))
+            }
+            for end in [widths.first, widths.last].compactMap({ $0 }) { scale = min(scale, slot / end) }
+            return font.pointSize * scale
+        }
+        let oneLine = largest(names.map { width($0) })
+        let split = largest(names.map { name in name.split(separator: " ").map { width($0) }.max() ?? 0 })
+        size = max(oneLine, split)
+        wordPerLine = split > oneLine
+    }
+
+    var font: Font {
+        OrbitFonts.register()
+        return .custom(OrbitFonts.Weight.semibold.rawValue, fixedSize: size)
+    }
+
+    /// The name as drawn.
+    func text(_ name: String) -> String {
+        wordPerLine ? name.replacingOccurrences(of: " ", with: "\n") : name
     }
 }
 
@@ -525,6 +635,18 @@ struct DarkroomView: View {
             case .toning: "drop"
             }
         }
+
+        /// The tools a print offers: Filtration and Saturation on a color print only, and Chemical toning only where its
+        /// process takes it.
+        static func offered(for process: PhotoPrintProcess) -> [PrintTool] {
+            allCases.filter { tool in
+                switch tool {
+                case .filtration, .saturation: process == .color
+                case .toning: process.supportsChemicalToning
+                case .exposure, .contrast, .adjust, .vignette: true
+                }
+            }
+        }
     }
 
     var body: some View {
@@ -640,34 +762,9 @@ struct DarkroomView: View {
         } else { ProgressView() }
     }
 
-    /// One button per tool in the fixed controls band. The icons stop growing with the text size at the largest ordinary
-    /// size so every tool remains reachable across the row.
+    /// One button per tool in the fixed controls band, every tool in reach across the row.
     private var tools: some View {
-        ForEach(PrintTool.allCases.filter { choice in
-            choice != .toning || process.supportsChemicalToning
-        }.filter { choice in choice != .filtration || process == .color }
-            .filter { choice in choice != .saturation || process == .color }) { choice in
-            // A round tool button with its name under it (I01), white when chosen.
-            Button { tool = choice } label: {
-                VStack(spacing: 6) {
-                    Image(systemName: choice.symbol).font(.system(size: 17, weight: .regular)).accessibilityHidden(true)
-                        .foregroundStyle(tool == choice ? Color.black : Color.white)
-                        .frame(width: 44, height: 44)
-                        .background(tool == choice ? Color.white : Orbit.button, in: Circle())
-                    // The button's label says its name; the word under it is what it shows.
-                    Text(choice.rawValue)
-                        .font(.orbit(size: 11, weight: .semibold, relativeTo: .caption2))
-                        .foregroundStyle(tool == choice ? Color.white : Orbit.label)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(choice.rawValue).help(choice.rawValue)
-            .accessibilityAddTraits(tool == choice ? [.isButton, .isSelected] : .isButton)
-        }.dynamicTypeSize(...DynamicTypeSize.xLarge)
+        DarkroomToolRow(tools: PrintTool.offered(for: process), selection: $tool)
     }
 
     /// The selected tool's name, and on Adjust its two quarter-turn buttons beside it, which every print offers, the
