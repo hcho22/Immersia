@@ -57,6 +57,7 @@ Nothing in this repository can make GitHub place a job sooner; GitHub's larger r
 
 - When `local-native` fails, its last step (`Scripts/no-runner-jobs.py say`) names each job of the run's current attempt that GitHub gave no runner, how long it waited, and whether it will be started again, as an error annotation on the check and in the step summary.
   When every job that failed ran on a runner, it says that GitHub's supply did not cause the result.
+  It fetches the scripts only after the verdict and only when the verdict failed, since a fetch can fail by itself: in run 50359435366 every part passed, and a connection reset while the step fetched the scripts first turned `local-native` red.
 - A new workflow, `.github/workflows/native-reruns.yml`, runs when a Native validation run ends in failure.
   It asks GitHub to rerun the run's failed jobs (`Scripts/no-runner-jobs.py rerun`) only when every job that did not pass is one GitHub gave no runner, or `local-native`, which fails whenever another job does; the run's commit is still the newest on its branch; and the run has had fewer than eight attempts.
 - A job counts as given no runner only with GitHub's failure annotation word for word, no steps and conclusion `cancelled`.
