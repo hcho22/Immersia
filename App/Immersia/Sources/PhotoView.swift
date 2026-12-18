@@ -608,6 +608,9 @@ struct DarkroomView: View {
     @State private var shapeRead = false
     /// The crop shapes wholly in sight in their row, the ones that show the Large Content Viewer.
     @State private var shapesInSight = Set<CropShape>()
+    /// The width of the crop shapes' row as it shows on screen, which its scroll view does not propose to the shapes; nil
+    /// until the row is first laid out.
+    @State private var shapeRowWidth: CGFloat?
     /// Whether the straighten dial is moving, which shows the crop box's grid.
     @State private var dialing = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -768,12 +771,23 @@ struct DarkroomView: View {
     }
 
     /// The selected tool's name, and on Adjust its two quarter-turn buttons beside it, which every print offers, the
-    /// Instant's included.
+    /// Instant's included. Where the crop takes shapes, the crop orientation button comes before them: here, not at the
+    /// end of the shapes' row, it leaves that row the band's whole width, which all five shapes need to rest whole on a
+    /// 375-point iPhone (`CropShapeRow`).
     private var heading: some View {
         HStack {
             Text(tool.rawValue).font(.orbit(size: 13, weight: .bold, relativeTo: .footnote)).foregroundStyle(.white)
             if tool == .adjust {
                 Spacer()
+                if !isInstant, !isSquareOnly {
+                    Self.roundButton("Crop orientation", systemImage: upright ? "rectangle.portrait" : "rectangle") {
+                        upright.toggle()
+                        reshape()
+                    }
+                    .disabled(!shape.turns)
+                    .accessibilityValue(upright ? "Upright" : "Sideways")
+                    .accessibilityIdentifier("darkroom-crop-orientation")
+                }
                 Self.roundButton("Rotate left", systemImage: "rotate.left") { turn(left: true) }
                     .accessibilityIdentifier("darkroom-rotate-left")
                 Self.roundButton("Rotate right", systemImage: "rotate.right") { turn(left: false) }
@@ -843,9 +857,9 @@ struct DarkroomView: View {
                 }), in: 0...1, onEditingChanged: { if !$0 { render() } }).accessibilityLabel("Toning amount")
             }
         case .adjust:
-            // The turn buttons are beside the heading. The shapes come first, except on the 6×6, whose crop stays square,
-            // and the straighten dial follows; with their text stopping at the largest ordinary size, both are in view
-            // when Adjust opens at every text size.
+            // The turn and crop orientation buttons are beside the heading. The shapes come first, except on the 6×6,
+            // whose crop stays square, and the straighten dial follows; with their text stopping at the largest ordinary
+            // size, both are in view when Adjust opens at every text size.
             if !isInstant {
                 if !isSquareOnly { shapes }
                 StraightenDial(degrees: Binding(get: { recipe.straighteningDegrees ?? 0 }, set: {
@@ -858,56 +872,47 @@ struct DarkroomView: View {
         }
     }
 
-    /// The crop box's shapes, and whether a shape with a ratio stands sideways or upright. Where the row is wider than the
-    /// band, at large text sizes, it scrolls sideways, and the chosen shape is scrolled whole into view whenever the row
-    /// appears or the shape changes; the band itself does not move.
+    /// The crop box's shapes across the band's whole width, each as `CropShapeRow` sizes it, all five whole at the default
+    /// text size on every iPhone. Where the row is wider than the band, at larger text sizes, it scrolls sideways, and the
+    /// chosen shape is scrolled whole into view whenever the row appears or the shape changes; the band itself does not
+    /// move.
     private var shapes: some View {
-        HStack(spacing: 4) {
-            ScrollViewReader { row in
-                ScrollView(.horizontal) {
-                    HStack(spacing: 5) {
-                        ForEach(CropShape.allCases, id: \.self) { choice in
-                            Button { choose(choice) } label: {
-                                Text(choice.rawValue).font(.orbit(size: 13, weight: .bold, relativeTo: .footnote)).lineLimit(1)
-                                    .padding(.horizontal, 12).frame(minHeight: 34)
-                                    .background(shape == choice ? Color.white : Orbit.button, in: Capsule())
-                                    .frame(minHeight: 44)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(shape == choice ? Color.black : Color.white)
-                            .accessibilityLabel(Self.spoken(choice))
-                            .accessibilityAddTraits(shape == choice ? .isSelected : [])
-                            .accessibilityIdentifier("darkroom-crop-shape-\(choice.rawValue)")
-                            .largeContentViewer(shows: shapesInSight.contains(choice)) { choose(choice) }
-                            // 0.99 rather than 1, so rounding cannot take the viewer from a shape the row shows whole;
-                            // the hundredth it can leave hidden is less than the 4 points between the row and the
-                            // crop orientation button.
-                            .onScrollVisibilityChange(threshold: 0.99) { inSight in
-                                if inSight { shapesInSight.insert(choice) } else { shapesInSight.remove(choice) }
-                            }
-                            .id(choice)
+        ScrollViewReader { row in
+            ScrollView(.horizontal) {
+                CropShapeRow(width: shapeRowWidth) {
+                    ForEach(CropShape.allCases, id: \.self) { choice in
+                        Button { choose(choice) } label: {
+                            Text(choice.rawValue).font(.orbit(size: 13, weight: .bold, relativeTo: .footnote)).lineLimit(1)
+                                .frame(maxWidth: .infinity, minHeight: 34)
+                                .background(shape == choice ? Color.white : Orbit.button, in: Capsule())
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(shape == choice ? Color.black : Color.white)
+                        .accessibilityLabel(Self.spoken(choice))
+                        .accessibilityAddTraits(shape == choice ? .isSelected : [])
+                        .accessibilityIdentifier("darkroom-crop-shape-\(choice.rawValue)")
+                        .largeContentViewer(shows: shapesInSight.contains(choice)) { choose(choice) }
+                        // 0.99 rather than 1, so rounding cannot take the viewer from a shape the row shows whole; the
+                        // hundredth it can leave hidden, under a point, lies over the band's inset, where no control is.
+                        .onScrollVisibilityChange(threshold: 0.99) { inSight in
+                            if inSight { shapesInSight.insert(choice) } else { shapesInSight.remove(choice) }
+                        }
+                        .id(choice)
                     }
                 }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                // The shapes stop growing at the largest ordinary text size, as the tool row does, so the straighten dial
-                // under them is in view when Adjust opens at every size; the Large Content Viewer shows them larger.
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .accessibilityIdentifier("darkroom-crop-shapes")
-                .onAppear { row.scrollTo(shape) }
-                .onChange(of: shape) { _, chosen in withAnimation { row.scrollTo(chosen) } }
-                .onChange(of: dynamicTypeSize) { row.scrollTo(shape) }
             }
-            Self.roundButton("Crop orientation", systemImage: upright ? "rectangle.portrait" : "rectangle") {
-                upright.toggle()
-                reshape()
-            }
-            .buttonStyle(OrbitCircleButtonStyle())
-            .disabled(!shape.turns)
-            .accessibilityValue(upright ? "Upright" : "Sideways")
-            .accessibilityIdentifier("darkroom-crop-orientation")
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shapeRowWidth = $0 }
+            // The shapes stop growing at the largest ordinary text size, as the tool row does, so the straighten dial
+            // under them is in view when Adjust opens at every size; the Large Content Viewer shows them larger.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityIdentifier("darkroom-crop-shapes")
+            .onAppear { row.scrollTo(shape) }
+            .onChange(of: shape) { _, chosen in withAnimation { row.scrollTo(chosen) } }
+            .onChange(of: dynamicTypeSize) { row.scrollTo(shape) }
         }
     }
 
@@ -1036,6 +1041,48 @@ private struct DialValue: View {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .accessibilityLabel(text)
+    }
+}
+
+/// Adjust's crop shapes in a row, each a pill as wide as its name with the same inset at each side of every name.
+/// Orbit's inset is 12 points; where that makes the row wider than the room it has, the insets narrow alike until it
+/// fits, down to 8 points, the inset the shapes had when the captain approved them on 2026-10-29. So all five rest whole
+/// at the default text size on a 375-point iPhone, where the band leaves them 319 points and Orbit's insets would need
+/// 331; at larger text sizes, where no inset fits, the row is wider than its room and its scroll view scrolls it.
+private struct CropShapeRow: Layout {
+    /// The room the row has: the width of the scroll view around it, which proposes no width to what it scrolls. Until
+    /// it is read the row takes the narrowest insets, so that once it is read the row only widens, and only where it
+    /// then fits whole, which cannot leave the scroll view scrolled past the row's end.
+    let width: CGFloat?
+    private static let spacing: CGFloat = 5
+    private static let insets: ClosedRange<CGFloat> = 8...12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let names = subviews.map { $0.sizeThatFits(.unspecified) }
+        return CGSize(width: rowWidth(names, inset: inset(for: names)), height: names.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let names = subviews.map { $0.sizeThatFits(.unspecified) }
+        let inset = inset(for: names)
+        var x = bounds.minX
+        for (subview, name) in zip(subviews, names) {
+            let width = name.width + 2 * inset
+            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading,
+                          proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width + Self.spacing
+        }
+    }
+
+    private func rowWidth(_ names: [CGSize], inset: CGFloat) -> CGFloat {
+        names.reduce(0) { $0 + $1.width + 2 * inset } + Self.spacing * CGFloat(max(names.count - 1, 0))
+    }
+
+    /// The widest inset of `insets` at which the row fits `width`, and the narrowest where none does.
+    private func inset(for names: [CGSize]) -> CGFloat {
+        guard let width, !names.isEmpty else { return Self.insets.lowerBound }
+        let room = width - rowWidth(names, inset: 0)
+        return min(max(room / CGFloat(2 * names.count), Self.insets.lowerBound), Self.insets.upperBound)
     }
 }
 

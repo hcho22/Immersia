@@ -6,8 +6,8 @@ import XCTest
 /// Lifting the finger that brought up the Large Content Viewer acts on the button under it, as a tap there does, and on
 /// no other (Evidence/NativeApp/large-content-viewer-lift-091.md). Every button's lift follows the same viewer gesture, so
 /// a button laid out unseen under the finger, as the 6×6's closed slider and its Close button lie under the shooting
-/// screen's strip, or scrolled out of sight there, as the Darkroom's 4:3 crop shape lies under the crop orientation
-/// button, must not act. A hosted test cannot hold a finger, so it hands every lift in the window the point the finger lifted at, as
+/// screen's strip, or scrolled out of sight there, as a crop shape scrolled out of the Darkroom's row of shapes is, must
+/// not act. A hosted test cannot hold a finger, so it hands every lift in the window the point the finger lifted at, as
 /// the viewer's gesture does.
 @MainActor
 final class LargeContentViewerLiftTests: XCTestCase {
