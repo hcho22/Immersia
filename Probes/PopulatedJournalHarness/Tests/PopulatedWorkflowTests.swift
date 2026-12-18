@@ -920,14 +920,23 @@ final class PopulatedWorkflowTests: HarnessTestCase {
             XCTAssertEqual(print.frame.height, initialPrint.height, accuracy: 1, "\(name): scrolling the band does not resize the print")
             snapshot(app, "\(name)-tool-Filtration-bottom")
         } else if !largest && label != "Instant" {
-            // Adjust's straighten dial and, except on the 6×6, its shapes rest whole in the band at the default size.
+            // Adjust's straighten dial and, except on the 6×6, its shapes and crop orientation button rest whole in the
+            // band at the default size, and every shape rests whole in its sideways-scrolling row with nothing to scroll,
+            // down to the 375-point iPhone SE: only larger text sizes scroll the row
+            // (Evidence/NativeApp/print-zoom-and-crop-box-080.md). The row's own frame is the test, since a shape scrolled
+            // out of the row can still lie inside the band, as 3:2 did on an iPhone 17 Pro.
             tapWhole(app, app.buttons["Adjust"])
             let dial = app.descendants(matching: .any)["darkroom-straighten-dial"]
             XCTAssertTrue(dial.waitForExistence(timeout: 20), "\(name): the straighten dial")
             var rows = [dial]
             if !label.hasPrefix("6x6") {
-                rows += ["Original", "3:2"].map { app.buttons["darkroom-crop-shape-\($0)"] }
-                rows.append(app.buttons["darkroom-crop-orientation"])
+                let shapes = app.scrollViews["darkroom-crop-shapes"]
+                rows += [shapes, app.buttons["darkroom-crop-orientation"]]
+                for shape in ["Original", "Freeform", "Square", "4:3", "3:2"] {
+                    let button = app.buttons["darkroom-crop-shape-\(shape)"]
+                    XCTAssertTrue(shapes.frame.insetBy(dx: -0.5, dy: -0.5).contains(button.frame),
+                                  "\(name): \(shape) rests whole in its row at the default size: \(button.frame) in \(shapes.frame)")
+                }
             }
             for row in rows {
                 XCTAssertTrue(visibleBand(app, band).contains(row.frame),

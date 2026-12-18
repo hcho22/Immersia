@@ -369,7 +369,7 @@ Where: Adjust, a row of buttons, on the Disposable only; the 6×6 stays square.
 What: choose Original, Freeform, Square, 4:3 or 3:2.
 
 ### Crop orientation
-Where: Adjust, right end of the crop shapes, a rectangle icon.
+Where: Adjust, a round button with a rectangle icon in the heading, before Rotate left, on the Disposable only.
 What: turns the crop shape between upright and sideways.
 
 ### Straighten dial

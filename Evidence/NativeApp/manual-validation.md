@@ -3412,7 +3412,7 @@ Each scenario reads **UNTESTED: physical execution deferred**.
 1. In Settings → Accessibility → Display & Text Size → Larger Text, turn on Larger Accessibility Sizes and drag the slider to the second-largest size.
 2. In Immersia, open a developed picture of a Disposable or 6×6 Film, open the Darkroom and choose **Adjust**.
 3. Touch and hold **Original** in the row of crop shapes for about a second, look at the screen, and lift the finger without moving it.
-4. Touch and hold the crop orientation button, beside the row of shapes, for about a second and lift the finger.
+4. Touch and hold the crop orientation button, beside Rotate left above the row of shapes, for about a second and lift the finger.
 5. Touch and hold **Rotate right** for about a second and lift the finger, then do the same on **Rotate left**.
 6. Touch and hold **Square**, slide the finger up over the print while the viewer shows, and lift it there.
 7. Touch and hold **Reset to Original** for about a second and lift the finger.

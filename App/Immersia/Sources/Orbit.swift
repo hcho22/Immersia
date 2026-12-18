@@ -311,9 +311,9 @@ extension View {
     }
 
     /// `largeContentViewer(action:)` while `shows` holds, and the button as it is otherwise. SwiftUI's viewer answers for
-    /// a button wherever its frame lies, also where a scroll view hides it under another control, and there it takes the
-    /// place of that control's own viewer (the Darkroom's 4:3 shape under the crop orientation button), so a button a
-    /// scroll view can hide that way shows the viewer only while it is wholly in sight.
+    /// a button wherever its frame lies, also where a scroll view hides it, and under another control it takes the place
+    /// of that control's own viewer (Evidence/NativeApp/large-content-viewer-lift-091.md), so a button a scroll view can
+    /// hide, such as a Darkroom crop shape, shows the viewer only while it is wholly in sight.
     @ViewBuilder func largeContentViewer(shows: Bool, action: @escaping @MainActor () -> Void) -> some View {
         if shows {
             largeContentViewer(action: action)
