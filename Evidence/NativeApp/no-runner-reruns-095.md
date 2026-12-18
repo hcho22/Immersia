@@ -69,9 +69,11 @@ Eight attempts leave two more than the longest streak read, five attempts in a r
 
 ## How it was checked
 
-- `Scripts/Tests/test_no_runner_jobs.py` runs the script against GitHub's readings of seven runs, cut to the fields it reads, through a stand-in for `gh api`.
-  Five are named above; the other two are the first attempt of run 49817983134, whose branch was deleted after its pull request merged, and run 50314609643 read while its second attempt was going.
+- `Scripts/Tests/test_no_runner_jobs.py` runs the script against GitHub's readings of eight runs, cut to the fields it reads, through a stand-in for `gh api`.
+  Five are named above; the other three are the first attempt of run 49817983134, whose branch was deleted after its pull request merged, run 50314609643 read while its second attempt was going, and run 50341036374, this change's own first run.
   Twelve breaks of the script each failed at least one test: the annotation check, the no-steps check, the branch-head check, the summary check's exclusion, the cap, the stop at a job that failed on its runner, the minutes waited, the checks that the run has ended and ended in failure, the stop when no job lacked a runner, the line saying every failed job ran, and the rerun request itself.
+- In run 50341036374 GitHub gave `ui-text` no runner and cancelled it after 56 minutes, and `local-native`'s new step named it on the check with that wait.
+  Its words then said "them" for the one part; the script now says "it" for one part, which that run's reading and two others hold in three tests that failed on the earlier words.
 - The script, run on a Mac against GitHub's live public API with its one write answered by a stand-in, named ui-text (55 minutes) and harness (58 minutes) for run 50314476743 and would have started it again as attempt 2.
   For run 50064056801 it named ui-text and packages and did not start it again, since `main` had moved on.
   For run 50156113616 it said that every job that did not pass ran on a runner.

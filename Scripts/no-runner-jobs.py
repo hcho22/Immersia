@@ -92,13 +92,18 @@ def finding(unplaced):
             % (names, listed(str(number) for number in minutes), NOT_ACQUIRED))
 
 
+def them(unplaced):
+    return "it" if len(unplaced) == 1 else "them"
+
+
 def hindrance(run, unplaced, failed):
     """Why the unplaced jobs cannot be started again by themselves, or None when they can."""
     if failed:
-        return "They are not started again, because %s did not pass for another reason." % listed(job["name"] for job in failed)
+        return ("%s not started again, because %s did not pass for another reason."
+                % ("It is" if len(unplaced) == 1 else "They are", listed(job["name"] for job in failed)))
     if run["run_attempt"] >= MAX_ATTEMPTS:
-        return ("This was attempt %d, the last of %d that start them again by themselves: rerun the failed jobs once "
-                "GitHub has runners." % (run["run_attempt"], MAX_ATTEMPTS))
+        return ("This was attempt %d, the last of %d that start %s again by themselves: rerun the failed jobs once "
+                "GitHub has runners." % (run["run_attempt"], MAX_ATTEMPTS, them(unplaced)))
     return None
 
 
@@ -127,8 +132,8 @@ def say(repository, run_id, summary, output):
             output.say("Every job that did not pass ran on a runner, so GitHub's supply of runners did not cause this result.")
         return 0
     reason = hindrance(run, unplaced, failed)
-    after = reason or ("Once this run ends, Native validation reruns starts them again as attempt %d of at most %d, "
-                       "unless a newer commit has replaced this one on its branch." % (run["run_attempt"] + 1, MAX_ATTEMPTS))
+    after = reason or ("Once this run ends, Native validation reruns starts %s again as attempt %d of at most %d, unless "
+                       "a newer commit has replaced this one on its branch." % (them(unplaced), run["run_attempt"] + 1, MAX_ATTEMPTS))
     output.say(finding(unplaced) + " " + after, "error", "GitHub gave no runner")
     return 0
 

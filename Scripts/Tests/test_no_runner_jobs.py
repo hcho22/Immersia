@@ -1,4 +1,4 @@
-"""Scripts/no-runner-jobs.py against GitHub's own readings of seven Native validation runs of December 2026, cut to the
+"""Scripts/no-runner-jobs.py against GitHub's own readings of eight Native validation runs of December 2026, cut to the
 fields the script reads (Scripts/Tests/Fixtures/no-runner), with a stand-in for `gh api` answering from them.
 
 The intent: a part GitHub gave no runner either gets one, by its run being started again, or the summary check says
@@ -78,6 +78,17 @@ class NoRunnerJobsTests(unittest.TestCase):
         self.assertEqual(self.step_summary(), line + "\n")
         self.assertEqual(self.reruns(), [], "the summary check only says what happened")
 
+    def test_the_summary_check_names_a_lone_part_github_gave_no_runner_in_the_singular(self):
+        # The pull request run that showed the summary check's words: ui-text alone got no runner, every other part
+        # passed.
+        result = self.run_script("say", case("one-unplaced"), 50341036374)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "::error title=GitHub gave no runner::GitHub gave no runner to ui-text. It waited 56 "
+                         "minutes in GitHub's queue and was cancelled before it ran a step, with GitHub's annotation \""
+                         + NOT_ACQUIRED + "\". Nothing in this commit failed it. Once this run ends, Native validation "
+                         "reruns starts it again as attempt 2 of at most 8, unless a newer commit has replaced this one on "
+                         "its branch.\n")
+
     def test_a_run_whose_only_failures_are_parts_github_gave_no_runner_is_started_again(self):
         result = self.run_script("rerun", case("main-two-unplaced"), 50314476743)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -141,7 +152,7 @@ class NoRunnerJobsTests(unittest.TestCase):
         self.assertEqual(self.reruns(), [])
         self.assertIn("::warning title=Not started again::Run 49322497104, attempt 4: GitHub gave no runner to mini-app. "
                       "It waited 15 minutes in GitHub's queue", result.stdout)
-        self.assertIn("They are not started again, because packages did not pass for another reason.", result.stdout)
+        self.assertIn("It is not started again, because packages did not pass for another reason.", result.stdout)
 
     def test_a_job_a_person_cancelled_does_not_count_as_given_no_runner(self):
         # packages waited for a runner until a person cancelled the run; harness had got GitHub's annotation before.
@@ -149,7 +160,7 @@ class NoRunnerJobsTests(unittest.TestCase):
         self.assertEqual(said.returncode, 0, said.stderr)
         self.assertIn("GitHub gave no runner to harness. It waited 114 minutes in GitHub's queue and was cancelled "
                       "before it ran a step", said.stdout)
-        self.assertIn("They are not started again, because packages, ui-text and ui-flows did not pass for another "
+        self.assertIn("It is not started again, because packages, ui-text and ui-flows did not pass for another "
                       "reason.", said.stdout)
         rerun = self.run_script("rerun", case("cancelled-by-a-person"), 49653023206)
         self.assertEqual(rerun.returncode, 0, rerun.stderr)
