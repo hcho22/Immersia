@@ -27,8 +27,8 @@ final class LowStorageUITests: ScreenTestCase {
     }
 
     /// The contrast exceptions stay narrow against the real auditor: at the same low-storage pose, with that audit's
-    /// entries withheld, the audit fails, reporting the reveal chip under the navigation bar and nothing but the withheld
-    /// entries. If the auditor stops flagging the chip, re-examine the entries.
+    /// entries withheld, the audit fails, reporting the element the navigation bar fades there and nothing but the
+    /// withheld entries. If the auditor stops flagging that element, re-examine the entries.
     func testAuditStillReportsContrastFindingsOutsideItsExceptions() throws {
         let app = launch(freeSpace: "1999999999")
         openDisposableLoadScreen(app)
@@ -39,8 +39,17 @@ final class LowStorageUITests: ScreenTestCase {
         XCTExpectFailure("A finding outside the exceptions must fail the audit") {
             reported = (try? audit(app, name: "Load-low-storage", for: .contrast, exceptions: withheld)) ?? []
         }
-        XCTAssertTrue(reported.contains("Sealed until Development"), "\(reported)")
+        XCTAssertTrue(reported.contains(Self.fadedByTheBar), "\(reported)")
         XCTAssertTrue(Set(reported).isSubset(of: entries), "Only the withheld entries are reported: \(reported)")
+    }
+
+    /// The element the navigation bar fades at the low-storage pose on every iPhone, which iOS 27 changed: iOS 26's
+    /// scroll-edge blur fades the reveal chip, and iOS 27's band blurs the Camera's name above it, while on a 402-point
+    /// iPhone it covers only the chip's top and leaves the rest at full contrast
+    /// (Evidence/NativeApp/low-storage-audit-ios27-094.md).
+    private static var fadedByTheBar: String {
+        if #available(iOS 27, *) { return "Disposable" }
+        return "Sealed until Development"
     }
 
     func testLoadFilmShowsNoWarningAtExactlyTwoGigabytes() throws { assertNoWarningOnLoadFilm(freeSpace: "2000000000") }
