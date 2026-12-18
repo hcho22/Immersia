@@ -23,9 +23,12 @@ struct AuditException: Equatable {
         // white word on Orbit's #1A1A1A circle is 17.4:1, in the one appearance Orbit has (Evidence/NativeApp/orbit-083.md).
         AuditException(audit: "16mm-title-accessibility-largest", type: .contrast, label: "Landscape"),
         // Contrast at the Disposable Load screen's low-storage audit, at the end of the screen, where the warning and
-        // Load Film are on screen together. The screen stops there with the Camera's reveal chip, and on a 390-point
-        // iPhone its name too, under the navigation bar's scroll-edge blur; at rest the chip's #D4D4D4 words on Orbit's
-        // #1A1A1A are 11.7:1 and the white name on black 21:1 (Evidence/NativeApp/orbit-083.md).
+        // Load Film are on screen together. The screen stops there with the Camera's name and reveal chip under the
+        // navigation bar. On iOS 26 its scroll-edge blur fades the chip, and on a 390-point iPhone the name too. On
+        // iOS 27 its band blurs the name to 1.6:1, and on a 390-point iPhone the chip too; on a 402-point iPhone the
+        // band covers only the chip's top, leaving the rest at 11.7:1. At rest the chip's #D4D4D4 words on Orbit's
+        // #1A1A1A are 11.7:1 and the white name on black 21:1
+        // (Evidence/NativeApp/orbit-083.md, Evidence/NativeApp/low-storage-audit-ios27-094.md).
         AuditException(audit: "Load-low-storage", type: .contrast, label: "Sealed until Development"),
         AuditException(audit: "Load-low-storage", type: .contrast, label: "Disposable"),
     ]
