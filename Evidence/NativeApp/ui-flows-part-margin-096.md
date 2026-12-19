@@ -1,0 +1,74 @@
+# UI Flows Part Margin 096
+
+The ui-flows part of Native validation took 102.1, 102.8 and 107.6 minutes in runs 49503624631, 47367799516 and 47349790638, 2 to 8 minutes under its 110-minute job limit.
+One runner runs a part up to 1.45 times as long as another (record 092), so a slower runner could stop it the way packages was stopped five times.
+It had not been stopped by the limit in any run read.
+This record names where the part's time went, what moved out of it and what is still not shown.
+Every number is read from GitHub's job and step times, the job logs and the result bundles of the runs named.
+
+## How long the part took
+
+| Successful jobs | Count | Shortest | Median | Longest |
+| --- | --- | --- | --- | --- |
+| October | 77 | 27.2 min | 52.4 min | 74.6 min |
+| November | 29 | 57.9 min | 75.6 min | 100.3 min |
+| 1 to 15 December | 41 | 65.0 min | 88.5 min | 107.6 min |
+| 16 to 19 December | 33 | 74.9 min | 90.2 min | 100.8 min |
+
+The part grew as the screen tests of v2's hosting, Group Films, Rolls and the introduction joined it.
+In the runs from 16 December, when the app's builds and hosted tests left packages (record 092), the other parts took 26 to 43 minutes (packages), 38 to 56 (app), 72 to 99 (harness) and 70 to 101 (ui-text).
+
+## Where the time went
+
+Eight jobs, phase by phase, from the log's timestamps and the result bundles' names:
+
+| Run | Job | Took | Setup | Simulator | Light run | Dark audits |
+| --- | --- | --- | --- | --- | --- | --- |
+| 47349790638 | 145099127875 | 107.6 min | 1.0 | 3.0 | 79.1 (a rerun of 7.2 in it) | 23.6 |
+| 49503624631 | 152400252793 | 102.1 min | 1.9 | 3.2 | 68.5 | 28.1 (a rerun of 2.9 in it) |
+| 49659948916 | 152955755289 | 100.5 min | 0.9 | 3.3 | 74.3 | 21.4 |
+| 50217454681 | 154913223591 | 100.8 min | 1.1 | 2.8 | 73.0 | 23.5 |
+| 50419752472 | 155567015923 | 85.5 min | 0.8 | 3.6 | 60.8 | 19.9 |
+| 50381007204 | 155433709140 | 84.2 min | 0.9 | 2.2 | 60.1 | 20.5 |
+| 50419486739 | 155566115338 | 76.2 min | 0.9 | 3.4 | 55.6 | 15.9 |
+| 49817983134 | 153531665134 | 75.4 min | 1.0 | 3.1 | 52.2 | 18.7 |
+
+Setup is the job's steps before validation, the simulator is booting and setting the iOS 26.5 simulator, and the job's last steps took 0.3 to 1.0 minutes more.
+
+Inside the light run, from the result bundles of runs 50419486739 (the fastest above) and 50217454681 (the slowest of December 16 on):
+
+| Phase | Fast | Slow |
+| --- | --- | --- |
+| The app's build for testing, to the first test | 6.3 min | 6.9 min |
+| The simulator's warm-up in the first screen test class's setUp | 3.0 min | 2.4 min |
+| `CaptureSidewaysUITests`, 15 tests | 22.5 min | 28.4 min |
+| The other eleven suites, 47 tests | 22.5 min | 33.4 min |
+
+The dark audits are the five suites of `dark_suites`, 29 tests run again in dark appearance without building, which took 15.8 and 23.0 minutes in the same two runs.
+So the dark audits were a fifth to a quarter of the part, the one phase that needs nothing from the light run but its build.
+
+## What changed
+
+The dark audits moved from the end of ui-flows to the end of the app part (`Scripts/validate-local.sh`, `Scripts/validation-parts.sh`).
+They still run without building, from `DerivedData/ValidationSimulator`, which the app part's hosted tests build into: a test build compiles every test target of the `Immersia` scheme, whichever tests `-only-testing` then runs.
+The light run of ui-flows showed that, since it compiled the hosted tests' sources, which it does not run.
+The app part now runs, in order: the billing simulator's boot, the app's simulator and device builds, the hosted tests on the billing simulator, its shutdown, the Release check, the App Clip's size check, the iOS 26.5 simulator's boot, the App Clip's screen tests and the dark audits.
+The App Clip's screen tests come first on that simulator, so they still run where the full app has never been installed, as they did in a part of their own; the full app's install over an installed App Clip is the upgrade a person makes.
+The dark session follows another session on the same simulator, as it followed the light run in ui-flows, so the simulator's first-session stalls (record 075) fall in the App Clip's session, and every session still makes its own warm-up.
+Run whole, as on a Mac here, the dark audits now run after the App Clip's screen tests rather than before them.
+
+The dark audits went to app and not to packages, which also has room, because a pull request that changes only Markdown runs packages alone, and the audits cannot fail on Markdown.
+A sixth part was not added: GitHub runs at most five macOS jobs of this repository's owner at once (record 092).
+
+## What it should take
+
+Each job above without its dark audits, ui-flows takes 56.6 to 84.0 minutes, 26 minutes or more under the limit on the slowest runner read, whose 84.0 holds a rerun of 7.2 minutes.
+Each app part of runs 49817983134, 50217454681, 50381007204, 50419486739 and 50419752472 with the dark audits of the same run, app takes 57.0 to 75.7 minutes.
+The slowest app part read (55.8 minutes) with the slowest dark audits (28.1 with a rerun) would take about 84.
+So both parts end about 25 minutes or more under the limit on runners as slow as the slowest read.
+
+## Not shown
+
+- The times above are projected from runs before the change, not measured with it; the change's own runs are read below once they end.
+- That the hosted tests' build leaves the screen tests built is read from the light run's compile output, which shows the build of every test target; the change's own app part is its first run on CI.
+- Runners slower than the slowest read can still come, and the ui-text part (70 to 101 minutes) and the harness part (72 to 99) are as close to the limit and unchanged here.
