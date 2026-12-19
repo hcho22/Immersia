@@ -89,8 +89,33 @@ Ten tests that take every changed path (each half of landscape Settings at Acces
 
 ## On CI
 
+On the pull request's run 50462110573 every part passed, and ui-text took 70.7 minutes: 2.6 to boot the simulator, 5.6 to build, 3.3 to warm the simulator up and 57.5 for the 110 tests, none of them rerun.
+Main's run 81a1304, with the tests as they were, took 71.8 minutes, 59.6 of them in the tests.
+The runner of the change was the slower one: a launch took 5.7 s against 4.6 s, and the groups the change hardly touches took longer.
+
+| Group | 81a1304 (before) | 610e698 (after) | Longest test before | After |
+| --- | --- | --- | --- | --- |
+| Landscape Settings, bottom half | 13.0 min | 12.1 | 104 s | 94 |
+| Introduction | 10.4 | 12.5 | 76 | 82 |
+| Film Stock Load screens | 8.4 | 8.4 | 82 | 75 |
+| Landscape Settings, top half | 5.5 | 3.5 | 39 | 30 |
+| Low-storage warning | 4.1 | 3.6 | 36 | 32 |
+| 16mm Load screen | 4.1 | 3.7 | 39 | 40 |
+| Super 8 Load screen, both groups and the three split tests | 9.7 | 8.5 | 42 | 39 |
+| Journal and catalog | 4.6 | 5.2 | 28 | 33 |
+| All 110 tests | 59.6 | 57.5 | | |
+| The job | 71.8 | 70.7 | | |
+
+Read operation by operation, the tests waited for an element to come or go for 4.1 minutes against 10.3, while their launches took 11.5 minutes against 9.4 and their drags 15.2 against 14.5.
+The introduction, which changed only in its last wait, took 1.2 times as long as before, and the launches 1.22 times, so on this runner the tests as they were would have taken about 69 to 72 minutes: the change saved about 11 to 14 of them.
+
+The slowest run read, 0895bb5, took about 96 minutes without its rerun.
+Less the 11 to 14 minutes the waits above took in that run, the part would take about 82 to 85 minutes on that runner, 25 to 28 under the limit, and about 5 minutes more when a screen test is rerun.
+That is about twice the margin that run had, and short of the 30 minutes record 092 asked of the packages part.
+What is left is launches, held drags, Vision's reads and the shared helpers' waits (Not shown, below).
+
 ## Not shown
 
-- What the change saves on CI is read from the activity logs of runs before it and from the run of this change; a runner slower than the slowest read can still come.
+- What the change saves on a runner as slow as the slowest read is projected from that run's own waits and this change's one CI run; a runner slower than the slowest read can still come.
 - The tests still spend most of their time in launches (about 5 s each on CI, half of it XCTest's automation session and half the app going idle), held drags at the slow velocity, and Vision's reads of the introduction; none of that changed.
 - The shared helpers' own waits, `openCameraCatalog` and `goBack`, are unchanged: their next steps read the screen at once, and the ui-flows part calls them too.
