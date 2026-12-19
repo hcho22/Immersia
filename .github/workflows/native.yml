@@ -125,6 +125,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+      contents: read
     steps:
       - name: Collect the parts' notes
         uses: actions/download-artifact@v8
@@ -142,3 +146,18 @@ jobs:
           test "${{ needs.part.result }}" = success
         env:
           SCOPE_NOTE: ${{ needs.scope.outputs.note }}
+      # GitHub cancels a job it finds no runner for after 15 minutes to over two hours in its queue, before the job
+      # runs a step. The check then says so by name, and whether .github/workflows/native-reruns.yml starts the job
+      # again when this run ends (Scripts/no-runner-jobs.py, Evidence/NativeApp/no-runner-reruns-095.md). The
+      # scripts are fetched only after the verdict and only when it failed: a fetch can fail by itself (a connection
+      # reset did), and that must never turn a passing check red.
+      - id: scripts
+        if: failure()
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts
+      - name: Say which jobs GitHub gave no runner
+        if: failure() && steps.scripts.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 Scripts/no-runner-jobs.py say "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" local-native

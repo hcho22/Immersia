@@ -1,0 +1,35 @@
+name: Native validation reruns
+# Starts again the jobs of a Native validation run that GitHub cancelled because it found them no runner, once the run
+# has ended, when nothing else in the run failed (Scripts/no-runner-jobs.py says exactly when, and
+# Evidence/NativeApp/no-runner-reruns-095.md why). GitHub reruns a run's jobs only after the whole run has ended, and
+# runs a workflow_run workflow only from the default branch, so this one acts for pull requests and main alike.
+on:
+  workflow_run:
+    workflows: [Native validation]
+    types: [completed]
+permissions:
+  contents: read
+# One decision at a time for each run, so a run GitHub reports twice is not started again twice.
+concurrency:
+  group: native-reruns-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+jobs:
+  rerun:
+    name: Start again the jobs GitHub gave no runner
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    steps:
+      # The default branch's own script, never the pull request's: a workflow_run workflow runs with write access.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts
+      - name: Start them again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 Scripts/no-runner-jobs.py rerun "$GITHUB_REPOSITORY" "$RUN_ID" local-native

@@ -1,0 +1,456 @@
+{
+ "GET repos/example/Immersia/actions/runs/50341036374": {
+  "id": 50341036374,
+  "name": "Native validation",
+  "event": "pull_request",
+  "status": "completed",
+  "conclusion": "failure",
+  "run_attempt": 1,
+  "head_branch": "inf/rerun-parts-github-gave-no-runner-7202",
+  "head_sha": "fd71348b3d9f5b6ccb26f258a436beca47e3fd3e",
+  "head_repository": {
+   "full_name": "example/Immersia"
+  }
+ },
+ "GET repos/example/Immersia/actions/runs/50341036374/jobs?filter=latest&per_page=100": {
+  "total_count": 7,
+  "jobs": [
+   {
+    "id": 155293356390,
+    "run_attempt": 1,
+    "name": "scope",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-18T16:42:38Z",
+    "started_at": "2026-12-18T16:42:44Z",
+    "completed_at": "2026-12-18T16:43:03Z",
+    "runner_id": 1000008139,
+    "runner_name": "GitHub Actions 1000008139",
+    "steps": [
+     {
+      "number": 1,
+      "name": "Set up job",
+      "conclusion": "success"
+     },
+     {
+      "number": 2,
+      "name": "Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 3,
+      "name": "Choose the parts",
+      "conclusion": "success"
+     },
+     {
+      "number": 6,
+      "name": "Post Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 7,
+      "name": "Complete job",
+      "conclusion": "success"
+     }
+    ]
+   },
+   {
+    "id": 155293635292,
+    "run_attempt": 1,
+    "name": "app",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-18T16:43:03Z",
+    "started_at": "2026-12-18T17:29:58Z",
+    "completed_at": "2026-12-18T18:15:08Z",
+    "runner_id": 1000008150,
+    "runner_name": "GitHub Actions 1000008150",
+    "steps": [
+     {
+      "number": 1,
+      "name": "Set up job",
+      "conclusion": "success"
+     },
+     {
+      "number": 2,
+      "name": "Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 3,
+      "name": "Create isolated simulators",
+      "conclusion": "success"
+     },
+     {
+      "number": 4,
+      "name": "Install Go for the R2 stand-in",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 5,
+      "name": "Install the R2 stand-in",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 6,
+      "name": "Validate",
+      "conclusion": "success"
+     },
+     {
+      "number": 7,
+      "name": "Keep the evidence of a failed packages part",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 8,
+      "name": "Retain the evidence of a failed packages part",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 9,
+      "name": "Say whether a screen test was rerun",
+      "conclusion": "success"
+     },
+     {
+      "number": 10,
+      "name": "Retain the part's notes",
+      "conclusion": "success"
+     },
+     {
+      "number": 11,
+      "name": "Retain native test reports",
+      "conclusion": "success"
+     },
+     {
+      "number": 22,
+      "name": "Post Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 23,
+      "name": "Complete job",
+      "conclusion": "success"
+     }
+    ]
+   },
+   {
+    "id": 155293635318,
+    "run_attempt": 1,
+    "name": "ui-text",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "created_at": "2026-12-18T16:43:03Z",
+    "started_at": "2026-12-18T16:43:03Z",
+    "completed_at": "2026-12-18T17:38:41Z",
+    "runner_id": 0,
+    "runner_name": "",
+    "steps": []
+   },
+   {
+    "id": 155293635338,
+    "run_attempt": 1,
+    "name": "ui-flows",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-18T16:43:03Z",
+    "started_at": "2026-12-18T16:44:41Z",
+    "completed_at": "2026-12-18T18:16:30Z",
+    "runner_id": 1000008143,
+    "runner_name": "GitHub Actions 1000008143",
+    "steps": [
+     {
+      "number": 1,
+      "name": "Set up job",
+      "conclusion": "success"
+     },
+     {
+      "number": 2,
+      "name": "Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 3,
+      "name": "Create isolated simulators",
+      "conclusion": "success"
+     },
+     {
+      "number": 4,
+      "name": "Install Go for the R2 stand-in",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 5,
+      "name": "Install the R2 stand-in",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 6,
+      "name": "Validate",
+      "conclusion": "success"
+     },
+     {
+      "number": 7,
+      "name": "Keep the evidence of a failed packages part",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 8,
+      "name": "Retain the evidence of a failed packages part",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 9,
+      "name": "Say whether a screen test was rerun",
+      "conclusion": "success"
+     },
+     {
+      "number": 10,
+      "name": "Retain the part's notes",
+      "conclusion": "success"
+     },
+     {
+      "number": 11,
+      "name": "Retain native test reports",
+      "conclusion": "success"
+     },
+     {
+      "number": 22,
+      "name": "Post Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 23,
+      "name": "Complete job",
+      "conclusion": "success"
+     }
+    ]
+   },
+   {
+    "id": 155293635432,
+    "run_attempt": 1,
+    "name": "packages",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-18T16:43:03Z",
+    "started_at": "2026-12-18T16:43:07Z",
+    "completed_at": "2026-12-18T17:23:41Z",
+    "runner_id": 1000008142,
+    "runner_name": "GitHub Actions 1000008142",
+    "steps": [
+     {
+      "number": 1,
+      "name": "Set up job",
+      "conclusion": "success"
+     },
+     {
+      "number": 2,
+      "name": "Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 3,
+      "name": "Create isolated simulators",
+      "conclusion": "success"
+     },
+     {
+      "number": 4,
+      "name": "Install Go for the R2 stand-in",
+      "conclusion": "success"
+     },
+     {
+      "number": 5,
+      "name": "Install the R2 stand-in",
+      "conclusion": "success"
+     },
+     {
+      "number": 6,
+      "name": "Validate",
+      "conclusion": "success"
+     },
+     {
+      "number": 7,
+      "name": "Keep the evidence of a failed packages part",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 8,
+      "name": "Retain the evidence of a failed packages part",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 9,
+      "name": "Say whether a screen test was rerun",
+      "conclusion": "success"
+     },
+     {
+      "number": 10,
+      "name": "Retain the part's notes",
+      "conclusion": "success"
+     },
+     {
+      "number": 11,
+      "name": "Retain native test reports",
+      "conclusion": "success"
+     },
+     {
+      "number": 21,
+      "name": "Post Install Go for the R2 stand-in",
+      "conclusion": "success"
+     },
+     {
+      "number": 22,
+      "name": "Post Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 23,
+      "name": "Complete job",
+      "conclusion": "success"
+     }
+    ]
+   },
+   {
+    "id": 155293635489,
+    "run_attempt": 1,
+    "name": "harness",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-18T16:43:03Z",
+    "started_at": "2026-12-18T16:45:03Z",
+    "completed_at": "2026-12-18T18:01:42Z",
+    "runner_id": 1000008145,
+    "runner_name": "GitHub Actions 1000008145",
+    "steps": [
+     {
+      "number": 1,
+      "name": "Set up job",
+      "conclusion": "success"
+     },
+     {
+      "number": 2,
+      "name": "Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 3,
+      "name": "Create isolated simulators",
+      "conclusion": "success"
+     },
+     {
+      "number": 4,
+      "name": "Install Go for the R2 stand-in",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 5,
+      "name": "Install the R2 stand-in",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 6,
+      "name": "Validate",
+      "conclusion": "success"
+     },
+     {
+      "number": 7,
+      "name": "Keep the evidence of a failed packages part",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 8,
+      "name": "Retain the evidence of a failed packages part",
+      "conclusion": "skipped"
+     },
+     {
+      "number": 9,
+      "name": "Say whether a screen test was rerun",
+      "conclusion": "success"
+     },
+     {
+      "number": 10,
+      "name": "Retain the part's notes",
+      "conclusion": "success"
+     },
+     {
+      "number": 11,
+      "name": "Retain native test reports",
+      "conclusion": "success"
+     },
+     {
+      "number": 22,
+      "name": "Post Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 23,
+      "name": "Complete job",
+      "conclusion": "success"
+     }
+    ]
+   },
+   {
+    "id": 155354387334,
+    "run_attempt": 1,
+    "name": "local-native",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-18T18:16:30Z",
+    "started_at": "2026-12-18T18:16:37Z",
+    "completed_at": "2026-12-18T18:16:43Z",
+    "runner_id": 1000008162,
+    "runner_name": "GitHub Actions 1000008162",
+    "steps": [
+     {
+      "number": 1,
+      "name": "Set up job",
+      "conclusion": "success"
+     },
+     {
+      "number": 2,
+      "name": "Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 3,
+      "name": "Collect the parts' notes",
+      "conclusion": "success"
+     },
+     {
+      "number": 4,
+      "name": "Every part passed",
+      "conclusion": "failure"
+     },
+     {
+      "number": 5,
+      "name": "Say which jobs GitHub gave no runner",
+      "conclusion": "success"
+     },
+     {
+      "number": 10,
+      "name": "Post Run actions/checkout@v7",
+      "conclusion": "success"
+     },
+     {
+      "number": 11,
+      "name": "Complete job",
+      "conclusion": "success"
+     }
+    ]
+   }
+  ]
+ },
+ "GET repos/example/Immersia/check-runs/155293635318/annotations": [
+  {
+   "annotation_level": "failure",
+   "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+  },
+  {
+   "annotation_level": "notice",
+   "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+  },
+  {
+   "annotation_level": "notice",
+   "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+  }
+ ]
+}
