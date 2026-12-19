@@ -399,7 +399,7 @@ final class ContentSizeTests: ScreenTestCase {
         XCTAssertTrue(app.images["introduction-print"].waitForExistence(timeout: 20), "The print \(category)")
         read(["6×6 in color", "Natural, warm color, very fine grain and gentle contrast", "The same picture on every Camera"],
              action: "introduction-choose", pinned: !accessibility, "print")
-        XCTAssertTrue(app.navigationBars["Choose a Camera"].waitForExistence(timeout: 10), "Catalog \(category)")
+        XCTAssertTrue(app.navigationBars["Choose a Camera"].exists(within: 10), "Catalog \(category)")
     }
 
     /// Super 8's description and orientation rows are measured in one case; its title and access rows are separate so
@@ -408,10 +408,7 @@ final class ContentSizeTests: ScreenTestCase {
         var rows: [String] = []
         let app = launch(category)
         openCameraCatalog(app)
-        chooseCamera("super8HomeMovie", app)
-        XCTAssertTrue(app.navigationBars["Super 8"].waitForExistence(timeout: 5), "Super 8 \(category)")
-        // Let the push finish, so the first rows are measured where they rest rather than mid-transition.
-        Thread.sleep(forTimeInterval: 1)
+        openLoadScreen("super8HomeMovie", titled: "Super 8", app, category)
         rows += record(measure(app, Self.superEight, category, below: "Super 8"))
         app.terminate()
         finish(category, rows, Self.superEight)
@@ -425,9 +422,7 @@ final class ContentSizeTests: ScreenTestCase {
         var rows: [String] = []
         let app = launch(category)
         openCameraCatalog(app)
-        chooseCamera("super8HomeMovie", app)
-        XCTAssertTrue(app.navigationBars["Super 8"].waitForExistence(timeout: 5), "Super 8 \(category)")
-        Thread.sleep(forTimeInterval: 1)
+        openLoadScreen("super8HomeMovie", titled: "Super 8", app, category)
         rows += record(measure(app, targets, category, below: "Super 8"))
         app.terminate()
         finish(category, rows, targets)
@@ -437,9 +432,7 @@ final class ContentSizeTests: ScreenTestCase {
         var rows: [String] = []
         let app = launch(category)
         openCameraCatalog(app)
-        chooseCamera("cinema16mm", app)
-        XCTAssertTrue(app.navigationBars["16mm"].waitForExistence(timeout: 5), "16mm \(category)")
-        Thread.sleep(forTimeInterval: 1)
+        openLoadScreen("cinema16mm", titled: "16mm", app, category)
         rows += record(measure(app, Self.sixteenMillimeter, category, below: "16mm"))
         app.terminate()
         finish(category, rows, Self.sixteenMillimeter)
@@ -451,21 +444,21 @@ final class ContentSizeTests: ScreenTestCase {
         var rows: [String] = []
         let app = launch(category)
         openCameraCatalog(app)
-        chooseCamera("mediumFormat6x6", app)
-        XCTAssertTrue(app.navigationBars["6×6"].waitForExistence(timeout: 5), "6×6 \(category)")
-        // Let the push finish, so the first rows are measured where they rest rather than mid-transition.
-        Thread.sleep(forTimeInterval: 1)
+        openLoadScreen("mediumFormat6x6", titled: "6×6", app, category)
         rows += record(measure(app, Self.sixBySix, category, below: "6×6"))
         goBack(app, from: "6×6", to: "Choose a Camera")
 
-        chooseCamera("cinema16mm", app)
-        XCTAssertTrue(app.navigationBars["16mm"].waitForExistence(timeout: 5), "16mm \(category)")
-        Thread.sleep(forTimeInterval: 1)
+        openLoadScreen("cinema16mm", titled: "16mm", app, category)
         let blackAndWhite = app.buttons["Black and white"]
         tapWhole(app, blackAndWhite)
         XCTAssertTrue(blackAndWhite.isSelected, "Black and white \(category)")
-        // Back to the top, so the line is measured scrolling down to it as every other line is.
-        for _ in 0..<8 where !app.staticTexts["Capacity, 2 minutes 47 seconds of film"].isHittable { drag(app, by: 300) }
+        // Back to the top, so the line is measured scrolling down to it as every other line is. The loop stops asking
+        // once the line shows, where a `where` clause goes on asking on every remaining pass.
+        let capacity = app.staticTexts["Capacity, 2 minutes 47 seconds of film"]
+        for _ in 0..<8 {
+            if capacity.isHittable { break }
+            drag(app, by: 300)
+        }
         Thread.sleep(forTimeInterval: 0.5)
         rows += record(measure(app, Self.sixteenMillimeterBlackAndWhite, category, below: "16mm"))
         app.terminate()
@@ -477,10 +470,7 @@ final class ContentSizeTests: ScreenTestCase {
     private func checkLowStorageWarning(_ category: String) {
         let app = launch(category, arguments: ["-ImmersiaDebugFreeSpace", "1999999999"])
         openCameraCatalog(app)
-        chooseCamera("disposable1990s", app)
-        XCTAssertTrue(app.navigationBars["Disposable"].waitForExistence(timeout: 5), "Disposable \(category)")
-        // Let the push finish, so the rows are measured where they rest rather than mid-transition.
-        Thread.sleep(forTimeInterval: 1)
+        openLoadScreen("disposable1990s", titled: "Disposable", app, category)
         let rows = record(measure(app, Self.lowStorage, category, below: "Disposable"))
         app.terminate()
         finish(category, rows, Self.lowStorage)
@@ -492,7 +482,7 @@ final class ContentSizeTests: ScreenTestCase {
         checkTitleWords("Film Journal", app, category)
         rows += record(measure(app, Self.journal, category, below: "Film Journal"))
         openCameraCatalog(app)
-        XCTAssertTrue(app.navigationBars["Choose a Camera"].waitForExistence(timeout: 5), "Catalog \(category)")
+        XCTAssertTrue(app.navigationBars["Choose a Camera"].exists(within: 5), "Catalog \(category)")
         // Let the sheet finish rising, so the first rows are measured where they rest.
         Thread.sleep(forTimeInterval: 1)
         checkTitleWords("Choose a Camera", app, category)
@@ -555,21 +545,27 @@ final class ContentSizeTests: ScreenTestCase {
     /// Settings in landscape, where the audit checks it at the largest size. Some paragraphs are taller than the
     /// landscape screen there, so each edge of an element is checked in a pose where that edge is on screen. The top
     /// half is measured scrolling down from the top, and the bottom half scrolling up from the end, which swipes
-    /// reach quickly because the list stops there.
+    /// reach quickly because the list stops there. Only the bottom half waits for the Trial status first: the Trial
+    /// error it adds is in the Films section, below every row of the top half.
     private func checkLandscapeSettings(_ category: String, fromEnd: Bool) {
         let targets = fromEnd ? Self.settingsBottom : Self.settingsTop
         let app = launch(category)
         defer { XCUIDevice.shared.orientation = .portrait }
-        openCameraCatalog(app)
-        chooseCamera("disposable1990s", app)
-        waitForTrialStatus(app)
-        goBack(app, from: "Disposable", to: "Choose a Camera")
-        app.buttons["Cancel"].tap()
+        if fromEnd {
+            openCameraCatalog(app)
+            chooseCamera("disposable1990s", app)
+            waitForTrialStatus(app)
+            goBack(app, from: "Disposable", to: "Choose a Camera")
+            app.buttons["Cancel"].tap()
+        }
         app.buttons["Settings"].tap()
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "Settings \(category)")
+        XCTAssertTrue(app.navigationBars["Settings"].exists(within: 5), "Settings \(category)")
         let settled = NSPredicate { _, _ in app.windows.firstMatch.frame.width > app.windows.firstMatch.frame.height }
-        wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 10)
+        // An expectation first asks about a second after it starts, so a window that has already turned is not waited for.
+        if !settled.evaluate(with: nil) {
+            wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 10)
+        }
         Thread.sleep(forTimeInterval: 1)
         if fromEnd {
             // Flicks that coast reach the end quickly; `swipeUp()` did not scroll this list in landscape.
@@ -586,10 +582,14 @@ final class ContentSizeTests: ScreenTestCase {
             toTheEnd()
             // Each row is tapped once it is whole below the navigation bar, where a tap opens it.
             let bar = app.navigationBars["Settings"]
+            // The loop stops asking once the row is whole: a `where` clause goes on asking on every remaining pass, a
+            // fifth of the largest size's test on CI (Evidence/NativeApp/ui-text-margin-097.md).
             for row in ["settings-Saving to Photos", "settings-Storage and backup", "settings-Trial"] {
                 let button = app.buttons[row]
-                for _ in 0..<16 where !(button.isHittable && button.frame.minY >= bar.frame.maxY + 4
-                                         && button.frame.maxY <= app.frame.maxY - 34) {
+                for _ in 0..<16 {
+                    if button.isHittable && button.frame.minY >= bar.frame.maxY + 4 && button.frame.maxY <= app.frame.maxY - 34 {
+                        break
+                    }
                     drag(app, by: button.exists && button.frame.minY > app.frame.midY ? -120 : 120, landscape: true)
                 }
                 button.tap()
@@ -611,9 +611,20 @@ final class ContentSizeTests: ScreenTestCase {
             launchWithEmptyJournal(app)
         } else {
             app.launch()
-            XCTAssertTrue(app.buttons["start-film"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["start-film"].exists(within: 10))
         }
         return app
+    }
+
+    /// Chooses the Camera on the open catalog and waits until its Load screen has finished coming in, so the first rows
+    /// are measured where they rest rather than mid-transition. Choose leaves the accessibility tree only once the push
+    /// has ended (Evidence/NativeApp/push-audit-055.md), so its absence says the push is over, where a fixed sleep would
+    /// only guess; the tap, which waits for the app to be idle, usually leaves it gone already
+    /// (Evidence/NativeApp/ui-text-margin-097.md).
+    private func openLoadScreen(_ id: String, titled title: String, _ app: XCUIApplication, _ category: String) {
+        chooseCamera(id, app)
+        XCTAssertTrue(app.navigationBars[title].exists(within: 5), "\(title) \(category)")
+        XCTAssertTrue(app.buttons["choose-camera"].isGone(within: 5), "The push to \(title) \(category) ended")
     }
 
     /// Waits until the app has read this iPhone's Trial status, which it does after launch. Settings shows no sign
@@ -626,6 +637,7 @@ final class ContentSizeTests: ScreenTestCase {
             if line.exists { break }
             app.swipeUp()
         }
+        if line.exists && line.label != "Checking Trial status" { return }
         let settled = NSPredicate(format: "exists == true AND label != %@", "Checking Trial status")
         wait(for: [XCTNSPredicateExpectation(predicate: settled, object: line)], timeout: 30)
     }
@@ -830,26 +842,36 @@ final class ContentSizeTests: ScreenTestCase {
                                       space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return (0, 0, Int(crop.minY)) }
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        // Colors in 8-level steps per channel, so antialiasing does not split the background. A flat table, since a
-        // landscape paragraph's area holds about two million pixels.
-        var counts = [Int](repeating: 0, count: 32 * 32 * 32)
-        for i in stride(from: 0, to: data.count, by: 4) {
-            counts[(Int(data[i]) / 8) * 1024 + (Int(data[i + 1]) / 8) * 32 + Int(data[i + 2]) / 8] += 1
-        }
-        let mode = counts.indices.max { counts[$0] < counts[$1] }!
-        let background = (mode / 1024 * 8 + 4, mode / 32 % 32 * 8 + 4, mode % 32 * 8 + 4)
-        var top = height, bottom = -1
-        for y in 0..<height {
-            for x in 0..<width {
-                let i = (y * width + x) * 4
-                let (r, g, b) = (Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
-                let distance = abs(r - background.0) + abs(g - background.1) + abs(b - background.2)
-                // Text is antialiased in gray steps; a tinted icon's pale edges differ across channels.
-                let neutral = max(r, g, b) - min(r, g, b) < 12
-                if distance > 200, tinted || neutral { top = min(top, y); bottom = max(bottom, y); break }
+        // The pixels are read through buffer pointers in `while` loops: test code builds unoptimized, where an array
+        // subscript and a `stride` each cost calls of their own, and the same answer took three times as long
+        // (Evidence/NativeApp/ui-text-margin-097.md).
+        return data.withUnsafeBufferPointer { pixels in
+            // Colors in 8-level steps per channel, so antialiasing does not split the background. A flat table, since a
+            // landscape paragraph's area holds about two million pixels.
+            var counts = [Int](repeating: 0, count: 32 * 32 * 32)
+            counts.withUnsafeMutableBufferPointer { counts in
+                var i = 0
+                while i < pixels.count {
+                    counts[Int(pixels[i] / 8) * 1024 + Int(pixels[i + 1] / 8) * 32 + Int(pixels[i + 2] / 8)] += 1
+                    i += 4
+                }
             }
+            let mode = counts.indices.max { counts[$0] < counts[$1] }!
+            let background = (mode / 1024 * 8 + 4, mode / 32 % 32 * 8 + 4, mode % 32 * 8 + 4)
+            var top = height, bottom = -1
+            for y in 0..<height {
+                var i = y * width * 4
+                while i < (y + 1) * width * 4 {
+                    let (r, g, b) = (Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2]))
+                    let distance = abs(r - background.0) + abs(g - background.1) + abs(b - background.2)
+                    // Text is antialiased in gray steps; a tinted icon's pale edges differ across channels.
+                    let neutral = max(r, g, b) - min(r, g, b) < 12
+                    if distance > 200, tinted || neutral { top = min(top, y); bottom = max(bottom, y); break }
+                    i += 4
+                }
+            }
+            return (top, bottom, Int(crop.minY))
         }
-        return (top, bottom, Int(crop.minY))
     }
 
     private func attach(_ screenshot: UIImage, _ name: String) {
