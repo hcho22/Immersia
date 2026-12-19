@@ -583,7 +583,7 @@ final class ContentSizeTests: ScreenTestCase {
             // Each row is tapped once it is whole below the navigation bar, where a tap opens it.
             let bar = app.navigationBars["Settings"]
             // The loop stops asking once the row is whole: a `where` clause goes on asking on every remaining pass, a
-            // fifth of the largest size's test on CI (Evidence/NativeApp/ui-text-margin-096.md).
+            // fifth of the largest size's test on CI (Evidence/NativeApp/ui-text-margin-097.md).
             for row in ["settings-Saving to Photos", "settings-Storage and backup", "settings-Trial"] {
                 let button = app.buttons[row]
                 for _ in 0..<16 {
@@ -620,7 +620,7 @@ final class ContentSizeTests: ScreenTestCase {
     /// are measured where they rest rather than mid-transition. Choose leaves the accessibility tree only once the push
     /// has ended (Evidence/NativeApp/push-audit-055.md), so its absence says the push is over, where a fixed sleep would
     /// only guess; the tap, which waits for the app to be idle, usually leaves it gone already
-    /// (Evidence/NativeApp/ui-text-margin-096.md).
+    /// (Evidence/NativeApp/ui-text-margin-097.md).
     private func openLoadScreen(_ id: String, titled title: String, _ app: XCUIApplication, _ category: String) {
         chooseCamera(id, app)
         XCTAssertTrue(app.navigationBars[title].exists(within: 5), "\(title) \(category)")
@@ -844,7 +844,7 @@ final class ContentSizeTests: ScreenTestCase {
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         // The pixels are read through buffer pointers in `while` loops: test code builds unoptimized, where an array
         // subscript and a `stride` each cost calls of their own, and the same answer took three times as long
-        // (Evidence/NativeApp/ui-text-margin-096.md).
+        // (Evidence/NativeApp/ui-text-margin-097.md).
         return data.withUnsafeBufferPointer { pixels in
             // Colors in 8-level steps per channel, so antialiasing does not split the background. A flat table, since a
             // landscape paragraph's area holds about two million pixels.

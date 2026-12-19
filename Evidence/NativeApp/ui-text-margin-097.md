@@ -1,4 +1,4 @@
-# ui-text Margin 096
+# ui-text Margin 097
 
 The ui-text part of Native validation, which runs `ContentSizeTests` alone, came within 9 minutes of its 110-minute limit on CI.
 This record names where the part's time went, what grew, what changed and what is still not shown.
