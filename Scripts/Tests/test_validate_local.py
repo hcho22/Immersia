@@ -95,13 +95,15 @@ CLIP_SCREEN = [
 ]
 VERSIONS = ["xcodebuild -version", "swift --version"]
 WHOLE = (VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + HARNESS + PIN_APP + RENDER
-         + light(EVERY_SCREEN_SUITE) + DARK + CLIP_SCREEN)
+         + light(EVERY_SCREEN_SUITE) + CLIP_SCREEN + DARK)
 PARTS = {
     "packages": VERSIONS + MAC + PIN_APP + RENDER,
     "harness": VERSIONS + HARNESS,
     "ui-text": VERSIONS + PIN_APP + light(TEXT_SIZES),
-    "ui-flows": VERSIONS + PIN_APP + light(OTHER_SUITES) + DARK,
-    "app": VERSIONS + BOOT_BILLING + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + PIN_APP + CLIP_SCREEN,
+    "ui-flows": VERSIONS + PIN_APP + light(OTHER_SUITES),
+    # The dark audits run in the app part, from the hosted tests' build, after the App Clip's screen tests, rather than
+    # in ui-flows, which came within minutes of its 110-minute limit with them (Evidence/NativeApp/ui-flows-part-margin-096.md).
+    "app": VERSIONS + BOOT_BILLING + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + PIN_APP + CLIP_SCREEN + DARK,
 }
 
 
@@ -137,7 +139,7 @@ class ValidateLocalTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         harness = [command.replace("HARNESS-SIM", "APP-SIM") for command in HARNESS]
         self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + harness
-                         + PIN_APP + RENDER + light(EVERY_SCREEN_SUITE) + DARK + CLIP_SCREEN)
+                         + PIN_APP + RENDER + light(EVERY_SCREEN_SUITE) + CLIP_SCREEN + DARK)
 
     def test_each_part_runs_its_own_share(self):
         for part, expected in PARTS.items():

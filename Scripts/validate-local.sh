@@ -95,8 +95,8 @@ if runs packages; then
     npm run --prefix "$backend" test:local-backend
 fi
 if runs app; then
-    # The hosted tests below build on what this simulator build leaves in DerivedData/ValidationSimulator, so the two
-    # stay in one part.
+    # The hosted tests below build on what this simulator build leaves in DerivedData/ValidationSimulator, and the dark
+    # audits at the end of the part run from what the hosted tests build, so all three stay in one part.
     xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia \
         -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData/ValidationSimulator \
         CODE_SIGNING_ALLOWED=NO build
@@ -115,8 +115,8 @@ if runs app && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
         CODE_SIGNING_ALLOWED=NO test
     # Nothing after this uses the billing simulator. Shut down, it leaves the runner's 7 GB to the Release builds that
     # follow, which took 14 and 20 minutes on CI beside it against 4 to 6 before
-    # (Evidence/NativeApp/packages-part-margin-092.md), and the App Clip's screen tests run beside one simulator, as
-    # every other part's screen tests do.
+    # (Evidence/NativeApp/packages-part-margin-092.md), and the App Clip's screen tests and the dark audits run beside one
+    # simulator, as every other part's screen tests do.
     xcrun simctl shutdown "$IMMERSIA_STOREKIT_SIMULATOR_UDID" \
         || echo "validate-local: could not shut down the billing simulator $IMMERSIA_STOREKIT_SIMULATOR_UDID"
 fi
@@ -162,20 +162,24 @@ if { runs ui-text || runs ui-flows; } && [ -n "${IMMERSIA_SIMULATOR_UDID:-}" ]; 
     sh Scripts/screen-tests.sh "$IMMERSIA_SIMULATOR_UDID" Validation test "$selection" \
         -project App/Immersia/Immersia.xcodeproj -scheme Immersia -derivedDataPath DerivedData/ValidationSimulator
 fi
-if runs ui-flows && [ -n "${IMMERSIA_SIMULATOR_UDID:-}" ]; then
+if runs app && [ -n "${IMMERSIA_SIMULATOR_UDID:-}" ]; then
+    # Run whole, the render tests or the app's screen tests have pinned this simulator.
+    [ "$part" = all ] || pin_simulator "$IMMERSIA_SIMULATOR_UDID"
+    # The App Clip's own screen tests, which open it by an event's link against the Debug stand-in server. In the app
+    # part they run before the full app is installed on this simulator, as they did when they had a part of their own.
+    sh Scripts/screen-tests.sh "$IMMERSIA_SIMULATOR_UDID" MiniApp test "-only-testing:$mini_app_screen_test_target" \
+        -project App/Immersia/Immersia.xcodeproj -scheme "$mini_app_scheme" -derivedDataPath DerivedData/MiniAppSimulator
     # The accessibility audits, including the populated Journal card and Film Stock audits, again in dark
-    # appearance, from the same build; a test cannot switch the app's appearance itself (Evidence/NativeApp/qa13-audit-exceptions-052.md).
+    # appearance; a test cannot switch the app's appearance itself (Evidence/NativeApp/qa13-audit-exceptions-052.md).
+    # They run without building, from what the hosted tests built in DerivedData/ValidationSimulator: a test build
+    # compiles every test target of the scheme, whichever tests -only-testing then runs. Run whole, the light run of the
+    # screen tests built it too. They are in the app part rather than ui-flows, which came within minutes of its
+    # 110-minute limit with them while the app part ended about an hour under it
+    # (Evidence/NativeApp/ui-flows-part-margin-096.md).
     xcrun simctl ui "$IMMERSIA_SIMULATOR_UDID" appearance dark
     # shellcheck disable=SC2086 # the suite list is words
     sh Scripts/screen-tests.sh "$IMMERSIA_SIMULATOR_UDID" ValidationDark test-without-building \
         "$(suites -only-testing $dark_suites)" \
         -project App/Immersia/Immersia.xcodeproj -scheme Immersia -derivedDataPath DerivedData/ValidationSimulator
     xcrun simctl ui "$IMMERSIA_SIMULATOR_UDID" appearance light
-fi
-if runs app && [ -n "${IMMERSIA_SIMULATOR_UDID:-}" ]; then
-    # Run whole, the render tests or the app's screen tests have pinned this simulator.
-    [ "$part" = all ] || pin_simulator "$IMMERSIA_SIMULATOR_UDID"
-    # The App Clip's own screen tests, which open it by an event's link against the Debug stand-in server.
-    sh Scripts/screen-tests.sh "$IMMERSIA_SIMULATOR_UDID" MiniApp test "-only-testing:$mini_app_screen_test_target" \
-        -project App/Immersia/Immersia.xcodeproj -scheme "$mini_app_scheme" -derivedDataPath DerivedData/MiniAppSimulator
 fi

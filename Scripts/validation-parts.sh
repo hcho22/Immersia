@@ -8,13 +8,15 @@
 #            simulator
 # harness    the test targets of harness_probe
 # ui-text    text_size_suites of app_screen_test_target
-# ui-flows   every other suite of app_screen_test_target, then dark_suites again in dark appearance
+# ui-flows   every other suite of app_screen_test_target
 # app        the app's builds for simulators and devices, app_unit_test_target on the billing simulator, then with
 #            that simulator shut down the Release check, the App Clip's size against Apple's cap
-#            (Scripts/verify-app-clip-size.sh) and mini_app_screen_test_target
+#            (Scripts/verify-app-clip-size.sh), mini_app_screen_test_target, and dark_suites of app_screen_test_target
+#            again in dark appearance
 #
 # The app's builds and hosted tests are in app rather than packages, which ran past its 110-minute limit with them on
-# CI's slower runners (Evidence/NativeApp/packages-part-margin-092.md).
+# CI's slower runners (Evidence/NativeApp/packages-part-margin-092.md), and the dark audits are in app rather than
+# ui-flows, which came within minutes of that limit with them (Evidence/NativeApp/ui-flows-part-margin-096.md).
 
 mac_packages="FilmDomain MediaCatalog RenderFixtures RenderCore FilmPersistence NativeAdapters EntitlementCore FilmRuntime ImmersiaServer"
 # The v2 backend (Backend/README.md): its Convex function tests against the local stand-ins, then the same functions
