@@ -149,7 +149,7 @@ final class TreatmentVersionDevelopmentTests: XCTestCase {
                                                               treatmentVersion: "film-look-6"))
     }
 
-    /// The captain, 2026-12-20: only a Disposable Film loaded after the change develops with the brighter print. A roll
+    /// The captain, 2026-12-21: only a Disposable Film loaded after the change develops with the brighter print. A roll
     /// loaded under version 5, with exposures still to take when the app is updated, keeps version 5's for all of them.
     func testADisposableRollLoadedUnderVersionFiveKeepsItsPrintAndANewRollIsBrighter() async throws {
         let repository = try FilmRepository(rootURL: root)

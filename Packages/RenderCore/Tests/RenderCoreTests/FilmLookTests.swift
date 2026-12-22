@@ -352,7 +352,7 @@ final class FilmLookTests: XCTestCase {
         }
     }
 
-    /// Version 6 differs from version 5 in the Disposable alone, whose print is brighter (the captain, 2026-12-20,
+    /// Version 6 differs from version 5 in the Disposable alone, whose print is brighter (the captain, 2026-12-21,
     /// ADR 0036). Every other Camera and Film Stock is the same table.
     func testVersionSixChangesTheDisposableAlone() {
         for camera in CameraID.allCases {
@@ -371,7 +371,7 @@ final class FilmLookTests: XCTestCase {
         }
     }
 
-    /// A Disposable Film loaded before version 6 keeps the look it started with (the captain, 2026-12-20: only Films
+    /// A Disposable Film loaded before version 6 keeps the look it started with (the captain, 2026-12-21: only Films
     /// loaded afterwards get the brighter one). Every value as the version 5 build (0bae013) had it; versions 3 to 5
     /// are frozen, so this copy never changes.
     func testVersionsThreeToFiveKeepTheDisposablesDarkerPrint() {
@@ -390,7 +390,7 @@ final class FilmLookTests: XCTestCase {
         }
     }
 
-    /// The brighter print the captain chose for the Disposable, 2026-12-20: middle tones clearly lighter, as a minilab
+    /// The brighter print the captain chose for the Disposable, 2026-12-21: middle tones clearly lighter, as a minilab
     /// printed them, while a sky the capture kept stays blue and below white, and a white stays white.
     func testTheDisposablePrintsBrighterAndKeepsABlueSky() {
         let six = { (color: FilmLook.RGB) in DevelopedTreatment.develop(color, FilmLook.disposable.emulsion) }

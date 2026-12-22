@@ -7,6 +7,11 @@ It is not physical-phone acceptance: the simulator has no camera, so nothing her
 > The captain withdrew the 6×6 Medium Format's reversed rear viewfinder ("normal viewfinder. No reverse"), so every statement below about it (the table row, "6×6 rear viewfinder (CAP-14)", the label "Rear viewfinder, reversed left to right", the behavior test and the item under "Not Proven Here") describes the code before that date. The rear viewfinder of every Camera is now unreversed and only front viewfinders are mirrored. Its viewfinder shapes written for a portrait or a landscape interface now describe the picture in the viewfinder as the iPhone is held: the shooting screen no longer turns, and the viewfinder's box is the Camera's portrait shape in every hold.
 > This record is kept as it was written; read it with `capture-sideways-zoom-068.md`.
 
+> **Superseded in part on 2026-12-21.**
+> Bright sun did clip: the captain found the sky blown out in daytime pictures.
+> The Disposable now holds its fixed exposure only in a scene dimmer than EV 12 and takes the phone's automatic exposure at EV 12 or brighter, so the statements below that every Disposable exposure is held describe the code before that date, and the note on a lens without custom exposure reads "Dim scenes come out brighter on this lens".
+> See `disposable-daylight-098.md` and ADR 0036.
+
 ## What Changed
 
 `CaptureBehavior` (`Packages/NativeAdapters/Sources/NativeAdapters/CaptureBehavior.swift`) is the one place that says how each Camera frames, focuses and exposes.

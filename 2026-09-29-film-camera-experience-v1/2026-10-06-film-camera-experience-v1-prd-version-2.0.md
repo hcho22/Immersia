@@ -130,6 +130,17 @@ This settles the two open questions about onboarding: what the first-run screens
 The introduction's sample pictures are an exception to DEC-05's rule, for the introduction only (section 15).
 No FR, DEC or section number changes.
 
+**Decision of 2026-12-21 (amended in place, no version change).**
+The captain reported the Disposable's daytime pictures: "for disposible camera, shooting at daytime, the sky is over blown. we need to revisit how the profile set up."
+The Disposable held one fixed exposure for every scene, about three stops too bright for full sun, so the sky was already white in the saved capture.
+He made two decisions, recorded in [ADR 0036](adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md) and in the tracker's decisions table:
+
+1. **Exposure.** Bright light sets the Disposable's exposure, as in the iPhone's Camera app; a dim scene keeps the fixed exposure and develops dark and grainy as before. It applies to every open Disposable Film at once.
+2. **Look.** The Disposable prints brighter, "closer to a real disposable print", for Films loaded with the build that adds it, which record treatment version 6; a Film loaded before keeps the version it recorded.
+
+The words "fixed exposure" leave the app and the website, since they are no longer true in bright light.
+Section 6.1 and FR-04 are amended in place, each with a short note marked "2026-12-21"; no FR, DEC or section number changes.
+
 **Decisions of 2026-10-16 (amended in version 2.1, no version change).**
 After trying the build on his iPhone, the captain made three decisions, recorded in [ADR 0017](adr/0017-the-shooting-screen-never-turns-and-the-6x6-has-a-normal-viewfinder-and-native-zoom.md) and in the tracker's decisions table:
 
@@ -501,13 +512,15 @@ Deleting a Trial Film that has captured never restores eligibility (FR-18, FR-21
 
 | Camera | Capacity | Capture character | Developed look | Reveal |
 | --- | --- | --- | --- | --- |
-| 1990s Disposable | 27 exposures | Fixed focus, fixed exposure, optional flash; a live low-light cue in the viewfinder | Borderless 3:2 picture with no date stamp. Warm, saturated color, heavy film grain, harsh direct flash with flat shadows, and soft edges. No light leaks, red-eye, or dust and scratches | Roll-level Development |
+| 1990s Disposable | 27 exposures | Fixed focus, no exposure control, optional flash; bright light sets the exposure and a dim scene stays dark; a live low-light cue in the viewfinder | Borderless 3:2 picture with no date stamp. Warm, saturated color, printed bright like a minilab print, heavy film grain, harsh direct flash with flat shadows, and soft edges. No light leaks, red-eye, or dust and scratches | Roll-level Development |
 | 1970s Instant | 10 exposures | Individual instant-print experience; optional flash | Square picture on a white card that is always part of the print. Brilliant, warm, saturated color and soft detail, with a slight variation in color and density from print to print; a brighter, hot subject and dark background on an exposure the flash lit. No uneven-chemistry or spread flaws | Each exposure develops individually |
 | 6×6 Medium Format | 12 exposures | Square framing; a normal viewfinder; zoom in the steps of the iPhone's own lenses on the rear camera; deliberate focus/exposure; Film Stock chosen at Load Film | Borderless square picture. Color: natural, warm color, flattering skin tones, very fine grain, and gentle contrast. Black-and-white: high contrast with distinct grain. Focus is optical only, with no synthesized background blur | Roll-level Development |
 
 The 6×6 experience is inspired by the Hasselblad 500-series concept discussed, replacing the earlier point-and-shoot proposal. Product-facing names are descriptive historical formats, not licensed manufacturer names or exact hardware replicas. The 6×6 Medium Format and the 16mm Cinema carry no decade, because their color reference films are present-day ones (version 2.0).
 
 > **2026-10-26:** The Cameras are now named Disposable, Instant, 6×6, Super 8 and 16mm, with no decade on any of them, and the Disposable focuses on Auto or Fixed and the 6×6 on Auto or Manual ([PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md), FR-24 and FR-25).
+
+> **2026-12-21:** The Disposable's capture character was "Fixed focus, fixed exposure, optional flash; a live low-light cue in the viewfinder", and its developed look did not say how bright it prints, until the captain decided both ([ADR 0036](adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md)).
 
 > **2026-10-30:** The Instant's capture character was "Individual instant-print experience", and its developed look had no flash, until the captain gave it the Disposable's optional flash and a harsh flash look of its own that day; an Instant Film loaded before develops with no flash look (see "Decision of 2026-10-30" in the document guide).
 
@@ -623,7 +636,7 @@ A step is taken only between exposures, like a lens switch.
 The 6×6's focus, exposure and square framing remain at every step, and where a lens cannot focus by hand the note "Manual focus unavailable on this lens" applies.
 Zoom belongs to the 6×6 and its rear camera alone: the front camera and every other Camera keep their single lens.
 
-The 1990s Disposable has fixed exposure: scene brightness and flash use decide how an exposure develops, so a dim scene without flash develops dark and grainy, and flash lights only nearby subjects. Its viewfinder shows a live low-light cue advising flash; the cue is exposure guidance and never previews the developed result. The 1970s Instant offers the same optional flash where the active lens has one, and sets exposure automatically, so its viewfinder shows no low-light cue; an exposure the flash lit develops with a flash snapshot's light: the subject in the middle lit clearly brighter, close to blowing out on a near face, and the background falling away dark, on the picture, never on the white card, except on an Instant Film loaded before that look, which keeps the treatment version it recorded. The 6×6 Medium Format's viewfinder shows the scene the normal way, not reversed, and the front viewfinder keeps its mirrored behavior; no developed exposure is ever reversed or mirrored. Its focus is optical only: Development never synthesizes background blur, so depth of field is whatever the phone lens produced at capture. The 1960s Super 8 Home Movie has a fixed-focus lens and sets exposure automatically.
+The 1990s Disposable has no exposure control. In bright light the phone's automatic exposure is used, so a sunny sky keeps its color. In a dimmer scene the exposure is fixed: scene brightness and flash use decide how it develops, so a dim scene without flash develops dark and grainy, and flash lights only nearby subjects. Its viewfinder shows a live low-light cue advising flash; the cue is exposure guidance and never previews the developed result. The 1970s Instant offers the same optional flash where the active lens has one, and sets exposure automatically, so its viewfinder shows no low-light cue; an exposure the flash lit develops with a flash snapshot's light: the subject in the middle lit clearly brighter, close to blowing out on a near face, and the background falling away dark, on the picture, never on the white card, except on an Instant Film loaded before that look, which keeps the treatment version it recorded. The 6×6 Medium Format's viewfinder shows the scene the normal way, not reversed, and the front viewfinder keeps its mirrored behavior; no developed exposure is ever reversed or mirrored. Its focus is optical only: Development never synthesizes background blur, so depth of field is whatever the phone lens produced at capture. The 1960s Super 8 Home Movie has a fixed-focus lens and sets exposure automatically.
 
 Personal capture works offline once entitled and needs no server. Starting the Trial Film never needs connectivity (DEC-15). Failed unsaved captures consume no capacity. Safely saved captures remain sealed as required. Authentic imperfections may vary by capture, but random development effects must not completely ruin an otherwise valid image. Real darkness, motion, obstruction, and manual exposure errors may yield poor results.
 
@@ -633,6 +646,8 @@ Personal capture works offline once entitled and needs no server. Starting the T
 
 > **2026-10-29:** Superseded in this FR: the 6×6's "Focus and Exposure rows are there whatever the lens" (they now open from buttons in one control strip under the Viewfinder area, FR-39), and, for the shooting screen's header, its words turning as one line (the top bar stays above the Viewfinder area and only its pieces turn in place, with the Camera's name hidden while sideways, FR-40); see the [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md).
 > "No pinch or digital zoom" stands for capture; Print Zoom is only for looking at a developed print (FR-36, FR-38).
+
+> **2026-12-21:** The Disposable's rule read "The 1990s Disposable has fixed exposure: scene brightness and flash use decide how an exposure develops, so a dim scene without flash develops dark and grainy, and flash lights only nearby subjects." until the captain chose that bright light sets the exposure ([ADR 0036](adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md)).
 
 > **2026-10-30:** The sentence on the 1970s Instant's optional flash was added that day, when the captain gave the Instant the Disposable's flash and a harsh flash look of its own (see "Decision of 2026-10-30" in the document guide).
 

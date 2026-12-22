@@ -23,6 +23,8 @@ It shows a stone statue and no person.
 - The Super 8's and the 16mm's are single frames.
 - They are under `App/Immersia/Sources/Resources/Introduction`, about 2.2 MB together, with the source and the whole CC0 text in `introduction-license.txt`.
 
+Since 2026-12-22 the Disposable's picture, here and on the product site, is developed with `film-look-6`, its brighter print ([098](disposable-daylight-098.md)); the other six looks are the same in both versions.
+
 DEC-05's rule is that the app ships only the captain's own material.
 The preview he approved said that its pictures came from a CC0 photograph and that his own can replace them later with no code change, so they are an exception for the introduction only.
 They have a purpose of their own in the Media Catalog, `introduction`, so they never show as Camera samples, which stay empty until he supplies his shots.

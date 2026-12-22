@@ -32,8 +32,8 @@ BOARDS = [
         "value_blocks": ["disposable"],
         "reference_internal": "Kodak Fun Saver 35mm single-use camera with flash, loaded with 800-speed color film",
         "prd": "Borderless 3:2 picture with no date stamp. Warm, saturated color, heavy film grain, harsh direct flash "
-               "with flat shadows, and soft edges. No light leaks, red-eye, or dust and scratches. Fixed exposure: a dim "
-               "scene without flash develops dark and grainy, and flash lights only nearby subjects.",
+               "with flat shadows, and soft edges. No light leaks, red-eye, or dust and scratches. Bright light sets the "
+               "exposure; a dim scene without flash develops dark and grainy, and flash lights only nearby subjects.",
         "judge": [
             "Color: warm and saturated like a 1990s minilab print, never yellowed or faded.",
             "Grain: heavy, as 800-speed film shows it; heavier in the dim, unflashed scene.",
