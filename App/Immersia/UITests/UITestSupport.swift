@@ -161,15 +161,25 @@ extension XCTestCase {
     /// about 5 seconds a scroll at the largest text size on this Intel Mac (Evidence/NativeApp/ui-test-isolation-064.md).
     /// With a keyboard raised, a drag starts just above it instead, since one that starts on the keyboard types. A negative
     /// distance drags the list back down.
-    @nonobjc func scrollUp(_ app: XCUIApplication, by distance: CGFloat = 300, until done: () -> Bool) {
+    /// `hold` is how long the finger then stays still before it lifts: pass `launchDragHold` where a drag can be the first
+    /// touch of a launch.
+    @nonobjc func scrollUp(_ app: XCUIApplication, by distance: CGFloat = 300, holding hold: TimeInterval = 0.3,
+                           until done: () -> Bool) {
         for _ in 0..<16 {
             if done() { return }
             let height = app.frame.height
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: min(0.7, (wholeBottom(app) - 24) / height)))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
-                        withVelocity: .slow, thenHoldForDuration: 0.3)
+                        withVelocity: .slow, thenHoldForDuration: hold)
         }
     }
+
+    /// The hold of a drag that can be a launch's first touch. The app can be late to take that touch: 817 ms once on CI,
+    /// where later touches were at most 33 ms late. The simulator queues about 30 events for it, half a second of a finger
+    /// that is down, and throws away the rest, so a 0.8 s drag lost its finger-up, the list stayed in mid-drag, and XCTest
+    /// waited 60 s for the app to be idle, twice. A finger still down when the app catches up lifts in order, so this hold
+    /// covers an app up to about 2 s late (Evidence/NativeApp/main-ci-flakes-099.md). A tap ends before the queue fills.
+    var launchDragHold: TimeInterval { 1.5 }
 
     /// The lowest an element's bottom edge can be and the whole element still be clear on screen: 40 points above the
     /// window's bottom edge, clear of the home indicator (4 on an iPhone with a home button, which has none), or with a
