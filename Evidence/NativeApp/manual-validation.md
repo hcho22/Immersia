@@ -3591,16 +3591,18 @@ All ten read **UNTESTED: physical execution deferred**.
 
 1. Open the camera of a 6×6 Film with the focus switch on **Auto**. Rest a finger on a Zoom Step until the dial opens, then slide slowly to the left to the end, and to the right to the other end.
 2. Slide again from 1x, and lift the finger between two lenses.
-3. Do the same in the iPhone's Camera app and compare.
+3. Slide from 1x once more and lift, put the finger back on the dial at once, before it closes, and slide again. Do this with the second touch near the dial's end, away from the steps' places.
+4. Do the same in the iPhone's Camera app and compare.
 
 **Expect.**
 
 - The dial fills the strip; the strip and the viewfinder do not move or change size.
 - The picture follows the finger, a tick is felt at each lens and at each end, and the zoom ends at the widest step and at five times the longest one (15x on an iPhone 13 Pro).
 - The dial closes about a second after the finger lifts, and the lit step reads the zoom, such as 1.7x.
+- A finger put back before then keeps the dial open and slides on from the zoom it has, with no jump.
 
 **It fails if.**
-The picture lags so far behind the finger that it cannot be aimed, the dial opens a step's zoom instead of sliding, or the ends differ from the Camera app's by more than half a step's worth.
+The picture lags so far behind the finger that it cannot be aimed, the dial opens a step's zoom instead of sliding, a finger put back on the open dial does nothing or jumps to another zoom, or the ends differ from the Camera app's by more than half a step's worth.
 
 **Write down.**
 Both apps' ends, a screen recording, and what the slide feels like beside the Camera app's.

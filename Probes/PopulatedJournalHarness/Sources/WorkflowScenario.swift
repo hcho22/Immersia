@@ -202,7 +202,8 @@ private struct FixtureTrialStore: DeviceTrialStoring {
         // XCTest to see it, or the number of seconds after `--zoom-dial-stay`, or the app's own one with `app` there.
         if arguments.contains("--stand-in-camera") {
             scenario.model.capture.setForTesting(standIn: .threeLenses)
-            let named = arguments.firstIndex(of: "--zoom-dial-stay").map { arguments[$0 + 1] } ?? "3"
+            let named = arguments.firstIndex(of: "--zoom-dial-stay")
+                .flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil } ?? "3"
             if let seconds = Double(named) { ZoomDialHold.staysAfterLift = .seconds(seconds) }
         }
         scenario.model.refresh()

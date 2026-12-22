@@ -131,9 +131,15 @@ import XCTest
         picture.pinch(withScale: 0.4, velocity: -1)
         XCTAssertTrue(dial(app).waitForExistence(timeout: 2))
         XCTAssertLessThan(factor(app), near)
-        for _ in 0..<5 where zoom(app) != "15 times" { picture.pinch(withScale: 4, velocity: 3) }
+        for _ in 0..<5 {
+            if zoom(app) == "15 times" { break }
+            picture.pinch(withScale: 4, velocity: 3)
+        }
         XCTAssertEqual(zoom(app), "15 times")
-        for _ in 0..<6 where zoom(app) != "0.5 times" { picture.pinch(withScale: 0.2, velocity: -3) }
+        for _ in 0..<6 {
+            if zoom(app) == "0.5 times" { break }
+            picture.pinch(withScale: 0.2, velocity: -3)
+        }
         XCTAssertEqual(zoom(app), "0.5 times")
         XCTAssertEqual(picture.frame, place)
     }
