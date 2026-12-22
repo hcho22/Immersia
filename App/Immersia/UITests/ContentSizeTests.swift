@@ -370,7 +370,10 @@ final class ContentSizeTests: ScreenTestCase {
             let top = leave.exists ? leave.frame.maxY : 50
             for text in words.map({ app.staticTexts[$0].firstMatch }) + (action.isEmpty ? [] : [button]) {
                 let bottom = pinned && text != button ? button.frame.minY : app.frame.maxY
-                scrollUp(app, by: 100) { text.frame.maxY <= bottom && text.isHittable }
+                // Nothing is tapped before the opening step scrolls, so its first drag is the launch's first touch.
+                scrollUp(app, by: 100, holding: screen == "opening" ? launchDragHold : 0.3) {
+                    text.frame.maxY <= bottom && text.isHittable
+                }
                 let frame = text.frame, name = "\(text.label) on \(screen) at \(category)"
                 XCTAssertLessThanOrEqual(frame.maxY, bottom, name)
                 XCTAssertGreaterThanOrEqual(frame.minX, 0, name)
