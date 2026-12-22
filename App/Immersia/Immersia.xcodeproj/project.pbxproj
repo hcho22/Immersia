@@ -1287,6 +1287,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/ClipInfo.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Immersia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture new photos for the Group Film you joined.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save only the revealed pictures you choose to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -1316,6 +1317,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Immersia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture new photos and movie clips for your Films.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record sound with your Super 8 and 16mm movie clips.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save only the revealed photos or movies you choose to your Photos library.";
@@ -1414,6 +1416,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/ClipInfo.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Immersia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture new photos for the Group Film you joined.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save only the revealed pictures you choose to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -1465,6 +1468,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -1529,6 +1533,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1581,6 +1586,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Immersia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture new photos and movie clips for your Films.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record sound with your Super 8 and 16mm movie clips.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save only the revealed photos or movies you choose to your Photos library.";
@@ -1627,6 +1633,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Immersia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture new photos and movie clips for your Films.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record sound with your Super 8 and 16mm movie clips.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save only the revealed photos or movies you choose to your Photos library.";
@@ -1656,6 +1663,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Immersia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture new photos and movie clips for your Films.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record sound with your Super 8 and 16mm movie clips.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save only the revealed photos or movies you choose to your Photos library.";
