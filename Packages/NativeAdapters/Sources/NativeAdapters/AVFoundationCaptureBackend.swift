@@ -16,10 +16,11 @@ public struct NativeCameraControls: Sendable {
     public var exposureBias: Float = 0
     /// Whether the active lens can hold the Disposable's custom exposure.
     public var fixedExposure = false
-    /// The zoom steps the iPhone's own lenses give the 6×6, Super 8 or 16mm rear camera, empty where the Camera has none, the front
-    /// camera is active or the iPhone has one rear lens, and the step the camera is on.
+    /// The zoom steps the iPhone's own lenses give the 6×6, Super 8 or 16mm rear camera, empty where the Camera has none or
+    /// the front camera is active.
     public var zoomSteps: [ZoomStep] = []
-    public var zoomStep: ZoomStep?
+    /// The Capture Zoom that runs, nil where there are no steps. The shooting screen asks it how far a zoom may go.
+    public var captureZoom: CaptureZoom?
     public init() {}
 }
 
@@ -79,7 +80,7 @@ public actor AVFoundationCaptureBackend {
     private let committer: any CaptureSaveCommitting
     private var operations = CaptureOperationCoordinator()
     private var plan: CaptureSessionPlan?
-    private var zoomStep: ZoomStep?
+    private var zoom: CaptureZoom?
     private var input: AVCaptureDeviceInput?
     /// The microphone, attached only while a clip records (`attachMovieSound`), as the iPhone's Camera app does.
     private var audioInput: AVCaptureDeviceInput?
@@ -121,7 +122,7 @@ public actor AVFoundationCaptureBackend {
         }
         result.fixedExposure = device.isExposureModeSupported(.custom)
         result.zoomSteps = plan?.zoomSteps ?? []
-        result.zoomStep = result.zoomSteps.isEmpty ? nil : zoomStep
+        result.captureZoom = zoom
         return result
     }
 
@@ -135,8 +136,9 @@ public actor AVFoundationCaptureBackend {
         manualLensPosition = position
     }
 
-    /// Applies a Film's Auto/Fixed/Manual choice to the active lens without changing exposure, zoom or output format.
-    /// A focus mode can change between captures or while a Movie is being recorded.
+    /// Applies a Film's Auto/Fixed/Manual choice without changing exposure, zoom or output format. A focus mode can change
+    /// between captures or while a Movie is being recorded. The camera that suits the choice (`CaptureZoom`) takes over at
+    /// once, or, since that would end a recording, once the clip ends (`settleZoom`).
     public func setFocusBehavior(_ behavior: CaptureBehavior) throws {
         guard session.isRunning, let device = input?.device, let plan else { return }
         guard behavior.viewfinder == plan.behavior.viewfinder,
@@ -151,9 +153,12 @@ public actor AVFoundationCaptureBackend {
             throw NativeCaptureError.busy
         }
         try device.lockForConfiguration()
-        defer { device.unlockForConfiguration() }
         Self.applyFocusBehavior(behavior.focus, manualLensPosition: manualLensPosition, to: device)
+        device.unlockForConfiguration()
         self.plan = plan.updatingBehavior(behavior)
+        if let zoom {
+            try run(zoom.holdingFocus(behavior.focus != .deviceDefault, during: operations.phase))
+        }
     }
 
     /// Tap-to-focus is supported in Auto. Movie recording accepts tap adjustments; saves and interruptions defer them.
@@ -214,12 +219,12 @@ public actor AVFoundationCaptureBackend {
         }
         if session.isRunning { session.stopRunning() }
         manualLensPosition = next.manualLensPosition
-        try configure(next)
+        try configure(next.updatingRearLenses(offeredRearLenses(for: next)))
         restartMeter()
         installNotificationsIfNeeded()
         session.startRunning()
         guard session.isRunning else { throw NativeCaptureError.notRunning }
-        refreshRearLenses()
+        try restZoom()
         operations.resumeSession()
     }
 
@@ -229,8 +234,7 @@ public actor AVFoundationCaptureBackend {
         guard plan.lensSwitchDecision(to: position, during: operations.phase) == .allowed else {
             throw NativeCaptureError.configurationFailed
         }
-        try replaceInput(with: camera(at: position), plan: plan, movieSize: nil)
-        self.plan = CaptureSessionPlan(
+        let next = CaptureSessionPlan(
             request: CaptureSessionRequest(
                 preferredPosition: position, mediaKind: plan.mediaKind,
                 lockedMovieOrientation: plan.lockedMovieOrientation, recordsLiveSound: plan.recordsLiveSound,
@@ -239,46 +243,76 @@ public actor AVFoundationCaptureBackend {
             ),
             capabilities: AVFoundationCaptureDeviceDiscoverer().capabilities()
         )
-        refreshRearLenses()
+        let offered = next.updatingRearLenses(offeredRearLenses(for: next))
+        let previousSize = movieFormatSize
+        if plan.mediaKind == .movie { movieFormatSize = try movieSize(at: position) }
+        do { try replaceInput(with: startingCamera(for: offered), plan: offered) } catch {
+            movieFormatSize = previousSize
+            throw error
+        }
+        self.plan = offered
+        try restZoom()
         restartMeter()
     }
 
-    /// Takes a zoom step of the iPhone's own lenses (the 6×6, Super 8 or 16mm rear camera): changes to that lens, and crops it where the
-    /// step is a native sensor crop. Only between exposures, the rule of a lens switch. The person's Focus position and
-    /// exposure bias go with them to the new lens, the bias within that lens's range. A lens runs on the format the session
-    /// gives it only once it is the input, and that format decides its native crops, so they are read again then. A crop
-    /// that format does not report would be a digital enlargement, so it is refused: the camera returns to the step it was
-    /// on, and the read leaves the crop out of the steps offered.
-    public func selectZoomStep(_ step: ZoomStep) throws {
-        try operations.requireIdle()
-        guard session.isRunning, var plan, let active = input?.device else { throw NativeCaptureError.notRunning }
-        guard plan.zoomDecision(to: step, during: operations.phase) == .allowed else {
-            throw NativeCaptureError.configurationFailed
+    /// Zooms a rear camera that zooms (the 6×6, Super 8 and 16mm), as near `factor` as its range allows, between
+    /// exposures and while a clip records. On the combined camera, and within one lens, only the zoom factor changes.
+    /// Past the reach of the lens that runs, another takes its place, with a short pause.
+    public func zoom(to factor: Double) throws -> ZoomDecision {
+        guard session.isRunning, let plan, let zoom else { return .notOffered }
+        guard factor.isFinite else { throw NativeCaptureError.configurationFailed }
+        let decision = plan.zoomDecision(during: operations.phase)
+        guard decision == .allowed else { return decision }
+        try run(zoom.zoomed(to: factor, during: operations.phase))
+        return .allowed
+    }
+
+    /// Carries out `next`: sets its zoom on the camera that runs, or puts its camera in the session. The person's Focus
+    /// position and exposure bias go with them to a new camera, the bias within that camera's range.
+    private func run(_ next: CaptureZoom) throws {
+        guard let plan, let active = input?.device else { throw NativeCaptureError.notRunning }
+        let device = try camera(for: next.camera)
+        guard device !== active else {
+            try setZoomFactor(next.deviceZoomFactor, on: device)
+            zoom = next
+            return
         }
-        guard step != zoomStep else { return }
-        let device = try camera(for: step.lens)
         let bias = active.exposureTargetBias
-        if device !== active {
-            try replaceInput(with: device, plan: plan, movieSize: movieFormatSize)
-            plan = plan.updatingRearLenses(offeredRearLenses(for: plan))
-            self.plan = plan
-            guard plan.zoomDecision(to: step, during: operations.phase) == .allowed else {
-                try replaceInput(with: active, plan: plan, movieSize: movieFormatSize)
-                try applyLensBehavior(plan.behavior, to: active, zoomFactor: zoomStep?.lensZoomFactor ?? 1)
-                restartMeter()
-                return
-            }
+        do {
+            try replaceInput(with: device, plan: plan)
+        } catch {
+            // The camera that ran is back in the session, on the format's own zoom.
+            try? applyLensBehavior(plan.behavior, to: active, zoomFactor: zoom?.deviceZoomFactor ?? 1, carryingExposureBias: bias)
+            throw error
         }
-        try applyLensBehavior(plan.behavior, to: device, zoomFactor: step.lensZoomFactor, carryingExposureBias: bias)
-        zoomStep = step
+        // A camera runs on the format the session gives it only once it is the input, and that format decides how far it
+        // zooms and its native crops. It also resets the zoom factor, so the factor is set after it.
+        let lenses = offeredRearLenses(for: plan)
+        self.plan = plan.updatingRearLenses(lenses)
+        zoom = next.reading(lenses)
+        try applyLensBehavior(plan.behavior, to: device, zoomFactor: next.deviceZoomFactor, carryingExposureBias: bias)
         restartMeter()
+    }
+
+    /// AVFoundation raises an exception for a factor outside the device's range, so every factor is brought into it.
+    private func setZoomFactor(_ factor: Double, on device: AVCaptureDevice) throws {
+        try device.lockForConfiguration()
+        defer { device.unlockForConfiguration() }
+        let factor = min(max(CGFloat(factor), device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
+        if device.videoZoomFactor != factor { device.videoZoomFactor = factor }
+    }
+
+    /// Brings in the camera a clip had to do without: the one its focus setting, changed while it recorded, or its zoom,
+    /// past the lens it started on, calls for. A camera that cannot be brought in leaves the running one as it is.
+    private func settleZoom() {
+        guard session.isRunning, operations.phase == .idle, let zoom else { return }
+        try? run(zoom.zoomed(to: zoom.factor, during: .idle))
     }
 
     /// Replaces the session's camera with `device`, keeping its outputs, and holds the Camera's behavior on it. The movie
-    /// session runs at `.inputPriority`, so the added lens keeps the format chosen here: exactly `movieSize` for a zoom
-    /// step, so every step records the wide lens's size, and the camera's own largest for a switch between cameras.
-    private func replaceInput(with device: AVCaptureDevice, plan: CaptureSessionPlan, movieSize: (width: Int, height: Int)?) throws {
-        if plan.mediaKind == .movie { try selectMovieFormat(device, size: movieSize) }
+    /// session runs at `.inputPriority`, so the added camera keeps the format chosen here, exactly `movieFormatSize`.
+    private func replaceInput(with device: AVCaptureDevice, plan: CaptureSessionPlan) throws {
+        if plan.mediaKind == .movie { try selectMovieFormat(device) }
         let replacement = try AVCaptureDeviceInput(device: device)
         session.beginConfiguration()
         defer { session.commitConfiguration() }
@@ -293,13 +327,15 @@ public actor AVFoundationCaptureBackend {
         try applyLensBehavior(plan.behavior, to: device)
     }
 
-    /// Reads the rear lenses again once the session runs on its preset's format, and returns the zoom to 1x: the rear wide
-    /// lens is the only camera a session starts or switches to. Needs a running session, since a lens's native crops
-    /// depend on its active format.
-    private func refreshRearLenses() {
+    /// Reads the rear lenses again once the session runs on its preset's format, and returns the zoom to 1x, where every
+    /// session and every return to the rear camera starts. Needs a running session, since what a camera reports, and
+    /// whether it keeps the zoom it was set to, depend on its active format.
+    private func restZoom() throws {
         guard let current = plan else { return }
-        plan = current.updatingRearLenses(offeredRearLenses(for: current))
-        zoomStep = plan?.restingZoomStep
+        let read = current.updatingRearLenses(offeredRearLenses(for: current))
+        plan = read
+        zoom = read.zoom
+        if let zoom { try run(zoom) }
     }
 
     /// The rear lenses as the iPhone reports them, less, on a movie Camera, each lens that cannot record the wide lens's
@@ -308,7 +344,8 @@ public actor AVFoundationCaptureBackend {
         let lenses = AVFoundationCaptureDeviceDiscoverer.rearLenses()
         guard plan.mediaKind == .movie else { return lenses }
         return MovieCaptureFormat.lensesRecordingTheWideLensFormat(
-            lenses, formats: { lens in (try? self.camera(for: lens)).map(Self.movieFormats) ?? [] },
+            lenses, formats: { lens in (try? self.camera(for: .lens(lens))).map(Self.movieFormats) ?? [] },
+            combinedFormats: AVFoundationCaptureDeviceDiscoverer.combinedRearCamera().map(Self.movieFormats) ?? [],
             dimensions: Self.dimensions, recordsMovieFrameRate: Self.recordsMovieFrameRate
         )
     }
@@ -319,6 +356,8 @@ public actor AVFoundationCaptureBackend {
         guard !isRecovering, try files.pendingRecords().isEmpty else { throw NativeCaptureError.pendingRecoveryRequired }
         try configureConnection(photoOutput.connection(with: .video), orientation: orientation)
         let settings = AVCapturePhotoSettings()
+        // The combined camera would otherwise merge pictures of two lenses into one; an exposure is one lens's picture.
+        settings.isAutoVirtualDeviceFusionEnabled = false
         if flash {
             guard photoOutput.supportedFlashModes.contains(.on) else {
                 throw NativeCaptureError.configurationFailed
@@ -444,21 +483,30 @@ public actor AVFoundationCaptureBackend {
     }
 
     /// The light the clip starts in, as the lens's white balance judges it, for a Film Stock with a fixed color
-    /// balance to develop against. The viewfinder and the recording keep the phone's automatic white balance. Nil
-    /// when a gain is outside the range the lens converts, 1 to its largest gain: the clip then carries no record and
-    /// develops with the phone's balance.
+    /// balance to develop against. The viewfinder and the recording keep the phone's automatic white balance. On the
+    /// combined camera it is the reading of the lens whose picture shows, and the combined camera's own where that lens
+    /// gives none. Nil when neither has one: the clip then carries no record and develops with the phone's balance.
     private static func sceneWhiteBalanceItem(_ device: AVCaptureDevice) -> AVMetadataItem? {
-        let gains = device.deviceWhiteBalanceGains
-        guard [gains.redGain, gains.greenGain, gains.blueGain].allSatisfy({ $0 >= 1 && $0 <= device.maxWhiteBalanceGain }) else {
-            return nil
-        }
-        let values = device.temperatureAndTintValues(for: gains)
+        guard let values = device.activePrimaryConstituent.flatMap({ whiteBalance(of: $0, isRunningAlone: false) })
+            ?? whiteBalance(of: device, isRunningAlone: true) else { return nil }
         let item = AVMutableMetadataItem()
         item.keySpace = .quickTimeMetadata
         item.key = SceneWhiteBalance.metadataKey as NSString
         item.value = SceneWhiteBalance(temperature: Double(values.temperature), tint: Double(values.tint)).metadataValue as NSString
         item.dataType = kCMMetadataBaseDataType_UTF8 as String
         return item
+    }
+
+    /// Nil when a gain is outside the range the lens converts, 1 to its largest gain. A lens inside the combined camera
+    /// whose gains are all exactly 1 has not reported any, since no light balances to that.
+    private static func whiteBalance(
+        of device: AVCaptureDevice, isRunningAlone: Bool
+    ) -> AVCaptureDevice.WhiteBalanceTemperatureAndTintValues? {
+        let gains = device.deviceWhiteBalanceGains
+        let all = [gains.redGain, gains.greenGain, gains.blueGain]
+        guard all.allSatisfy({ $0 >= 1 && $0 <= device.maxWhiteBalanceGain }),
+              isRunningAlone || all != [1, 1, 1] else { return nil }
+        return device.temperatureAndTintValues(for: gains)
     }
 
     public func stopMovie() {
@@ -493,6 +541,7 @@ public actor AVFoundationCaptureBackend {
         catch { retainedCommittedFiles.append(event) }
         operations.finish(id: id)
         eventContinuation.yield(event)
+        settleZoom()
     }
 
     public func recoverPendingCaptures() async throws {
@@ -545,7 +594,7 @@ public actor AVFoundationCaptureBackend {
     }
 
     private func configure(_ next: CaptureSessionPlan) throws {
-        let newInput = try AVCaptureDeviceInput(device: camera(at: next.activePosition))
+        let newInput = try AVCaptureDeviceInput(device: startingCamera(for: next))
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         for old in session.inputs { session.removeInput(old) }
@@ -556,6 +605,7 @@ public actor AVFoundationCaptureBackend {
         input = nil
         audioInput = nil
         plan = nil
+        zoom = nil
         guard session.canAddInput(newInput) else { throw NativeCaptureError.configurationFailed }
         // The Camera remains the only video input; a new movie Film's microphone joins it only while a clip records.
         session.addInput(newInput)
@@ -573,7 +623,7 @@ public actor AVFoundationCaptureBackend {
             let output = AVCaptureMovieFileOutput()
             guard session.canAddOutput(output) else { throw NativeCaptureError.configurationFailed }
             // Choosing the input's format switches the session to its `.inputPriority` preset.
-            movieFormatSize = nil
+            movieFormatSize = try movieSize(at: next.activePosition)
             try selectMovieFormat(newInput.device)
             session.addOutput(output)
             movieOutput = output
@@ -591,8 +641,7 @@ public actor AVFoundationCaptureBackend {
     ) throws {
         try device.lockForConfiguration()
         defer { device.unlockForConfiguration() }
-        // A lens keeps its zoom between sessions and Cameras, so every lens starts at its own zoom factor, 1 unless the
-        // 6×6's step is a native crop.
+        // A lens keeps its zoom between sessions and Cameras, so it is always set.
         let zoom = min(max(CGFloat(zoomFactor), device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
         if device.videoZoomFactor != zoom { device.videoZoomFactor = zoom }
         if device.isExposureModeSupported(.continuousAutoExposure), let bias = behavior.lensExposureBias(
@@ -710,23 +759,26 @@ public actor AVFoundationCaptureBackend {
         meter?.isPaused = false
     }
 
-    /// Sets `device`'s movie format: the largest 4:3 one the session allows (`MovieCaptureFormat.preferred`) on the lens
-    /// a session starts on, which sets `movieFormatSize`, and exactly `size` on a zoom step's lens.
-    private func selectMovieFormat(_ device: AVCaptureDevice, size: (width: Int, height: Int)? = nil) throws {
-        let formats = Self.movieFormats(of: device)
-        let chosen = if let size {
-            MovieCaptureFormat.matching(size, among: formats, dimensions: Self.dimensions,
-                                        recordsMovieFrameRate: Self.recordsMovieFrameRate)
-        } else {
-            MovieCaptureFormat.preferred(among: formats, dimensions: Self.dimensions,
-                                         recordsMovieFrameRate: Self.recordsMovieFrameRate)
-        }
-        guard let format = chosen else { throw NativeCaptureError.configurationFailed }
+    /// The size a movie records at on `position`'s camera: the largest 4:3 one its wide lens allows
+    /// (`MovieCaptureFormat.preferred`), whichever lens runs.
+    private func movieSize(at position: CapturePosition) throws -> (width: Int, height: Int) {
+        guard let format = MovieCaptureFormat.preferred(
+            among: Self.movieFormats(of: try camera(at: position)), dimensions: Self.dimensions,
+            recordsMovieFrameRate: Self.recordsMovieFrameRate
+        ) else { throw NativeCaptureError.configurationFailed }
+        return Self.dimensions(format)
+    }
+
+    /// Sets `device` to its movie format of exactly `movieFormatSize`.
+    private func selectMovieFormat(_ device: AVCaptureDevice) throws {
+        guard let movieFormatSize, let format = MovieCaptureFormat.matching(
+            movieFormatSize, among: Self.movieFormats(of: device), dimensions: Self.dimensions,
+            recordsMovieFrameRate: Self.recordsMovieFrameRate
+        ) else { throw NativeCaptureError.configurationFailed }
         try device.lockForConfiguration()
         defer { device.unlockForConfiguration() }
         device.activeFormat = format
         device.activeVideoMinFrameDuration = CMTime(value: 1, timescale: CMTimeScale(MovieFrames.perSecond))
-        if size == nil { movieFormatSize = Self.dimensions(format) }
     }
 
     /// A lens's formats a movie can record from: the 420v ones.
@@ -746,17 +798,20 @@ public actor AVFoundationCaptureBackend {
         return format.videoSupportedFrameRateRanges.contains { $0.minFrameRate <= rate && rate <= $0.maxFrameRate }
     }
 
-    private func camera(for lens: RearLens) throws -> AVCaptureDevice {
-        let type: AVCaptureDevice.DeviceType
-        switch lens {
-        case .ultraWide: type = .builtInUltraWideCamera
-        case .wide: type = .builtInWideAngleCamera
-        case .telephoto: type = .builtInTelephotoCamera
+    /// The camera a session starts on, or a switch between the front and rear cameras brings in.
+    private func startingCamera(for plan: CaptureSessionPlan) throws -> AVCaptureDevice {
+        try plan.zoom.map { try camera(for: $0.camera) } ?? camera(at: plan.activePosition)
+    }
+
+    private func camera(for camera: CaptureZoom.Camera) throws -> AVCaptureDevice {
+        let device: AVCaptureDevice? = switch camera {
+        case .combined: AVFoundationCaptureDeviceDiscoverer.combinedRearCamera()
+        case .lens(.ultraWide): AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back)
+        case .lens(.wide): AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+        case .lens(.telephoto): AVCaptureDevice.default(.builtInTelephotoCamera, for: .video, position: .back)
         }
-        guard let camera = AVCaptureDevice.default(type, for: .video, position: .back) else {
-            throw NativeCaptureError.configurationFailed
-        }
-        return camera
+        guard let device else { throw NativeCaptureError.configurationFailed }
+        return device
     }
 
     private func camera(at position: CapturePosition) throws -> AVCaptureDevice {
@@ -821,6 +876,7 @@ public actor AVFoundationCaptureBackend {
     private func failCapture(id: UUID) {
         operations.finish(id: id)
         eventContinuation.yield(.saveFailed("captureFileUnavailableOrInvalid"))
+        settleZoom()
     }
 
     private func installNotificationsIfNeeded() {

@@ -39,13 +39,11 @@ public enum LensSwitchDecision: Equatable, Sendable {
     case disabledByConfiguration
 }
 
-/// Whether a zoom step can be taken now: only between photo exposures or Recorded Clips.
+/// Whether the zoom can change now: between exposures and while a clip records, not while a capture saves.
 public enum ZoomDecision: Equatable, Sendable {
     case allowed
-    /// The Camera has no zoom steps, or the active camera is the front one.
+    /// The Camera does not zoom, or the active camera is the front one.
     case notOffered
-    /// The iPhone does not have this step.
-    case unavailable(ZoomStep)
     case blockedDuring(CapturePhase)
 }
 
@@ -129,6 +127,12 @@ public struct CaptureSessionPlan: Equatable, Sendable {
         behavior.offersZoomSteps && activePosition == .rear ? capabilities.rearLenses.zoomSteps : []
     }
 
+    /// The zoom a session starts on, 1x, or nil where the Camera does not zoom or the front camera runs.
+    public var zoom: CaptureZoom? {
+        guard behavior.offersZoomSteps, activePosition == .rear else { return nil }
+        return CaptureZoom(mediaKind: mediaKind, lenses: capabilities.rearLenses, holdsFocus: behavior.focus != .deviceDefault)
+    }
+
     /// The step a session starts on and returns to: the wide lens as a whole, 1x.
     public var restingZoomStep: ZoomStep? {
         behavior.offersZoomSteps && activePosition == .rear ? capabilities.rearLenses.restingStep : nil
@@ -172,14 +176,11 @@ public struct CaptureSessionPlan: Equatable, Sendable {
         }
     }
 
-    public func zoomDecision(to step: ZoomStep, during phase: CapturePhase) -> ZoomDecision {
-        guard !zoomSteps.isEmpty else { return .notOffered }
-        guard zoomSteps.contains(step) else { return .unavailable(step) }
-        switch phase {
-        case .idle:
-            return .allowed
-        case .savingPhoto, .recordingMovie, .savingMovieClip, .interrupted:
-            return .blockedDuring(phase)
+    public func zoomDecision(during phase: CapturePhase) -> ZoomDecision {
+        guard zoom != nil else { return .notOffered }
+        return switch phase {
+        case .idle, .recordingMovie: .allowed
+        case .savingPhoto, .savingMovieClip, .interrupted: .blockedDuring(phase)
         }
     }
 }
@@ -218,20 +219,25 @@ public enum MovieCaptureFormat {
 
     /// The rear lenses a movie Camera offers zoom steps on (FR-26 item 4): the wide lens, and each other lens with a format
     /// of the size the wide lens records (`preferred`) at `MovieFrames.perSecond`. A lens without one is not offered on
-    /// this iPhone, its native crops with it, so no step records a different size or fails to open mid-shoot.
+    /// this iPhone, its native crops with it, so no step records a different size or fails to open mid-shoot. The combined
+    /// camera is held to the same size: without it, the zoom runs one lens at a time on this iPhone.
     public static func lensesRecordingTheWideLensFormat<Format>(
         _ capabilities: RearLensCapabilities,
         formats: (RearLens) -> [Format],
+        combinedFormats: [Format] = [],
         dimensions: (Format) -> (width: Int, height: Int),
         recordsMovieFrameRate: (Format) -> Bool
     ) -> RearLensCapabilities {
         guard let wide = preferred(among: formats(.wide), dimensions: dimensions, recordsMovieFrameRate: recordsMovieFrameRate)
         else { return RearLensCapabilities(lenses: capabilities.lenses.filter { $0.lens == .wide }) }
         let size = dimensions(wide)
-        return RearLensCapabilities(lenses: capabilities.lenses.filter { lens in
-            lens.lens == .wide
-                || matching(size, among: formats(lens.lens), dimensions: dimensions, recordsMovieFrameRate: recordsMovieFrameRate) != nil
-        })
+        func records(_ formats: [Format]) -> Bool {
+            matching(size, among: formats, dimensions: dimensions, recordsMovieFrameRate: recordsMovieFrameRate) != nil
+        }
+        return RearLensCapabilities(
+            lenses: capabilities.lenses.filter { $0.lens == .wide || records(formats($0.lens)) },
+            combinedCamera: records(combinedFormats) ? capabilities.combinedCamera : nil
+        )
     }
 }
 

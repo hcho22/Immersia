@@ -1,6 +1,6 @@
 # Film Camera Experience — V1 Architecture Decision Records
 
-**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0036 and its reconciliation note added December 22, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
+**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
 **Status:** Existing recorded decisions, collected for local download.  
 **Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.1](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
 
@@ -49,6 +49,8 @@ It narrows ADRs 0026 and 0029 and supersedes the parked rules on removing a gues
 ADR 0036 was added on 2026-12-22.
 It records two decisions the captain made on 2026-12-21, after he found the sky blown out in the Disposable's daytime pictures: bright light sets the Disposable's exposure, and its look prints brighter, for Films loaded afterwards.
 
+ADR 0037 was added on 2026-12-21 and supersedes parts of ADRs 0017 and 0020, whose text stays as written; its reconciliation note says which.
+
 PRD version 1.1 (2026-09-30) defers all Group functionality to v2, so v1 ships personal Films only. The original records below are unchanged; the applicability notes in the index and in the reconciliation section say which ADRs now apply only to v2 Groups and which apply partly to v1 personal Films. PRD version 1.2 (2026-09-30) also removes Accounts from v1 (ADR 0012), which adds v2-only notes for ADR 0003 and ADR 0011 and updates the personal-Film notes for ADR 0009.
 
 The PRD supplies the later detailed rules and explicitly labels open engineering choices. The short ADRs do not independently specify all edge cases. Reconciliation notes here are collection commentary, not edits to the original records.
@@ -91,6 +93,7 @@ The PRD supplies the later detailed rules and explicitly labels open engineering
 - [ADR 0034 - The Host may shoot, free Rolls come once, events may start later, a removed guest's pictures go with them, and ending early reveals at once](adr/0034-the-host-may-shoot-free-rolls-come-once-and-a-removed-guests-pictures-go-with-them.md) - applies to v2; added on 2026-11-22 with the v2 PRD's version 1.1
 - [ADR 0035 - The product is named Immersia, and every identifier takes the name before launch](adr/0035-the-product-is-named-immersia-and-every-identifier-takes-the-name-before-launch.md) - applies to v1 and v2; added on 2026-12-01
 - [ADR 0036 - The Disposable exposes for bright light, and prints brighter](adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md) - applies to v1; added on 2026-12-22
+- [ADR 0037 - The Capture Zoom slides between the iPhone's lenses, on a dial and by a pinch, and while a clip records](adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md) - applies to v1; added on 2026-12-21
 
 ## Reconciliation with later requirements
 
@@ -151,10 +154,10 @@ Who answers the support address, and how fast, stays open in the v2 PRD.
 | 0014 | Applies to v1 personal Films: the 6×6 Medium Format and the 16mm Cinema offer a Film Stock at Load Film. It says nothing about who chooses a Group Film's Film Stock, which stays a v2 question. Added in version 2.0. |
 | 0015 | Applies to v1 personal Films and to every Camera. The Format Reference names are internal and never reach the product. Added in version 2.0. |
 | 0016 | Applies to v1 personal Films and to four places only: the 1970s Instant, whose Developed Treatment is the faded look; the 1960s Super 8 Home Movie, whose is muted with a highlight glow; the 16mm Cinema's color Film Stock, whose look is the one in the captain's own files with its black at 4 percent; and the 6×6 Medium Format's color Film Stock, whose look is the one in his own files, a lab scan with lifted blacks. The captain chose each, as exceptions to ADR 0013. Added in version 2.1. |
-| 0017 | Applies to v1 personal Films and to every Camera's shooting screen, and to the 6×6 Medium Format alone for its viewfinder and its zoom. The shooting screen keeps its portrait layout whichever way the iPhone is held, and only its words and icons turn; the 6×6's rear viewfinder is the normal one, not reversed; the 6×6 zooms in the steps of the iPhone's own lenses. The 6×6 reversal of PRD version 2.0 is withdrawn. Added on 2026-10-16. Superseded in part on 2026-10-26 by ADRs 0019, 0020 and 0021, and on 2026-10-29 by ADR 0024. |
+| 0017 | Applies to v1 personal Films and to every Camera's shooting screen, and to the 6×6 Medium Format alone for its viewfinder and its zoom. The shooting screen keeps its portrait layout whichever way the iPhone is held, and only its words and icons turn; the 6×6's rear viewfinder is the normal one, not reversed; the 6×6 zooms in the steps of the iPhone's own lenses. The 6×6 reversal of PRD version 2.0 is withdrawn. Added on 2026-10-16. Superseded in part on 2026-10-26 by ADRs 0019, 0020 and 0021, and on 2026-10-29 by ADR 0024. Its "no pinch or any digital zoom" is superseded on 2026-12-21 by ADR 0037. |
 | 0018 | Applies to v1 personal Films: every Super 8 and 16mm Film loaded with the build that adds live sound or a later one records it, the microphone is asked for the first time a movie Camera opens, a declined microphone records silent clips, a Film loaded with an earlier build stays silent, the recorded sound is kept as captured, and a Soundtrack replaces it. Added on 2026-10-26. |
 | 0019 | Applies to v1 personal Films and every Camera's shooting screen: the Viewfinder area is the iPhone Camera's 4:3 photo frame under a one-line header, and the Cameras are named Disposable, Instant, 6×6, Super 8 and 16mm. Supersedes ADR 0017's viewfinder sizing. Added on 2026-10-26. Superseded in part on 2026-10-29 by ADR 0024 (the floating controls and the header held sideways). |
-| 0020 | Applies to v1 personal Films: the Super 8 and the 16mm offer the iPhone's own Zoom Steps, and every Camera focuses on Auto unless its Film is set to Fixed (Disposable, Super 8) or Manual (6×6). Supersedes ADR 0017's 6×6-only zoom and the Super 8's fixed focus. Added on 2026-10-26. The switch's place is superseded on 2026-10-29 by ADR 0024. |
+| 0020 | Applies to v1 personal Films: the Super 8 and the 16mm offer the iPhone's own Zoom Steps, and every Camera focuses on Auto unless its Film is set to Fixed (Disposable, Super 8) or Manual (6×6). Supersedes ADR 0017's 6×6-only zoom and the Super 8's fixed focus. Added on 2026-10-26. The switch's place is superseded on 2026-10-29 by ADR 0024. Its steps-only zoom taken between clips is superseded on 2026-12-21 by ADR 0037. |
 | 0021 | Applies to v1 personal Films: a full-screen photo view swipes between a Film's developed prints, the Darkroom keeps its portrait layout in every hold and its print one size. Supersedes ADR 0017's turning Darkroom and the captain's decisions of 2026-10-14. Added on 2026-10-26. |
 | 0022 | Applies to v1 personal Films: a Saturation slider on color prints, -50 to +50, as the second stated exception to the physical-technique test. Added on 2026-10-26. |
 | 0023 | Applies to v1 by removing Dodge/Burn from it, and to v2 as the place it now waits; saved strokes keep printing as saved. Added on 2026-10-26. On 2026-11-22 the v2 PRD leaves Dodge/Burn out: it stays parked beyond v2. |
@@ -171,6 +174,7 @@ Who answers the support address, and how fast, stays open in the v2 PRD.
 | 0034 | Applies to v2: the Host may shoot, taking one Roll; free Rolls come once per Account; a later Start Time; a removed guest's pictures go with them; a guest who leaves keeps the album and may rejoin while the event is open; ending early reveals at once. Narrows ADRs 0026 and 0029 and supersedes the parked removal and leaving rules. Added on 2026-11-22. |
 | 0035 | Applies to v1 and v2: the product is named Immersia and every live identifier takes the name; earlier records keep the old name. Added on 2026-12-01. |
 | 0036 | Applies to v1: the Disposable takes the phone's automatic exposure at EV 12 or brighter and holds its fixed exposure only in dimmer scenes, on every open Film; its look prints brighter for Films loaded with treatment version 6. Added on 2026-12-22. |
+| 0037 | Applies to v1 personal Films and to a Group Film's Rolls on the 6×6, the Super 8 and the 16mm: a Zoom Dial and a pinch reach every zoom between and past the Zoom Steps, while a clip records too. Supersedes the steps-only, no-pinch and between-clips rules of ADRs 0017 and 0020. Added on 2026-12-21. |
 
 The per-ADR notes below reconcile later PRD scope and requirements; the original ADR text remains unchanged.
 
@@ -1397,3 +1401,69 @@ Its other rules there stand: a dim scene without flash develops dark and grainy,
 No earlier ADR is superseded.
 ADR 0013 still holds for the Disposable, whose brighter print is fresh and not aged, so it is no exception for ADR 0016 to record.
 ADR 0017's sentence that "the Disposable's fixed exposure and cue" are as the PRD has them now reads through this ADR: the exposure is held only in a scene dimmer than EV 12.
+
+---
+
+### ADR 0037
+
+Standalone source: [0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md](adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md)
+
+# The Capture Zoom slides between the iPhone's lenses, on a dial and by a pinch, and while a clip records
+
+On 2026-12-21 the captain asked for "scrolling zoom like native ios camera app for film that have zoom feature".
+Under ADRs 0017 and 0020 the 6×6, the Super 8 and the 16mm offered Zoom Steps only: one for each lens the iPhone has, nothing between them, no pinch, and nothing while a clip records.
+
+**The Zoom Dial.**
+The Zoom Steps stay where they are, and a tap on one still goes to that step's own zoom.
+A slide along them, or a hold on one, opens the Zoom Dial across the whole control strip, as the 6×6's Focus and Exposure sliders open there.
+The strip and the Viewfinder area keep their size and place.
+The dial is a ruler that slides under a fixed mark with the zoom above it; each doubling takes the same length, and a haptic tick marks each lens and each end.
+It closes about a second after the finger lifts, and the lit step then reads the zoom in use, such as 1.7x.
+
+**A pinch.**
+Asked whether a pinch on the Viewfinder zooms as well, he chose both.
+A pinch opens the same dial, so the zoom is always read in one place.
+
+**How far it goes.**
+He chose the reach of the iPhone's own Camera app.
+Photos go from the widest step to five times the longest one and movie clips to three times, at most 15x, and never past what the phone's camera reports: 15x for a photo and 9x for a clip on an iPhone 13 Pro.
+Past the longest lens the picture is enlarged from fewer of the sensor's pixels, as in the Camera app; the saved picture and clip keep their sizes.
+An iPhone with one rear lens now shows its 1x step and has a dial, to 5x for photos and 3x for clips.
+
+**While a clip records.**
+He chose that the dial, the steps and the pinch stay on while a clip records.
+
+**Which camera runs.**
+With focus on Auto the rear lenses run as the one combined camera the iPhone offers, which changes lens by itself as the zoom passes it, without a pause and without ending a clip.
+In the 6×6's Manual focus and the Super 8's Fixed focus the app runs the one lens the zoom calls for, because holding one focus position is a matter for one lens; the picture pauses briefly where the zoom passes from one lens to the next.
+A clip cannot change camera, so one started on Fixed stays on its lens and zooms from that lens's own step upward.
+Changing the focus switch while a clip records holds or frees the focus at once, and the camera is changed when the clip ends.
+On an iPhone whose combined camera has no 4:3 movie size matching the wide lens's, clips use one lens at a time, with the same pauses.
+In dim light or very close to the subject the combined camera may show 3x from its 1x lens, as the Camera app does.
+Fusing pictures from two lenses stays off, so a photo is one lens's exposure, as before.
+
+**What stands.**
+The Disposable, the Instant and every front camera keep their single lens and get no zoom.
+The zoom starts at 1x when the camera opens and on the return from the front camera.
+Focus position, exposure bias and tap-to-focus carry on across every lens.
+Development, the looks, their treatment versions, the output sizes and every saved Film are unchanged; nothing about zoom is stored with a Film or chosen at Load Film.
+
+**What this supersedes.**
+ADR 0017's "No step between these is offered, and neither is a pinch or any digital zoom" and "an iPhone with one rear lens shows no zoom control" no longer hold.
+ADR 0017's "A step can be taken only between exposures, as a lens switch can" now holds only for the moment a photo is being taken and saved.
+ADR 0020's "there is nothing between them and no pinch or digital zoom" and "A step is taken only between Recorded Clips, never while one records" no longer hold.
+The rest of both ADRs stands, the steps' labels and the rule that a sensor-crop step appears only where the phone's camera reports one included.
+
+The alternatives considered were a dial without a pinch, a reach that stops at the longest lens so that nothing is enlarged, and zooming only between clips.
+The accepted costs are that a picture or clip taken past the longest lens is softer, that a zoom during a clip is in the Developed Movie as it was made, and that the two hand-focused settings keep a short pause at each lens.
+
+Decided by the captain on 2026-12-21.
+
+---
+
+### Reconciliation note for ADR 0037
+
+Interpret the ADR with PRD version 2.1, whose FR-04 it amends in place ("Decision of 2026-12-21" in its document guide), and with the note under FR-26 in the PRD amendment of 2026-10-26.
+It supersedes the sentences of ADRs 0017 and 0020 it quotes; both stay as written, and so does ADR 0024's control strip, whose size and place the open dial keeps.
+Its "at most 15x" binds movie clips; a photo reaches five times the phone's longest step, or what the camera reports where that is less.
+"Holding one focus position is a matter for one lens" is how the iPhone behaves on iOS 26; iOS 27's own documentation says a combined camera may hold a lens position too, which the app does not use.

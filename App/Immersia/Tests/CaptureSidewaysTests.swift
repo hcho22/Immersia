@@ -522,7 +522,7 @@ final class CaptureSidewaysTests: XCTestCase {
 
     /// On the iPhone SE (3rd generation), whose 667-point screen leaves no room under the Viewfinder area, the strip sits
     /// over the area's bottom edge, as the iPhone Camera app's controls do there, and the area keeps its size and place.
-    /// The iPhone SE has one rear lens, so no Zoom Steps.
+    /// The iPhone SE has one rear lens, so its one Zoom Step is 1x, which the zoom goes past (ADR 0037).
     func testOnTheIPhoneSETheStripSitsOverTheAreasBottomEdge() async throws {
         let (root, model) = try await makeModel()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -531,7 +531,7 @@ final class CaptureSidewaysTests: XCTestCase {
         for camera in [CameraCatalog.disposable1990s, CameraCatalog.mediumFormat6x6, CameraCatalog.super8HomeMovie] {
             let film = try makeFilm(camera, model)
             for held in [CaptureFrameOrientation.portrait, .landscapeLeft, .landscapeRight] {
-                let probe = try await showScreen(model, film: film, lenses: nil, held: held, size: iPhoneSE).probe
+                let probe = try await showScreen(model, film: film, lenses: Self.oneLens, held: held, size: iPhoneSE).probe
                 let name = "\(camera.id.rawValue), \(held)"
                 XCTAssertEqual(probe.viewfinder.size.width, 375, accuracy: 0.5, name)
                 XCTAssertEqual(probe.viewfinder.size.height, 500, accuracy: 0.5, name)
@@ -632,7 +632,7 @@ final class CaptureSidewaysTests: XCTestCase {
             for (size, sizeName) in [(DynamicTypeSize.large, "default"), (.accessibility5, "largest")] {
                 for (held, name) in Self.holds {
                     let (probe, screenshot) = try await showScreen(model, film: film,
-                                                                   lenses: device != "SE" ? Self.threeLenses : nil, held: held,
+                                                                   lenses: device != "SE" ? Self.threeLenses : Self.oneLens, held: held,
                                                                    textSize: size)
                     keep(screenshot, "Approval-\(device)-\(camera.id.rawValue)-\(sizeName)-\(name)")
                     let shot = "\(camera.id.rawValue), \(sizeName), \(name)"
@@ -656,7 +656,7 @@ final class CaptureSidewaysTests: XCTestCase {
         film = try model.setFocusSetting(.manual, filmID: film.id)
         for slider in [StripSlider.focus, .exposure] {
             for (held, name) in Self.holds {
-                let screenshot = try await showScreen(model, film: film, lenses: device != "SE" ? Self.threeLenses : nil,
+                let screenshot = try await showScreen(model, film: film, lenses: device != "SE" ? Self.threeLenses : Self.oneLens,
                                                       held: held, slider: slider).screenshot
                 keep(screenshot, "Approval-\(device)-mediumFormat6x6-\(slider)-open-\(name)")
             }
@@ -674,7 +674,7 @@ final class CaptureSidewaysTests: XCTestCase {
             for (size, sizeName) in [(DynamicTypeSize.large, "default"), (.accessibility5, "largest")] {
                 for (held, name) in Self.holds where held != .portrait {
                     let screenshot = try await showScreen(model, film: film,
-                                                          lenses: device != "SE" ? Self.threeLenses : nil, held: held,
+                                                          lenses: device != "SE" ? Self.threeLenses : Self.oneLens, held: held,
                                                           textSize: size).screenshot
                     keep(screenshot, "Approval-\(device)-\(state)-\(sizeName)-\(name)")
                 }
@@ -688,7 +688,7 @@ final class CaptureSidewaysTests: XCTestCase {
     /// iPhone SE has one rear lens.
     func testTheSuper8sFiveZoomStepsForApproval() async throws {
         let device = try await approvalDevice()
-        if device == "SE" { throw XCTSkip("The iPhone SE has one rear lens, so no Zoom Steps") }
+        if device == "SE" { throw XCTSkip("The iPhone SE has one rear lens, so one Zoom Step") }
         let (root, model) = try await makeModel()
         defer { try? FileManager.default.removeItem(at: root) }
         let super8 = try makeFilm(CameraCatalog.super8HomeMovie, model)
@@ -798,9 +798,10 @@ final class CaptureSidewaysTests: XCTestCase {
         let (root, model) = try await makeModel()
         defer { try? FileManager.default.removeItem(at: root) }
         let film = try makeFilm(CameraCatalog.mediumFormat6x6, model)
-        for (selected, held, name) in [(1, CaptureFrameOrientation.portrait, "portrait"), (3, .landscapeLeft, "left")] {
+        for (zoom, held, name) in [(1.0, CaptureFrameOrientation.portrait, "portrait"), (1.7, .portrait, "between"),
+                                   (3, .landscapeLeft, "left"), (14.2, .landscapeLeft, "far-left")] {
             for (style, styleName) in [(UIUserInterfaceStyle.light, "light"), (.dark, "dark")] {
-                let screenshot = try await showScreen(model, film: film, zoomStep: selected, held: held, style: style).screenshot
+                let screenshot = try await showScreen(model, film: film, zoom: zoom, held: held, style: style).screenshot
                 keep(screenshot, "Zoom-enabled-\(name)-\(styleName)")
             }
         }
@@ -826,6 +827,57 @@ final class CaptureSidewaysTests: XCTestCase {
         }
     }
 
+    /// The Zoom Dial fills the control strip and moves nothing: the strip, the Viewfinder area and the focus switch keep
+    /// their size and place as it opens, at every text size and in every hold ("scrolling zoom like native ios camera
+    /// app", the captain, 2026-12-21, ADR 0037).
+    func testTheZoomDialMovesNothingOnThe6x6() async throws { try await checkTheDialMovesNothing(CameraCatalog.mediumFormat6x6) }
+    func testTheZoomDialMovesNothingOnTheSuper8() async throws { try await checkTheDialMovesNothing(CameraCatalog.super8HomeMovie) }
+    func testTheZoomDialMovesNothingOnThe16mm() async throws { try await checkTheDialMovesNothing(CameraCatalog.cinema16mm) }
+
+    private func checkTheDialMovesNothing(_ camera: CameraPackage) async throws {
+        let (root, model) = try await makeModel()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let film = try makeFilm(camera, model)
+        for size in DynamicTypeSize.allCases {
+            let closed = try await showScreen(model, film: film, zoom: 1.7, textSize: size).probe
+            let strip = try XCTUnwrap(closed.strip, "\(size)")
+            XCTAssertNil(closed.zoomDial, "The dial shows only while the zoom is held, \(size)")
+            let holds = [DynamicTypeSize.large, .xxxLarge, .accessibility5].contains(size) ? Self.holds : [(.portrait, "portrait")]
+            for (held, holdName) in holds {
+                let (open, screenshot) = try await showScreen(model, film: film, zoom: 1.7, held: held, opensZoomDial: true,
+                                                              textSize: size)
+                let name = "\(camera.id.rawValue), \(size), \(holdName)"
+                XCTAssertEqual(open.strip, strip, "The strip keeps its size and place, \(name)")
+                XCTAssertEqual(open.viewfinder, closed.viewfinder, "The Viewfinder area keeps its size and place, \(name)")
+                XCTAssertEqual(open.focusSwitch, closed.focusSwitch, "The focus switch keeps its place, \(name)")
+                let dial = try XCTUnwrap(open.zoomDial, name)
+                XCTAssertEqual(dial.minX, strip.minX + 12, accuracy: 0.5, "As wide as the strip's controls may be, \(name)")
+                XCTAssertEqual(dial.maxX, strip.maxX - 12, accuracy: 0.5, name)
+                XCTAssertEqual(dial.minY, strip.minY, accuracy: 0.5, "As tall as the strip, \(name)")
+                XCTAssertEqual(dial.maxY, strip.maxY, accuracy: 0.5, name)
+                if holds.count > 1 { keep(screenshot, "Zoom-dial-\(camera.id.rawValue)-\(size)-\(holdName)") }
+            }
+        }
+    }
+
+    /// The lit Zoom Step reads the zoom itself in the room its own label takes, so the steps keep their size and place at
+    /// every zoom (ADR 0037).
+    func testTheZoomStepsKeepTheirSizeAtEveryZoom() async throws {
+        let (root, model) = try await makeModel()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let film = try makeFilm(CameraCatalog.super8HomeMovie, model)
+        for size in [DynamicTypeSize.large, .accessibility5] {
+            let resting = try await showScreen(model, film: film, textSize: size).probe
+            for zoom in [0.7, 1.7, 2.9, 8.9] {
+                let (probe, screenshot) = try await showScreen(model, film: film, zoom: zoom, textSize: size)
+                XCTAssertEqual(probe.zoomSteps, try XCTUnwrap(resting.zoomSteps), "\(zoom)x, \(size)")
+                keep(screenshot, "Zoom-lit-\(zoom)-\(size)")
+            }
+        }
+    }
+
+    /// The iPhone SE's (3rd generation) rear camera.
+    private static let oneLens = RearLensCapabilities(lenses: [.init(.wide, displayFactor: 1)])
     /// A three-lens rear camera: 0.5x, 1x, its wide lens's 2x crop and 3x.
     private static let threeLenses = RearLensCapabilities(lenses: [.init(.ultraWide, displayFactor: 0.5),
                                                                    .init(.wide, displayFactor: 1, nativeCropFactors: [2]),
@@ -836,14 +888,14 @@ final class CaptureSidewaysTests: XCTestCase {
                                                                          .init(.wide, displayFactor: 1, nativeCropFactors: [2]),
                                                                          .init(.telephoto, displayFactor: 4, nativeCropFactors: [2])])
 
-    /// The shooting screen of `film` as it shows with a lens running, by default `threeLenses` with its 1x step selected
-    /// (`lenses` nil gives no Zoom Steps), held as `held`, with any `slider` open and `message` over the viewfinder, in a
+    /// The shooting screen of `film` as it shows with a lens running, by default `threeLenses` at 1x
+    /// (`lenses` nil gives no Zoom Steps), held as `held`, with any `slider` or the Zoom Dial open and `message` over the viewfinder, in a
     /// window or, given a `size`, in a box that size in the middle of it, which no safe area reaches. The iPhone's camera
     /// list gives `lenses` for its rear camera; `showsSteps` false leaves the running lens's report without them, as on the
     /// front camera or before a lens reports them. It returns where the screen put its parts and the window drawn.
     private func showScreen(
-        _ model: JournalModel, film: Film, lenses: RearLensCapabilities? = CaptureSidewaysTests.threeLenses, zoomStep: Int = 1,
-        showsSteps: Bool = true, held: CaptureFrameOrientation = .portrait, slider: StripSlider? = nil, size: CGSize? = nil,
+        _ model: JournalModel, film: Film, lenses: RearLensCapabilities? = CaptureSidewaysTests.threeLenses, zoom: Double = 1,
+        showsSteps: Bool = true, held: CaptureFrameOrientation = .portrait, slider: StripSlider? = nil, opensZoomDial: Bool = false, size: CGSize? = nil,
         textSize: DynamicTypeSize = .large, style: UIUserInterfaceStyle = .light, sceneEV100: Double? = nil,
         message: String? = nil
     ) async throws -> (probe: CaptureLayoutProbe, screenshot: UIImage) {
@@ -855,7 +907,10 @@ final class CaptureSidewaysTests: XCTestCase {
         controls.maximumExposureBias = 2
         if let steps = lenses?.zoomSteps, showsSteps {
             controls.zoomSteps = steps
-            controls.zoomStep = steps[zoomStep]
+            controls.captureZoom = CaptureZoom(
+                mediaKind: film.camera.medium == .movie ? .movie : .photo, lenses: lenses ?? .wideOnly,
+                holdsFocus: film.effectiveFocusSetting != .auto
+            ).zoomed(to: zoom, during: .idle)
         }
         let scene = try await hostWindowScene()
         let window = UIWindow(windowScene: scene)
@@ -867,6 +922,7 @@ final class CaptureSidewaysTests: XCTestCase {
         var screen = CaptureView(filmID: film.id)
         screen.opensCamera = false
         screen.initialSlider = slider
+        screen.opensZoomDial = opensZoomDial
         screen.probe = probe
         let root = screen.environment(model).dynamicTypeSize(textSize)
         window.rootViewController = UIHostingController(

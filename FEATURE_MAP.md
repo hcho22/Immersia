@@ -251,16 +251,22 @@ Also called: the counter.
 
 ### Viewfinder
 Where: the large area under the top bar.
-What: shows the live picture; tap it to focus, except in Fixed or Manual focus.
+What: shows the live picture; tap it to focus, except in Fixed or Manual focus, and pinch it to zoom on the 6×6, Super 8 and 16mm rear cameras.
 
 ### Camera notices
 Where: over the top of the Viewfinder.
 What: shows messages such as "Low light - use flash", with Resume Camera or Open iPhone Settings when needed.
 
 ### Zoom Steps
-Where: the strip under the Viewfinder, on the 6×6, Super 8 and 16mm rear cameras of iPhones with more than one step.
-What: switches between the iPhone's own lenses; on a Movie, only between clips.
+Where: the strip under the Viewfinder, on the 6×6, Super 8 and 16mm rear cameras.
+What: tap one for that lens's zoom; the lit one reads the zoom in use, such as 1.7x. They work while a clip records.
 Also called: the zoom buttons.
+
+### Zoom Dial
+Where: slide along the Zoom Steps, hold one, or pinch the Viewfinder; it fills the strip and closes a second after you let go.
+What: zooms to any value between and past the lenses, with a tick at each lens.
+Also called: scrolling zoom, the zoom wheel, pinch to zoom.
+Code: `ZoomDial.swift`
 
 ### Focus switch
 Where: the strip under the Viewfinder, on every Camera but the Instant and 16mm.

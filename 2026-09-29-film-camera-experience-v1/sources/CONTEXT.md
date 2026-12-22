@@ -100,6 +100,10 @@
 > **2026-12-21 note (ADR 0036).**
 > The captain found the sky blown out in the Disposable's daytime pictures and chose that bright light sets its exposure and that its look prints brighter for Films loaded afterwards ([ADR 0036](../adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md)).
 > The Relationships rule, which read "The Disposable has fixed exposure: scene brightness and flash use decide how an Exposure develops, so a dim scene without flash develops dark and grainy, and flash lights only nearby subjects.", the low-light cue's rule and the catalog entry were edited to match.
+>
+> **2026-12-21 note (ADR 0037).**
+> The captain asked for "scrolling zoom like native ios camera app" on the Cameras that zoom, which added the terms **Capture Zoom** and **Zoom Dial** and reworded **Zoom Step**: its "Digital zoom, pinch zoom" to avoid is now **Capture Zoom**'s matter, since a pinch and an enlarged picture past the longest lens are both part of it.
+> The Relationships rule on zoom and the Flagged ambiguity on "zoom" were replaced below; read them through [ADR 0037](../adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md).
 
 An iOS camera experience built around completing and developing bounded films, rather than applying vintage filters to immediately reviewable captures.
 
@@ -146,8 +150,16 @@ The Camera-authentic live framing surface that shows capture cues without previe
 _Avoid_: Filter preview, developed-image preview
 
 **Zoom Step**:
-One of the fixed focal lengths the rear camera of the 6×6, the Super 8 or the 16mm offers: a lens the phone has (ultra wide, wide or telephoto), or a native sensor crop of one of those lenses that the phone's camera reports, labeled as the phone's own Camera app labels it (0.5x, 1x, 2x, 2.5x, 3x, 5x). A phone with one rear lens and no reported crop has none.
-_Avoid_: Digital zoom, pinch zoom, lens picker, Print Zoom (looking closer at a developed print)
+One of the fixed focal lengths the rear camera of the 6×6, the Super 8 or the 16mm offers: a lens the phone has (ultra wide, wide or telephoto), or a native sensor crop of one of those lenses that the phone's camera reports, labeled as the phone's own Camera app labels it (0.5x, 1x, 2x, 2.5x, 3x, 5x). A phone with one rear lens and no reported crop has the 1x step alone. The step in use reads the **Capture Zoom**, such as 1.7x, and a tap on it goes back to its own.
+_Avoid_: Zoom level, lens picker, Print Zoom (looking closer at a developed print)
+
+**Capture Zoom**:
+How far the rear camera of the 6×6, the Super 8 or the 16mm is zoomed as a picture or a clip is taken: any value from the widest **Zoom Step** to past the longest one, as far as the phone's own Camera app goes.
+_Avoid_: Print Zoom, digital zoom, crop
+
+**Zoom Dial**:
+The ruler that opens across the control strip in place of the **Zoom Steps** while a slide along them, a hold on one or a pinch on the **Viewfinder** changes the **Capture Zoom**, and closes about a second after the finger lifts.
+_Avoid_: Zoom slider, zoom wheel, straighten dial
 
 **Selfie Capture**:
 Front-facing capture within a **Film** that retains its selected **Camera**, capacity, **Developed Treatment**, and **Reveal Rule**.
@@ -467,7 +479,7 @@ _Avoid_: Lens vignette (the 16mm's and the 6×6 color Film Stock's edge darkenin
 
 **Print Zoom**:
 Looking closer at a developed print, in the full-screen photo view or the **Darkroom**, by pinching or double-tapping and dragging to look around; it never changes the print.
-_Avoid_: Zoom Step, digital zoom, crop
+_Avoid_: Zoom Step, Capture Zoom, digital zoom, crop
 
 **Completed Film**:
 A **Film** whose capture has irreversibly ended through full capacity, an early personal Development action, or a **Group Film**'s **End Time**.
@@ -668,7 +680,7 @@ _Avoid_: Draft, incomplete album
 - A 16mm **Recorded Clip** has no per-clip limit and may run for the whole **Duration Limit**; the spring-wound run time of its **Format Reference** is deliberately not reproduced.
 - The 16mm's color **Film Stock** keeps a fixed daylight color balance: daylight develops neutral, warm indoor light develops orange, and Development does not correct it.
 - The 6×6's **Viewfinder** shows the scene the normal way, not reversed; its developed Exposures are never reversed, and **Selfie Capture** keeps its mirrored Viewfinder.
-- The rear camera of the 6×6, the Super 8 and the 16mm offers a **Zoom Step** for each lens the phone has, and a native sensor-crop **Zoom Step** only where the phone's camera reports one; it offers no step between them, no pinch or digital zoom and no control on a phone with one rear lens and no reported crop. A **Zoom Step** is taken only between **Exposures** or between **Recorded Clips**, as a lens switch is, and the Disposable, the Instant and every front camera keep their single lens.
+- The rear camera of the 6×6, the Super 8 and the 16mm offers a **Zoom Step** for each lens the phone has, and a native sensor-crop **Zoom Step** only where the phone's camera reports one; the **Zoom Dial** and a pinch on the **Viewfinder** reach every **Capture Zoom** between the steps and past the longest one. The **Capture Zoom** changes between **Exposures** and while a **Recorded Clip** records, starts at 1x each time the camera opens, and is never stored with a **Film**; the Disposable, the Instant and every front camera keep their single lens.
 - The 6×6's focus is optical only: its **Developed Treatment** never synthesizes background blur, so depth of field is whatever the device lens produced at capture.
 - The Disposable's **Viewfinder** shows a live low-light cue advising flash when the scene is too dim for the fixed exposure it gets; the cue is exposure guidance and never previews the developed result.
 - The **Darkroom** may change how a Developed Treatment prints within analog constraints but cannot replace it.
@@ -1132,7 +1144,7 @@ No Camera's name carries a decade; the Disposable's, the Instant's and the Super
 - "Shooting sideways" could mean the shooting screen turns with the phone or that only its contents do - resolved (2026-10-16): the screen never turns, its **Viewfinder** keeps its size and place, and only its words and icons turn to read upright, as in the phone's own Camera app.
 - "1960s 6×6 Medium Format" and "1960s 16mm Cinema" each paired a 1960s name with a film first made decades later — resolved: the Cameras are **6×6 Medium Format** and **16mm Cinema** with no decade, so a present-day film contradicts nothing.
 - The Cameras were named "1990s Disposable", "1970s Instant", "6×6 Medium Format", "1960s Super 8 Home Movie" and "16mm Cinema" - resolved (2026-10-26, "we don't need the year of the camera"): they are **Disposable**, **Instant**, **6×6**, **Super 8** and **16mm** on every screen, and the Disposable's, the Instant's and the Super 8's catalog descriptions carry their era, while the 6×6's and the 16mm's name no decade; a Film loaded under an old name keeps its stored Camera package and is shown with the new one. Code identifiers such as `disposable1990s` and `super8HomeMovie` keep the old names.
-- "Zoom" could mean a **Zoom Step** taken at capture or looking closer at a developed print - resolved (2026-10-29): a **Zoom Step** is a lens or native sensor crop at capture, never a pinch, and **Print Zoom** is looking closer at a developed print, which changes nothing.
+- "Zoom" could mean the **Capture Zoom** a picture is taken with or looking closer at a developed print - resolved (2026-10-29, reworded 2026-12-21): **Capture Zoom** is set at capture, by a **Zoom Step**, the **Zoom Dial** or a pinch, and stays in the picture; **Print Zoom** is looking closer at a developed print, which changes nothing.
 - "Adjust" could mean a Darkroom edit in general, or light and color as the phone's Photos app uses the word - resolved (2026-10-26): **Adjust** is the Darkroom tool that crops, turns and straightens a print, and a Darkroom edit in general is a **Basic Edit**, never an "adjustment".
 - The Super 8's **Format Reference** had no sound, so "Live Audio when the Historical Format supports in-camera audio" kept both movie Cameras silent - resolved (2026-10-26, ADR 0018): both record **Live Audio** on Films loaded with the app build that adds it or a later one, as the captain chose knowing the original was silent.
 - "Rewind & Develop Early" named an end neither photo Roll Camera's original has - resolved: it was renamed **Finish & Develop Early** on 2026-10-28, because neither photo Roll Camera's original rewinds its film at the end; the rule is unchanged.

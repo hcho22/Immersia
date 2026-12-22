@@ -40,6 +40,10 @@ struct CaptureView: View {
     @State private var stripFrame: CGRect?
     /// The 6×6's slider open in the strip in place of the Zoom Steps, if any.
     @State private var openSlider: StripSlider?
+    /// The Zoom Dial over the strip, and the slide or pinch that holds it.
+    @State private var zoomDial = ZoomDialHold()
+    /// Whether two fingers pinch the picture. A pinch that is cancelled never ends, and it is let go as this goes false.
+    @GestureState private var pinching = false
     /// The screen's own bottom inset, the home indicator's, which the iPhone SE does not have.
     @State private var bottomInset: CGFloat = 0
     /// Whether this screen has started its shooting session. A full-screen print or question over it makes it disappear
@@ -50,6 +54,8 @@ struct CaptureView: View {
     var opensCamera = true
     /// Hosted tests that show the 6×6 with a slider open in its strip.
     var initialSlider: StripSlider?
+    /// Hosted tests that show the Zoom Dial open.
+    var opensZoomDial = false
     /// Where hosted tests, which cannot read the accessibility tree, learn where the screen put its parts.
     var probe: CaptureLayoutProbe?
     #endif
@@ -105,6 +111,7 @@ struct CaptureView: View {
             started = true
             #if DEBUG
             openSlider = initialSlider
+            if opensZoomDial { zoomDial.take(at: 1) }
             #endif
             capture.beginShootingSession(filmID: filmID)
             lastRevealedSequence = model.film(filmID)?.captures.last(where: { $0.revealState == .revealed })?.sequenceNumber
@@ -303,6 +310,9 @@ struct CaptureView: View {
                             .turnedWithTheHold()
                     }
             }
+            .contentShape(Rectangle())
+            .simultaneousGesture(pinch(controller: capture), isEnabled: !zoomSteps(behavior, controller: capture).isEmpty)
+            .onChange(of: pinching) { _, pinching in if !pinching { zoomDial.letGo() } }
             .overlay(alignment: .top) {
                 // The notices take the area above the strip where it covers the area's bottom, so a long notice, as at
                 // the largest text sizes, never runs over the focus switch.
@@ -327,10 +337,43 @@ struct CaptureView: View {
         }
     }
 
-    /// The Zoom Steps the strip offers: on the 6×6, Super 8 and 16mm rear cameras of an iPhone that reports more than one.
+    /// The Zoom Steps the strip offers: on the rear camera of the 6×6, Super 8 and 16mm, wherever it zooms past its 1x.
     private func zoomSteps(_ behavior: CaptureBehavior, controller capture: CaptureController) -> [ZoomStep] {
-        let steps = capture.controls.zoomSteps
-        return behavior.offersZoomSteps && capture.position == .rear && steps.count > 1 ? steps : []
+        guard behavior.offersZoomSteps, capture.position == .rear,
+              let range = capture.controls.captureZoom?.range(during: .idle), range.upperBound > range.lowerBound else { return [] }
+        return capture.controls.zoomSteps
+    }
+
+    private func zoom(to factor: Double, controller capture: CaptureController) {
+        capture.zoom(to: factor) { error = $0 }
+    }
+
+    /// Pinching the picture zooms, as in the iPhone's Camera app (ADR 0037). The Zoom Dial shows how far.
+    private func pinch(controller capture: CaptureController) -> some Gesture {
+        MagnifyGesture()
+            .updating($pinching) { _, pinching, _ in pinching = true }
+            .onChanged { value in
+                guard capture.zoomIsAvailable, let zoom = capture.zoom, let range = capture.zoomRange else { return }
+                if !zoomDial.isHeld { zoomDial.take(at: zoom) }
+                if let next = zoomDial.pinched(by: value.magnification, in: range) { self.zoom(to: next, controller: capture) }
+            }
+    }
+
+    /// The slide that opens the Zoom Dial from the steps, and takes it again while it is open.
+    private func zoomSlide(steps: [ZoomStep], controller capture: CaptureController, onDial: Bool) -> ZoomSlideGesture {
+        ZoomSlideGesture(
+            opensOnHold: !dynamicTypeSize.isAccessibilitySize, takesAtOnce: onDial,
+            began: {
+                guard capture.zoomIsAvailable, let zoom = capture.zoom else { return }
+                zoomDial.take(at: zoom)
+            },
+            slid: { points in
+                guard let range = capture.zoomRange,
+                      let next = zoomDial.slid(by: points, in: range, marks: ZoomScale.marks(steps, in: range)) else { return }
+                zoom(to: next, controller: capture)
+            },
+            ended: { zoomDial.letGo() }
+        )
     }
 
     /// Whether the open Film's Camera has anything for the strip. The Instant has nothing, and the 16mm, whose only
@@ -456,13 +499,22 @@ struct CaptureView: View {
                     }
                 }
             }
-            .opacity(open == nil ? 1 : 0).allowsHitTesting(open == nil).accessibilityHidden(open != nil)
+            .opacity(open == nil ? 1 : 0).allowsHitTesting(open == nil)
+            .accessibilityHidden(open != nil || zoomDial.isOpen)
             if sliders {
                 // Laid out whether open or not, so the strip keeps the taller one's height whichever shows.
                 sliderPanel(open ?? .exposure, controller: capture)
                     .opacity(open == nil ? 0 : 1).allowsHitTesting(open != nil).accessibilityHidden(open == nil)
             }
         }
+        // Over the strip rather than in it, so the strip keeps its size. The controls under it stay as they are: the slide
+        // that opened it is still theirs.
+        .overlay {
+            if !steps.isEmpty, open == nil || zoomDial.isOpen, let zoom = capture.zoom, let range = capture.zoomRange {
+                zoomControl(zoom, in: range, steps: steps, controller: capture)
+            }
+        }
+        .onChange(of: steps.isEmpty) { _, none in if none { zoomDial.close() } }
         .padding(.horizontal, 12)
         .environment(\.colorScheme, .dark)
         .tint(.white)
@@ -473,31 +525,71 @@ struct CaptureView: View {
         }
     }
 
+    /// The zoom as VoiceOver has it, one adjustable control that stays where it is whether the Zoom Dial shows or not, and
+    /// the dial over it while a slide or a pinch holds it.
+    private func zoomControl(
+        _ zoom: Double, in range: CaptureZoomRange, steps: [ZoomStep], controller capture: CaptureController
+    ) -> some View {
+        ZStack {
+            Color.clear.allowsHitTesting(false)
+            if zoomDial.isOpen {
+                ZoomDial(zoom: zoom, range: range, steps: steps)
+                    .gesture(zoomSlide(steps: steps, controller: capture, onDial: true))
+                    .transition(.opacity)
+                    #if DEBUG
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { probe?.zoomDial = $0 }
+                    #endif
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: zoomDial.isOpen)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Zoom")
+        .accessibilityValue(ZoomText.spoken(zoom))
+        .accessibilityIdentifier(zoomDial.isOpen ? "zoom-dial" : "zoom")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: self.zoom(to: ZoomScale.stepped(from: zoom, up: true, in: range), controller: capture)
+            case .decrement: self.zoom(to: ZoomScale.stepped(from: zoom, up: false, in: range), controller: capture)
+            @unknown default: break
+            }
+        }
+    }
+
     /// The Zoom Steps, the iPhone's own lenses labeled as its Camera app labels them, in a pill as tall as a line of the
-    /// strip. Each label turns in place with the hold. A step can be taken only between photo exposures or Recorded Clips.
+    /// strip. Each label turns in place with the hold. The lit one, the longest the zoom has reached, reads the zoom itself,
+    /// such as 1.7x, in the room its own label takes, so the pill keeps its size. A tap goes to a step's own zoom, the lit
+    /// one's too; a slide along the pill, or a finger held on it, opens the Zoom Dial.
     private func zoomStepsPill(_ steps: [ZoomStep], controller capture: CaptureController) -> some View {
         HStack(spacing: 0) {
             ForEach(steps) { step in
-                let selected = step == capture.controls.zoomStep
+                let selected = step == capture.litZoomStep
                 let select: @MainActor () -> Void = {
-                    model.perform { try await capture.selectZoomStep(step) } failure: { error = $0 }
+                    // The lift that ends a slide or a hold is also this button's, before or after the dial is let go.
+                    guard !zoomDial.isOpen else { return }
+                    zoom(to: step.displayFactor, controller: capture)
                 }
                 Button(action: select) {
+                    // Every label takes the lit weight's room, so the pill is as wide whichever step is lit.
                     TurnedInPlace {
-                        Text(step.label).font(.orbit(size: 12, weight: selected ? .extraBold : .bold, relativeTo: .footnote))
-                            .lineLimit(1)
+                        Text(step.label).font(.orbit(size: 12, weight: .extraBold, relativeTo: .footnote)).lineLimit(1).hidden()
+                            .overlay {
+                                Text(step.label).font(.orbit(size: 12, weight: .bold, relativeTo: .footnote)).fixedSize()
+                                    .opacity(selected ? 0 : 1)
+                            }
                     }
                     // 8 points around a label in every hold, as "0.5x" has at its sides in its 44 points at the
                     // default size: upright at its sides, turned at its ends.
                     .padding(8)
-                    .foregroundStyle(selected ? Color.black : Orbit.body)
+                    .foregroundStyle(Orbit.body)
                     .frame(minWidth: 44, minHeight: 44)
+                    .overlay { if selected { LitZoomLabel(text: ZoomText.shown(capture.zoom ?? step.displayFactor)) } }
                     .background { if selected { Capsule().fill(Color.white).padding(4) } }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .largeContentViewer(action: select) { Text(step.label) }
-                .disabled(capture.phase != .idle || capture.busy)
+                // A clip that records in Fixed keeps its lens, which cannot zoom out past its own step.
+                .disabled(!capture.zoomIsAvailable || step.displayFactor < capture.zoomRange?.lowerBound ?? 0)
                 .accessibilityLabel("Zoom \(step.spokenLabel)")
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("zoom-\(step.label)")
@@ -505,6 +597,7 @@ struct CaptureView: View {
         }
         .padding(.horizontal, 4)
         .background(Orbit.button, in: Capsule())
+        .gesture(zoomSlide(steps: steps, controller: capture, onDial: false))
     }
 
     /// The 6×6's Focus or Exposure button, which opens its slider in the strip. With no lens running there is no slider
@@ -726,6 +819,24 @@ struct CaptureView: View {
     }
 }
 
+/// The zoom in the lit Zoom Step, turned to read upright as the iPhone is held. It takes no room of its own, and a zoom
+/// longer than the step's own label, as "1.7x" is than "1x", reads a little smaller where the step has no room for it.
+private struct LitZoomLabel: View {
+    @Environment(\.heldTurn) private var turn
+    let text: String
+
+    var body: some View {
+        GeometryReader { step in
+            Text(text).font(.orbit(size: 12, weight: .extraBold, relativeTo: .footnote)).foregroundStyle(Color.black)
+                .lineLimit(1).minimumScaleFactor(0.5)
+                // Clear of the white capsule's round ends, 4 points inside the step.
+                .frame(width: max((turn.isSideways ? step.size.height : step.size.width) - 14, 0))
+                .rotationEffect(turn.angle)
+                .position(x: step.size.width / 2, y: step.size.height / 2)
+        }
+    }
+}
+
 /// The 6×6's sliders, each opened in the control strip from a button of its own.
 enum StripSlider: Equatable {
     case focus, exposure
@@ -744,6 +855,8 @@ enum StripSlider: Equatable {
     var viewfinder = CGRect.zero
     var strip: CGRect?
     var zoomSteps: CGRect?
+    /// The Zoom Dial, once one has opened.
+    var zoomDial: CGRect?
     /// The slider open in the 6×6's strip, once one has opened.
     var slider: CGRect?
     var focusSwitch: CGRect?

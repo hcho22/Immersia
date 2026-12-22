@@ -23,8 +23,13 @@ final class CaptureController {
     private(set) var controls = NativeCameraControls()
     /// The Zoom Steps the iPhone's rear camera offers, read from its camera list as the shooting screen appears, before
     /// any session starts and without asking for the camera, so the 6×6's strip keeps their room while they do not show,
-    /// on the front camera or before a lens reports them. Empty on an iPhone with one rear lens, such as the iPhone SE.
+    /// on the front camera or before a lens reports them. Empty before the camera list is read.
     private(set) var rearZoomSteps: [ZoomStep] = []
+    /// The zoom the person last asked for and the camera has not yet reached, or nil.
+    private var requestedZoom: Double?
+    /// Whether requests are being carried out. A slide asks far faster than a camera changes lenses, so only the newest
+    /// request is, one at a time.
+    private var isZooming = false
     /// The scene is dim enough that the Disposable's fixed exposure would develop dark (`LowLightCue`).
     private(set) var isLowLight = false
     /// A permission note independent of transient camera errors, so an unavailable or interrupted camera cannot hide it.
@@ -55,6 +60,7 @@ final class CaptureController {
     #if DEBUG
     fileprivate var heldForTesting: CaptureFrameOrientation?
     fileprivate var lensSetForTesting = false
+    fileprivate var standIn: StandInCamera?
     #endif
 
     init(authorizer: any CapturePermissionAuthorizing) { self.authorizer = authorizer }
@@ -95,6 +101,13 @@ final class CaptureController {
         guard !busy else { throw JournalError.operationInProgress }
         busy = true
         updateOrientation()
+        #if DEBUG
+        if standIn != nil {
+            startStandIn(film: film)
+            busy = false
+            return
+        }
+        #endif
         microphoneUnavailable = false
         // iOS makes the app inactive for a question about the camera or the microphone, which pauses the camera
         // (`pauseForInactiveScene`) and so ends any open that has already taken its session request: iOS 26 while the
@@ -137,6 +150,8 @@ final class CaptureController {
                 for await event in next.events {
                     guard !Task.isCancelled, let self, let model else { return }
                     await updatePhase(next)
+                    // A clip's end can bring in another camera (`CaptureZoom`), which has controls of its own.
+                    controls = await next.controls()
                     guard !Task.isCancelled else { return }
                     switch event {
                     case .photoSaved, .movieClipSaved:
@@ -197,6 +212,9 @@ final class CaptureController {
     }
 
     func shutter(film: Film) async throws {
+        #if DEBUG
+        if standIn != nil { return standInShutter(film: film) }
+        #endif
         guard let backend, !busy else { throw NativeCaptureError.notRunning }
         busy = true
         defer { busy = false }
@@ -218,6 +236,7 @@ final class CaptureController {
         guard let backend else { return }
         let request = sessionRequest
         let next: CapturePosition = position == .rear ? .front : .rear
+        requestedZoom = nil
         try await backend.switchLens(to: next)
         position = next
         if request == sessionRequest {
@@ -228,9 +247,13 @@ final class CaptureController {
     }
 
     func updateFocusSetting(for film: Film) async throws {
+        #if DEBUG
+        if standIn != nil { return standInFocus(for: film) }
+        #endif
         guard let backend else { return }
         let phase = await backend.phase
         guard phase == .idle || phase == .recordingMovie else { return }
+        defer { Task { controls = await backend.controls() } }
         try await backend.setFocusBehavior(.for(film.camera.id, focusSetting: film.effectiveFocusSetting))
     }
 
@@ -239,12 +262,57 @@ final class CaptureController {
         return try await backend?.focus(at: point, alsoExpose: behavior.exposure == .automatic) ?? .unsupported
     }
 
-    /// Takes a zoom step on the 6×6, Super 8 or 16mm rear camera. Only between photo exposures or Recorded Clips.
-    func selectZoomStep(_ step: ZoomStep) async throws {
-        guard let backend else { return }
-        try await backend.selectZoomStep(step)
+    /// How far the rear camera is zoomed, as the person last asked, or nil where there is no zoom.
+    var zoom: Double? { controls.captureZoom.map { requestedZoom ?? $0.factor } }
+
+    /// How far it can go now: while a clip records in Fixed, only as far as its lens does.
+    var zoomRange: CaptureZoomRange? { controls.captureZoom?.range(during: phase) }
+
+    /// The Zoom Step the zoom has reached.
+    var litZoomStep: ZoomStep? {
+        guard let zoom else { return nil }
+        return controls.zoomSteps.last { $0.displayFactor <= zoom }
+    }
+
+    /// Whether the zoom can be asked for. It can while a capture saves, and is reached once the capture has, so a slide
+    /// under way as the shutter is pressed goes on.
+    var zoomIsAvailable: Bool { lensIsLive && phase != .interrupted && controls.captureZoom != nil }
+
+    /// Zooms the 6×6, Super 8 or 16mm rear camera, as near `factor` as its range allows, also while a clip records.
+    func zoom(to factor: Double, failure: @escaping @MainActor (String) -> Void) {
+        guard zoomIsAvailable, let zoomRange else { return }
+        requestedZoom = zoomRange.clamped(factor)
+        reachRequestedZoom(failure: failure)
+    }
+
+    private func reachRequestedZoom(failure: @escaping @MainActor (String) -> Void = { _ in }) {
+        guard !isZooming, requestedZoom != nil else { return }
+        isZooming = true
+        Task {
+            defer { isZooming = false }
+            while let wanted = requestedZoom {
+                do {
+                    let decision = try await carryOutZoom(to: wanted)
+                    // The save under way ends with an event, which asks again (`updatePhase`).
+                    if case .blockedDuring(let phase) = decision, phase != .interrupted { return }
+                } catch {
+                    requestedZoom = nil
+                    if let message = FailureCopy.message(for: error) { failure(message) }
+                }
+                if requestedZoom == wanted { requestedZoom = nil }
+            }
+        }
+    }
+
+    private func carryOutZoom(to factor: Double) async throws -> ZoomDecision {
+        #if DEBUG
+        if standIn != nil { return standInZoom(to: factor) }
+        #endif
+        guard let backend else { return .notOffered }
+        let decision = try await backend.zoom(to: factor)
         controls = await backend.controls()
         exposure = Double(controls.exposureBias)
+        return decision
     }
 
     /// The one reader of a backend's scene light. Readings reach the cue only while `metersSceneLight`.
@@ -385,6 +453,7 @@ final class CaptureController {
     private func updatePhase(_ backend: AVFoundationCaptureBackend?) async {
         phase = await backend?.phase ?? .interrupted
         updateOrientation()
+        if phase == .interrupted { requestedZoom = nil } else { reachRequestedZoom() }
     }
 }
 
@@ -421,6 +490,38 @@ extension CaptureController {
             isLowLight = lowLightCue.isShowing
         }
     }
+
+    /// Runs `camera` in place of the iPhone's, for the simulator, which has none.
+    func setForTesting(standIn camera: StandInCamera) { standIn = camera }
+
+    fileprivate func startStandIn(film: Film) {
+        standIn?.start(film: film)
+        lensSetForTesting = true
+        phase = .idle
+        message = nil
+        readStandIn()
+    }
+
+    fileprivate func standInShutter(film: Film) {
+        guard film.camera.medium == .movie else { return }
+        phase = phase == .recordingMovie ? .idle : .recordingMovie
+        recordingStarted = phase == .recordingMovie ? Date() : nil
+        if phase == .idle { standIn?.clipEnded() }
+        readStandIn()
+    }
+
+    fileprivate func standInFocus(for film: Film) {
+        standIn?.hold(focus: film.effectiveFocusSetting, during: phase)
+        readStandIn()
+    }
+
+    fileprivate func standInZoom(to factor: Double) -> ZoomDecision {
+        standIn?.zoom(to: factor, during: phase)
+        readStandIn()
+        return .allowed
+    }
+
+    private func readStandIn() { if let standIn { controls = standIn.controls } }
 
     /// Hosted tests cannot switch lenses, so they set the side a switch would leave running.
     func setForTesting(position: CapturePosition) { self.position = position }

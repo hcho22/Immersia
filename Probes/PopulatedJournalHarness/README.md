@@ -141,6 +141,9 @@ Stock; without it a Camera with a Film Stock gets Load Film's default, color.
 `--recorded-sound` saves the `--movie` Film one Recorded Clip with Live Audio in place of its two silent clips: a generated picture with a stereo AAC tone, ten seconds long.
 The harness forwards its scene's phase to `JournalModel.sceneChanged(to:)`, as the app does, so a harness Film's Development stops when the harness leaves the screen and its camera pauses when the scene goes inactive; `DevelopmentStopWorkflowTests` locks the simulator partway through a Development and resumes it ([079](../../Evidence/NativeApp/development-stop-079.md)).
 `--open-film` leaves the seeded `--medium-format` or `--movie` Film open with its saved captures, where it is otherwise finished early and developed, so its Film actions menu offers the early finish (`FinishEarlyWorkflowTests`).
+`--stand-in-camera` gives the shooting screen a stand-in for the rear camera the simulator lacks, an iPhone 13 Pro's three lenses, so the Zoom Steps, the Zoom Dial and the pinch can be used there by the rules the real camera follows (`App/Immersia/Sources/StandInCamera.swift`, Debug builds only; `ZoomDialWorkflowTests`, [100](../../Evidence/NativeApp/zoom-dial-100.md)).
+It also keeps the dial open for 3 seconds after a lift instead of one, so XCTest, which first looks about a second after it is asked to wait, sees it.
+It shows no picture and saves nothing.
 `--photo-source PATH` and
 `--movie-source PATH` capture an existing still or silent movie instead of the generated fixtures, so screenshots can
 show a natural scene; the UI tests pass them on when the run sets `TEST_RUNNER_PHOTO_SOURCE` and

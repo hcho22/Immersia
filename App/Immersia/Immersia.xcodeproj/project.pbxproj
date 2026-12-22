@@ -77,6 +77,7 @@
 		5903D831588CC8AA0C89121B /* RollsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79EAED20B15177DDC95641BC /* RollsUITests.swift */; };
 		59CFF9F77D1892894E6B6183 /* GroupFilmEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93244C84CABE6804E6CAA886 /* GroupFilmEvent.swift */; };
 		5A1B60470E6BCEE2F8D2A09A /* SubscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7412BB1A9BBF353EC9C4A9 /* SubscriptionView.swift */; };
+		5A2C4FD6A7C29713C7FFBB57 /* ZoomDial.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0421FE458819C1D58EF755B7 /* ZoomDial.swift */; };
 		5ABE911B84B983207C6722B8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CF1454690B8142094FFDAB05 /* Assets.xcassets */; };
 		5DAB8DCC9322AB3EDC6B77AA /* DebugHosting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96926E0881D00802E189371D /* DebugHosting.swift */; };
 		5E19C4B7D83A66FFF9B68362 /* ImmersiaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31E48068F73EF3E6ACD3505F /* ImmersiaApp.swift */; };
@@ -86,6 +87,7 @@
 		5F5C6630D76458D5967BD288 /* SoundtrackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C2A235F2A8E1A61EE98B7F /* SoundtrackView.swift */; };
 		606F61BA20F84D405B0ABA3F /* FilmDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAEE7AB1A463A2C9D29D4626 /* FilmDetailView.swift */; };
 		626DFF52208DB056CD319858 /* GroupFilmLoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A7AACA564670CBE0AB27706 /* GroupFilmLoad.swift */; };
+		6340A9A85E0B79F8F090744C /* ZoomDial.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0421FE458819C1D58EF755B7 /* ZoomDial.swift */; };
 		64264AC4570EA7B5D41750E9 /* Manrope-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6FDC55952CF25AC6DF03629D /* Manrope-Regular.ttf */; };
 		6479D03A360A47B62DC96416 /* Manrope-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AC6572AB0116A6F7BA5FDDCA /* Manrope-SemiBold.ttf */; };
 		65A90FDD1BDEAF932D25194C /* TestingUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 293210F800316100C5D348BE /* TestingUnlock.swift */; };
@@ -95,6 +97,7 @@
 		663E304A8516ABEA8AC1B3D9 /* PrintZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8EFA4604D83703E30038D9 /* PrintZoom.swift */; };
 		67A55C19F505A2C36738D799 /* EventShooting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F236893BE02A1C6C37E7450 /* EventShooting.swift */; };
 		6927535E6584BF0D0AAD3D17 /* DebugHosting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96926E0881D00802E189371D /* DebugHosting.swift */; };
+		69B2DB270DAEFFF455CA4785 /* StandInCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6563D58F3F6D36F70C4DC79 /* StandInCamera.swift */; };
 		69DF956CC567DE403B201E73 /* FilmPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = F5755EE9540ACCF999293BB0 /* FilmPersistence */; };
 		6A3603A3DD3A69D9C2CEDED5 /* RenderCore in Frameworks */ = {isa = PBXBuildFile; productRef = A027DEBBDC0D6CCAC59CDDA5 /* RenderCore */; };
 		6C2D5E7514D1466CE37D7943 /* GroupAlbum.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33480FFB14AB98D39D57473 /* GroupAlbum.swift */; };
@@ -172,6 +175,8 @@
 		B8295A6F2AF2214B27D8A6D4 /* DarkroomToolRowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991D7B7751DCCAA7E97F3B63 /* DarkroomToolRowTests.swift */; };
 		B832BE183C2B4E7F579C1929 /* EntitlementCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6A67520BC7D3E83D56156969 /* EntitlementCore */; };
 		B91FCABAA771BBC574B798C3 /* AccountSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDB2D90F6B4131CE2F928E77 /* AccountSettings.swift */; };
+		BB3CC72820377FDDA1CD1A3C /* ZoomDialTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD40901B15A4AFB3139C62F9 /* ZoomDialTests.swift */; };
+		BCB5CA3D6181D1B0BEE936A6 /* ZoomDial.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0421FE458819C1D58EF755B7 /* ZoomDial.swift */; };
 		BD7B38AB6B9743534262B179 /* MediaCatalog in Frameworks */ = {isa = PBXBuildFile; productRef = D5195FAC46B0310D4702416A /* MediaCatalog */; };
 		BE95B6CE7D6C3FB1C2C3E765 /* Orbit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80121AE6A761CAB3541E26F3 /* Orbit.swift */; };
 		BE977EEABA8D16926926A93B /* RollShop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C70EC3C464FCBEBE918999C /* RollShop.swift */; };
@@ -198,6 +203,7 @@
 		D5C48C3062696970AF43FC7C /* JournalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405879D9E14CDEEEA592F917 /* JournalModel.swift */; };
 		D5F6AA1616D86B9C9CD144E7 /* GroupFilmGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A5AC0C6F45B7A46EEB44E2A /* GroupFilmGate.swift */; };
 		D75CE5EDF6E4B5465A3D27B3 /* FilmRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 50E0AEE31C4788BD72AA8C76 /* FilmRuntime */; };
+		D7B21AF26ED8E71D92C91580 /* StandInCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6563D58F3F6D36F70C4DC79 /* StandInCamera.swift */; };
 		DC34F4E5C46B99882DFDF599 /* AuditExceptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2945011A09632E19B1000F65 /* AuditExceptions.swift */; };
 		DC8F13EED796F2C61279FAA2 /* LowStorageUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 239A209E2F2EEC34F8B61A37 /* LowStorageUITests.swift */; };
 		DCEECB0AA418C2095C89E98A /* FilmRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 6E86F2DDE2E96B8FDFF26472 /* FilmRuntime */; };
@@ -222,6 +228,7 @@
 		ED60788CF1C56504F4972F7E /* HostingSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C61639BECD8D97843EB73E1F /* HostingSessionTests.swift */; };
 		EE776466B39BC1D7F26784A9 /* ContentSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42697508AB91BE88E368E51F /* ContentSizeTests.swift */; };
 		EF73F1E6E08368EBBAE7808F /* EntitlementCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1CBF8492585E7B58E97B9D90 /* EntitlementCore */; };
+		EFDDD28D30451E6ED0C95C45 /* StandInCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6563D58F3F6D36F70C4DC79 /* StandInCamera.swift */; };
 		EFEB45835AB274CF2B52E441 /* GroupFilmEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93244C84CABE6804E6CAA886 /* GroupFilmEvent.swift */; };
 		F0337E39CC2CCEEC59B42873 /* CaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C8830DFCA25CCF2082E0DCB /* CaptureController.swift */; };
 		F1763621A487B57675309483 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9DE352E8A9061290031B2539 /* PrivacyInfo.xcprivacy */; };
@@ -290,6 +297,7 @@
 
 /* Begin PBXFileReference section */
 		02558774EDBE98444C11E25F /* ImmersiaWithClip.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ImmersiaWithClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0421FE458819C1D58EF755B7 /* ZoomDial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomDial.swift; sourceTree = "<group>"; };
 		049D75BBBF6BA8CC3185778F /* DebugGroupFilms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugGroupFilms.swift; sourceTree = "<group>"; };
 		0809D3BF0ED9EFF6E83237D8 /* FilmDomain */ = {isa = PBXFileReference; lastKnownFileType = folder; name = FilmDomain; path = ../../Packages/FilmDomain; sourceTree = SOURCE_ROOT; };
 		09D11B1B26393441DB2AC57D /* HostingSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostingSetup.swift; sourceTree = "<group>"; };
@@ -382,6 +390,7 @@
 		B916B1BE5DF2622B4F111C22 /* introduction-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "introduction-license.txt"; sourceTree = "<group>"; };
 		BF3F6B22471442DD05AA6210 /* ImmersiaUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ImmersiaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C61639BECD8D97843EB73E1F /* HostingSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostingSessionTests.swift; sourceTree = "<group>"; };
+		C6563D58F3F6D36F70C4DC79 /* StandInCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandInCamera.swift; sourceTree = "<group>"; };
 		C685436F8DF8B378252E1A08 /* DevelopedPreviewsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopedPreviewsTests.swift; sourceTree = "<group>"; };
 		C68B8B8DC3CAA8209A1201C4 /* JournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalView.swift; sourceTree = "<group>"; };
 		CDB2D90F6B4131CE2F928E77 /* AccountSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSettings.swift; sourceTree = "<group>"; };
@@ -392,6 +401,7 @@
 		D4F0EED40D0A108350BD449B /* RollsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollsView.swift; sourceTree = "<group>"; };
 		D9BBF88C088F7676D02746E1 /* LocalRolls.storekit */ = {isa = PBXFileReference; path = LocalRolls.storekit; sourceTree = "<group>"; };
 		DC1ADA55F8FC05C5A5CA9DC4 /* introduction-16mm-black-and-white.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "introduction-16mm-black-and-white.jpg"; sourceTree = "<group>"; };
+		DD40901B15A4AFB3139C62F9 /* ZoomDialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomDialTests.swift; sourceTree = "<group>"; };
 		E1659407DC4272DA9F313D47 /* DebugRollStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugRollStore.swift; sourceTree = "<group>"; };
 		E7E44CAB7D25EC8878F98903 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		E8E1EC940AC8997A7676A222 /* ClerkHostSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClerkHostSignIn.swift; sourceTree = "<group>"; };
@@ -543,6 +553,7 @@
 				F385DC8910EBC51337FF3479 /* RollShopStoreKitTests.swift */,
 				EEFC6350544624407C74E5E2 /* StoreKitSubscriptionTests.swift */,
 				FAD457B1BB8004ADF5549E08 /* TestingUnlockTests.swift */,
+				DD40901B15A4AFB3139C62F9 /* ZoomDialTests.swift */,
 				20EFCE933CD9B1CB5439C32F /* Fixtures */,
 			);
 			path = Tests;
@@ -618,9 +629,11 @@
 				6BE8E6F22E82D768251C24D6 /* ServerChecksView.swift */,
 				E7E44CAB7D25EC8878F98903 /* SettingsView.swift */,
 				56C2A235F2A8E1A61EE98B7F /* SoundtrackView.swift */,
+				C6563D58F3F6D36F70C4DC79 /* StandInCamera.swift */,
 				2DDCE469978786A9DA3EC2A9 /* SubscriptionController.swift */,
 				FA7412BB1A9BBF353EC9C4A9 /* SubscriptionView.swift */,
 				293210F800316100C5D348BE /* TestingUnlock.swift */,
+				0421FE458819C1D58EF755B7 /* ZoomDial.swift */,
 				5347D13273B99BEE62BABB37 /* Resources */,
 			);
 			path = Sources;
@@ -1098,9 +1111,11 @@
 				906F1B1AFE92A4504EB65FC9 /* ServerChecksView.swift in Sources */,
 				1FF6639FD77A71BA49FBEEEC /* SettingsView.swift in Sources */,
 				F581090EFE03A6E708FA1C27 /* SoundtrackView.swift in Sources */,
+				EFDDD28D30451E6ED0C95C45 /* StandInCamera.swift in Sources */,
 				E995F4AF59A889BD41BC7E07 /* SubscriptionController.swift in Sources */,
 				1ABCF50FFC8D4AB22DA2DE6A /* SubscriptionView.swift in Sources */,
 				65A90FDD1BDEAF932D25194C /* TestingUnlock.swift in Sources */,
+				6340A9A85E0B79F8F090744C /* ZoomDial.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1171,9 +1186,11 @@
 				19DD3B556B219C0DE95A9EDA /* ServerChecksView.swift in Sources */,
 				FE08C73A4E55C44333AD532C /* SettingsView.swift in Sources */,
 				5F5C6630D76458D5967BD288 /* SoundtrackView.swift in Sources */,
+				D7B21AF26ED8E71D92C91580 /* StandInCamera.swift in Sources */,
 				C54B6F9BCD6892ECD8750B7D /* SubscriptionController.swift in Sources */,
 				5A1B60470E6BCEE2F8D2A09A /* SubscriptionView.swift in Sources */,
 				AFA355F43BEC0F7791F37CDB /* TestingUnlock.swift in Sources */,
+				5A2C4FD6A7C29713C7FFBB57 /* ZoomDial.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1210,8 +1227,10 @@
 				9CACE2B3A3347BFDC78B7BAE /* PhotoView.swift in Sources */,
 				87A0477A6B3A39F2741E9288 /* PrintZoom.swift in Sources */,
 				B23EEF4024609A2DB445D589 /* SoundtrackView.swift in Sources */,
+				69B2DB270DAEFFF455CA4785 /* StandInCamera.swift in Sources */,
 				032E46FD44FA1D6C956D079C /* SubscriptionController.swift in Sources */,
 				DF5BC7F50E933BBC16D5B9C3 /* TestingUnlock.swift in Sources */,
+				BCB5CA3D6181D1B0BEE936A6 /* ZoomDial.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1247,6 +1266,7 @@
 				B006AC6CD4FB303612E1F264 /* RollShopStoreKitTests.swift in Sources */,
 				E78096A9F6AB1EFA2E516120 /* StoreKitSubscriptionTests.swift in Sources */,
 				84515D8A0411E1282C560872 /* TestingUnlockTests.swift in Sources */,
+				BB3CC72820377FDDA1CD1A3C /* ZoomDialTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
