@@ -24,7 +24,7 @@ LOOK_SOURCE = os.path.join(ROOT, "Packages/RenderCore/Sources/RenderCore/FilmLoo
 BOARDS = [
     {
         "id": "disposable",
-        "approved": "Approved by the captain on 2026-10-10 (\"fresh\"): the look inside ADR 0013.",
+        "approved": "Approved by the captain on 2026-12-22 (\"Use the brighter look\"), a print brighter than the one he approved on 2026-10-10 and inside ADR 0013.",
         "pairs": {("disposable1990s", None): [("disposable-02", "flash-01"), ("disposable-01", "flash-02"), ("disposable-04", "day-02"), ("disposable-06", "day-01")]},
         "name": "1990s Disposable",
         "cameras": [("disposable1990s", None)],

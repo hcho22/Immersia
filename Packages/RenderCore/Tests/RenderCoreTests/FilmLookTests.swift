@@ -313,8 +313,8 @@ final class FilmLookTests: XCTestCase {
     }
 
     /// An Instant exposure the flash lit develops in version 5 with the subject in the middle lit clearly brighter and
-    /// the corners darker, as a flash snapshot, and version 6 keeps it; in every earlier version, and without flash in any, it develops exactly
-    /// as unlit.
+    /// the corners darker, as a flash snapshot, and version 6 keeps it; in every earlier version, and without flash
+    /// in any, it develops exactly as unlit.
     func testTheInstantsFlashLookArrivesWithVersionFiveAndOnlyForAFlashLitExposure() throws {
         let scene = CIImage(color: CIColor(red: 0.45, green: 0.4, blue: 0.35, colorSpace: Self.linear)!)
             .cropped(to: CGRect(x: 0, y: 0, width: 400, height: 400))

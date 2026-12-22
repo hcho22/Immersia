@@ -28,6 +28,20 @@
   .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
   .row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pack { background: var(--surround); border-radius: 6px; padding: 14px; margin: 0 0 30px; }
+  .row.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .row.five figure img { height: auto; background: none; }
+  .pack figcaption { color: #fff; margin-top: 6px; font-size: 13px; }
+  .strip { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 8px; align-items: start; margin: 0 0 14px; }
+  .strip figure img { height: auto; aspect-ratio: 1; object-fit: cover; }
+  .strip figcaption { font-size: 13px; }
+  .scroll { overflow-x: auto; }
+  .scroll .strip { min-width: 900px; }
+  table { border-collapse: collapse; margin: 12px 0 18px; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #e9eeeb; }
+  .decision h3 { margin: 18px 0 4px; font: 650 17px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .decision h3:first-child { margin-top: 0; }
   figure { margin: 0; min-width: 0; }
   figure img, figure video { display: block; width: 100%; height: 400px; object-fit: contain; background: #262927; }
   .pair figure img, .pair figure video { height: 520px; }
@@ -52,113 +66,194 @@
     header, main, footer { padding: 20px 16px; }
     h1 { font-size: 30px; }
     .row, .row.two, .row.four { grid-template-columns: minmax(0, 1fr); }
+    .row.five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .row.five figure img { height: auto; }
     figure img, figure video, .pair figure img, .pair figure video { height: auto; max-height: 70vh; }
     .facts { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   }
 </style>
 </head>
 <body>
-<header><p class="eyebrow">Film Journal / Look review board final / 2026-10-12</p>
+<header><p class="eyebrow">Film Journal / Look review board 04 / 2026-12-22</p>
 <h1>1990s Disposable</h1>
-<p class="muted">Each scene developed by the app's own renderer (treatment version film-look-3) beside the phone capture it started from and photographs made with the Camera's Format Reference.</p>
-<p class="notice"><strong>Approved by the captain on 2026-10-10 (&quot;fresh&quot;): the look inside ADR 0013.</strong></p>
-<p class="notice">Internal review for DEC-04 and QA-16. The Format Reference names and every reference image stay internal and never ship in the app. Reference images are public-domain or openly licensed photographs credited under each one; many are scans of surviving prints or reels, which have aged, so judge them for the format's character as it was new. The test scenes are modern digital photographs, not captures from an iPhone running the app, so capture behavior (fixed exposure, the real flash) is not shown.</p>
-<dl class="facts"><dt>Format Reference</dt><dd>Kodak Fun Saver 35mm single-use camera with flash, loaded with 800-speed color film</dd><dt>PRD 2.1 section 6</dt><dd>Borderless 3:2 picture with no date stamp. Warm, saturated color, heavy film grain, harsh direct flash with flat shadows, and soft edges. No light leaks, red-eye, or dust and scratches. Fixed exposure: a dim scene without flash develops dark and grainy, and flash lights only nearby subjects.</dd><dt>What to judge</dt><dd><ul class="judge"><li>Color: warm and saturated like a 1990s minilab print, never yellowed or faded.</li><li>Grain: heavy, as 800-speed film shows it; heavier in the dim, unflashed scene.</li><li>Flash: harsh, direct, flat on the subject, with the background falling away.</li><li>Lens: soft, slightly darker corners from the plastic lens.</li><li>Nothing the format did not make: no light leaks, red-eye, dust or scratches.</li></ul></dd></dl></header>
+<p class="muted">Each scene developed by the app's own renderer (treatment version film-look-6) beside the phone capture it started from and photographs made with the Camera's Format Reference.</p>
+<p class="notice"><strong>Approved by the captain on 2026-12-22 (&quot;Use the brighter look&quot;), a print brighter than the one he approved on 2026-10-10 and inside ADR 0013.</strong></p>
+<p class="notice">Internal review for DEC-04 and QA-16. The Format Reference names and every reference image stay internal and never ship in the app. Reference images are public-domain or openly licensed photographs credited under each one; many are scans of surviving prints or reels, which have aged, so judge them for the format&#x27;s character as it was new. The test scenes are modern digital photographs, not captures from an iPhone running the app, so capture behavior (fixed exposure, the real flash) is not shown.</p>
+<dl class="facts"><dt>Format Reference</dt><dd>Kodak Fun Saver 35mm single-use camera with flash, loaded with 800-speed color film</dd><dt>PRD 2.1 section 6</dt><dd>Borderless 3:2 picture with no date stamp. Warm, saturated color, heavy film grain, harsh direct flash with flat shadows, and soft edges. No light leaks, red-eye, or dust and scratches. Bright light sets the exposure; a dim scene without flash develops dark and grainy, and flash lights only nearby subjects.</dd><dt>What to judge</dt><dd><ul class="judge"><li>Color: warm and saturated like a 1990s minilab print, never yellowed or faded.</li><li>Grain: heavy, as 800-speed film shows it; heavier in the dim, unflashed scene.</li><li>Flash: harsh, direct, flat on the subject, with the background falling away.</li><li>Lens: soft, slightly darker corners from the plastic lens.</li><li>Nothing the format did not make: no light leaks, red-eye, dust or scratches.</li></ul></dd></dl></header>
 <main>
+<section><h2>The candidates</h2><dl class="facts"><dt>Brighter print (version 6)</dt><dd></dd><dt>Before (versions 3 to 5)</dt><dd><p>The print approved on 2026-10-10, shown for comparison.</p></dd></dl></section>
 <section><h2>Scenes</h2>
 <h3>Side by side with the Format Reference</h3><p class="muted">A photograph made with the reference format beside a scene of the same kind developed by the app. The subjects differ; judge color, contrast, grain and the format's imperfections.</p>
-<div class="row two pair scene"><figure><img src="ref-disposable-02.jpg" alt="Kodak FunSaver: indoor flash portrait at night"><figcaption><strong>Reference:</strong> Kodak FunSaver: indoor flash portrait at night<br><small>danisabella · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/danisabella/4134724861/">source</a></small></figcaption></figure>
-<figure><img src="look-flash-01.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed by the app, version 3:</strong> Group toast lit by on-camera flash (compact camera, 2008)</figcaption></figure></div>
-<div class="row two pair scene"><figure><img src="ref-disposable-01.jpg" alt="Kodak FunSaver: flash-filled daylight portrait (San Francisco)"><figcaption><strong>Reference:</strong> Kodak FunSaver: flash-filled daylight portrait (San Francisco)<br><small>danisabella · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/danisabella/4060607777/">source</a></small></figcaption></figure>
-<figure><img src="look-flash-02.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed by the app, version 3:</strong> Night portrait with direct flash outdoors (compact camera, 2006)</figcaption></figure></div>
-<div class="row two pair scene"><figure><img src="ref-disposable-04.jpg" alt="Kodak FunSaver: daylight street mural"><figcaption><strong>Reference:</strong> Kodak FunSaver: daylight street mural<br><small>danisabella · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/danisabella/4135484368/">source</a></small></figcaption></figure>
-<figure><img src="look-day-02.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed by the app, version 3:</strong> People playing capoeira in a city park (iPhone 13)</figcaption></figure></div>
-<div class="row two pair scene"><figure><img src="ref-disposable-06.jpg" alt="Kodak single-use (Kodak Flash, 800 film): daylight classic car"><figcaption><strong>Reference:</strong> Kodak single-use (Kodak Flash, 800 film): daylight classic car<br><small>Matthew Paul Argall · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/79157069@N03/48305852536/">source</a></small></figcaption></figure>
-<figure><img src="look-day-01.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed by the app, version 3:</strong> Sunny beach boardwalk (iPhone 13)</figcaption></figure></div>
+<div class="row  pair scene"><figure><img src="ref-disposable-02.jpg" alt="Kodak FunSaver: indoor flash portrait at night"><figcaption><strong>Reference:</strong> Kodak FunSaver: indoor flash portrait at night<br><small>danisabella · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/danisabella/4134724861/">source</a></small></figcaption></figure>
+<figure><img src="look-flash-01.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6):</strong> Group toast lit by on-camera flash (compact camera, 2008)</figcaption></figure>
+<figure><img src="look-flash-01-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5):</strong> Group toast lit by on-camera flash (compact camera, 2008)</figcaption></figure>
+</div>
+<div class="row  pair scene"><figure><img src="ref-disposable-01.jpg" alt="Kodak FunSaver: flash-filled daylight portrait (San Francisco)"><figcaption><strong>Reference:</strong> Kodak FunSaver: flash-filled daylight portrait (San Francisco)<br><small>danisabella · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/danisabella/4060607777/">source</a></small></figcaption></figure>
+<figure><img src="look-flash-02.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6):</strong> Night portrait with direct flash outdoors (compact camera, 2006)</figcaption></figure>
+<figure><img src="look-flash-02-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5):</strong> Night portrait with direct flash outdoors (compact camera, 2006)</figcaption></figure>
+</div>
+<div class="row  pair scene"><figure><img src="ref-disposable-04.jpg" alt="Kodak FunSaver: daylight street mural"><figcaption><strong>Reference:</strong> Kodak FunSaver: daylight street mural<br><small>danisabella · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/danisabella/4135484368/">source</a></small></figcaption></figure>
+<figure><img src="look-day-02.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6):</strong> People playing capoeira in a city park (iPhone 13)</figcaption></figure>
+<figure><img src="look-day-02-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5):</strong> People playing capoeira in a city park (iPhone 13)</figcaption></figure>
+</div>
+<div class="row  pair scene"><figure><img src="ref-disposable-06.jpg" alt="Kodak single-use (Kodak Flash, 800 film): daylight classic car"><figcaption><strong>Reference:</strong> Kodak single-use (Kodak Flash, 800 film): daylight classic car<br><small>Matthew Paul Argall · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/79157069@N03/48305852536/">source</a></small></figcaption></figure>
+<figure><img src="look-day-01.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6):</strong> Sunny beach boardwalk (iPhone 13)</figcaption></figure>
+<figure><img src="look-day-01-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5):</strong> Sunny beach boardwalk (iPhone 13)</figcaption></figure>
+</div>
 <h3>Every scene</h3>
+<div class="scene"><h4><span class="tag">Day</span>Lake in full sun (iPhone 12 Pro)</h4>
+<div class="row ">
+<figure><img src="scene-sun-01.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>raw.pixls.us contributor, not named · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> · <a href="https://raw.pixls.us/">source</a></small></figcaption></figure>
+<figure><img src="look-sun-01.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-sun-01-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
+</div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-sun-01-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-sun-01-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
+</div>
+<div class="scene"><h4><span class="tag">Day</span>Coast from the air in full sun (iPhone 7 Plus)</h4>
+<div class="row ">
+<figure><img src="scene-sun-02.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>raw.pixls.us contributor, not named · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> · <a href="https://raw.pixls.us/">source</a></small></figcaption></figure>
+<figure><img src="look-sun-02.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-sun-02-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
+</div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-sun-02-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-sun-02-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
+</div>
 <div class="scene"><h4><span class="tag">Day</span>Sunny beach boardwalk (iPhone 13)</h4>
 <div class="row ">
 <figure><img src="scene-day-01.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>TheWxResearcher · <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a> · <a href="https://commons.wikimedia.org/wiki/File:Virginia_Beach_Oceanfront_2024-08-31.jpg">source</a></small></figcaption></figure>
-<figure><img src="look-day-01.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100900</small></figcaption></figure>
-<figure><img src="look-day-01-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-day-01.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-day-01-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-day-01-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-day-01-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Day</span>People playing capoeira in a city park (iPhone 13)</h4>
 <div class="row ">
 <figure><img src="scene-day-02.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Benoît Prieur · <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a> · <a href="https://commons.wikimedia.org/wiki/File:Capoeira_at_Lake_Eola_Park_(Orlando)_May_2023_(1).JPG">source</a></small></figcaption></figure>
-<figure><img src="look-day-02.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100901</small></figcaption></figure>
-<figure><img src="look-day-02-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-day-02.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-day-02-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-day-02-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-day-02-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Day</span>Pasture gate in Scotland (iPhone 13)</h4>
 <div class="row ">
 <figure><img src="scene-meadow-01.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Rose Abrams · <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a> · <a href="https://commons.wikimedia.org/wiki/File:Pasture_gate.jpg">source</a></small></figcaption></figure>
-<figure><img src="look-meadow-01.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100902</small></figcaption></figure>
-<figure><img src="look-meadow-01-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-meadow-01.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-meadow-01-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-meadow-01-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-meadow-01-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Skin tones</span>Natural-light portrait: older woman, light skin</h4>
 <div class="row ">
 <figure><img src="scene-skin-01.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Shixart1985 · <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Smiling_senior_woman_with_curly_hair_portrait.jpg">source</a></small></figcaption></figure>
-<figure><img src="look-skin-01.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100903</small></figcaption></figure>
-<figure><img src="look-skin-01-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-skin-01.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-skin-01-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-skin-01-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-skin-01-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Skin tones</span>Natural-light portrait: two women, medium-brown skin</h4>
 <div class="row ">
 <figure><img src="scene-skin-03.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Moheen Reeyad · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Two_Bangladeshi_smiling_women_(01).jpg">source</a></small></figcaption></figure>
-<figure><img src="look-skin-03.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100904</small></figcaption></figure>
-<figure><img src="look-skin-03-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-skin-03.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-skin-03-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-skin-03-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-skin-03-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Skin tones</span>Natural-light portrait: two boys, dark skin (beach daylight)</h4>
 <div class="row ">
 <figure><img src="scene-skin-04.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Mark Fischer · <a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Yoff_Boys_(109381545).jpeg">source</a></small></figcaption></figure>
-<figure><img src="look-skin-04.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100905</small></figcaption></figure>
-<figure><img src="look-skin-04-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-skin-04.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-skin-04-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-skin-04-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-skin-04-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Flash</span>Group toast lit by on-camera flash (compact camera, 2008)</h4>
 <div class="row ">
 <figure><img src="scene-flash-01.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Richie Diesterheft from Chicago, IL, USA · <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Graduation_Cheers!_(2658114583).jpg">source</a></small></figcaption></figure>
-<figure><img src="look-flash-01.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100906</small></figcaption></figure>
-<figure><img src="look-flash-01-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-flash-01.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-flash-01-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-flash-01-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-flash-01-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Flash</span>Night portrait with direct flash outdoors (compact camera, 2006)</h4>
 <div class="row ">
 <figure><img src="scene-flash-02.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Andrew Malone · <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Kate_at_night_(356377859).jpg">source</a></small></figcaption></figure>
-<figure><img src="look-flash-02.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100907</small></figcaption></figure>
-<figure><img src="look-flash-02-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-flash-02.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-flash-02-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-flash-02-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-flash-02-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Night or dim, no flash</span>Dim night street with street lamps, no flash (Google Pixel 7)</h4>
 <div class="row ">
 <figure><img src="scene-night-01.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Eden, Janine and Jim from New York City · <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a> · <a href="https://commons.wikimedia.org/wiki/File:13th_Street_Dead_End_(52460802838).jpg">source</a></small></figcaption></figure>
-<figure><img src="look-night-01.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100908</small></figcaption></figure>
-<figure><img src="look-night-01-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-night-01.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-night-01-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-night-01-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-night-01-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Bright highlights</span>Backlit interior with bright windows (iPhone 13 Pro)</h4>
 <div class="row ">
 <figure><img src="scene-highlights-01.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Y.ssk (requested credit line: &#x27;Y.ssk / Wikimedia Commons / CC BY-SA 4.0&#x27;) · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Castle_Folly_Interior,_Saltram_House,_Plymouth.jpg">source</a></small></figcaption></figure>
-<figure><img src="look-highlights-01.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100909</small></figcaption></figure>
-<figure><img src="look-highlights-01-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-highlights-01.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-highlights-01-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-highlights-01-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-highlights-01-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Bright highlights</span>Sun in frame over the sea with glints (iPhone 14 Pro)</h4>
 <div class="row ">
 <figure><img src="scene-highlights-02.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>&quot;dronepicr&quot; · <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Sunset_over_Kontogialos_Beach_in_Corfu,_Greece_(53698254280).jpg">source</a></small></figcaption></figure>
-<figure><img src="look-highlights-02.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100910</small></figcaption></figure>
-<figure><img src="look-highlights-02-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-highlights-02.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-highlights-02-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-highlights-02-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-highlights-02-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 <div class="scene"><h4><span class="tag">Bright highlights</span>Night street with bright signage, Akihabara (iPhone 15 Pro)</h4>
 <div class="row ">
 <figure><img src="scene-highlights-03.jpg" alt="The scene as the phone captured it"><figcaption><strong>Phone capture</strong> <small>Stephen Kelly from San Francisco, CA, USA · <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Akihabara_Radio_Kaikan_Shopping_Building_(53416976349).jpg">source</a></small></figcaption></figure>
-<figure><img src="look-highlights-03.jpg" alt="Developed with treatment version 3"><figcaption><strong>Developed, version 3</strong> <small>seed 2026100911</small></figcaption></figure>
-<figure><img src="look-highlights-03-crop.jpg" alt="A full-size crop of the developed picture"><figcaption><strong>Full size, center</strong> <small>grain and softness as developed</small></figcaption></figure>
+<figure><img src="look-highlights-03.jpg" alt="Brighter print (version 6)"><figcaption><strong>Brighter print (version 6)</strong></figcaption></figure>
+<figure><img src="look-highlights-03-b.jpg" alt="Before (versions 3 to 5)"><figcaption><strong>Before (versions 3 to 5)</strong></figcaption></figure>
 </div>
+<details><summary>Full size, center: grain and softness as developed</summary><div class="row two">
+<figure><img src="look-highlights-03-crop.jpg" alt="Brighter print (version 6) at full size" loading="lazy"><figcaption>Brighter print (version 6)</figcaption></figure>
+<figure><img src="look-highlights-03-crop-b.jpg" alt="Before (versions 3 to 5) at full size" loading="lazy"><figcaption>Before (versions 3 to 5)</figcaption></figure>
+</div></details>
 </div>
 </section>
 <section><h2>All Format Reference imagery</h2><p class="muted">Photographs and film frames made with the Format Reference or the closest openly licensed equivalent, as credited. Judge the character, not the subject.</p>
@@ -172,11 +267,29 @@
 </div>
 </section>
 <section><h2>Values in the app</h2><p class="muted">From <code>FilmLook.swift</code>: the one place each Camera's and Film Stock's look is set. Spatial values are fractions of the picture's long edge.</p>
+<h3>Brighter print (version 6)</h3>
 <pre><code>    /// 1990s Disposable. Format Reference: the Kodak Fun Saver single-use camera with flash and 800-speed color
     /// negative film, printed by a minilab. Warm, saturated color with heavy grain that grows in an underexposed dim
     /// scene, a plastic lens&#x27;s soft, darker corners, and harsh direct flash that lights the subject flat and lets the
     /// background fall away. No light leaks, red-eye, dust or scratches (PRD 2.1 section 6.1).
+    ///
+    /// A minilab printed the negative so its middle tones came out bright, which `printGain` does: it opens the middle
+    /// tones and keeps white where it is, so it cannot lose a sky the capture kept. It is the difference from version 5
+    /// with the stronger contrast and color that keep the brighter picture from looking thin, and a blue that leans to
+    /// cyan instead of to violet (ADR 0036).
     static let disposable = Treatment(
+        emulsion: .color(ColorEmulsion(
+            printGain: 1.8, warmth: 0.055, layers: Layers(greenFromBlue: 0.08), saturation: 1.2,
+            tone: ToneCurve(contrast: 1.25, midtones: 0.88, black: 0.01, white: 0.99),
+            shadows: RGB(-0.004, 0.008, 0.004), highlights: RGB(0.004, 0.003, -0.006),
+            grain: Grain(amplitude: 8, size: 0.0009, chroma: 0.3, shadows: 0.6)
+        )),
+        lens: Lens(edgeSoftness: 0.0012, edgeDarkening: 0.6),
+        flash: Flash(falloff: 0.9, contrast: 0.1)
+    )</code></pre>
+<h3>Before (versions 3 to 5)</h3><pre><code>    /// The Disposable as treatment versions 3 to 5 develop it: the darker print the captain approved on its board on
+    /// 2026-10-10. Frozen: a Film loaded under any of them keeps it.
+    static let disposableVersion5 = Treatment(
         emulsion: .color(ColorEmulsion(
             warmth: 0.055, layers: Layers(greenFromBlue: -0.05), saturation: 1.1,
             tone: ToneCurve(contrast: 1.1, midtones: 0.88, black: 0.015, white: 0.99),
@@ -187,22 +300,23 @@
         flash: Flash(falloff: 0.9, contrast: 0.1)
     )</code></pre>
 </section>
-<section><h2>Your decision</h2><form class="decision" data-lavish-question="look-disposable" onsubmit="queueDecision(event)"><label><input type="radio" name="decision" value="approve"> Approve these values for the 1990s Disposable</label><label><input type="radio" name="decision" value="change"> Request changes</label><p><label for="notes" style="display:block">What should change, scene by scene if it helps</label><textarea id="notes" name="notes"></textarea></p><button type="submit">Queue answer</button><span class="queued" id="queued" hidden>Queued. Press Send to Agent.</span></form></section>
+<section><h2>Your decision</h2><form class="decision" data-lavish-question="look-disposable" data-board="disposable" data-name="1990s Disposable" onsubmit="queueDecision(event)"><label><input type="radio" name="decision" value="approve" data-question="1990s Disposable"> Approve these values for the 1990s Disposable</label><label><input type="radio" name="decision" value="change" data-question="1990s Disposable"> Request changes</label><p><label for="notes" style="display:block">Anything to change, scene by scene if it helps</label><textarea id="notes" name="notes"></textarea></p><button type="submit">Queue answer</button><span class="queued" id="queued" hidden>Queued. Press Send to Agent.</span></form></section>
 </main>
 <footer><p>Rendered by <code>Probes/LookReviewBoards</code> with the production renderers. Every scene and reference, with its source page, author and license: <a href="../SOURCES.md">SOURCES.md</a>.</p></footer>
 
 <script>
 function queueDecision(event) {
   event.preventDefault();
-  const form = new FormData(event.currentTarget);
-  const decision = form.get('decision');
-  if (!decision) return;
-  const notes = (form.get('notes') || '').trim();
-  const chosen = event.currentTarget.querySelector('input[name=decision]:checked').parentElement.textContent.trim();
-  const text = (decision === 'change' ? 'Change the 1990s Disposable look.' : chosen + ' (1990s Disposable).') + (notes ? ' ' + notes : '');
+  const form = event.currentTarget;
+  const chosen = Array.from(form.querySelectorAll('input[type=radio]:checked'));
+  const notes = (new FormData(form).get('notes') || '').trim();
+  if (!chosen.length && !notes) return;
+  const answers = chosen.map(input => input.dataset.question + ': ' + input.parentElement.textContent.trim());
+  const text = form.dataset.name + '. ' + answers.join(' ') + (notes ? ' Notes: ' + notes : '');
+  const data = { board: form.dataset.board, notes: notes };
+  chosen.forEach(input => { data[input.name] = input.value; });
   if (window.lavish) {
-    window.lavish.queuePrompt(text, { tag: 'decision', text: text, element: event.currentTarget, queueKey: 'look-disposable',
-                                      data: { board: 'disposable', decision: decision, notes: notes } });
+    window.lavish.queuePrompt(text, { tag: 'decision', text: text, element: form, queueKey: 'look-' + form.dataset.board, data: data });
   }
   document.getElementById('queued').hidden = false;
 }
