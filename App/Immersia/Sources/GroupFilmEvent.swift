@@ -1,9 +1,7 @@
 import CoreImage.CIFilterBuiltins
 import FilmDomain
 import ImmersiaServer
-#if APPCLIP
 import StoreKit
-#endif
 import SwiftUI
 
 /// A Group Film's page (v2 PRD sections 5.2 to 5.9): what the event is and when it ends and reveals, the countdown, the
@@ -466,6 +464,7 @@ private struct GroupTimesEditor: View {
 /// The event's link and QR code, to print or share (V2-FR-15).
 struct JoinCodeCard: View {
     let link: URL
+    @State private var installedFrom = AppInstall.known
 
     var body: some View {
         VStack(spacing: 12) {
@@ -485,10 +484,35 @@ struct JoinCodeCard: View {
             }
             Text(link.absoluteString).orbitFont(.footnote).foregroundStyle(Orbit.label).textSelection(.enabled)
                 .accessibilityIdentifier("group-link")
-            Text("Guests join by scanning the code or opening the link on an iPhone, with nothing to install. It stays the same for the event's whole life.")
+            Text(Self.howGuestsJoin(installedFrom))
                 .orbitFont(.footnote).foregroundStyle(Orbit.label).multilineTextAlignment(.center)
+                .accessibilityIdentifier("group-how-guests-join")
         }
         .frame(maxWidth: .infinity)
+        .task { installedFrom = await AppInstall.environment() }
+    }
+
+    /// Apple shows the App Clip card for a scan or a link only once a version is released on the App Store, so only an
+    /// App Store install promises guests nothing to install; a TestFlight or Xcode install, or one StoreKit cannot
+    /// place, does not.
+    static func howGuestsJoin(_ installedFrom: AppStore.Environment?) -> String {
+        installedFrom == .production
+            ? "Guests join by scanning the code or opening the link on an iPhone, with nothing to install. It stays the same for the event's whole life."
+            : "Guests join by scanning the code or opening the link on an iPhone. It stays the same for the event's whole life."
+    }
+}
+
+/// Where this copy of the app came from, as StoreKit's signed app transaction says: `.production` for the App Store,
+/// `.sandbox` for TestFlight and an Xcode install, `.xcode` under a StoreKit configuration file.
+enum AppInstall {
+    @MainActor private(set) static var known: AppStore.Environment?
+
+    /// Asked once per launch; an unverified or failed answer is not remembered, so the next card asks again.
+    @MainActor static func environment() async -> AppStore.Environment? {
+        if let known { return known }
+        guard case .verified(let transaction)? = try? await AppTransaction.shared else { return nil }
+        known = transaction.environment
+        return transaction.environment
     }
 }
 

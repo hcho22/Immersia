@@ -41,6 +41,8 @@ export interface Env {
   APP_BUNDLE_ID?: string;
   APP_CLIP_BUNDLE_ID?: string;
   APP_STORE_ID?: string;
+  // The beta's public TestFlight link, which the join page offers while APP_STORE_ID is empty.
+  TESTFLIGHT_URL?: string;
   // The support address shown on every page (V2-FR-54).
   SUPPORT_ADDRESS?: string;
   // How many pictures one part of the album's download holds. The Worker makes two requests of its own for each, so
@@ -52,6 +54,9 @@ export interface Env {
 
 const JOIN_CODE = /^[A-Za-z0-9_-]{22}$/;
 const PICTURE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+// A public TestFlight link as App Store Connect makes it. Anything else is left out, so a mistyped setting cannot send
+// a guest to another site.
+const TESTFLIGHT_LINK = /^https:\/\/testflight\.apple\.com\/join\/[A-Za-z0-9]{1,32}$/;
 // One part of the download stays far below the ZIP format's 4 GiB, and small enough for a phone to keep.
 const PART_BYTES = 1_000_000_000;
 const DEFAULT_PART_PICTURES = 20;
@@ -84,8 +89,10 @@ function html(body: string, status: number, scriptNonce: string): Response {
 function links(env: Env): AppLinks {
   const clean = (value: string | undefined) => (value !== undefined && value.trim() !== "" ? value.trim() : undefined);
   const digits = clean(env.APP_STORE_ID);
+  const testFlight = clean(env.TESTFLIGHT_URL);
   return {
     appStoreId: digits !== undefined && /^\d{6,12}$/.test(digits) ? digits : undefined,
+    testFlightUrl: testFlight !== undefined && TESTFLIGHT_LINK.test(testFlight) ? testFlight : undefined,
     appClipBundleId: clean(env.APP_CLIP_BUNDLE_ID),
     supportAddress: clean(env.SUPPORT_ADDRESS),
   };

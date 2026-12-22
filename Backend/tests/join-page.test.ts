@@ -204,6 +204,58 @@ describe("the route for everyone who can join (V2-FR-19, V2-FR-21)", () => {
     expect(html).toContain("Join on this iPhone");
   });
 
+  // An App Clip card appears only for a version Apple has released on the App Store, so while Immersia is a TestFlight
+  // beta the page must not promise one (the operator's choice of the TestFlight link for the beta's join page).
+  describe("while Immersia is a TestFlight beta", () => {
+    const BETA = "https://testflight.apple.com/join/Ab12Cd34";
+
+    test("an iPhone that can shoot is sent to the beta, with no App Clip card promised", async () => {
+      const { t, joinCode } = await hosted();
+      const page = joinPageWorker(t, { APP_STORE_ID: "", TESTFLIGHT_URL: BETA });
+      const response = await page.get(`/j/${joinCode}`, AGENTS.iphone26);
+      const html = await response.clone().text();
+      const text = await words(response);
+      expect(text).toContain("Join on this iPhone");
+      expect(text).toContain(
+        "Immersia is in beta on TestFlight. Install TestFlight and the Immersia beta, then open this link again to give a name, take a Roll and start shooting.",
+      );
+      expect(html).toContain(`<a class="action" href="${BETA}">Get the Immersia beta</a>`);
+      expect(text).not.toContain("Immersia card");
+      expect(text).not.toContain("nothing to install");
+      expect(html).not.toContain("apple-itunes-app");
+    });
+
+    test("an Android phone and a computer get no beta link, since the beta is for iPhones", async () => {
+      const { t, joinCode } = await hosted();
+      const page = joinPageWorker(t, { APP_STORE_ID: "", TESTFLIGHT_URL: BETA });
+      for (const agent of [AGENTS.android, AGENTS.mac, AGENTS.iphone18]) {
+        expect(await (await page.get(`/j/${joinCode}`, agent)).text()).not.toContain("testflight.apple.com");
+      }
+    });
+
+    test("once the app has an App Store id, the page reads as before and the beta link goes", async () => {
+      const { t, joinCode } = await hosted();
+      const page = joinPageWorker(t, { APP_STORE_ID: "1234567890", TESTFLIGHT_URL: BETA });
+      const response = await page.get(`/j/${joinCode}`, AGENTS.iphone26);
+      const html = await response.clone().text();
+      const text = await words(response);
+      expect(text).toContain("Tap Open on the Immersia card to join with nothing to install");
+      expect(html).toContain(`href="https://apps.apple.com/app/id1234567890"`);
+      expect(html).not.toContain("testflight.apple.com");
+    });
+
+    test("a setting that is not a public TestFlight link is left out, and the page reads as with none", async () => {
+      const { t, joinCode } = await hosted();
+      for (const setting of ["https://example.com/join/Ab12Cd34", "http://testflight.apple.com/join/Ab12Cd34", "testflight"]) {
+        const page = joinPageWorker(t, { APP_STORE_ID: "", TESTFLIGHT_URL: setting });
+        const response = await page.get(`/j/${joinCode}`, AGENTS.iphone26);
+        const html = await response.clone().text();
+        expect(await words(response)).toContain("Tap Open on the Immersia card");
+        expect(html).not.toContain(setting);
+      }
+    });
+  });
+
   test("Apple's association file names the app and the App Clip from configuration", async () => {
     const { t, page } = await hosted();
     const response = await page.get("/.well-known/apple-app-site-association");

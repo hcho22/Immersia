@@ -18,6 +18,9 @@
     "APP_CLIP_BUNDLE_ID": "app.immersiacamera.FilmJournal.Clip",
     // The app's App Store id, digits only; empty until the app has one, and the page then names no store.
     "APP_STORE_ID": "",
+    // The beta's public TestFlight link, https://testflight.apple.com/join/<code>, shown to a guest on an iPhone while
+    // APP_STORE_ID is empty; empty when there is none, and the page then names no way to get the app.
+    "TESTFLIGHT_URL": "",
     // The support address shown on every page (V2-FR-54).
     "SUPPORT_ADDRESS": "support@example.com",
     // Pictures in one part of the album's download: 20 on Cloudflare's free plan, up to 400 on a paid one, since the
