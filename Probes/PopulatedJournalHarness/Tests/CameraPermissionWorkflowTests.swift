@@ -26,7 +26,8 @@ import XCTest
         app.buttons["Open Camera"].tap()
         let guidance = app.staticTexts["Camera access is off. Allow Camera for Immersia in iPhone Settings. Saved captures are unchanged."]
         // The monitor runs only on an interaction made while the request is showing, which can appear late.
-        for _ in 0..<20 where !guidance.exists {
+        for _ in 0..<20 {
+            if guidance.exists { break }
             app.navigationBars.firstMatch.tap()
             _ = guidance.waitForExistence(timeout: 0.5)
         }
