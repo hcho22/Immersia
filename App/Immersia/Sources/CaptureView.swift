@@ -465,11 +465,22 @@ struct CaptureView: View {
                                 #if DEBUG
                                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { probe?.zoomSteps = $0 }
                                 #endif
+                                // Over the steps and 8 points past them at each side, short of the 12 to the focus
+                                // switch: VoiceOver finds an element by its frame, so one over the whole strip took
+                                // every touch meant for the switch and the 6×6's buttons. Of two in one place it finds
+                                // the one drawn first, so behind the steps this one took theirs.
+                                .overlay {
+                                    if let zoom = capture.zoom, let range = capture.zoomRange {
+                                        zoomElement(Color.clear.allowsHitTesting(false), zoom, in: range, controller: capture)
+                                            .accessibilityIdentifier("zoom")
+                                            .padding(.horizontal, -8)
+                                    }
+                                }
                                 .controlStripLine(.steps)
                         } else if sliders {
                             // The 6×6's steps' line, kept where its steps do not show, as on its front camera or before a
                             // lens reports them: as tall as the steps the iPhone's camera list gives for its rear camera,
-                            // or a line's 44 points where it has one rear lens.
+                            // or a line's 44 points where that list gives none.
                             Group {
                                 if capture.rearZoomSteps.isEmpty {
                                     Color.clear.frame(height: 44)
@@ -510,9 +521,18 @@ struct CaptureView: View {
         // Over the strip rather than in it, so the strip keeps its size. The controls under it stay as they are: the slide
         // that opened it is still theirs.
         .overlay {
-            if !steps.isEmpty, open == nil || zoomDial.isOpen, let zoom = capture.zoom, let range = capture.zoomRange {
-                zoomControl(zoom, in: range, steps: steps, controller: capture)
+            ZStack {
+                if zoomDial.isOpen, !steps.isEmpty, let zoom = capture.zoom, let range = capture.zoomRange {
+                    zoomElement(ZoomDial(zoom: zoom, range: range, steps: steps), zoom, in: range, controller: capture)
+                        .accessibilityIdentifier("zoom-dial")
+                        .gesture(zoomSlide(steps: steps, controller: capture, onDial: true))
+                        .transition(.opacity)
+                        #if DEBUG
+                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { probe?.zoomDial = $0 }
+                        #endif
+                }
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: zoomDial.isOpen)
         }
         .onChange(of: steps.isEmpty) { _, none in if none { zoomDial.close() } }
         .padding(.horizontal, 12)
@@ -525,27 +545,15 @@ struct CaptureView: View {
         }
     }
 
-    /// The zoom as VoiceOver has it, one adjustable control that stays where it is whether the Zoom Dial shows or not, and
-    /// the dial over it while a slide or a pinch holds it.
-    private func zoomControl(
-        _ zoom: Double, in range: CaptureZoomRange, steps: [ZoomStep], controller capture: CaptureController
+    /// `view` as the zoom VoiceOver has: one adjustable control, with the Zoom Steps while the Zoom Dial is closed and the
+    /// dial itself while it is open.
+    private func zoomElement(
+        _ view: some View, _ zoom: Double, in range: CaptureZoomRange, controller capture: CaptureController
     ) -> some View {
-        ZStack {
-            Color.clear.allowsHitTesting(false)
-            if zoomDial.isOpen {
-                ZoomDial(zoom: zoom, range: range, steps: steps)
-                    .gesture(zoomSlide(steps: steps, controller: capture, onDial: true))
-                    .transition(.opacity)
-                    #if DEBUG
-                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { probe?.zoomDial = $0 }
-                    #endif
-            }
-        }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: zoomDial.isOpen)
+        view
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Zoom")
         .accessibilityValue(ZoomText.spoken(zoom))
-        .accessibilityIdentifier(zoomDial.isOpen ? "zoom-dial" : "zoom")
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: self.zoom(to: ZoomScale.stepped(from: zoom, up: true, in: range), controller: capture)

@@ -36,6 +36,28 @@ import XCTest
         XCTAssertTrue(reads(app, "1 times"), "The lit step's own zoom")
     }
 
+    /// VoiceOver finds a control under a finger by its frame. The Zoom control once lay over the whole strip and took the
+    /// focus switch's and the 6×6's buttons' touches, which `isHittable` does not see.
+    func testTheZoomControlLeavesTheStripsOtherControlsInReach() {
+        let app = openCamera(["--medium-format"])
+        app.buttons["capture-focus-mode"].coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)).tap()
+        XCTAssertTrue(wait(app.buttons["capture-focus-mode"], value: "Manual"))
+        let zoom = control(app).frame
+        XCTAssertTrue(zoom.contains(app.buttons["zoom-1x"].frame), "Zoom is with its steps, at \(zoom)")
+        for name in ["capture-focus-mode", "strip-focus", "strip-exposure"] {
+            XCTAssertFalse(zoom.intersects(app.buttons[name].frame), "\(name) at \(app.buttons[name].frame), Zoom at \(zoom)")
+        }
+    }
+
+    /// The same on the Super 8, whose focus switch shares the steps' line.
+    func testTheZoomControlLeavesTheSuper8sFocusSwitchInReach() {
+        let app = openCamera(["--movie", "--super8"])
+        let zoom = control(app).frame
+        XCTAssertTrue(zoom.contains(app.buttons["zoom-1x"].frame), "Zoom is with its steps, at \(zoom)")
+        let focus = app.buttons["capture-focus-mode"].frame
+        XCTAssertFalse(zoom.intersects(focus), "The switch at \(focus), Zoom at \(zoom)")
+    }
+
     func testHoldingAStepOpensTheDialAndLeavesTheZoom() {
         let app = openCamera(["--medium-format"])
         app.buttons["zoom-3x"].press(forDuration: 0.8)

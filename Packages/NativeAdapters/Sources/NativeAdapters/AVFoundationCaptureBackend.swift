@@ -277,14 +277,10 @@ public actor AVFoundationCaptureBackend {
             zoom = next
             return
         }
+        // A change of camera ends a recording. `CaptureZoom` asks for none during one, and this holds it to that.
+        guard operations.operationID == nil else { throw NativeCaptureError.busy }
         let bias = active.exposureTargetBias
-        do {
-            try replaceInput(with: device, plan: plan)
-        } catch {
-            // The camera that ran is back in the session, on the format's own zoom.
-            try? applyLensBehavior(plan.behavior, to: active, zoomFactor: zoom?.deviceZoomFactor ?? 1, carryingExposureBias: bias)
-            throw error
-        }
+        try replaceInput(with: device, plan: plan)
         // A camera runs on the format the session gives it only once it is the input, and that format decides how far it
         // zooms and its native crops. It also resets the zoom factor, so the factor is set after it.
         let lenses = offeredRearLenses(for: plan)
@@ -311,20 +307,36 @@ public actor AVFoundationCaptureBackend {
 
     /// Replaces the session's camera with `device`, keeping its outputs, and holds the Camera's behavior on it. The movie
     /// session runs at `.inputPriority`, so the added camera keeps the format chosen here, exactly `movieFormatSize`.
+    /// Where it throws, the camera that ran is back in the session as `self.plan` and `zoom` have it, so neither ever
+    /// describes a camera that does not run.
     private func replaceInput(with device: AVCaptureDevice, plan: CaptureSessionPlan) throws {
         if plan.mediaKind == .movie { try selectMovieFormat(device) }
         let replacement = try AVCaptureDeviceInput(device: device)
+        let previous = input
         session.beginConfiguration()
-        defer { session.commitConfiguration() }
-        if let input { session.removeInput(input) }
-        guard session.canAddInput(replacement) else {
-            if let input, session.canAddInput(input) { session.addInput(input) }
-            throw NativeCaptureError.configurationFailed
+        do {
+            if let previous { session.removeInput(previous) }
+            guard session.canAddInput(replacement) else { throw NativeCaptureError.configurationFailed }
+            session.addInput(replacement)
+            input = replacement
+            ensureUnmirroredOutput()
+            try applyLensBehavior(plan.behavior, to: device)
+            session.commitConfiguration()
+        } catch {
+            if session.inputs.contains(replacement) { session.removeInput(replacement) }
+            input = nil
+            if let previous, session.canAddInput(previous) {
+                session.addInput(previous)
+                input = previous
+                ensureUnmirroredOutput()
+            }
+            session.commitConfiguration()
+            // The session gives a returned camera its format again, which resets its zoom, so this comes after the commit.
+            if let device = input?.device, let running = self.plan {
+                try? applyLensBehavior(running.behavior, to: device, zoomFactor: zoom?.deviceZoomFactor ?? 1)
+            }
+            throw error
         }
-        session.addInput(replacement)
-        input = replacement
-        ensureUnmirroredOutput()
-        try applyLensBehavior(plan.behavior, to: device)
     }
 
     /// Reads the rear lenses again once the session runs on its preset's format, and returns the zoom to 1x, where every

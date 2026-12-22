@@ -3608,8 +3608,10 @@ Both apps' ends, a screen recording, and what the slide feels like beside the Ca
 ### ZD02 - Passing each lens on Auto
 
 **Steps.** On the 6×6 on **Auto**, slide slowly from the widest step to past the longest, and back, in daylight at a scene a few metres away. Do it again in dim light, and very close to an object.
+Then open the camera five times on each of the 6×6, the Super 8 and the 16mm, on **Auto** where the Camera has that switch, and on the 6×6 go to the front camera and back five times, watching the first moment of the picture each time.
 
-**Expect.** The picture never goes black or freezes as a lens takes over. A small shift of the view or the color at a lens is the iPhone's own, as in its Camera app.
+**Expect.** Each opening and each return from the front camera shows the 1x picture from its first moment, never the widest lens's picture first.
+The picture never goes black or freezes as a lens takes over. A small shift of the view or the color at a lens is the iPhone's own, as in its Camera app.
 
 **What is a finding and not a failure.** In dim light or very close, the longest lens may not take over and the 1x lens's picture is enlarged instead, as in the Camera app.
 

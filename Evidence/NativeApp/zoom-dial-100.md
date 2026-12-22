@@ -24,16 +24,17 @@ The simulator has no rear camera.
 Debug builds give the shooting screen a stand-in with an iPhone 13 Pro's three lenses (`StandInCamera`), which follows the same `CaptureZoom` rules as the real one and takes no picture.
 The runs below are on an iPhone 17 Pro simulator with iOS 27.2.
 
-The first run found four faults, all fixed:
+The first runs and the code review found five faults, all fixed:
 
 - A slide or a hold on the Zoom Steps never opened the dial. The steps are buttons, and SwiftUI gave the touch to them alone, so the slide's recognizer never began. It now runs beside them, and beside no scrolling; a step takes no lift while the dial is open.
 - Held sideways, the ruler's mark stood at the end of the turned number and read as a minus sign, "-1.7x". Sideways there is no mark: the zoom itself stands on the ruler at its place.
 - At the larger text sizes "0.5" ran into the ruler's first tick. The ruler now leaves each number the room it measures.
 - The row of steps was a third of a point wider with one step lit than with another, since the lit label's weight is wider. Every label now keeps the lit weight's room.
+- VoiceOver's Zoom control lay over the whole control strip. UIKit's accessibility hit test gave it every touch on the focus switch and on the 6×6's Focus and Exposure buttons, while XCTest's `isHittable` called them all in reach. It now takes the Zoom Steps' room and 8 points at each side, and the dial while that is open. The same hit test then gave each step, the switch and both buttons their own touches, on the 6×6 and the Super 8.
 
-`ZoomDialWorkflowTests` (8 tests in the workflow harness) then covers a tap on a step, a slide between two lenses and to both ends, a hold, a pinch, zoom while a clip records, a clip started in Fixed, and a hold and a slide at an accessibility text size.
+`ZoomDialWorkflowTests` (10 tests in the workflow harness) then covers a tap on a step, the strip's other controls clear of VoiceOver's Zoom control, a slide between two lenses and to both ends, a hold, a pinch, zoom while a clip records, a clip started in Fixed, and a hold and a slide at an accessibility text size.
 The hosted `CaptureSidewaysTests` measure the strip, the Viewfinder area and the focus switch with the dial closed and open on the three Cameras, at all 12 text sizes upright and at three of them sideways: none moves or changes size.
-`ZoomDialTests` covers the ruler's arithmetic, the haptic ticks, VoiceOver's steps and the second the dial stays.
+`ZoomDialTests` covers the ruler's arithmetic, the haptic ticks, VoiceOver's steps, the second the dial stays, and a zoom asked for while a capture saves, which is reached once it has.
 
 The harness keeps the dial for 3 seconds instead of one, because `waitForExistence` first looks about a second after it is called.
 XCTest cannot make VoiceOver's adjustment on a control that is not a slider, so its steps are tested as arithmetic and VoiceOver in use is a phone's to show (ZD10).
