@@ -36,7 +36,8 @@ These are older iPhones' files and the exposure is simulated, so they show that 
   - With it the Disposable's contrast goes from 1.1 to 1.25, saturation from 1.1 to 1.2 and the green layer's share of blue from -0.05 to 0.08, which leans the sky to cyan and not to violet; black goes from 0.015 to 0.01, so the deepest black stays inside ADR 0013's limit.
   - Grain, lens, flash and every other value are the same, and so is every other Camera and Film Stock.
   - `FilmLook.disposableVersion5` keeps versions 3 to 5's Disposable. A Film loaded before this build records its own version and keeps that print.
-- **What a new Film records**: `CameraCatalog.treatmentVersion` and, for Group Films, `CameraPackageVersion` in `Backend/convex/lib/versions.ts`, both "film-look-6".
+- **What a new Film records**: `CameraCatalog.treatmentVersion`, "film-look-6". A Group Film records the version the Host's phone sends at Load Film, which is the same value from the Host's app.
+  `CameraPackageVersion` in `Backend/convex/lib/versions.ts` moves with it, but only labels the server's own proof events; changing it changes no Group Film.
 - **Words**: Load Film says "no exposure control" where it said "fixed exposure"; the note on a lens that cannot hold an exposure says "Dim scenes come out brighter on this lens" where it said "Fixed exposure unavailable on this lens"; the product site's chip says "Point and shoot".
 - **The introduction's and the site's Disposable picture** is developed again with version 6, from the same photograph (`introduction-089.md`).
 
@@ -63,7 +64,7 @@ Reverting: once a build with version 6 has shipped, a build that does not know `
 Run on 2026-12-22 with Xcode 27.3 and an iPhone 17 Pro simulator on iOS 27.2:
 
 - `NativeAdaptersTests/CaptureBehaviorTests`: the rule at full sun, at EV 12 exactly, on a dull day, in a dim room and with a failed reading; the reading that settles; the half-second limit. Each of the three tests fails when its behavior is broken and passes ten times in a row with it.
-- `RenderCoreTests/FilmLookTests`, `InstantVersionTests` and `FilmStockRenderTests`: version 6 changes the Disposable alone, versions 3 to 5 keep the darker print value for value, and a kept blue sky stays blue and below white.
+- `RenderCoreTests/FilmLookTests`, `InstantVersionTests` and `FilmStockRenderTests`: version 6 changes the Disposable alone, versions 3 to 5 keep the darker print value for value, and a kept blue sky stays blue and below white. The ranking of grain across the Cameras, the print curve, the soft dark corners and the 16mm's glow are held on the version a new Film gets.
 - `FilmRuntimeTests/TreatmentVersionDevelopmentTests`: a Disposable Film loaded under version 5 with an exposure still to take keeps version 5's print for both, and a new Film's print is lighter.
 - The app's hosted tests of the shooting screen, the introduction and the Film Journal (92), and the Film Stock and introduction screen tests (9), which hold the new words on Load Film.
 

@@ -328,6 +328,8 @@ final class FilmLookTests: XCTestCase {
                        "Without flash, version 5 is version 4")
         let plain = try render(scene, camera: .instant1970s, filmStock: nil, version: "film-look-5")
         let flashed = try render(scene, camera: .instant1970s, filmStock: nil, version: "film-look-5", flashFired: true)
+        XCTAssertEqual(try render(scene, camera: .instant1970s, filmStock: nil, version: Self.today.rawValue, flashFired: true).bytes,
+                       flashed.bytes, "A Film loaded today keeps the flash look")
         let center = (x: 170..<230, y: 170..<230), corner = (x: 0..<40, y: 0..<40)
         let plainFalloff = plain.meanLuminance(x: center.x, y: center.y) - plain.meanLuminance(x: corner.x, y: corner.y)
         let flashFalloff = flashed.meanLuminance(x: center.x, y: center.y) - flashed.meanLuminance(x: corner.x, y: corner.y)
@@ -462,7 +464,7 @@ final class FilmLookTests: XCTestCase {
         try requireTetrahedralReader()
         var grain: [String: Double] = [:]
         for (camera, filmStock) in Self.treatments {
-            var treatment = FilmLook.treatment(version: .four, camera: camera, filmStock: filmStock)
+            var treatment = FilmLook.treatment(version: Self.today, camera: camera, filmStock: filmStock)
             treatment.lens = FilmLook.Lens()
             treatment.gate = nil
             treatment.halation = nil
@@ -503,7 +505,7 @@ final class FilmLookTests: XCTestCase {
     /// Grain adds texture without moving the tone: an even mid-gray keeps its level.
     func testGrainKeepsTheTone() throws {
         for (camera, filmStock) in Self.treatments {
-            var treatment = FilmLook.treatment(version: .four, camera: camera, filmStock: filmStock)
+            var treatment = FilmLook.treatment(version: Self.today, camera: camera, filmStock: filmStock)
             treatment.lens = FilmLook.Lens()
             treatment.gate = nil
             treatment.halation = nil
@@ -524,7 +526,7 @@ final class FilmLookTests: XCTestCase {
         // `ScenePassesTests` and `MediumFormatPassesTests` hold that.
         for (camera, filmStock, softens) in [(CameraID.disposable1990s, FilmStock?.none, true), (.super8HomeMovie, nil, true),
                                             (.cinema16mm, .blackAndWhite, true), (.mediumFormat6x6, .blackAndWhite, false)] {
-            var treatment = FilmLook.treatment(version: .four, camera: camera, filmStock: filmStock)
+            var treatment = FilmLook.treatment(version: Self.today, camera: camera, filmStock: filmStock)
             treatment.emulsion = Self.identity(grain: FilmLook.Grain(amplitude: 0, size: 0))
             treatment.gate = nil
             let pixels = try render(checks, treatment: treatment)
@@ -631,7 +633,7 @@ final class FilmLookTests: XCTestCase {
             "inputColor1": CIColor(red: 0.01, green: 0.01, blue: 0.01, colorSpace: Self.linear)!
         ])!.outputImage!.cropped(to: CGRect(x: 0, y: 0, width: 960, height: 960))
         for filmStock in [FilmStock.color, .blackAndWhite] {
-            var glowing = FilmLook.treatment(version: .four, camera: .cinema16mm, filmStock: filmStock)
+            var glowing = FilmLook.treatment(version: Self.today, camera: .cinema16mm, filmStock: filmStock)
             var plain: FilmLook.Treatment
             if let scene = glowing.scene {
                 // The color stock glows in scene light, before its film: its halation alone, and then without it.
