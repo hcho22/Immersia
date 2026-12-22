@@ -223,6 +223,24 @@ final class ZoomStepTests: XCTestCase {
         XCTAssertEqual(labels(wideOnly), ["1x", "2x"], "The wide lens keeps its own native crop")
     }
 
+    /// The plan the captain approved on 2026-12-21: on an iPhone whose combined camera has no movie size matching the wide
+    /// lens's, clips zoom on one lens at a time (ADR 0036).
+    func testAClipUsesTheCombinedCameraOnlyWhereItRecordsTheWideLensMovieSize() throws {
+        let size = Format(width: 1440, height: 1080)
+        let rear = RearLensCapabilities(
+            lenses: [.init(.ultraWide, displayFactor: 0.5), .init(.wide, displayFactor: 1), .init(.telephoto, displayFactor: 3)],
+            combinedCamera: .init(displayMultiplier: 0.5, maximumZoomFactor: 180))
+        func camera(_ combinedFormats: [Format]) -> CaptureZoom.Camera {
+            let movie = MovieCaptureFormat.lensesRecordingTheWideLensFormat(
+                rear, formats: { _ in [size] }, combinedFormats: combinedFormats,
+                dimensions: { ($0.width, $0.height) }, recordsMovieFrameRate: { $0.thirty })
+            return CaptureZoom(mediaKind: .movie, lenses: movie, holdsFocus: false).zoomed(to: 3.5, during: .idle).camera
+        }
+        XCTAssertEqual(camera([Format(width: 1920, height: 1080), size]), .combined)
+        XCTAssertEqual(camera([Format(width: 1920, height: 1080)]), .lens(.telephoto), "No 4:3 size")
+        XCTAssertEqual(camera([Format(width: 1440, height: 1080, thirty: false)]), .lens(.telephoto), "Too slow")
+    }
+
     func testAZoomStepLensRecordsExactlyTheWideLensMovieSize() {
         let formats = [Format(width: 1920, height: 1440), Format(width: 1440, height: 1080, thirty: false),
                        Format(width: 1440, height: 1080)]
