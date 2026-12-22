@@ -143,6 +143,7 @@ The harness forwards its scene's phase to `JournalModel.sceneChanged(to:)`, as t
 `--open-film` leaves the seeded `--medium-format` or `--movie` Film open with its saved captures, where it is otherwise finished early and developed, so its Film actions menu offers the early finish (`FinishEarlyWorkflowTests`).
 `--stand-in-camera` gives the shooting screen a stand-in for the rear camera the simulator lacks, an iPhone 13 Pro's three lenses, so the Zoom Steps, the Zoom Dial and the pinch can be used there by the rules the real camera follows (`App/Immersia/Sources/StandInCamera.swift`, Debug builds only; `ZoomDialWorkflowTests`, [100](../../Evidence/NativeApp/zoom-dial-100.md)).
 It also keeps the dial open for 3 seconds after a lift instead of one, so XCTest, which first looks about a second after it is asked to wait, sees it.
+`--zoom-dial-stay` with a number keeps it that many seconds, and with `app` leaves it the app's own second, as for a recording of the dial as people see it.
 It shows no picture and saves nothing.
 `--photo-source PATH` and
 `--movie-source PATH` capture an existing still or silent movie instead of the generated fixtures, so screenshots can

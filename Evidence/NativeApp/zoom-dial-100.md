@@ -33,11 +33,12 @@ The runs and the code review found six faults, all fixed:
 - VoiceOver's Zoom control lay over the whole control strip. UIKit's accessibility hit test gave it every touch on the focus switch and on the 6×6's Focus and Exposure buttons, while XCTest's `isHittable` called them all in reach. It now takes the Zoom Steps' room and 8 points at each side, and the dial while that is open. The same hit test then gave each step, the switch and both buttons their own touches, on the 6×6 and the Super 8.
 - A quick slide zoomed less than the finger moved. The recognizer started counting where its first move ended, so all of that move past the 8 points that begin a slide was lost: a slow run read 1.6x where the slide gives 1.8x. It now loses the 8 points only.
 
-`ZoomDialWorkflowTests` (10 tests in the workflow harness) then covers a tap on a step, the strip's other controls clear of VoiceOver's Zoom control, a slide between two lenses and to both ends, a hold, a pinch, zoom while a clip records, a clip started in Fixed, and a hold and a slide at an accessibility text size.
+`ZoomDialWorkflowTests` (13 tests in the workflow harness) then covers a tap on a step, the strip's other controls clear of VoiceOver's Zoom control, a slide between two lenses and to both ends, a hold, a hold that goes on to slide, a finger put back on the open dial, a pinch to both ends that leaves the picture's place alone, a slide, a tap and a pinch while a clip records, a clip started in Fixed, and a hold and a slide at an accessibility text size.
 The hosted `CaptureSidewaysTests` measure the strip, the Viewfinder area and the focus switch with the dial closed and open on the three Cameras, at all 12 text sizes upright and at three of them sideways: none moves or changes size.
 `ZoomDialTests` covers the ruler's arithmetic, the haptic ticks, VoiceOver's steps, the second the dial stays, and a zoom asked for while a capture saves, which is reached once it has, and a quick finger's first move.
 
-The harness keeps the dial for 3 seconds instead of one, because `waitForExistence` first looks about a second after it is called.
+The harness keeps the dial for 3 seconds instead of one, because `waitForExistence` first looks about a second after it is called; `--zoom-dial-stay` sets another time, or the app's own second.
+XCTest is slower from one gesture to the next than that second, so a finger put back on the open dial is tested with a longer stay.
 XCTest cannot make VoiceOver's adjustment on a control that is not a slider, so its steps are tested as arithmetic and VoiceOver in use is a phone's to show (ZD10).
 
 The pictures: [the 6×6's dial](zoom-dial-100/6x6-dial.png), [its steps at 1.8x](zoom-dial-100/6x6-steps-at-1.8x.png) and [the Super 8's dial held sideways](zoom-dial-100/super8-dial-sideways.png).

@@ -199,10 +199,11 @@ private struct FixtureTrialStore: DeviceTrialStoring {
         }
         // `--stand-in-camera` runs the shooting screen on an iPhone 13 Pro's rear lenses by the app's own zoom rules, since
         // the simulator has no camera. It takes no picture, and its Zoom Dial stays 3 seconds after a lift, long enough for
-        // XCTest to see it.
+        // XCTest to see it, or the number of seconds after `--zoom-dial-stay`, or the app's own one with `app` there.
         if arguments.contains("--stand-in-camera") {
             scenario.model.capture.setForTesting(standIn: .threeLenses)
-            ZoomDialHold.staysAfterLift = .seconds(3)
+            let named = arguments.firstIndex(of: "--zoom-dial-stay").map { arguments[$0 + 1] } ?? "3"
+            if let seconds = Double(named) { ZoomDialHold.staysAfterLift = .seconds(seconds) }
         }
         scenario.model.refresh()
         try await scenario.inspect(reason: reopening ? "reopen" : "seeded")

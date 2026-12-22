@@ -66,8 +66,49 @@ import XCTest
         XCTAssertTrue(dial(app).waitForNonExistence(timeout: 5))
     }
 
+    /// The finger that held goes on to slide without lifting, and no part of its slide is lost: 60 points are 2x.
+    func testAHoldThatSlidesZoomsBeforeItLifts() {
+        for camera in [["--medium-format"], ["--movie", "--super8"]] {
+            let app = openCamera(camera + Self.appsOwnStay)
+            slide(app.buttons["zoom-3x"], by: -60, afterHolding: 0.8)
+            XCTAssertTrue(reads(app, "2 times"), "\(camera) \(zoom(app))")
+        }
+    }
+
+    func testAFingerBackOnTheOpenDialSlidesItOnThe6x6() {
+        checkAFingerBackOnTheOpenDial(["--medium-format"], most: "15 times")
+    }
+
+    func testAFingerBackOnTheOpenDialSlidesItOnTheSuper8() {
+        checkAFingerBackOnTheOpenDial(["--movie", "--super8"], most: "9 times")
+    }
+
+    /// The dial stays so that another slide can go on from it. Every touch after the first lands near an end of the dial,
+    /// clear of the steps, so it can zoom only while the dial is open.
+    private func checkAFingerBackOnTheOpenDial(_ camera: [String], most: String) {
+        // Longer than a slow machine takes from one gesture to the next.
+        let app = openCamera(camera + ["--zoom-dial-stay", "20"])
+        let steps = app.buttons["zoom-0.5x"].frame.union(app.buttons["zoom-3x"].frame)
+        slide(app.buttons["zoom-1x"], by: -60)
+        XCTAssertTrue(dial(app).waitForExistence(timeout: 2))
+        let opened = factor(app), open = dial(app).frame
+        XCTAssertLessThan(open.minX + 0.08 * open.width, steps.minX)
+        XCTAssertGreaterThan(open.minX + 0.92 * open.width, steps.maxX)
+        slide(dial(app), at: 0.92, by: -60)
+        // The open dial takes the touch at once: all 60 points count, and 60 are one doubling.
+        XCTAssertTrue((1.95...2.1).contains(factor(app) / opened), "\(opened) then \(factor(app))")
+        XCTAssertTrue(dial(app).exists)
+        slide(dial(app), at: 0.08, by: 300)
+        XCTAssertTrue(reads(app, "0.5 times"), zoom(app))
+        XCTAssertTrue(dial(app).exists)
+        slide(dial(app), at: 0.92, by: -310)
+        XCTAssertTrue(reads(app, most), zoom(app))
+        XCTAssertTrue(dial(app).exists)
+        snapshot(app, "Dial-at-\(most)")
+    }
+
     func testASlideReachesBothEnds() {
-        let app = openCamera(["--medium-format"])
+        let app = openCamera(["--medium-format"] + Self.appsOwnStay)
         slide(app.buttons["zoom-3x"], by: -260)
         XCTAssertTrue(reads(app, "15 times") || zoom(app) == "15 times", zoom(app))
         XCTAssertTrue(dial(app).waitForNonExistence(timeout: 5))
@@ -80,19 +121,26 @@ import XCTest
     func testPinchingThePictureZooms() {
         let app = openCamera(["--medium-format"])
         let picture = app.otherElements["viewfinder"]
+        let place = picture.frame
         picture.pinch(withScale: 2, velocity: 1)
         XCTAssertTrue(dial(app).waitForExistence(timeout: 2), "The dial shows how far")
-        let near = Double(zoom(app).replacingOccurrences(of: " times", with: "")) ?? 0
+        XCTAssertEqual(picture.frame, place, "The pinch zooms the picture and leaves its place")
+        let near = factor(app)
         XCTAssertGreaterThan(near, 1.4)
         XCTAssertTrue(dial(app).waitForNonExistence(timeout: 5))
         picture.pinch(withScale: 0.4, velocity: -1)
         XCTAssertTrue(dial(app).waitForExistence(timeout: 2))
-        XCTAssertLessThan(Double(zoom(app).replacingOccurrences(of: " times", with: "")) ?? 99, near)
+        XCTAssertLessThan(factor(app), near)
+        for _ in 0..<5 where zoom(app) != "15 times" { picture.pinch(withScale: 4, velocity: 3) }
+        XCTAssertEqual(zoom(app), "15 times")
+        for _ in 0..<6 where zoom(app) != "0.5 times" { picture.pinch(withScale: 0.2, velocity: -3) }
+        XCTAssertEqual(zoom(app), "0.5 times")
+        XCTAssertEqual(picture.frame, place)
     }
 
     /// A Super 8 clip in Auto zooms over the whole range, to 9x.
     func testTheZoomWorksWhileAClipRecords() {
-        let app = openCamera(["--movie", "--super8"])
+        let app = openCamera(["--movie", "--super8"] + Self.appsOwnStay)
         app.buttons["capture-shutter"].tap()
         XCTAssertTrue(app.buttons["Stop recording"].waitForExistence(timeout: 5))
         app.buttons["zoom-0.5x"].tap()
@@ -101,6 +149,8 @@ import XCTest
         XCTAssertTrue(reads(app, "3 times"))
         slide(app.buttons["zoom-3x"], by: -200)
         XCTAssertTrue(reads(app, "9 times"), zoom(app))
+        app.otherElements["viewfinder"].pinch(withScale: 0.5, velocity: -1)
+        XCTAssertLessThan(factor(app), 8)
         XCTAssertTrue(app.buttons["Stop recording"].exists, "The clip still records")
     }
 
@@ -140,6 +190,9 @@ import XCTest
 
     // MARK: Helpers
 
+    /// The dial goes a second after the lift, as in the app, for a test that never waits for it to show.
+    private static let appsOwnStay = ["--zoom-dial-stay", "app"]
+
     private func openCamera(_ arguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--hide-inspection-bar", "--open-film", "--stand-in-camera"] + arguments
@@ -164,6 +217,8 @@ import XCTest
 
     private func zoom(_ app: XCUIApplication) -> String { control(app).value as? String ?? "" }
 
+    private func factor(_ app: XCUIApplication) -> Double { Double(zoom(app).replacingOccurrences(of: " times", with: "")) ?? .nan }
+
     private func reads(_ app: XCUIApplication, _ value: String) -> Bool { wait(control(app), value: value) }
 
     private func wait(_ element: XCUIElement, value: String) -> Bool {
@@ -172,9 +227,9 @@ import XCTest
     }
 
     /// One held drag along the strip, at rest before it lifts.
-    private func slide(_ element: XCUIElement, by points: CGFloat) {
-        let start = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        start.press(forDuration: 0.02, thenDragTo: start.withOffset(CGVector(dx: points, dy: 0)), withVelocity: .default,
+    private func slide(_ element: XCUIElement, at x: CGFloat = 0.5, by points: CGFloat, afterHolding held: Double = 0.02) {
+        let start = element.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
+        start.press(forDuration: held, thenDragTo: start.withOffset(CGVector(dx: points, dy: 0)), withVelocity: .default,
                     thenHoldForDuration: 0.2)
     }
 
