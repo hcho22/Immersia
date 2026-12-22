@@ -82,4 +82,30 @@ final class ZoomDialTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(1_500))
         XCTAssertFalse(hold.isOpen)
     }
+
+    /// A slide under way as the shutter is pressed goes on once the capture has saved, also when the save's end is heard
+    /// before the camera's refusal: the request was lost then, and the steps kept showing a zoom the camera did not have.
+    func testAZoomHeldUpByASaveIsReachedWhenTheSaveEnds() async throws {
+        for endIsHeardFirst in [true, false] {
+            let request = ZoomRequest()
+            var asked: [Double] = []
+            var saving = true
+            request.ask(for: 2.4, carryOut: { factor in
+                asked.append(factor)
+                guard saving else { return .allowed }
+                if endIsHeardFirst { saving = false; request.askAgain() }
+                return .blockedDuring(.savingPhoto)
+            }, failure: { XCTFail($0) })
+            try await Task.sleep(for: .milliseconds(100))
+            if !endIsHeardFirst {
+                XCTAssertEqual(request.wanted, 2.4, "Kept while the capture saves")
+                XCTAssertEqual(asked, [2.4], "Asked once while the capture saves")
+                saving = false
+                request.askAgain()
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            XCTAssertEqual(asked, [2.4, 2.4], "The end heard first: \(endIsHeardFirst)")
+            XCTAssertNil(request.wanted)
+        }
+    }
 }

@@ -25,11 +25,7 @@ final class CaptureController {
     /// any session starts and without asking for the camera, so the 6×6's strip keeps their room while they do not show,
     /// on the front camera or before a lens reports them. Empty before the camera list is read.
     private(set) var rearZoomSteps: [ZoomStep] = []
-    /// The zoom the person last asked for and the camera has not yet reached, or nil.
-    private var requestedZoom: Double?
-    /// Whether requests are being carried out. A slide asks far faster than a camera changes lenses, so only the newest
-    /// request is, one at a time.
-    private var isZooming = false
+    private let zoomRequest = ZoomRequest()
     /// The scene is dim enough that the Disposable's fixed exposure would develop dark (`LowLightCue`).
     private(set) var isLowLight = false
     /// A permission note independent of transient camera errors, so an unavailable or interrupted camera cannot hide it.
@@ -236,7 +232,7 @@ final class CaptureController {
         guard let backend else { return }
         let request = sessionRequest
         let next: CapturePosition = position == .rear ? .front : .rear
-        requestedZoom = nil
+        zoomRequest.drop()
         try await backend.switchLens(to: next)
         position = next
         if request == sessionRequest {
@@ -263,7 +259,7 @@ final class CaptureController {
     }
 
     /// How far the rear camera is zoomed, as the person last asked, or nil where there is no zoom.
-    var zoom: Double? { controls.captureZoom.map { requestedZoom ?? $0.factor } }
+    var zoom: Double? { controls.captureZoom.map { zoomRequest.wanted ?? $0.factor } }
 
     /// How far it can go now: while a clip records in Fixed, only as far as its lens does.
     var zoomRange: CaptureZoomRange? { controls.captureZoom?.range(during: phase) }
@@ -281,27 +277,9 @@ final class CaptureController {
     /// Zooms the 6×6, Super 8 or 16mm rear camera, as near `factor` as its range allows, also while a clip records.
     func zoom(to factor: Double, failure: @escaping @MainActor (String) -> Void) {
         guard zoomIsAvailable, let zoomRange else { return }
-        requestedZoom = zoomRange.clamped(factor)
-        reachRequestedZoom(failure: failure)
-    }
-
-    private func reachRequestedZoom(failure: @escaping @MainActor (String) -> Void = { _ in }) {
-        guard !isZooming, requestedZoom != nil else { return }
-        isZooming = true
-        Task {
-            defer { isZooming = false }
-            while let wanted = requestedZoom {
-                do {
-                    let decision = try await carryOutZoom(to: wanted)
-                    // The save under way ends with an event, which asks again (`updatePhase`).
-                    if case .blockedDuring(let phase) = decision, phase != .interrupted { return }
-                } catch {
-                    requestedZoom = nil
-                    if let message = FailureCopy.message(for: error) { failure(message) }
-                }
-                if requestedZoom == wanted { requestedZoom = nil }
-            }
-        }
+        zoomRequest.ask(for: zoomRange.clamped(factor), carryOut: { [weak self] factor in
+            try await self?.carryOutZoom(to: factor) ?? .notOffered
+        }, failure: failure)
     }
 
     private func carryOutZoom(to factor: Double) async throws -> ZoomDecision {
@@ -453,7 +431,54 @@ final class CaptureController {
     private func updatePhase(_ backend: AVFoundationCaptureBackend?) async {
         phase = await backend?.phase ?? .interrupted
         updateOrientation()
-        if phase == .interrupted { requestedZoom = nil } else { reachRequestedZoom() }
+        if phase == .interrupted { zoomRequest.drop() } else { zoomRequest.askAgain() }
+    }
+}
+
+/// The zoom the person last asked for and the camera has not yet reached. A slide asks far faster than a camera changes
+/// lenses, so only the newest request is carried out, one at a time, and one a save under way holds up is asked for again.
+@MainActor @Observable
+final class ZoomRequest {
+    private(set) var wanted: Double?
+    private var carryOut: @MainActor (Double) async throws -> ZoomDecision = { _ in .notOffered }
+    private var failure: @MainActor (String) -> Void = { _ in }
+    private var isAsking = false
+    private var asksAgain = false
+
+    func ask(
+        for factor: Double, carryOut: @escaping @MainActor (Double) async throws -> ZoomDecision,
+        failure: @escaping @MainActor (String) -> Void
+    ) {
+        wanted = factor
+        self.carryOut = carryOut
+        self.failure = failure
+        askAgain()
+    }
+
+    func drop() { wanted = nil }
+
+    /// Called as the capture phase changes. The save's end can be heard here before the refusal the save caused, so one
+    /// heard while the camera is being asked is kept for after its answer.
+    func askAgain() {
+        guard wanted != nil else { return }
+        guard !isAsking else { asksAgain = true; return }
+        isAsking = true
+        Task {
+            defer { isAsking = false }
+            while let wanted {
+                asksAgain = false
+                do {
+                    if case .blockedDuring(let phase) = try await carryOut(wanted), phase != .interrupted {
+                        if asksAgain { continue }
+                        return
+                    }
+                } catch {
+                    self.wanted = nil
+                    if let message = FailureCopy.message(for: error) { failure(message) }
+                }
+                if self.wanted == wanted { self.wanted = nil }
+            }
+        }
     }
 }
 
