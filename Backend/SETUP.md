@@ -119,6 +119,10 @@ It holds no credential for the picture bucket: it asks the Convex deployment for
 The bucket of step 4 stays private, with no binding to the Worker.
 
 1. Copy `Backend/worker/wrangler.example.jsonc` to `Backend/worker/wrangler.jsonc` (git ignores it) and fill it in: the join host as the route's custom domain, `CONVEX_SITE_URL` (the deployment's `https://<name>.convex.site` of step 2), `APPLE_TEAM_ID`, the two bundle identifiers, `SUPPORT_ADDRESS`, and `APP_STORE_ID` once the app has one (until then the page names no store and shows no App Clip card).
+   While Immersia is a TestFlight beta, set `TESTFLIGHT_URL` to the beta's public link, `https://testflight.apple.com/join/<code>` (App Store Connect, TestFlight, an external group's Public Link).
+   An App Clip card appears only for a version released on the App Store, so with `TESTFLIGHT_URL` set and `APP_STORE_ID` empty the page tells a guest on an iPhone to install TestFlight and the beta, and links the beta.
+   With `APP_STORE_ID` set the page ignores `TESTFLIGHT_URL`; with neither it reads as with `APP_STORE_ID` empty, naming no way to get the app.
+   The Worker leaves out a value that is not such a link.
 2. Generate the secret the Worker and the deployment share, set it on the deployment in step 5 as `WEB_GATEWAY_SECRET`, and give the same value to the Worker: `npx wrangler secret put WEB_GATEWAY_SECRET` from `Backend/worker`.
    Without it on both sides the Worker shows no event and no picture.
 3. `ALBUM_PART_PICTURES` is how many pictures one part of the album's download holds.
@@ -266,7 +270,7 @@ An App Clip opens from a link or a QR code only once a version of the app that h
    Apple matches invocation URLs by prefix, so this one experience covers every event's link, `https://<join host>/j/<code>`, and passes the whole link to the App Clip.
    The demo link cannot be used: it carries no parameters, so it could not say which event was scanned (the OC-1 record).
 4. Read the domain's status in the build's App Clip section, which shows whether Apple could validate the association file of step 4a.
-5. Set `APP_STORE_ID` in the Worker's configuration and deploy it again, so the join page shows the App Clip card and the App Store link.
+5. Set `APP_STORE_ID` in the Worker's configuration and deploy it again, so the join page shows the App Clip card and the App Store link in place of the TestFlight beta's.
 6. In the review notes, say that the App Clip joins a photo event by its link with a name only, that everything it does the full app does, and that it has no purchase, no sign-in and no advertising (guideline 2.5.16).
 7. App Clips are not offered to an Apple Account of a child under 13 or with Ask to Buy on; those guests install the full app, which the join page tells them.
 
@@ -309,7 +313,7 @@ The app holds no product, size, price or free amount: it asks the server what is
 | `IMMERSIA_APP_GROUP` | `Server.local.xcconfig` | No | Apple, step 1a |
 | `IMMERSIA_CLIP_ENTITLEMENTS`, `IMMERSIA_V2_WITH_CLIP_ENTITLEMENTS` | `Server.local.xcconfig` | No | `Config/ImmersiaClip.entitlements`, `Config/ImmersiaV2WithClip.entitlements` |
 | `WEB_GATEWAY_SECRET` | Convex environment and the Worker's secret | Yes | Generated, steps 4a and 5 |
-| `CONVEX_SITE_URL`, `APPLE_TEAM_ID`, `APP_BUNDLE_ID`, `APP_CLIP_BUNDLE_ID`, `APP_STORE_ID`, `SUPPORT_ADDRESS`, `ALBUM_PART_PICTURES` | `Backend/worker/wrangler.jsonc` | No | Convex, Apple and the operator, step 4a |
+| `CONVEX_SITE_URL`, `APPLE_TEAM_ID`, `APP_BUNDLE_ID`, `APP_CLIP_BUNDLE_ID`, `APP_STORE_ID`, `TESTFLIGHT_URL`, `SUPPORT_ADDRESS`, `ALBUM_PART_PICTURES` | `Backend/worker/wrangler.jsonc` | No | Convex, Apple and the operator, step 4a |
 | `JOIN_CODE_SECRET` | Convex environment | Yes | Generated, step 5 |
 | `SUPPORT_REPORT_WEBHOOK_URL` | Convex environment | No | The relay, step 5a |
 | `SUPPORT_REPORT_WEBHOOK_SECRET` | Convex environment and the relay | Yes | Generated, step 5 |

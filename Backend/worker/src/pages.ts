@@ -45,6 +45,10 @@ export type Page = { status: "unknown" } | { status: "unavailable" } | { status:
 export type AppLinks = {
   // The App Store id of Immersia, once it has one; the App Clip's bundle identifier.
   appStoreId?: string;
+  // The public TestFlight link of Immersia's beta (https://testflight.apple.com/join/<code>). Read only while there is
+  // no App Store id: an App Clip card appears only for a version released on the App Store, so until then a guest
+  // needs the beta.
+  testFlightUrl?: string;
   appClipBundleId?: string;
   supportAddress?: string;
 };
@@ -196,9 +200,17 @@ function deviceNote(device: Device, revealed: boolean): string {
 }
 
 // How an iPhone joins: the mini-app with nothing to install, or the full app where the mini-app cannot open, such as
-// a child's Apple Account or one with Ask to Buy, where Apple does not offer App Clips.
+// a child's Apple Account or one with Ask to Buy, where Apple does not offer App Clips. While Immersia is only a
+// TestFlight beta, Apple shows no App Clip card for a scan or a link, so the page sends the guest to the beta instead.
 function joinRoute(links: AppLinks, device: Device): string {
   if (device === "iphoneTooOld" || !isIPhone(device)) return "";
+  if (!links.appStoreId && links.testFlightUrl) {
+    return `<div class="note">
+<p class="lead">Join on this iPhone</p>
+<p>Immersia is in beta on TestFlight. Install TestFlight and the Immersia beta, then open this link again to give a name, take a Roll and start shooting.</p>
+<a class="action" href="${escapeHtml(links.testFlightUrl)}">Get the Immersia beta</a>
+</div>`;
+  }
   return `<div class="note">
 <p class="lead">Join on this iPhone</p>
 <p>Tap <strong>Open</strong> on the Immersia card to join with nothing to install: give a name, take a Roll and start shooting.</p>

@@ -4190,6 +4190,41 @@ Apple's documentation says only that the system removes an App Clip "after a per
 **It fails if.**
 The mini-app's words promise more than this shows: bring the days observed to the captain if they are fewer than an event lasts.
 
+## The TestFlight Beta's Join Words on Real iPhones
+
+An App Clip card shows for a scan or a link only once a version is released on the App Store, so while Immersia is a TestFlight beta the join page and the Host's Group Film page must not promise guests nothing to install.
+With the Worker's `TESTFLIGHT_URL` set and `APP_STORE_ID` empty (Backend/SETUP.md, step 4a), the join page tells a guest on an iPhone to install TestFlight and the beta and links the beta; the app drops "with nothing to install" under the QR code unless StoreKit's app transaction reports an App Store install.
+Both are v2's, not v1's: the v1 candidate above needs neither.
+The Worker's tests (`Backend/tests/join-page.test.ts`) and the app's hosted test (`JoinCodeCardTests`) hold the words; the simulator showed the beta sentence for an Xcode install.
+Each scenario reads **UNTESTED: no TestFlight build or public link yet**.
+
+### TB01 - A guest without the beta opens the link
+
+**Steps.**
+
+1. Deploy the Worker with `TESTFLIGHT_URL` set to the beta's public link and `APP_STORE_ID` empty.
+2. On an iPhone on iOS 26 without TestFlight or Immersia, scan an open event's printed code and open the link in Safari.
+3. Tap Get the Immersia beta, install TestFlight and the beta, then open the link again.
+
+**Expect.**
+The page says Immersia is in beta on TestFlight, says to install TestFlight and the Immersia beta and open the link again, and names no Immersia card and nothing to install; the button opens Apple's TestFlight page for the beta; once the beta is installed the link opens the full app at the event's join confirmation.
+
+**It fails if.**
+The page promises an App Clip card or nothing to install, the button leads anywhere but the beta's TestFlight page, or the installed beta does not open the link.
+
+### TB02 - The Host's sentence in a TestFlight install
+
+**Steps.**
+
+1. Install the beta from TestFlight on the Host's iPhone, sign in and load a Group Film.
+2. Read the sentence under the event's link.
+
+**Expect.**
+It reads "Guests join by scanning the code or opening the link on an iPhone. It stays the same for the event's whole life.", with no "with nothing to install"; the App Store release, once there is one, reads as before with "with nothing to install".
+
+**It fails if.**
+A TestFlight install says guests need nothing installed.
+
 ## v2 Stage 4: Buying Rolls and the Subscriber's Free Rolls in Apple's Sandbox and App Review
 
 These are the proofs the v2 PRD's Stage 4 ends with (section 12): a purchase in Apple's sandbox credits its Rolls once, on the server, and a refund notification removes them; a subscriber's Account gets its larger free Rolls only after Apple's confirmation, and a second Account with the same subscription gets none; and App Review accepts the purchases, the sign-in, account deletion, the App Clip and the user-generated content features.
