@@ -195,7 +195,9 @@ struct ZoomSlideGesture: UIGestureRecognizerRepresentable {
 
     func handleUIGestureRecognizerAction(_ recognizer: ZoomSlideRecognizer, context: Context) {
         switch recognizer.state {
-        case .began: began()
+        case .began:
+            began()
+            if recognizer.slide != 0 { slid(recognizer.slide) }
         case .changed: slid(recognizer.slide)
         case .ended, .cancelled, .failed: ended()
         default: break
@@ -203,13 +205,14 @@ struct ZoomSlideGesture: UIGestureRecognizerRepresentable {
     }
 }
 
-final class ZoomSlideRecognizer: UIGestureRecognizer {
+class ZoomSlideRecognizer: UIGestureRecognizer {
     static let slideBegins: CGFloat = 8
     static let holdBegins = Duration.milliseconds(350)
 
     var opensOnHold = false
     var takesAtOnce = false
-    /// How far the finger has gone to the right since the slide began, so the zoom starts from where it is.
+    /// How far the finger has gone to the right past the 8 points that begin a slide, or since a hold or a touch on the open
+    /// dial took it. A quick finger's first move can be far longer than the 8 points, and all the rest of it counts.
     private(set) var slide = 0.0
     private var touched = CGPoint.zero
     private var origin: CGFloat = 0
@@ -237,7 +240,9 @@ final class ZoomSlideRecognizer: UIGestureRecognizer {
         switch state {
         case .possible:
             let across = abs(finger.x - touched.x), along = abs(finger.y - touched.y)
-            if across >= Self.slideBegins, across > along { begin() } else if along >= Self.slideBegins { state = .failed }
+            if across >= Self.slideBegins, across > along {
+                begin(from: touched.x + (finger.x > touched.x ? Self.slideBegins : -Self.slideBegins))
+            } else if along >= Self.slideBegins { state = .failed }
         case .began, .changed:
             slide = finger.x - origin
             state = .changed
@@ -262,10 +267,11 @@ final class ZoomSlideRecognizer: UIGestureRecognizer {
         slide = 0
     }
 
-    private func begin() {
+    private func begin(from start: CGFloat? = nil) {
         holding?.cancel()
-        origin = location(in: nil).x
-        slide = 0
+        let finger = location(in: nil).x
+        origin = start ?? finger
+        slide = finger - origin
         state = .began
     }
 }

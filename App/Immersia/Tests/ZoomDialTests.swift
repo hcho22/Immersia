@@ -108,4 +108,23 @@ final class ZoomDialTests: XCTestCase {
             XCTAssertNil(request.wanted)
         }
     }
+
+    /// A quick finger's first move lost all it went past the 8 points that begin a slide, so the zoom fell behind it.
+    func testASlideCountsAllOfAQuickFingersFirstMove() {
+        for (to, slide) in [(160.0, 52.0), (40, -52)] {
+            let recognizer = MovedZoomSlide()
+            recognizer.finger = CGPoint(x: 100, y: 20)
+            recognizer.touchesBegan([], with: UIEvent())
+            recognizer.finger.x = to
+            recognizer.touchesMoved([], with: UIEvent())
+            XCTAssertEqual(recognizer.slide, slide, "To \(to) in one move")
+        }
+    }
+}
+
+/// The slide's recognizer under a finger the test places, since a `UITouch` cannot be made.
+private final class MovedZoomSlide: ZoomSlideRecognizer {
+    var finger = CGPoint.zero
+    override var numberOfTouches: Int { 1 }
+    override func location(in view: UIView?) -> CGPoint { finger }
 }

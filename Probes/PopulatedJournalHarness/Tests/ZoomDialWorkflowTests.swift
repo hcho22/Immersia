@@ -27,8 +27,8 @@ import XCTest
         snapshot(app, "Dial")
         XCTAssertTrue(dial(app).waitForNonExistence(timeout: 5), "The steps come back")
         let factor = Double(between.replacingOccurrences(of: " times", with: "")) ?? 0
-        // 60 points are one doubling, less the 8 the slide takes to begin.
-        XCTAssertEqual(factor, 1.8, accuracy: 0.15, between)
+        // 60 points are one doubling, 2x, or 1.8x less the 8 that begin a slide where no hold began it first.
+        XCTAssertTrue((1.75...2.05).contains(factor), between)
         XCTAssertEqual(zoom(app), between)
         XCTAssertTrue(app.buttons["zoom-1x"].isSelected, "Between 1x and 3x the 1x step is lit")
         snapshot(app, "Steps-between")
