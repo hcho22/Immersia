@@ -146,8 +146,12 @@ final class CaptureController {
                 for await event in next.events {
                     guard !Task.isCancelled, let self, let model else { return }
                     await updatePhase(next)
-                    // A clip's end can bring in another camera (`CaptureZoom`), which has controls of its own.
-                    controls = await next.controls()
+                    // A clip's end can bring in another camera (`CaptureZoom`), which has controls of its own. A pause
+                    // keeps the controls as they are, so the flash set for an Instant lasts across its print.
+                    switch event {
+                    case .movieClipSaved, .saveFailed: controls = await next.controls()
+                    default: break
+                    }
                     guard !Task.isCancelled else { return }
                     switch event {
                     case .photoSaved, .movieClipSaved:
