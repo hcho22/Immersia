@@ -23,4 +23,4 @@ The alternatives were to keep one exposure and set it for sun, which is truer to
 The accepted costs are that the Disposable no longer has one exposure for everything, that a picture taken as the light changes can wait up to half a second at the shutter, that a scene mostly in deep shade can still leave the sky white, as the phone's automatic exposure does, and that a white sky already saved stays white.
 EV 12 and the half second stay provisional until a sunny scene and a dim room have been photographed on a real iPhone.
 
-Decided by the captain on 2026-12-21.
+Decided by the captain on 2026-12-21, who approved the brighter print's pictures on 2026-12-22.
