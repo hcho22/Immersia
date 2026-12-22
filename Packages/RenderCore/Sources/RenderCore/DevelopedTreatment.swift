@@ -30,7 +30,7 @@ struct DevelopedTreatment {
         case .one, .two:
             self.init(look: .legacy(camera: camera, filmStock: filmStock), seed: seed, flashFired: flashFired,
                       sceneWhiteBalance: nil)
-        case .three, .four, .five:
+        case .three, .four, .five, .six:
             self.init(FilmLook.treatment(version: version, camera: camera, filmStock: filmStock), seed: seed,
                       flashFired: flashFired, sceneWhiteBalance: sceneWhiteBalance)
         }
@@ -61,7 +61,7 @@ struct DevelopedTreatment {
         }
     }
 
-    // MARK: - Versions 3 to 5
+    // MARK: - Versions 3 to 6
 
     private func render(_ source: CIImage, treatment: FilmLook.Treatment, cube: Data, frame: Int, frameRate: Int) throws -> CIImage {
         // A negative emulsion develops from the scene's light, through passes of its own (`SceneDevelopment.swift`).
@@ -299,10 +299,11 @@ struct DevelopedTreatment {
         case let .color(film):
             var tone = film.tone
             tone.contrast += extraContrast
+            func brightened(_ light: Double) -> Double { film.printGain * light / (1 + (film.printGain - 1) * light) }
             let gains = FilmLook.RGB(1 + film.warmth, 1 - film.tint, 1 - film.warmth)
             let normal = 1 / luminance(gains)
-            var balanced = FilmLook.RGB(linear.red * gains.red * normal, linear.green * gains.green * normal,
-                                        linear.blue * gains.blue * normal)
+            var balanced = FilmLook.RGB(brightened(linear.red) * gains.red * normal, brightened(linear.green) * gains.green * normal,
+                                        brightened(linear.blue) * gains.blue * normal)
             let layers = film.layers
             balanced = FilmLook.RGB(balanced.red + layers.redFromGreen * (balanced.green - balanced.red),
                                     balanced.green + layers.greenFromBlue * (balanced.blue - balanced.green),

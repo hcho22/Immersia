@@ -94,9 +94,9 @@ extension CameraPackage {
 
 public enum CameraCatalog {
     /// The treatment version today's packages carry: each Camera's and Film Stock's own look (PRD 2.1 section 6,
-    /// slice 4), with the Instant's contrast as chosen after the study of preserved 1970s prints and its flash look
-    /// (2026-10-30). Rendering it, and every earlier version a Film can still need, is `RenderCore`'s.
-    public static let treatmentVersion = "film-look-5"
+    /// slice 4), with the Instant's contrast as chosen after the study of preserved 1970s prints, its flash look
+    /// (2026-10-30) and the Disposable's brighter print (ADR 0036). Rendering it, and every earlier version a Film can still need, is `RenderCore`'s.
+    public static let treatmentVersion = "film-look-6"
 
     public static let disposable1990s = CameraPackage(
         id: .disposable1990s,

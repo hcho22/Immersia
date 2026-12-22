@@ -9,7 +9,7 @@
   const CAMERAS = {
     disposable: { name: 'Disposable', spoken: 'Disposable', picture: 'introduction-disposable', size: [800, 1200],
       look: '1990s disposable camera. Borderless 3:2 picture with warm, saturated color, heavy grain, harsh flash and soft edges.',
-      chips: ['Fixed exposure', 'Flash', '27 exposures'], caption: 'Disposable print', what: 'a Disposable print' },
+      chips: ['Point and shoot', 'Flash', '27 exposures'], caption: 'Disposable print', what: 'a Disposable print' },
     instant: { name: 'Instant', spoken: 'Instant', picture: 'introduction-instant', size: [987, 1200],
       look: '1970s instant camera. Warm, faded color, soft contrast and soft detail, on a white card. Each print develops at the camera.',
       chips: ['Flash', 'Prints at the camera', '10 exposures'], caption: 'Instant print', what: 'an Instant print on its white card' },

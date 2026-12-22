@@ -54,7 +54,7 @@ extension CameraPackage {
     /// What the photographer does with this Camera (PRD 2.1 sections 6.1 and 6.2).
     var controlsLabel: String {
         switch id {
-        case .disposable1990s: "Focus switch: Auto / Fixed; tap to focus in Auto; fixed exposure, optional flash and low-light cue"
+        case .disposable1990s: "Focus switch: Auto / Fixed; tap to focus in Auto; no exposure control, optional flash and low-light cue"
         case .instant1970s: "Auto focus with tap to focus; optional flash; square picture on a white card"
         case .mediumFormat6x6: "Square framing; Focus switch: Auto / Manual; tap to focus in Auto; Focus slider in Manual; deliberate exposure; optical focus only"
         case .super8HomeMovie: "Handheld; Focus switch: Auto / Fixed; tap to focus in Auto; automatic exposure, 18 frames per second"

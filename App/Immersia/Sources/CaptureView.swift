@@ -591,7 +591,7 @@ struct CaptureView: View {
             notes.append("Fixed focus unavailable on this lens")
         }
         if behavior.offersFlash && !controls.flash { notes.append("Flash unavailable on this lens") }
-        if behavior.exposure == .fixed && !controls.fixedExposure { notes.append("Fixed exposure unavailable on this lens") }
+        if behavior.exposure == .fixed && !controls.fixedExposure { notes.append("Dim scenes come out brighter on this lens") }
         return notes
     }
 
