@@ -48,7 +48,10 @@ import XCTest
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         // Form rows combine the label and value into one accessibility element.
         let photos = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Photos (add only), ")).firstMatch
-        for _ in 0..<6 where !photos.isHittable { app.swipeUp() }
+        for _ in 0..<6 {
+            if photos.isHittable { break }
+            app.swipeUp()
+        }
         snapshot(app, "settings-privacy-status")
         guard photos.exists, photos.label == "Photos (add only), Off" else {
             XCTFail("Revoke photos-add for app.immersiacamera.PopulatedJournalHarness before launch; never prompt without a usage key")
@@ -62,7 +65,10 @@ import XCTest
     @discardableResult
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, timeout: TimeInterval = 5) -> XCUIElement {
         _ = element.waitForExistence(timeout: timeout)
-        for _ in 0..<10 where !(element.exists && element.isHittable) { app.swipeUp() }
+        for _ in 0..<10 {
+            if element.exists && element.isHittable { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(element.isHittable, "\(element) never became hittable")
         return element
     }

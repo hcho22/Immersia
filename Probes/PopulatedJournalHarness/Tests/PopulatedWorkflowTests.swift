@@ -627,7 +627,10 @@ final class PopulatedWorkflowTests: HarnessTestCase {
         XCTAssertTrue(app.sliders["Vignette"].waitForExistence(timeout: 5))
         app.buttons["Contrast"].tap()
         let grade = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Contrast grade")).firstMatch
-        for _ in 0..<3 where !grade.exists { app.swipeUp() }
+        for _ in 0..<3 {
+            if grade.exists { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(grade.exists, "Contrast grades are offered on an Instant print")
         snapshot(app, "Instant-card-darkroom-contrast")
     }
@@ -736,24 +739,27 @@ final class PopulatedWorkflowTests: HarnessTestCase {
 
     /// The Darkroom band's text at every one of the 12 text sizes (FR-30): on a color print, every text of every tool
     /// scrolls whole into the band, and the print keeps its frame. One test per size keeps each inside its allowance.
-    func testDarkroomBandTextAtExtraSmall() throws { checkBandText("XS") }
-    func testDarkroomBandTextAtSmall() throws { checkBandText("S") }
-    func testDarkroomBandTextAtMedium() throws { checkBandText("M") }
-    func testDarkroomBandTextAtLarge() throws { checkBandText("L") }
-    func testDarkroomBandTextAtExtraLarge() throws { checkBandText("XL") }
-    func testDarkroomBandTextAtExtraExtraLarge() throws { checkBandText("XXL") }
-    func testDarkroomBandTextAtExtraExtraExtraLarge() throws { checkBandText("XXXL") }
-    func testDarkroomBandTextAtAccessibilityMedium() throws { checkBandText("AccessibilityM") }
-    func testDarkroomBandTextAtAccessibilityLarge() throws { checkBandText("AccessibilityL") }
-    func testDarkroomBandTextAtAccessibilityExtraLarge() throws { checkBandText("AccessibilityXL") }
-    func testDarkroomBandTextAtAccessibilityExtraExtraLarge() throws { checkBandText("AccessibilityXXL") }
-    func testDarkroomBandTextAtAccessibilityExtraExtraExtraLarge() throws { checkBandText("AccessibilityXXXL") }
+    func testDarkroomBandTextAtExtraSmall() throws { try checkBandText("XS") }
+    func testDarkroomBandTextAtSmall() throws { try checkBandText("S") }
+    func testDarkroomBandTextAtMedium() throws { try checkBandText("M") }
+    func testDarkroomBandTextAtLarge() throws { try checkBandText("L") }
+    func testDarkroomBandTextAtExtraLarge() throws { try checkBandText("XL") }
+    func testDarkroomBandTextAtExtraExtraLarge() throws { try checkBandText("XXL") }
+    func testDarkroomBandTextAtExtraExtraExtraLarge() throws { try checkBandText("XXXL") }
+    func testDarkroomBandTextAtAccessibilityMedium() throws { try checkBandText("AccessibilityM") }
+    func testDarkroomBandTextAtAccessibilityLarge() throws { try checkBandText("AccessibilityL") }
+    func testDarkroomBandTextAtAccessibilityExtraLarge() throws { try checkBandText("AccessibilityXL") }
+    func testDarkroomBandTextAtAccessibilityExtraExtraLarge() throws { try checkBandText("AccessibilityXXL") }
+    func testDarkroomBandTextAtAccessibilityExtraExtraExtraLarge() throws { try checkBandText("AccessibilityXXXL") }
 
-    private func checkBandText(_ size: String) {
+    private func checkBandText(_ size: String) throws {
         let app = launch(arguments: ["--developed-photo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
         openFilm(app)
         let open = app.buttons["Open photo 1"]
-        for _ in 0..<12 where !open.exists { _ = open.waitForExistence(timeout: 3); if !open.exists { app.swipeUp() } }
+        for _ in 0..<12 {
+            if open.exists { break }
+            if !open.waitForExistence(timeout: 3) { app.swipeUp() }
+        }
         tapWhole(app, open)
         tapDarkroom(app)
         let print = app.images["Photo 1, print preview"]
@@ -764,13 +770,25 @@ final class PopulatedWorkflowTests: HarnessTestCase {
         let printFrame = print.frame
         for tool in ["Exposure", "Contrast", "Filtration", "Adjust", "Saturation", "Vignette"] {
             let button = app.buttons[tool]
-            scrollBand(band, untilWhole: button)
+            let visible = visibleBand(app, band)
+            scrollBand(band, in: visible) { button.frame }
             tapWhole(app, button)
             XCTAssertTrue(button.isSelected, "\(size): \(tool) is selected")
-            for text in band.staticTexts.allElementsBoundByIndex where text.exists && !text.label.isEmpty {
-                scrollBand(band, untilWhole: text)
-                XCTAssertTrue(visibleBand(app, band).contains(text.frame),
-                              "\(size) \(tool): \"\(text.label)\" scrolls whole into the band: \(text.frame) in \(visibleBand(app, band))")
+            var texts = try bandTexts(band)
+            let count = texts.count
+            for index in 0..<count where !texts[index].label.isEmpty {
+                if !visible.insetBy(dx: 0, dy: 2).contains(texts[index].frame) {
+                    try scrollBand(band, in: visible) {
+                        let now = try bandTexts(band)
+                        return try XCTUnwrap(now.indices.contains(index) ? now[index].frame : nil,
+                                             "\(size) \(tool): the band lists \(now.count) texts once scrolled, not \(count)")
+                    }
+                    texts = try bandTexts(band)
+                    XCTAssertEqual(texts.count, count, "\(size) \(tool): the band lists the same texts once scrolled")
+                    if texts.count != count { break }
+                }
+                XCTAssertTrue(visible.contains(texts[index].frame),
+                              "\(size) \(tool): \"\(texts[index].label)\" scrolls whole into the band: \(texts[index].frame) in \(visible)")
             }
             if tool == "Adjust" {
                 // Adjust shows the crop box over the print in the same region.
@@ -793,12 +811,33 @@ final class PopulatedWorkflowTests: HarnessTestCase {
         return frame
     }
 
-    /// Scrolls the band with held drags in its leading margin, never free swipes, until `element` is whole in its visible
-    /// part. A drag moves at least 40 points, more than the scroll view's own threshold, which a shorter one may not pass.
-    private func scrollBand(_ band: XCUIElement, untilWhole element: XCUIElement) {
-        let app = XCUIApplication()
+    /// A text in the Darkroom's band, as one snapshot of the band read it.
+    private struct BandText {
+        let label: String
+        let frame: CGRect
+    }
+
+    /// The band's texts from one snapshot of the band, one accessibility query for all of them. Asked one element at a
+    /// time, each text's `exists`, `label` and `frame` and the band's visible part were a query apiece, about 0.15 s each
+    /// on CI and ten for every text of every tool: a test per size took 84 to 147 s there, and one ran past its 3-minute
+    /// allowance (Evidence/NativeApp/harness-part-margin-098.md).
+    private func bandTexts(_ band: XCUIElement) throws -> [BandText] {
+        var texts: [BandText] = []
+        func collect(_ element: any XCUIElementSnapshot) {
+            if element.elementType == .staticText { texts.append(BandText(label: element.label, frame: element.frame)) }
+            element.children.forEach(collect)
+        }
+        try band.snapshot().children.forEach(collect)
+        return texts
+    }
+
+    /// Scrolls the band with held drags in its leading margin, never free swipes, until the frame `frame` reads is whole in
+    /// `visible`, the band's visible part, which holds still while its content scrolls. A drag moves at least 40 points,
+    /// more than the scroll view's own threshold, which a shorter one may not pass.
+    private func scrollBand(_ band: XCUIElement, in visible: CGRect, untilWhole frame: () throws -> CGRect) rethrows {
+        let visible = visible.insetBy(dx: 0, dy: 2)
         for _ in 0..<12 {
-            let frame = element.frame, visible = visibleBand(app, band).insetBy(dx: 0, dy: 2)
+            let frame = try frame()
             if visible.contains(frame) { return }
             // Content moves with the finger: drag up to reach text below the band, down to reach text above it.
             let needed = max(frame.maxY - visible.maxY, visible.minY - frame.minY) + 8
@@ -853,7 +892,10 @@ final class PopulatedWorkflowTests: HarnessTestCase {
         let app = launch(arguments: arguments)
         openFilm(app)
         let open = app.buttons["Open photo 1"]
-        for _ in 0..<12 where !open.exists { _ = open.waitForExistence(timeout: 3); if !open.exists { app.swipeUp() } }
+        for _ in 0..<12 {
+            if open.exists { break }
+            if !open.waitForExistence(timeout: 3) { app.swipeUp() }
+        }
         XCTAssertTrue(open.exists, "\(label) \(largest)")
         tapWhole(app, open)
         tapDarkroom(app)
@@ -915,7 +957,7 @@ final class PopulatedWorkflowTests: HarnessTestCase {
             tapWhole(app, app.buttons["Filtration"])
             let yellow = app.sliders["Yellow"]
             XCTAssertTrue(yellow.waitForExistence(timeout: 5), "\(name): the last Filtration slider exists")
-            scrollBand(band, untilWhole: yellow)
+            scrollBand(band, in: visibleBand(app, band)) { yellow.frame }
             XCTAssertTrue(visibleBand(app, band).contains(yellow.frame), "\(name): the fixed band scrolls internally at large text")
             XCTAssertEqual(print.frame.height, initialPrint.height, accuracy: 1, "\(name): scrolling the band does not resize the print")
             snapshot(app, "\(name)-tool-Filtration-bottom")
@@ -998,7 +1040,10 @@ final class PopulatedWorkflowTests: HarnessTestCase {
         let app = launch(arguments: ["--developed-photo"])
         openFilm(app)
         let open = app.buttons["Open photo 1"]
-        for _ in 0..<12 where !open.exists { _ = open.waitForExistence(timeout: 3); if !open.exists { app.swipeUp() } }
+        for _ in 0..<12 {
+            if open.exists { break }
+            if !open.waitForExistence(timeout: 3) { app.swipeUp() }
+        }
         tapWhole(app, open)
         let photo = app.descendants(matching: .any)["photo-view-image"]
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
@@ -1085,7 +1130,10 @@ final class PopulatedWorkflowTests: HarnessTestCase {
 
     private func discardClip(_ sequence: Int, app: XCUIApplication) {
         let discard = app.buttons["discard-clip-\(sequence)"]
-        for _ in 0..<6 where !discard.isHittable { app.swipeUp() }
+        for _ in 0..<6 {
+            if discard.isHittable { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(discard.isHittable)
         // The clips can sit low on the Film screen, and a tap on a sliver over the home indicator does nothing.
         tapWhole(app, discard)

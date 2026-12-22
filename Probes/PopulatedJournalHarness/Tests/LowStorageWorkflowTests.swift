@@ -110,7 +110,10 @@ import XCTest
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<12 where !element.isHittable { app.swipeUp() }
+        for _ in 0..<12 {
+            if element.isHittable { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(element.isHittable)
     }
 

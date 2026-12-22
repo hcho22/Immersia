@@ -389,9 +389,15 @@ final class PrintZoomWorkflowTests: HarnessTestCase {
         // The box still holds only picture: it keeps what straightening leaves, a crop of the print's own shape.
         XCTAssertEqual(cropBox(app).frame.width / cropBox(app).frame.height, 1.5, accuracy: 0.02)
         // A drag of 250 points turns the ruler 50°, so two reach either end from anywhere; a third covers a short one.
-        for _ in 0..<3 where dial.value as? String != "45.0 degrees" { turnDial(app, by: -250) }
+        for _ in 0..<3 {
+            if dial.value as? String == "45.0 degrees" { break }
+            turnDial(app, by: -250)
+        }
         XCTAssertEqual(dial.value as? String, "45.0 degrees")
-        for _ in 0..<3 where dial.value as? String != "-45.0 degrees" { turnDial(app, by: 250) }
+        for _ in 0..<3 {
+            if dial.value as? String == "-45.0 degrees" { break }
+            turnDial(app, by: 250)
+        }
         XCTAssertEqual(dial.value as? String, "-45.0 degrees")
         app.buttons["Cancel"].tap()
     }
@@ -463,9 +469,9 @@ final class PrintZoomWorkflowTests: HarnessTestCase {
     /// scroll: the row brings it into view itself.
     private func scrollIntoBand(_ app: XCUIApplication, _ element: XCUIElement) {
         func vertical(_ frame: CGRect) -> ClosedRange<CGFloat> { frame.minY...frame.maxY }
-        for _ in 0..<8 where !vertical(visibleBand(app)).contains(element.frame.minY)
-            || !vertical(visibleBand(app)).contains(element.frame.maxY) {
-            let visible = visibleBand(app)
+        for _ in 0..<8 {
+            let visible = visibleBand(app), frame = element.frame
+            if vertical(visible).contains(frame.minY), vertical(visible).contains(frame.maxY) { return }
             let start = app.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: visible.minX + 8, dy: visible.maxY - 16))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow,
@@ -475,8 +481,10 @@ final class PrintZoomWorkflowTests: HarnessTestCase {
 
     /// Swipes the shape row sideways with held drags until `element` is whole in it.
     private func reveal(_ element: XCUIElement, in row: XCUIElement) {
-        for _ in 0..<6 where !row.frame.insetBy(dx: -0.5, dy: -0.5).contains(element.frame) {
-            let toLeft = element.frame.midX > row.frame.midX
+        for _ in 0..<6 {
+            let rowFrame = row.frame, frame = element.frame
+            if rowFrame.insetBy(dx: -0.5, dy: -0.5).contains(frame) { return }
+            let toLeft = frame.midX > rowFrame.midX
             let start = row.coordinate(withNormalizedOffset: CGVector(dx: toLeft ? 0.8 : 0.2, dy: 0.5))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: toLeft ? -120 : 120, dy: 0)),
                         withVelocity: .slow, thenHoldForDuration: 0.3)
@@ -564,7 +572,10 @@ final class PrintZoomWorkflowTests: HarnessTestCase {
     /// Opens the Film's first print, scrolling to it where a large text size puts it below the screen.
     private func openPhoto(_ app: XCUIApplication) {
         let open = app.buttons["Open photo 1"]
-        for _ in 0..<12 where !open.exists { if !open.waitForExistence(timeout: 3) { app.swipeUp() } }
+        for _ in 0..<12 {
+            if open.exists { break }
+            if !open.waitForExistence(timeout: 3) { app.swipeUp() }
+        }
         XCTAssertTrue(open.exists, "The Film's first print")
         tapWhole(app, open)
     }

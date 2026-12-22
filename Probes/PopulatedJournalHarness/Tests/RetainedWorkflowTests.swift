@@ -162,13 +162,15 @@ import XCTest
         XCTAssertEqual(straighten.value as? String, "0.0 degrees")
         // The ruler slides under its mark: dragged right it turns the print the other way, to its end. A drag of 250
         // points turns it 50°, so two reach either end; a third covers a short one.
-        for _ in 0..<3 where straighten.value as? String != "-45.0 degrees" {
+        for _ in 0..<3 {
+            if straighten.value as? String == "-45.0 degrees" { break }
             let start = straighten.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.7))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 250, dy: 0)), withVelocity: .default,
                         thenHoldForDuration: 0.3)
         }
         XCTAssertEqual(straighten.value as? String, "-45.0 degrees")
-        for _ in 0..<3 where straighten.value as? String != "45.0 degrees" {
+        for _ in 0..<3 {
+            if straighten.value as? String == "45.0 degrees" { break }
             let start = straighten.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.7))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: -250, dy: 0)), withVelocity: .default,
                         thenHoldForDuration: 0.3)
@@ -308,7 +310,10 @@ import XCTest
 
     private func openDarkroom(_ app: XCUIApplication) {
         let photo = app.buttons["Open photo 1"]
-        for _ in 0..<6 where !photo.exists { app.swipeUp() }
+        for _ in 0..<6 {
+            if photo.exists { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(photo.waitForExistence(timeout: 5))
         photo.tap()
         tapDarkroom(app)
