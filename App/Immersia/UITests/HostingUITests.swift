@@ -53,9 +53,7 @@ final class HostingUITests: ScreenTestCase {
     func testAPersonUnder16IsNotSignedUpAndStaysSignedOut() throws {
         let app = app(hosting: "signedOut")
         app.launch()
-        openCameraCatalog(app)
-        tapWhole(app, app.buttons["group-film"])
-        XCTAssertTrue(app.staticTexts["Hosting needs an Account"].exists(within: 10))
+        openAgeQuestion(app)
         let continueButton = app.buttons["age-continue"]
         XCTAssertFalse(continueButton.isEnabled, "No answer is chosen for the person")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Accounts are for people 16 or over'")).firstMatch.exists)
@@ -85,10 +83,7 @@ final class HostingUITests: ScreenTestCase {
         let app = app(hosting: "signedOut")
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        openCameraCatalog(app)
-        tapWhole(app, app.buttons["group-film"])
-        XCTAssertTrue(app.staticTexts["Hosting needs an Account"].exists(within: 10))
-        XCTAssertTrue(app.buttons["age-continue"].exists(within: 10), "Apple is asked for at most three seconds")
+        openAgeQuestion(app)
         keep(app, "Hosting-age-largest-text")
         scrollUpUntilWhole(app, app.buttons["birth-month"])
         choose(month: "January", year: String(Calendar.current.component(.year, from: .now) - 15), app)
@@ -110,9 +105,7 @@ final class HostingUITests: ScreenTestCase {
     func testSigningInMakesTheAccountAndDeleteAccountIsTwoTapsFromSettings() throws {
         let app = app(hosting: "signedOut")
         app.launch()
-        openCameraCatalog(app)
-        tapWhole(app, app.buttons["group-film"])
-        XCTAssertTrue(app.staticTexts["Hosting needs an Account"].exists(within: 10))
+        openAgeQuestion(app)
         // Sixteen or seventeen whatever the month is.
         choose(month: "December", year: String(Calendar.current.component(.year, from: .now) - 17), app)
         app.buttons["age-continue"].tap()
@@ -182,6 +175,17 @@ final class HostingUITests: ScreenTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// Opens Group Film signed out and waits for the birth month and year (V2-FR-03). The screen's title comes first: the
+    /// app then asks iOS whether the person's region requires an age check, and shows a spinner where the question will be
+    /// for up to three seconds. iOS 27.2's simulator, with no Apple Account, takes all three, so the title does not show
+    /// that the question is there.
+    private func openAgeQuestion(_ app: XCUIApplication) {
+        openCameraCatalog(app)
+        tapWhole(app, app.buttons["group-film"])
+        XCTAssertTrue(app.staticTexts["Hosting needs an Account"].exists(within: 10))
+        XCTAssertTrue(app.buttons["age-continue"].exists(within: 10), "The birth month and year are asked for after iOS")
     }
 
     private func choose(month: String, year: String, _ app: XCUIApplication) {
