@@ -224,7 +224,7 @@ final class ZoomStepTests: XCTestCase {
     }
 
     /// The plan the captain approved on 2026-12-21: on an iPhone whose combined camera has no movie size matching the wide
-    /// lens's, clips zoom on one lens at a time (ADR 0036).
+    /// lens's, clips zoom on one lens at a time (ADR 0037).
     func testAClipUsesTheCombinedCameraOnlyWhereItRecordsTheWideLensMovieSize() throws {
         let size = Format(width: 1440, height: 1080)
         let rear = RearLensCapabilities(
