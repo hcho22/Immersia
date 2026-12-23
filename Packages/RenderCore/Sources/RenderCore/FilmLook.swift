@@ -18,12 +18,16 @@ enum TreatmentVersion: String, CaseIterable {
     /// 2026-10-30). Every other Camera and Film Stock, the Disposable's flash included, and every Instant exposure
     /// without flash, develops exactly as in version 4.
     case five = "film-look-5"
+    /// Version 5 with the Disposable printed brighter, as a lab printed it (ADR 0036). Every other Camera and Film Stock
+    /// develops exactly as in version 5.
+    case six = "film-look-6"
 }
 
-/// Treatment versions 3 to 5: every Camera's and Film Stock's Developed Treatment, in one place (PRD 2.1 sections
-/// 6.1 to 6.3; ADRs 0013 to 0016). The three versions differ in the Instant alone: version 3 keeps the contrast it had
-/// before the study of preserved 1970s prints (`instantVersion3`), and version 4 has no flash look (`instantVersion4`),
-/// so a Film loaded under either still develops as it would have.
+/// Treatment versions 3 to 6: every Camera's and Film Stock's Developed Treatment, in one place (PRD 2.1 sections
+/// 6.1 to 6.3; ADRs 0013 to 0016). They differ in the Instant and the Disposable alone: version 3 keeps the Instant's
+/// contrast from before the study of preserved 1970s prints (`instantVersion3`), version 4 has no Instant flash look
+/// (`instantVersion4`), and versions 3 to 5 print the Disposable darker (`disposableVersion5`), so a Film loaded under
+/// any of them still develops as it would have.
 ///
 /// Each look reproduces its Format Reference as it performed when new: nothing fades, yellows, shifts in dye or wears,
 /// and every imperfection is one the format made at capture or processing (ADR 0013). The exceptions are the looks
@@ -52,12 +56,16 @@ enum FilmLook {
     /// table here (`LegacyLook` renders them).
     static func treatment(version: TreatmentVersion, camera: CameraID, filmStock: FilmStock?) -> Treatment {
         switch (camera, filmStock) {
-        case (.disposable1990s, _): disposable
+        case (.disposable1990s, _):
+            switch version {
+            case .one, .two, .three, .four, .five: disposableVersion5
+            case .six: disposable
+            }
         case (.instant1970s, _):
             switch version {
             case .one, .two, .three: instantVersion3
             case .four: instantVersion4
-            case .five: instant
+            case .five, .six: instant
             }
         case (.mediumFormat6x6, .blackAndWhite): mediumFormatBlackAndWhite
         case (.mediumFormat6x6, _): mediumFormatColor
@@ -71,7 +79,25 @@ enum FilmLook {
     /// negative film, printed by a minilab. Warm, saturated color with heavy grain that grows in an underexposed dim
     /// scene, a plastic lens's soft, darker corners, and harsh direct flash that lights the subject flat and lets the
     /// background fall away. No light leaks, red-eye, dust or scratches (PRD 2.1 section 6.1).
+    ///
+    /// A minilab printed the negative so its middle tones came out bright, which `printGain` does: it opens the middle
+    /// tones and keeps white where it is, so it cannot lose a sky the capture kept. It is the difference from version 5
+    /// with the stronger contrast and color that keep the brighter picture from looking thin, and a blue that leans to
+    /// cyan instead of to violet (ADR 0036).
     static let disposable = Treatment(
+        emulsion: .color(ColorEmulsion(
+            printGain: 1.8, warmth: 0.055, layers: Layers(greenFromBlue: 0.08), saturation: 1.2,
+            tone: ToneCurve(contrast: 1.25, midtones: 0.88, black: 0.01, white: 0.99),
+            shadows: RGB(-0.004, 0.008, 0.004), highlights: RGB(0.004, 0.003, -0.006),
+            grain: Grain(amplitude: 8, size: 0.0009, chroma: 0.3, shadows: 0.6)
+        )),
+        lens: Lens(edgeSoftness: 0.0012, edgeDarkening: 0.6),
+        flash: Flash(falloff: 0.9, contrast: 0.1)
+    )
+
+    /// The Disposable as treatment versions 3 to 5 develop it: the darker print the captain approved on its board on
+    /// 2026-10-10. Frozen: a Film loaded under any of them keeps it.
+    static let disposableVersion5 = Treatment(
         emulsion: .color(ColorEmulsion(
             warmth: 0.055, layers: Layers(greenFromBlue: -0.05), saturation: 1.1,
             tone: ToneCurve(contrast: 1.1, midtones: 0.88, black: 0.015, white: 0.99),
@@ -408,6 +434,9 @@ extension FilmLook {
 
     /// A color film and its print: color balance, color, tone and grain, applied to display tones.
     struct ColorEmulsion: Equatable {
+        /// How much brighter the print is than the capture, as a gain on dark tones in linear light that eases to none
+        /// at white, so no tone below white reaches it; 1 leaves the capture's tones alone.
+        var printGain: Double = 1
         /// Moves the color balance warmer (positive) or cooler, as a gain on red and the opposite on blue in linear
         /// light; 0.05 is a clearly warm balance.
         var warmth: Double

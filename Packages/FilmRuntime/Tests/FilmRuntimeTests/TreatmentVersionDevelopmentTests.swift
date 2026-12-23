@@ -75,12 +75,12 @@ final class TreatmentVersionDevelopmentTests: XCTestCase {
         // Reopened as the updated app would: the earlier Film's stored package still has no treatment version.
         let reopened = try FilmRepository(rootURL: root)
         XCTAssertNil(try reopened.film(id: earlier.id).camera.treatmentVersion)
-        XCTAssertEqual(try reopened.film(id: today.id).camera.treatmentVersion, "film-look-5")
+        XCTAssertEqual(try reopened.film(id: today.id).camera.treatmentVersion, "film-look-6")
         let processor = try FilmProcessor(root: root)
         try await processor.develop(filmID: earlier.id)
         try await processor.develop(filmID: today.id)
 
-        for (film, version) in [(earlier, "film-look-2-provisional"), (today, "film-look-5")] {
+        for (film, version) in [(earlier, "film-look-2-provisional"), (today, "film-look-6")] {
             let run = try XCTUnwrap(reopened.developmentRun(filmID: film.id))
             XCTAssertEqual(run.treatmentVersion, version)
             for sequence in [1, 2] {
@@ -90,7 +90,7 @@ final class TreatmentVersionDevelopmentTests: XCTestCase {
                 XCTAssertEqual(master, try NativePhotoRenderer.develop(source: photo, camera: film.camera, seed: assignment.seed,
                                                                        treatmentVersion: version), "\(film.title) \(sequence)")
                 XCTAssertNotEqual(master, try NativePhotoRenderer.develop(source: photo, camera: film.camera, seed: assignment.seed,
-                    treatmentVersion: version == "film-look-5" ? "film-look-2-provisional" : "film-look-5"))
+                    treatmentVersion: version == "film-look-6" ? "film-look-2-provisional" : "film-look-6"))
             }
         }
     }
@@ -125,7 +125,7 @@ final class TreatmentVersionDevelopmentTests: XCTestCase {
         // Reopened as the updated app would: the stored package still records version 3.
         let reopened = try FilmRepository(rootURL: root)
         XCTAssertEqual(try reopened.film(id: pack.id).camera.treatmentVersion, "film-look-3")
-        XCTAssertEqual(try reopened.film(id: today.id).camera.treatmentVersion, "film-look-5")
+        XCTAssertEqual(try reopened.film(id: today.id).camera.treatmentVersion, "film-look-6")
         let processor = try FilmProcessor(root: root)
         try await processor.develop(filmID: pack.id)
         try reopened.savePhotoCapture(filmID: pack.id, sourceData: source)
@@ -143,10 +143,51 @@ final class TreatmentVersionDevelopmentTests: XCTestCase {
                                                                      treatmentVersion: "film-look-4"), "Print \(sequence)")
         }
         let assignment = try XCTUnwrap(reopened.developmentRun(filmID: today.id)?.assignments[1])
-        XCTAssertEqual(assignment.treatmentVersion, "film-look-5")
+        XCTAssertEqual(assignment.treatmentVersion, "film-look-6")
         let print = try Data(contentsOf: reopened.revealedAsset(filmID: today.id, sequenceNumber: 1, kind: .master).url)
         XCTAssertEqual(print, try NativePhotoRenderer.develop(source: photo, camera: today.camera, seed: assignment.seed,
-                                                              treatmentVersion: "film-look-5"))
+                                                              treatmentVersion: "film-look-6"))
+    }
+
+    /// The captain, 2026-12-21: only a Disposable Film loaded after the change develops with the brighter print. A roll
+    /// loaded under version 5, with exposures still to take when the app is updated, keeps version 5's for all of them.
+    func testADisposableRollLoadedUnderVersionFiveKeepsItsPrintAndANewRollIsBrighter() async throws {
+        let repository = try FilmRepository(rootURL: root)
+        let earlier = try repository.createFilm(camera: lockedUnder("film-look-5", CameraCatalog.disposable1990s), title: "Earlier")
+        let source = try Data(contentsOf: photo)
+        try repository.savePhotoCapture(filmID: earlier.id, sourceData: source)
+        let reopened = try FilmRepository(rootURL: root)
+        let today = try reopened.createFilm(camera: CameraCatalog.disposable1990s, title: "Today")
+        for film in [earlier, today] {
+            try reopened.savePhotoCapture(filmID: film.id, sourceData: source)
+            try reopened.completeEarly(filmID: film.id)
+            try await FilmProcessor(root: root).develop(filmID: film.id)
+        }
+        var brightness: [String: Double] = [:]
+        for (film, version, sequences) in [(earlier, "film-look-5", [1, 2]), (today, "film-look-6", [1])] {
+            let run = try XCTUnwrap(reopened.developmentRun(filmID: film.id))
+            for sequence in sequences {
+                let assignment = try XCTUnwrap(run.assignments[sequence])
+                XCTAssertEqual(assignment.treatmentVersion, version, "\(film.title) \(sequence)")
+                let master = try Data(contentsOf: reopened.revealedAsset(filmID: film.id, sequenceNumber: sequence, kind: .master).url)
+                XCTAssertEqual(master, try NativePhotoRenderer.develop(source: photo, camera: film.camera, seed: assignment.seed,
+                                                                       treatmentVersion: version), "\(film.title) \(sequence)")
+                brightness[version] = try meanGray(master)
+            }
+        }
+        let before = try XCTUnwrap(brightness["film-look-5"]), after = try XCTUnwrap(brightness["film-look-6"])
+        XCTAssertGreaterThan(after, before + 8, "The new roll's picture is lighter (\(after) against \(before) of 255)")
+    }
+
+    private func meanGray(_ jpeg: Data) throws -> Double {
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(jpeg as CFData, nil))
+        let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let side = 64
+        var pixels = [UInt8](repeating: 0, count: side * side)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side,
+                                              space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        return Double(pixels.reduce(0) { $0 + Int($1) }) / Double(side * side)
     }
 
     /// The captain, 2026-10-30: an Instant exposure the flash lit develops with a flash snapshot's light from version 5. A pack
@@ -170,26 +211,26 @@ final class TreatmentVersionDevelopmentTests: XCTestCase {
         }
         let run = try XCTUnwrap(repository.developmentRun(filmID: earlier.id))
         XCTAssertEqual(run.assignments.values.map(\.treatmentVersion), ["film-look-4", "film-look-4"])
-        XCTAssertEqual(try repository.developmentRun(filmID: today.id)?.treatmentVersion, "film-look-5")
+        XCTAssertEqual(try repository.developmentRun(filmID: today.id)?.treatmentVersion, "film-look-6")
 
         func develop(_ source: Data, seed: UInt64, version: String) throws -> Data {
             let url = root.appendingPathComponent("\(UUID()).jpg")
             try source.write(to: url)
             return try NativePhotoRenderer.develop(source: url, camera: CameraCatalog.instant1970s, seed: seed, treatmentVersion: version)
         }
-        for (film, name, version) in [(earlier, "earlier", "film-look-4"), (today, "today", "film-look-5")] {
+        for (film, name, version) in [(earlier, "earlier", "film-look-4"), (today, "today", "film-look-6")] {
             let assignments = try XCTUnwrap(repository.developmentRun(filmID: film.id)?.assignments)
             let flashSeed = try XCTUnwrap(assignments[1]).seed, unlitSeed = try XCTUnwrap(assignments[2]).seed
             XCTAssertEqual(prints["\(name) 1"], try develop(flashLit, seed: flashSeed, version: version))
             XCTAssertEqual(prints["\(name) 2"], try develop(unlit, seed: unlitSeed, version: version))
             // The unlit picture develops alike in both versions.
             XCTAssertEqual(try develop(unlit, seed: unlitSeed, version: "film-look-4"),
-                           try develop(unlit, seed: unlitSeed, version: "film-look-5"), name)
+                           try develop(unlit, seed: unlitSeed, version: "film-look-6"), name)
             let sameSeedUnlit = try develop(unlit, seed: flashSeed, version: version)
             if version == "film-look-4" {
                 XCTAssertEqual(prints["\(name) 1"], sameSeedUnlit, "Version 4 has no flash look")
             } else {
-                XCTAssertNotEqual(prints["\(name) 1"], sameSeedUnlit, "Version 5 develops the flash look")
+                XCTAssertNotEqual(prints["\(name) 1"], sameSeedUnlit, "Today's version develops the flash look")
             }
         }
     }

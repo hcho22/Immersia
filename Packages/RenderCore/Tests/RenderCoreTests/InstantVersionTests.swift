@@ -6,8 +6,8 @@ import ImageIO
 import RenderFixtures
 import XCTest
 
-/// The Instant across treatment versions 3 to 5. Version 4 gave it the contrast the captain chose on 2026-10-13
-/// after the study of preserved 1970s prints, and version 5 its harsh flash look on a flash-lit exposure; version 3 is
+/// The Instant across treatment versions 3 to 6, the last two alike. Version 4 gave it the contrast the
+/// captain chose on 2026-10-13 after the study of preserved 1970s prints, and version 5 its harsh flash look on a flash-lit exposure; version 3 is
 /// frozen, so an Instant Film loaded under it develops as the version 3 build developed it (ADR 0013, CAM-01, RK-11).
 ///
 /// The expected values are the mean red, green and blue of an 8 x 8 grid over each developed print, card and all,
@@ -48,8 +48,8 @@ final class InstantVersionTests: XCTestCase {
         let camera = CameraCatalog.instant1970s
         let earlier = try DecodedPixels(NativePhotoRenderer.develop(source: photo, camera: camera, seed: 42, treatmentVersion: "film-look-3"))
         let today = try DecodedPixels(NativePhotoRenderer.develop(source: photo, camera: camera, seed: 42))
-        // The fixture was taken without flash, which versions 4 and 5 develop alike.
-        for version in ["film-look-4", "film-look-5"] {
+        // The fixture was taken without flash, which versions 4 to 6 develop alike.
+        for version in ["film-look-4", "film-look-5", "film-look-6"] {
             XCTAssertEqual(try DecodedPixels(NativePhotoRenderer.develop(source: photo, camera: camera, seed: 42,
                                                                          treatmentVersion: version)).bytes, today.bytes, version)
         }

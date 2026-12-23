@@ -7,7 +7,8 @@ public enum FocusBehavior: Equatable, Sendable {
     case deviceDefault, fixed, manual
 }
 
-/// How a Camera sets exposure. `fixed` is one exposure value applied to every exposure (the Disposable),
+/// How a Camera sets exposure. `fixed` is one exposure value for every scene too dim for it, while a brighter scene
+/// takes the phone's automatic exposure (`FixedExposure.holds`, the Disposable),
 /// `manualBias` lets the person bias the phone's automatic exposure (the 6×6) and `automatic` is the phone's.
 public enum ExposureBehavior: Equatable, Sendable {
     case automatic, fixed, manualBias
@@ -107,18 +108,26 @@ public enum FixedFocus {
     public static let lensPosition: Float = 0.8
 }
 
-/// The Disposable's one exposure value, expressed so that every phone lens meets it.
+/// The exposure value the Disposable holds in a scene too dim for it, expressed so that every phone lens meets it.
 ///
 /// A phone lens has a fixed aperture, so "fixed exposure" is a fixed light value: the lens holds the lowest
 /// ISO its active format offers and the duration that gives `referenceEV100`. A Fun Saver-class camera
-/// (1/100 s, f/10, ISO 800) sits near 10.3. This value is brighter because a sensor, unlike color negative film,
-/// has no highlight latitude, so bright daylight stays usable while dim scenes still develop dark.
-/// Provisional pending DEC-04 and the physical-phone feel check.
+/// (1/100 s, f/10, ISO 800) sits near 10.3 and leaves the rest to the color negative's highlight latitude, which a
+/// sensor does not have: full sun, near EV 15, held at this value fills the sensor and loses the sky. So a scene at this
+/// value or brighter takes the phone's automatic exposure instead (`holds`, ADR 0036), and the held value keeps dim
+/// scenes dark. Provisional pending DEC-04 and the physical-phone feel check.
 public struct FixedExposure: Equatable, Sendable {
     public static let referenceEV100 = 12.0
 
     public let duration: Double
     public let iso: Float
+
+    /// Whether a capture holds this exposure, from the scene's light value as the viewfinder's automatic exposure reads
+    /// it. Without a usable reading it does not: an automatic exposure can be printed darker later, while a sky the
+    /// sensor lost cannot be brought back.
+    public static func holds(sceneEV100: Double) -> Bool {
+        sceneEV100.isFinite && sceneEV100 < referenceEV100
+    }
 
     /// The value the lens actually gets once the duration is limited to what its format allows.
     public func equivalentEV100(aperture: Double) -> Double {
@@ -142,6 +151,39 @@ public enum SceneLight {
     public static func ev100(aperture: Double, duration: Double, iso: Float) -> Double {
         guard aperture > 0, duration > 0, iso > 0 else { return .nan }
         return log2(aperture * aperture / duration) - log2(Double(iso) / 100)
+    }
+
+    /// One look at the phone's automatic exposure: the light value it implies and whether it is still moving to another.
+    public struct Reading: Equatable, Sendable {
+        public let ev100: Double
+        public let isMoving: Bool
+
+        public init(ev100: Double, isMoving: Bool) {
+            self.ev100 = ev100
+            self.isMoving = isMoving
+        }
+    }
+
+    /// The longest a capture waits for the automatic exposure to settle, and how often it looks. A person feels a
+    /// longer wait as a shutter that did not fire.
+    public static let longestWait = Duration.milliseconds(500)
+    public static let lookInterval = Duration.milliseconds(20)
+
+    /// The light value the automatic exposure settles on: the first reading that is not moving or, once `longestWait`
+    /// has passed, the reading as it then stands.
+    public static func settledEV100(
+        isolation: isolated (any Actor)? = #isolation,
+        pausing pause: (Duration) async -> Void = { try? await Task.sleep(for: $0) },
+        reading read: () -> Reading
+    ) async -> Double {
+        var waited = Duration.zero
+        var reading = read()
+        while reading.isMoving, waited < longestWait {
+            await pause(lookInterval)
+            waited += lookInterval
+            reading = read()
+        }
+        return reading.ev100
     }
 }
 

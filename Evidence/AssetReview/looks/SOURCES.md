@@ -16,7 +16,7 @@ Several files show identifiable people; they are fine for internal look review b
 | CC BY 2.0 | 26 |
 | CC BY 3.0 | 23 |
 | CC BY-SA 4.0 | 17 |
-| CC0 | 8 |
+| CC0 | 10 |
 | CC BY-SA 2.0 | 4 |
 | CC BY 4.0 | 2 |
 | CC BY-SA 3.0 | 1 |
@@ -34,7 +34,7 @@ Several files show identifiable people; they are fine for internal look review b
 | reference | 16mm-color | 11 |
 | reference | 16mm-bw | 8 |
 | reference | halation | 4 |
-| scene | day | 6 |
+| scene | day | 8 |
 | scene | flash | 2 |
 | scene | night | 2 |
 | scene | skin | 5 |
@@ -229,6 +229,17 @@ Two earlier picks were dropped: one dark-skin portrait whose EXIF shows the flas
 | scene-skin-03 | `scenes/scene-skin-03.jpg` | [Natural-light portrait: two women, medium-brown skin](https://commons.wikimedia.org/wiki/File:Two_Bangladeshi_smiling_women_(01).jpg) | Moheen Reeyad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | Taken on 19 April 2011, 01:38: | 4000x3059 |
 | scene-skin-04 | `scenes/scene-skin-04.jpg` | [Natural-light portrait: two boys, dark skin (beach daylight)](https://commons.wikimedia.org/wiki/File:Yoff_Boys_(109381545).jpeg) | Mark Fischer | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | 21 January 2015, 21:26:09 (UTC | 2048x1366 |
 | scene-skin-05 | `scenes/scene-skin-05.jpg` | [Natural-light portrait: older man in dappled shade, dark skin](https://commons.wikimedia.org/wiki/File:Portrait_du_visage_principale_du_Dialaw_Festival_2026_a_Toubab_Dialaw_au_Senegal,_portant_un_costume_traditionnel_colore_et_representant_l_identite_artistique_et_culturelle_de_l_evenement._02.jpg) | Stany93 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 2026-04-26 | 1242x2208 |
+
+## Scenes: full sun (added 2026-12-22)
+
+Two iPhone raw files taken in full sun, from raw.pixls.us, whose files are CC0, added for the Disposable's brighter print (`Evidence/NativeApp/disposable-daylight-098.md`).
+Each scene is its raw file developed by Core Image's raw filter at the exposure the iPhone chose, half size.
+The site names no photographer.
+
+| ID | File | What it shows | Author | Licence | Date | Original size |
+| --- | --- | --- | --- | --- | --- | --- |
+| scene-sun-01 | `scenes/scene-sun-01.jpg` | [Lake in full sun, iPhone 12 Pro, EV 15.4](https://raw.pixls.us/) | Not named | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 2020-12-29 | 3024x4032 |
+| scene-sun-02 | `scenes/scene-sun-02.jpg` | [Coast from the air in full sun, iPhone 7 Plus, EV 14.95](https://raw.pixls.us/) | Not named | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 2017-01-12 | 4032x3024 |
 
 ## Scenes: highlights
 

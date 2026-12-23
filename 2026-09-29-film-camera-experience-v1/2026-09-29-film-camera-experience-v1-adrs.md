@@ -1,6 +1,6 @@
 # Film Camera Experience — V1 Architecture Decision Records
 
-**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
+**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0036 and its reconciliation note added December 22, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
 **Status:** Existing recorded decisions, collected for local download.  
 **Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.1](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
 
@@ -46,6 +46,9 @@ ADR 0035 was added on 2026-12-01 with the [rename PRD](2026-12-01-immersia-renam
 It records the captain's answers to that PRD's open questions where they change a record: the Host may shoot in their own event, taking one Roll; free Rolls are given once per Account; the Host can set a later Start Time; a removed guest's pictures go with them; a guest who leaves keeps the album; and ending early reveals at once.
 It narrows ADRs 0026 and 0029 and supersedes the parked rules on removing a guest and on leaving, whose text stays as written; ADR 0025 stands.
 
+ADR 0036 was added on 2026-12-22.
+It records two decisions the captain made on 2026-12-21, after he found the sky blown out in the Disposable's daytime pictures: bright light sets the Disposable's exposure, and its look prints brighter, for Films loaded afterwards.
+
 PRD version 1.1 (2026-09-30) defers all Group functionality to v2, so v1 ships personal Films only. The original records below are unchanged; the applicability notes in the index and in the reconciliation section say which ADRs now apply only to v2 Groups and which apply partly to v1 personal Films. PRD version 1.2 (2026-09-30) also removes Accounts from v1 (ADR 0012), which adds v2-only notes for ADR 0003 and ADR 0011 and updates the personal-Film notes for ADR 0009.
 
 The PRD supplies the later detailed rules and explicitly labels open engineering choices. The short ADRs do not independently specify all edge cases. Reconciliation notes here are collection commentary, not edits to the original records.
@@ -87,6 +90,7 @@ The PRD supplies the later detailed rules and explicitly labels open engineering
 - [ADR 0033 - Convex, Cloudflare, Clerk and Apple's push service are the v2 backend](adr/0033-convex-cloudflare-clerk-and-apples-push-service-are-the-v2-backend.md) - applies to v2; added on 2026-11-22
 - [ADR 0034 - The Host may shoot, free Rolls come once, events may start later, a removed guest's pictures go with them, and ending early reveals at once](adr/0034-the-host-may-shoot-free-rolls-come-once-and-a-removed-guests-pictures-go-with-them.md) - applies to v2; added on 2026-11-22 with the v2 PRD's version 1.1
 - [ADR 0035 - The product is named Immersia, and every identifier takes the name before launch](adr/0035-the-product-is-named-immersia-and-every-identifier-takes-the-name-before-launch.md) - applies to v1 and v2; added on 2026-12-01
+- [ADR 0036 - The Disposable exposes for bright light, and prints brighter](adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md) - applies to v1; added on 2026-12-22
 
 ## Reconciliation with later requirements
 
@@ -166,6 +170,7 @@ Who answers the support address, and how fast, stays open in the v2 PRD.
 | 0033 | Applies to v2: Convex for data, logic and the timed reveal; Cloudflare for pictures, the join page and the web album; Clerk for sign-in; Apple's push service from Convex. Added on 2026-11-22. |
 | 0034 | Applies to v2: the Host may shoot, taking one Roll; free Rolls come once per Account; a later Start Time; a removed guest's pictures go with them; a guest who leaves keeps the album and may rejoin while the event is open; ending early reveals at once. Narrows ADRs 0026 and 0029 and supersedes the parked removal and leaving rules. Added on 2026-11-22. |
 | 0035 | Applies to v1 and v2: the product is named Immersia and every live identifier takes the name; earlier records keep the old name. Added on 2026-12-01. |
+| 0036 | Applies to v1: the Disposable takes the phone's automatic exposure at EV 12 or brighter and holds its fixed exposure only in dimmer scenes, on every open Film; its look prints brighter for Films loaded with treatment version 6. Added on 2026-12-22. |
 
 The per-ADR notes below reconcile later PRD scope and requirements; the original ADR text remains unchanged.
 
@@ -1349,3 +1354,46 @@ Decided by the captain on 2026-12-01 (rename PRD).
 
 Interpret the ADR with the [rename PRD](2026-12-01-immersia-rename-prd.md), which lists every identifier.
 No earlier record is superseded; only the name they use changes.
+
+---
+
+### ADR 0036
+
+Standalone source: [0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md](adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md)
+
+# The Disposable exposes for bright light, and prints brighter
+
+After using the app the captain wrote: "for disposible camera, shooting at daytime, the sky is over blown. we need to revisit how the profile set up."
+The Disposable held one exposure for every scene, EV 12, which suits a dull day.
+Full sun is about three stops brighter, so the camera's sensor filled and the sky was white in the saved picture itself, where no developed look can bring it back.
+A real disposable camera also has one exposure, but its color negative keeps detail far above it, which a phone's sensor does not.
+
+**Bright light sets the exposure.**
+At the shutter the Disposable reads the scene's light from the viewfinder's automatic exposure, waiting up to half a second for it to settle.
+At EV 12 or brighter it takes the phone's automatic exposure, so the sky keeps its color and its clouds.
+Below EV 12 it holds the exposure it always held, so a dim scene without flash still develops dark and grainy and the low-light cue still means what it says.
+A reading that fails takes the automatic exposure, since a picture can be printed darker later and a lost sky cannot be brought back.
+The rule is the Camera's and not a Film's, so it reaches every open Disposable Film at once, those already loaded included, on the rear and the front camera.
+The viewfinder is unchanged and still never previews the developed result.
+
+**The print is brighter.**
+With the sky kept, the exposure change alone would leave daylight pictures darker than a minilab print, so the Disposable's Developed Treatment prints brighter, with a little more contrast and color.
+Skies and faces lit by the flash come out paler, and grain is finer in the bright parts of a picture; dim scenes are very slightly lighter.
+It stays inside ADR 0013: fresh, not aged.
+It is a new treatment version, 6, which differs from version 5 in the Disposable alone, and only a Film loaded with it develops with it.
+
+The alternatives were to keep one exposure and set it for sun, which is truer to a real disposable but makes shade and dull days very dark, and to keep the look he approved on 2026-10-10, with deeper skies and darker shade.
+The accepted costs are that the Disposable no longer has one exposure for everything, that a picture taken as the light changes can wait up to half a second at the shutter, that a scene mostly in deep shade can still leave the sky white, as the phone's automatic exposure does, and that a white sky already saved stays white.
+EV 12 and the half second stay provisional until a sunny scene and a dim room have been photographed on a real iPhone.
+
+Decided by the captain on 2026-12-21, who approved the brighter print's pictures on 2026-12-22.
+
+---
+
+### Reconciliation note for ADR 0036
+
+Interpret the ADR with PRD version 2.1, section 6.1 and FR-04, as amended on 2026-12-21, where "fixed exposure" was the Disposable's rule for every scene.
+Its other rules there stand: a dim scene without flash develops dark and grainy, flash lights only nearby subjects, and the low-light cue is guidance that never previews the developed result.
+No earlier ADR is superseded.
+ADR 0013 still holds for the Disposable, whose brighter print is fresh and not aged, so it is no exception for ADR 0016 to record.
+ADR 0017's sentence that "the Disposable's fixed exposure and cue" are as the PRD has them now reads through this ADR: the exposure is held only in a scene dimmer than EV 12.

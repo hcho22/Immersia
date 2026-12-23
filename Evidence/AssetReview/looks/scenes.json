@@ -1,6 +1,24 @@
 {
  "photos": [
   {
+   "id": "sun-01",
+   "file": "scenes/scene-sun-01.jpg",
+   "category": "day",
+   "credit": "scene-sun-01",
+   "boards": [
+    "disposable"
+   ]
+  },
+  {
+   "id": "sun-02",
+   "file": "scenes/scene-sun-02.jpg",
+   "category": "day",
+   "credit": "scene-sun-02",
+   "boards": [
+    "disposable"
+   ]
+  },
+  {
    "id": "day-01",
    "file": "scenes/scene-day-01.jpg",
    "category": "day",

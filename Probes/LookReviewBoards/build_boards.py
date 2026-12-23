@@ -24,7 +24,7 @@ LOOK_SOURCE = os.path.join(ROOT, "Packages/RenderCore/Sources/RenderCore/FilmLoo
 BOARDS = [
     {
         "id": "disposable",
-        "approved": "Approved by the captain on 2026-10-10 (\"fresh\"): the look inside ADR 0013.",
+        "approved": "Approved by the captain on 2026-12-22 (\"Use the brighter look\"), a print brighter than the one he approved on 2026-10-10 and inside ADR 0013.",
         "pairs": {("disposable1990s", None): [("disposable-02", "flash-01"), ("disposable-01", "flash-02"), ("disposable-04", "day-02"), ("disposable-06", "day-01")]},
         "name": "1990s Disposable",
         "cameras": [("disposable1990s", None)],
@@ -32,8 +32,8 @@ BOARDS = [
         "value_blocks": ["disposable"],
         "reference_internal": "Kodak Fun Saver 35mm single-use camera with flash, loaded with 800-speed color film",
         "prd": "Borderless 3:2 picture with no date stamp. Warm, saturated color, heavy film grain, harsh direct flash "
-               "with flat shadows, and soft edges. No light leaks, red-eye, or dust and scratches. Fixed exposure: a dim "
-               "scene without flash develops dark and grainy, and flash lights only nearby subjects.",
+               "with flat shadows, and soft edges. No light leaks, red-eye, or dust and scratches. Bright light sets the "
+               "exposure; a dim scene without flash develops dark and grainy, and flash lights only nearby subjects.",
         "judge": [
             "Color: warm and saturated like a 1990s minilab print, never yellowed or faded.",
             "Grain: heavy, as 800-speed film shows it; heavier in the dim, unflashed scene.",

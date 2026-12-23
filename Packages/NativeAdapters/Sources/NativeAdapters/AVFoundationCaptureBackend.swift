@@ -69,6 +69,9 @@ public actor AVFoundationCaptureBackend {
     private let sceneLightContinuation: AsyncStream<Double>.Continuation
     private var meter: SceneLightMeter?
     private var fixedExposureHeld = false
+    /// What the lens was held at for the last fixed exposure. The lens still reports it for a moment after the release,
+    /// as if settled, so a reading equal to it says nothing about the scene yet.
+    private var lastHeldExposure: (duration: CMTime, iso: Float)?
     /// Where `.manual` focus holds every lens of this session: the plan's, then wherever the person last set it.
     private var manualLensPosition = FixedFocus.lensPosition
     private let session = AVCaptureSession()
@@ -324,17 +327,21 @@ public actor AVFoundationCaptureBackend {
         } else {
             settings.flashMode = .off
         }
-        let holdsFixedExposure = plan?.behavior.exposure == .fixed && input?.device.isExposureModeSupported(.custom) == true
-        if holdsFixedExposure { settings.photoQualityPrioritization = .speed }
+        let canHoldFixedExposure = plan?.behavior.exposure == .fixed && input?.device.isExposureModeSupported(.custom) == true
         let id = try operations.begin(.photo)
         do { try files.prepare(PendingCaptureRecord(id: id, mediaKind: .photo)) }
         catch { operations.finish(id: id); throw error }
-        if holdsFixedExposure, let device = input?.device {
+        if canHoldFixedExposure, let device = input?.device {
             // The operation is open, so no other capture, lens switch or recovery can start while this waits.
             do {
-                try await holdFixedExposure(on: device)
-                guard session.isRunning, !operations.isInterrupted, !privacyCancelled else {
-                    throw NativeCaptureError.interrupted
+                let sceneEV100 = await SceneLight.settledEV100 { sceneReading(from: device) }
+                try requireUninterruptedCapture()
+                if FixedExposure.holds(sceneEV100: sceneEV100) {
+                    // AVFoundation takes a custom exposure only at this priority. The automatic exposure keeps the
+                    // default, whose processing holds more of a bright scene's range.
+                    settings.photoQualityPrioritization = .speed
+                    try await holdFixedExposure(on: device)
+                    try requireUninterruptedCapture()
                 }
             } catch {
                 releaseFixedExposure()
@@ -655,6 +662,20 @@ public actor AVFoundationCaptureBackend {
         meter = SceneLightMeter(device: device) { continuation.yield($0) }
     }
 
+    private func requireUninterruptedCapture() throws {
+        guard session.isRunning, !operations.isInterrupted, !privacyCancelled else { throw NativeCaptureError.interrupted }
+    }
+
+    private func sceneReading(from device: AVCaptureDevice) -> SceneLight.Reading {
+        let stillReportsTheHold = lastHeldExposure.map { $0.duration == device.exposureDuration && $0.iso == device.iso } ?? false
+        return SceneLight.Reading(
+            ev100: SceneLight.ev100(
+                aperture: Double(device.lensAperture), duration: device.exposureDuration.seconds, iso: device.iso
+            ),
+            isMoving: device.isAdjustingExposure || stillReportsTheHold
+        )
+    }
+
     /// Applies the Disposable's fixed exposure and returns once the lens reports it in effect.
     private func holdFixedExposure(on device: AVCaptureDevice) async throws {
         let format = device.activeFormat
@@ -680,6 +701,7 @@ public actor AVFoundationCaptureBackend {
     private func releaseFixedExposure() {
         guard fixedExposureHeld else { return }
         fixedExposureHeld = false
+        lastHeldExposure = (input?.device).map { ($0.exposureDuration, $0.iso) }
         if let device = input?.device, device.isExposureModeSupported(.continuousAutoExposure),
            (try? device.lockForConfiguration()) != nil {
             device.exposureMode = .continuousAutoExposure

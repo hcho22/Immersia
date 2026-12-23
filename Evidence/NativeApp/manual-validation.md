@@ -743,7 +743,7 @@ The authority and stop conditions at the top of this plan apply to each of them 
 | L02 / FR-06; DEV-07, DEV-08, CAM-17 | Tap Develop Film on each of those two stocks and leave the app within about a second, then return. The Film is kept and Resume Development finishes it without force-quitting the app. | Screen recording, state labels before and after. [Steps](#l02---develop-tapped-just-before-leaving-the-app). |
 | L03 / FR-01 A11, FR-04, FR-05; CAM-07, CAM-12, CAM-17 | Record 16mm color clips in daylight, under warm household bulbs and in shade. The viewfinder never turns orange; daylight develops neutral, warm light develops orange, shade develops cooler. Recording never closes the app. | Light source per clip, developed frames. [Steps](#l03---the-16mm-color-stock-under-warm-light). |
 | L04 / FR-05, FR-08; MOV-11, QA-13 | Capture a scene with very bright and very dark parts on every Camera, develop and save both copies to Photos. No original clip is HDR, and no developed photo or Movie is blown out or washed. | What Photos reports for each original, developed screenshots. [Steps](#l04---hdr-capture-photos-and-movie-clips). |
-| L05 / FR-01 A11; CAM-02, 03, 05 to 07, CAM-12, CAM-17, CAP-12 | Capture real scenes on every Camera and Film Stock and compare each developed result by eye with its approved board in `Evidence/AssetReview/looks/`, the Disposable's fixed exposure and real flash and the corrected grain among them. | A verdict per look in the captain's words, screenshots. The captain's eye is the instrument. [Steps](#l05---each-look-on-real-captures-against-its-approved-board). |
+| L05 / FR-01 A11; CAM-02, 03, 05 to 07, CAM-12, CAM-17, CAP-12 | Capture real scenes on every Camera and Film Stock and compare each developed result by eye with its approved board in `Evidence/AssetReview/looks/`, the Disposable's exposure and real flash and the corrected grain among them. | A verdict per look in the captain's words, screenshots. The captain's eye is the instrument. [Steps](#l05---each-look-on-real-captures-against-its-approved-board). |
 | L06 / ARC-08, QA-13 | Time Development for each Camera and Film Stock on HC_iPhone13. Every Development finishes; no time on this phone is a pass or a fail, since DEC-12's targets are for the iPhone 11. | A time per Film with the phone's state. Does not replace the iPhone 11 in M29. [Steps](#l06---how-long-development-takes-on-the-phone). |
 | L07 / FR-06, section 11 "one treatment"; CAM-01, CAM-17, DEV-06, DEV-07 | Load Films with a build from before treatment versions were recorded, update to the candidate, and develop them. They develop with the look they started with, and a Film loaded after the update gets the new look. | **Not possible on this candidate:** the earlier build installs as the earlier app, and its Films cannot reach this one. Needs the earlier build installed first. Screenshots of the same subject from each Film. [Steps](#l07---a-film-started-before-this-build-keeps-its-look). |
 | L08 / FR-05, FR-08; MOV-11, DEC-04 | Save a Developed Movie from each Movie Camera to Photos and compare how that one file looks in Immersia, in Photos on the phone and in the other players the captain has, a Mac among them. **A decision scenario, not pass or fail:** no answer is expected of the app, and the outcome is his choice between leaving Movies untagged and having them tagged. | What he saw in each player, in his words, and his choice. [Steps](#l08---an-exported-movie-in-other-players-for-the-captains-decision-on-color-tags). |
@@ -1026,7 +1026,7 @@ The scene, and for every original and developed copy what Photos reports, with a
 
 **Why.**
 The captain approved each look on a board built from digital photographs and clips.
-The boards do not show the Disposable's fixed exposure, the real flash or the phone's own processing (`prd-2-slice-4-looks.md`, "Review boards").
+The boards do not show the Disposable's exposure, the real flash or the phone's own processing (`prd-2-slice-4-looks.md`, "Review boards").
 Whether the looks on a real iPhone match those boards needs his eye; no test can stand in for it.
 
 **How to compare.**
@@ -1046,7 +1046,7 @@ The expectations are the looks record's and ADR 0016's.
 
 | Look and board | Capture | Expect |
 | --- | --- | --- |
-| Disposable, `disposable`, approved 2026-10-10 ("fresh") | (a) Bright daylight outdoors. (b) Overcast or shade. (c) A dim room without flash; the viewfinder should show **Low light - use flash** (M05). (d) The same dim room with flash on, an object within arm's reach or two and a wall several meters behind it. (e) Flash on in daylight on a near object. | A borderless 3:2 picture with no date stamp. Warm, saturated color, never yellowed or faded. Heavy grain, heavier still in the dim scene without flash, which develops dark and grainy. Soft corners a little darker than the center. With flash: a hot center that falls away to the corners, harsher contrast, the near object lit flat and the background dark. No light leaks, red-eye effect, dust or scratches. |
+| Disposable, `disposable`, approved 2026-10-10 ("fresh") and printed brighter since the captain's decision of 2026-12-21, on a Film loaded with a build that holds [098](disposable-daylight-098.md) | (a) Bright daylight outdoors, with sky ([SK01](#sk01---a-sunny-sky-and-a-dim-room-on-the-disposable) looks at the sky closely). (b) Overcast or shade. (c) A dim room without flash; the viewfinder should show **Low light - use flash** (M05). (d) The same dim room with flash on, an object within arm's reach or two and a wall several meters behind it. (e) Flash on in daylight on a near object. | A borderless 3:2 picture with no date stamp. Warm, saturated color, never yellowed or faded. Heavy grain, heavier still in the dim scene without flash, which develops dark and grainy. Soft corners a little darker than the center. With flash: a hot center that falls away to the corners, harsher contrast, the near object lit flat and the background dark. No light leaks, red-eye effect, dust or scratches. |
 | Instant, `instant`, approved 2026-10-10 ("faded", then "approved"), its contrast chosen on 2026-10-13 ("B", then "version 4") | Four prints of one daylight scene from one spot, and one print indoors. | A square picture on a white card. Compare with the board's version 4 pictures, not its version 3 ones. Blacks that are a dark gray and not pure black, deeper than version 3's milky blacks, whites a little under the card's white, contrast a little softer than the phone's own photo and more than version 3's, muted color with aqua blues and olive greens, blue in the shadows and yellow in the highlights, soft detail and a coarse texture ([061](instant-study-and-toning-061.md); [I01](#i01---the-instants-contrast-on-the-phone) looks at the contrast closely). The four prints differ slightly in density and color, and none shows a flaw such as uneven chemistry. A print looks the same when opened again after a force-quit. The card stays white. |
 | 6×6, Color, `6x6`, approved 2026-10-12 ("everything looks good") | The card and objects in daylight, an outdoor scene with greenery and sky, the page of text, and a scene with deep shadow. | A borderless square. Gentle contrast with lifted blacks, so the deepest shadow is a dark gray and not pure black. Cream-warm grays, quiet reds, pastel blues leaning to cyan, softer greens. Very fine grain, barely visible. Corners slightly darker than the center. Sharp to the corners, with no softening, glow or added background blur. |
 | 6×6, Black and white, `6x6` | The same scenes. | Gray only, with no color cast. High contrast, distinct grain, rich blacks and clean whites. |
@@ -1070,7 +1070,7 @@ So on the phone:
 - The grain of the 16mm and 6×6 color stocks has slightly coarser clumps than the boards the captain first approved, at the same strength; the final boards show it.
 
 **The Disposable's exposure and flash.**
-The fixed exposure and the low-light cue's threshold are provisional values (`capture-behavior-prd2-slice2.md`): bright sun may clip and a dim room develops very dark.
+The value below which the Disposable holds its fixed exposure, EV 12, and the low-light cue's threshold are provisional (`capture-behavior-prd2-slice2.md`, [098](disposable-daylight-098.md)): a sunny sky keeps its color and a dim room develops very dark.
 How bright and dim scenes develop is for the captain's feel, and it settles the final number.
 Note also whether the flash pictures are focused differently from the others, since the flash may run its own focus.
 
@@ -1078,7 +1078,7 @@ Note also whether the flash pictures are focused differently from the others, si
 
 - A Disposable exposure taken with the flash develops without the hot center and harsh contrast, or one taken without it develops with them.
   Compare scenes (c) and (d): only (d) may show the flash look.
-- A bright Disposable scene develops blank white, or a dim one without flash develops as bright as the viewfinder showed it, which would mean the fixed exposure was not used.
+- A sunny Disposable sky develops blank white where the viewfinder showed color, or a dim scene without flash develops as bright as the viewfinder showed it, which would mean the exposure rule was not followed.
 - An Instant print changes when opened again, its card is tinted, or the prints are brilliant and saturated.
 - A developed 6×6 picture is reversed left to right; the page of text shows it.
 - A Movie shows the edge of its picture as a moving black strip, a 16mm Movie flickers or shows dust or a hair, or a black-and-white result shows color.
@@ -2469,7 +2469,7 @@ controls/recipes are reversible implementation defaults; the media catalog and
 production StoreKit IDs are unconfigured, not accepted omissions.
 Since 2026-10-12 each Camera's and Film Stock's look has the captain's approval on its review board (QA-16).
 On 2026-10-13 he also decided the export sizes and formats, the Darkroom's limits, the Instant's contrast (treatment version 4) and print-to-print variation (kept as it was) and the toning range ([060](darkroom-export-decisions-060.md), [061](instant-study-and-toning-061.md)).
-Among what stays provisional are the Movie capture's native 4:3 format size (DEC-04) and the Disposable's fixed exposure and low-light cue threshold (`capture-behavior-prd2-slice2.md`).
+Among what stays provisional are the Movie capture's native 4:3 format size (DEC-04) and the light value below which the Disposable holds its fixed exposure, with its low-light cue threshold (`capture-behavior-prd2-slice2.md`, `disposable-daylight-098.md`).
 A board approval is specification review, not hardware acceptance, which is what L05 is for.
 
 The candidate is no longer on an isolated branch: it is on `main` of the repository, whose source is public.
@@ -4212,6 +4212,45 @@ Apple's documentation says only that the system removes an App Clip "after a per
 
 **It fails if.**
 The mini-app's words promise more than this shows: bring the days observed to the captain if they are fewer than an event lasts.
+
+## The Disposable in Sun and in a Dim Room on a Real iPhone
+
+The Disposable held one exposure for every scene, and in full sun it was about three stops too bright, so the sky was white in the saved picture.
+Since the captain's decision of 2026-12-21 a scene at EV 12 or brighter takes the phone's automatic exposure and only a dimmer one holds the fixed exposure ([098](disposable-daylight-098.md), ADR 0036).
+The simulator has no camera, so no picture has been taken by this rule: the tests hold which light holds the exposure and how long the shutter waits, and the pictures the captain saw were iPhone raw files developed with the app's own code.
+The candidate above does not hold it: run this on the first build pinned after the change merges.
+The captain accepted merging before this check, which stays his to run.
+It reads **UNTESTED: physical execution deferred**.
+
+### SK01 - A sunny sky and a dim room on the Disposable
+
+**Steps.**
+
+1. Load a new Disposable Film.
+   If another Disposable Film was loaded before the update, keep it for step 6.
+2. Outdoors in full sun, frame a scene with blue sky and clouds, let the viewfinder settle, take a screenshot and shoot with the rear camera.
+3. Switch to the front camera, frame the same kind of scene and shoot.
+4. Point the rear camera at something dark for a few seconds, swing it to the sunny scene and shoot at once.
+5. In a dim room with the flash off, check that **Low light - use flash** shows, then shoot with the rear camera, and shoot the same room with the front camera.
+6. On the Film loaded before the update, take one more sunny picture with the rear camera.
+7. Develop both Films and compare each picture with what the viewfinder showed.
+
+**Expect.**
+
+- In steps 2, 3 and 6 the sky keeps its blue and its clouds, near the viewfinder's.
+- In step 4 the picture is no brighter than step 2's, and the shutter answers within about half a second.
+- In step 5 the pictures develop dark and grainy, much darker than the viewfinder showed.
+- The new Film's sunny picture is printed brighter than the earlier Film's.
+
+**It fails if.**
+A sky the viewfinder showed blue develops white or cream, a dim picture develops as bright as the viewfinder showed it, the shutter hangs or a picture fails to save, or the viewfinder stays dark or bright after a picture.
+
+**What is a finding and not a failure.**
+A scene that is mostly deep shade with a little sky may still leave the sky white, as the iPhone's own Camera app may.
+Whether the pictures in between, such as a dull day, develop too dark, and whether the brighter print looks right, are for the captain in his own words.
+
+**Write down.**
+The iPhone and its iOS version, the weather and the time of day, the viewfinder screenshots and the developed pictures, and for each step what happened.
 
 ## The TestFlight Beta's Join Words on Real iPhones
 

@@ -96,6 +96,10 @@
 > **2026-12-01 note (ADR 0035).**
 > The captain renamed the product from Immerse to Immersia ([ADR 0035](../adr/0035-the-product-is-named-immersia-and-every-identifier-takes-the-name-before-launch.md)).
 > The terms below say Immersia; no term's meaning changed, and earlier documents and evidence keep the old name.
+>
+> **2026-12-21 note (ADR 0036).**
+> The captain found the sky blown out in the Disposable's daytime pictures and chose that bright light sets its exposure and that its look prints brighter for Films loaded afterwards ([ADR 0036](../adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md)).
+> The Relationships rule, which read "The Disposable has fixed exposure: scene brightness and flash use decide how an Exposure develops, so a dim scene without flash develops dark and grainy, and flash lights only nearby subjects.", the low-light cue's rule and the catalog entry were edited to match.
 
 An iOS camera experience built around completing and developing bounded films, rather than applying vintage filters to immediately reviewable captures.
 
@@ -655,7 +659,7 @@ _Avoid_: Draft, incomplete album
 - A **Developed Treatment** may include **Authentic Imperfections**, but random Development effects must not make an otherwise valid capture completely unusable.
 - A **Developed Treatment** shows its **Historical Format** as freshly processed in its era, not as surviving prints or reels look decades later; fading, yellowing, dye shift, and wear from storage or repeated projection are not **Authentic Imperfections** ([ADR 0013](../adr/0013-developed-treatments-show-the-medium-fresh-not-aged.md)).
 - Severe failures may result from authentic capture conditions such as darkness, motion, an obstructed lens, or incorrect manual exposure.
-- The Disposable has fixed exposure: scene brightness and flash use decide how an Exposure develops, so a dim scene without flash develops dark and grainy, and flash lights only nearby subjects.
+- The Disposable has no exposure control: bright light sets its exposure, so a sunny sky keeps its color, while a dimmer scene gets one fixed exposure, so scene brightness and flash use decide how the Exposure develops, a dim scene without flash develops dark and grainy, and flash lights only nearby subjects.
 - The Instant offers the same optional flash and sets exposure automatically, so its **Viewfinder** shows no low-light cue; an Exposure the flash lit develops with a flash snapshot's light, the subject in the middle lit clearly brighter and the background falling away dark, on the picture and never on the white card, except on an Instant Film loaded before that look, whose flash fires but whose prints develop without it.
 - The Disposable's **Developed Treatment** adds no light leaks, red-eye, or dust and scratches.
 - The Super 8's **Authentic Imperfections** are an unsteady frame, brightness flicker, and dust and hair in the gate, each present from capture or first showing rather than from age.
@@ -666,7 +670,7 @@ _Avoid_: Draft, incomplete album
 - The 6×6's **Viewfinder** shows the scene the normal way, not reversed; its developed Exposures are never reversed, and **Selfie Capture** keeps its mirrored Viewfinder.
 - The rear camera of the 6×6, the Super 8 and the 16mm offers a **Zoom Step** for each lens the phone has, and a native sensor-crop **Zoom Step** only where the phone's camera reports one; it offers no step between them, no pinch or digital zoom and no control on a phone with one rear lens and no reported crop. A **Zoom Step** is taken only between **Exposures** or between **Recorded Clips**, as a lens switch is, and the Disposable, the Instant and every front camera keep their single lens.
 - The 6×6's focus is optical only: its **Developed Treatment** never synthesizes background blur, so depth of field is whatever the device lens produced at capture.
-- The Disposable's **Viewfinder** shows a live low-light cue advising flash when the scene is too dim for its fixed exposure; the cue is exposure guidance and never previews the developed result.
+- The Disposable's **Viewfinder** shows a live low-light cue advising flash when the scene is too dim for the fixed exposure it gets; the cue is exposure guidance and never previews the developed result.
 - The **Darkroom** may change how a Developed Treatment prints within analog constraints but cannot replace it.
 - V1 **Basic Edits** apply only to Photo Films, including personal Exposures (Group Film pictures have none in v2); Movie Films have no Darkroom or post-Development Basic Edits.
 - A Developed Movie retains its fixed Developed Treatment and chronological cuts; permitted Discard, Developed Export, and the Movie's sound choice remain separate actions, not Movie Darkroom editing.
@@ -1064,7 +1068,7 @@ _Avoid_: Discard contributions, app-wide account ban, revoke Join Code, Leave Fi
 
 ### Photo Cameras
 
-- **Disposable**: a 1990s single-use camera; 27 borderless 3:2 Exposures with no date stamp, showing warm, saturated color, heavy film grain, harsh direct flash with flat shadows, and soft edges; Auto or Fixed focus, fixed exposure, optional flash, and roll-level Development.
+- **Disposable**: a 1990s single-use camera; 27 borderless 3:2 Exposures with no date stamp, showing warm, saturated color, printed bright, heavy film grain, harsh direct flash with flat shadows, and soft edges; Auto or Fixed focus, no exposure control, optional flash, and roll-level Development.
 - **Instant**: a 1970s instant camera; a 10-Exposure pack of square pictures, each on a white card, with brilliant, warm, saturated color, soft detail, a slight print-to-print variation, and a brighter subject and dark background on a picture the flash lit; automatic exposure, optional flash, and individual Exposure Development.
 - **6×6**: a medium-format camera, spoken "6 by 6", whose color film is a present-day one, so its description names no decade; 12 borderless square Exposures, in color or black-and-white according to the **Film Stock** chosen at Load Film: natural, warm color with flattering skin tones, very fine grain, and gentle contrast, or high-contrast black-and-white with distinct grain; a normal **Viewfinder**, **Zoom Steps** on the rear camera, Auto or Manual focus, deliberate exposure controls, and roll-level Development.
 

@@ -165,6 +165,50 @@ final class CaptureBehaviorTests: XCTestCase {
         XCTAssertTrue((40...3_000).contains(dim.iso))
     }
 
+    // The three tests below hold ADR 0036: bright light sets the Disposable's exposure, so a sunny sky keeps its color,
+    // and a scene too dim for the fixed exposure still develops dark.
+
+    func testBrightLightTakesTheAutomaticExposureAndDimScenesKeepTheFixedOne() {
+        // A phone's own readings: a wide lens at f/1.6 and ISO 25, at 1/3200 s in full sun and at 1/400 s in open shade
+        // by a sunlit wall, which is the fixed exposure's own value.
+        let sun = SceneLight.ev100(aperture: 1.6, duration: 1.0 / 3_200, iso: 25)
+        XCTAssertEqual(sun, 15, accuracy: 0.05)
+        XCTAssertFalse(FixedExposure.holds(sceneEV100: sun), "Full sun")
+        XCTAssertFalse(FixedExposure.holds(sceneEV100: 12), "Exactly the fixed exposure's own light")
+        XCTAssertTrue(FixedExposure.holds(sceneEV100: 11), "A dull day")
+        XCTAssertTrue(FixedExposure.holds(sceneEV100: 2.9), "A dim room")
+        let failed = SceneLight.ev100(aperture: 1.6, duration: 0, iso: 25)
+        XCTAssertFalse(FixedExposure.holds(sceneEV100: failed), "A reading that failed never holds an exposure that can lose the sky")
+        XCTAssertFalse(FixedExposure.holds(sceneEV100: -.infinity))
+    }
+
+    func testACaptureReadsTheLightTheViewfinderSettlesOn() async {
+        // From a dim room out into the sun: the first looks still show the room's reading on its way up.
+        let looks: [SceneLight.Reading] = [
+            .init(ev100: 6, isMoving: true), .init(ev100: 10, isMoving: true), .init(ev100: 15, isMoving: false),
+            .init(ev100: 3, isMoving: false)
+        ]
+        var look = 0
+        var waited = Duration.zero
+        let settled = await SceneLight.settledEV100(pausing: { waited += $0 }) { defer { look += 1 }; return looks[look] }
+        XCTAssertEqual(settled, 15)
+        XCTAssertEqual(waited, .milliseconds(40), "Two looks were still moving")
+
+        waited = .zero
+        let still = await SceneLight.settledEV100(pausing: { waited += $0 }) { .init(ev100: 4, isMoving: false) }
+        XCTAssertEqual(still, 4)
+        XCTAssertEqual(waited, .zero, "A settled viewfinder delays nothing")
+    }
+
+    func testACaptureWaitsAtMostHalfASecondForTheLightToSettle() async {
+        var waited = Duration.zero
+        let last = await SceneLight.settledEV100(pausing: { waited += $0 }) {
+            .init(ev100: waited < .milliseconds(500) ? 8 : 14, isMoving: true)
+        }
+        XCTAssertEqual(waited, .milliseconds(500))
+        XCTAssertEqual(last, 14, "The reading as it stands when the wait ends")
+    }
+
     func testSceneLightReadsAutomaticExposureAsBrightness() {
         // Bright sun: f/1.6, 1/3000 s at ISO 25 is about EV 15.
         XCTAssertEqual(SceneLight.ev100(aperture: 1.6, duration: 1.0 / 3_000, iso: 25), 14.9, accuracy: 0.1)

@@ -16,7 +16,7 @@ The catalog is fixed in code in [`Packages/FilmDomain/Sources/FilmDomain/CameraP
 
 | Camera | Medium | Capacity | Reveal | Controls and look on the Load Film screen |
 | --- | --- | --- | --- | --- |
-| 1990s Disposable | Photo | 27 exposures | Sealed until the whole Film is developed | Fixed focus, fixed exposure, optional flash and a live low-light cue; borderless 3:2 picture, warm, saturated color, heavy grain, harsh flash and soft edges |
+| 1990s Disposable | Photo | 27 exposures | Sealed until the whole Film is developed | Fixed focus, no exposure control (bright light sets it), optional flash and a live low-light cue; borderless 3:2 picture, warm, saturated color, heavy grain, harsh flash and soft edges |
 | 1970s Instant | Photo | 10 exposures | One print revealed after each exposure | Optional flash; square picture on a white card; warm, faded color, soft contrast and soft detail |
 | 6×6 Medium Format | Photo | 12 exposures | Sealed until the whole Film is developed | Square framing, a normal viewfinder, the zoom steps of the iPhone's own lenses on the rear camera, deliberate focus and exposure with optical-only focus; Film Stock chosen at Load Film; borderless square picture; color: natural, warm color, very fine grain and gentle contrast; black and white: high contrast and distinct grain |
 | 1960s Super 8 Home Movie | Movie | 3:20 (200 seconds) | One silent Movie after Development | Handheld, fixed focus, automatic exposure, 18 frames per second; muted color, a warm glow, fine grain, an unsteady frame, flicker, dust and hair |
@@ -29,17 +29,19 @@ Films loaded before a package changes keep the package they locked, so a 16mm Fi
 The 6×6 Medium Format and the 16mm Cinema load on a color or black-and-white Film Stock (ADR 0014), chosen at Load Film and fixed for the Film; Films loaded before Film Stock existed have none and develop in color.
 A black-and-white Film develops as its own monochrome treatment, prints and Developed Movie alike, and its prints take chemical toning in the Darkroom ([`Evidence/NativeApp/prd-2-slice-3-film-stock.md`](Evidence/NativeApp/prd-2-slice-3-film-stock.md)).
 
-Each Camera and Film Stock develops with a look of its own, with that Camera's imperfections (treatment version `film-look-5`, [`Evidence/NativeApp/prd-2-slice-4-looks.md`](Evidence/NativeApp/prd-2-slice-4-looks.md)).
+Each Camera and Film Stock develops with a look of its own, with that Camera's imperfections (treatment version `film-look-6`, [`Evidence/NativeApp/prd-2-slice-4-looks.md`](Evidence/NativeApp/prd-2-slice-4-looks.md)).
 The captain approved every Camera's look on a side-by-side review board.
 After a study of preserved 1970s prints he chose the Instant's contrast, which is what version 4 changes, and kept its print-to-print variation as it was ([`Evidence/NativeApp/instant-study-and-toning-061.md`](Evidence/NativeApp/instant-study-and-toning-061.md)).
 On 2026-10-30 he gave the Instant the Disposable's flash switch and, on an exposure the flash lit, a flash snapshot's brighter subject and dark background, which is what version 5 changes ([`Evidence/NativeApp/instant-flash-082.md`](Evidence/NativeApp/instant-flash-082.md)).
+On 2026-12-21 he chose a brighter print for the Disposable, which is what version 6 changes ([`Evidence/NativeApp/disposable-daylight-098.md`](Evidence/NativeApp/disposable-daylight-098.md)).
 A Film loaded before those looks keeps developing with the earlier treatment version it started with.
 
 Gap: this table is the build, and it differs from the text of PRD version 2.1 where the captain chose otherwise on a review board ([ADR 0016](2026-09-29-film-camera-experience-v1/adr/0016-the-captains-exceptions-to-fresh-not-aged.md)).
 The Instant develops faded where the PRD has "brilliant, warm, saturated color", the Super 8 muted with a glow where it has "strong, rich color", and the color Film Stocks of the 16mm and the 6×6 develop with the looks in his own files, which give the 6×6 a mild lens vignette the PRD does not list.
 All four of the tracker's "PRD 2.0 implementation slices" are built, as the table shows, and none is validated on a physical iPhone; developed exposures are never reversed.
-The Disposable's fixed exposure (EV 12), its low-light cue threshold and the fixed lens position are provisional pending DEC-04 and a physical-phone check ([`Evidence/NativeApp/capture-behavior-prd2-slice2.md`](Evidence/NativeApp/capture-behavior-prd2-slice2.md)).
-Flash, manual focus and exposure appear only when the lens supports them, and the capture screen says when a lens cannot hold the Disposable's fixed exposure.
+In a scene dimmer than EV 12 the Disposable holds one fixed exposure, so it develops dark; a brighter scene takes the phone's automatic exposure, so the sky keeps its color ([ADR 0036](2026-09-29-film-camera-experience-v1/adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md)).
+That value, the low-light cue threshold and the fixed lens position are provisional pending DEC-04 and a physical-phone check ([`Evidence/NativeApp/capture-behavior-prd2-slice2.md`](Evidence/NativeApp/capture-behavior-prd2-slice2.md)).
+Flash, manual focus and exposure appear only when the lens supports them, and the capture screen says that dim scenes come out brighter where a lens cannot hold the Disposable's exposure.
 The shooting screen keeps its portrait layout whichever way the iPhone is held: the viewfinder keeps its size and place, and only the words and icons turn to read upright.
 The 6×6's rear camera offers one zoom step for each lens the iPhone has, labeled as its Camera app labels it, and a sensor-crop step only where the camera reports one ([`Evidence/NativeApp/capture-sideways-zoom-068.md`](Evidence/NativeApp/capture-sideways-zoom-068.md)).
 Movie capacity is counted in whole 30 fps frames, and Movie clips are always silent: the app never requests the microphone.

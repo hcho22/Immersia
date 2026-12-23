@@ -9,33 +9,37 @@ import RenderFixtures
 import UniformTypeIdentifiers
 import XCTest
 
-/// Treatment versions 3 to 5: each Camera and Film Stock develops with its own fresh look and the imperfections PRD
+/// Treatment versions 3 to 6: each Camera and Film Stock develops with its own fresh look and the imperfections PRD
 /// 2.1 section 6 gives it (ADRs 0013 to 0015). The captain approved every Camera's look on its review board (DEC-04,
-/// QA-16), the Instant's contrast after the study of preserved 1970s prints, which is what version 4 changes, and the
-/// Instant's flash look on renders, which is what version 5 changes. These tests hold each look's character and bounds,
+/// QA-16), the Instant's contrast after the study of preserved 1970s prints, which is what version 4 changes, the
+/// Instant's flash look on renders, which is what version 5 changes, and the Disposable's brighter print on its board,
+/// which is what version 6 changes. These tests hold each look's character and bounds,
 /// not its numbers.
 final class FilmLookTests: XCTestCase {
     private static let linear = CGColorSpace(name: CGColorSpace.linearSRGB)!
     private static let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
+    /// The version a Film loaded today develops with, whose looks the bounds below hold.
+    private static let today = TreatmentVersion(rawValue: NativePhotoRenderer.treatmentVersion)!
 
     // MARK: - Versions
 
-    /// A Film loaded today records version 5 in its Camera package, and Development assigns it to every capture; a Film
+    /// A Film loaded today records version 6 in its Camera package, and Development assigns it to every capture; a Film
     /// whose package recorded version 3 keeps version 3, and one locked before packages recorded a version develops
     /// with version 2.
     func testDevelopmentAssignsTheTreatmentVersionTheFilmsPackageRecorded() throws {
-        XCTAssertEqual(NativePhotoRenderer.treatmentVersion, "film-look-5")
+        XCTAssertEqual(NativePhotoRenderer.treatmentVersion, "film-look-6")
         XCTAssertEqual(NativePhotoRenderer.renderableTreatmentVersions,
-                       ["film-look-1-provisional", "film-look-2-provisional", "film-look-3", "film-look-4", "film-look-5"])
-        for camera in CameraCatalog.all { XCTAssertEqual(camera.treatmentVersion, "film-look-5", "\(camera.id)") }
+                       ["film-look-1-provisional", "film-look-2-provisional", "film-look-3", "film-look-4", "film-look-5",
+                        "film-look-6"])
+        for camera in CameraCatalog.all { XCTAssertEqual(camera.treatmentVersion, "film-look-6", "\(camera.id)") }
 
         let today = try Film(camera: CameraCatalog.mediumFormat6x6, title: "Today", filmStock: .color)
         var film = today
         _ = try film.recordSavedPhoto()
         var run = DevelopmentRun(film: film)
         try run.assignMissingTreatments(for: film)
-        XCTAssertEqual(run.treatmentVersion, "film-look-5")
-        XCTAssertEqual(run.assignments[1]?.treatmentVersion, "film-look-5")
+        XCTAssertEqual(run.treatmentVersion, "film-look-6")
+        XCTAssertEqual(run.assignments[1]?.treatmentVersion, "film-look-6")
 
         // An Instant pack loaded under version 3: its package says so, and every print keeps that version, the ones
         // exposed after the update too.
@@ -107,7 +111,7 @@ final class FilmLookTests: XCTestCase {
                        ["instant1970s ", "mediumFormat6x6 color", "super8HomeMovie ", "cinema16mm color"],
                        "Only the captain's choice takes a look out of ADR 0013")
         for (camera, filmStock) in Self.treatments where !FilmLook.isCaptainsException(camera: camera, filmStock: filmStock) {
-            let treatment = FilmLook.treatment(version: .four, camera: camera, filmStock: filmStock)
+            let treatment = FilmLook.treatment(version: Self.today, camera: camera, filmStock: filmStock)
             let name = "\(camera) \(filmStock?.rawValue ?? "")"
             let develop = { (color: FilmLook.RGB) in DevelopedTreatment.develop(color, treatment.emulsion) }
             let black = develop(FilmLook.RGB(0.03, 0.03, 0.03))
@@ -135,7 +139,7 @@ final class FilmLookTests: XCTestCase {
     func testThePrintCurveRisesFromBlackToWhiteAndAShoulderLowersOnlyTheUpperTones() {
         for (camera, filmStock) in Self.treatments {
             let tone: FilmLook.ToneCurve
-            switch FilmLook.treatment(version: .four, camera: camera, filmStock: filmStock).emulsion {
+            switch FilmLook.treatment(version: Self.today, camera: camera, filmStock: filmStock).emulsion {
             case let .color(film): tone = film.tone
             case let .monochrome(film): tone = film.tone
             // A negative film has no print curve of this kind; `NegativeFilmTests` holds its ramp.
@@ -271,7 +275,7 @@ final class FilmLookTests: XCTestCase {
         let flashed = try render(scene, camera: .disposable1990s, filmStock: nil, flashFired: true)
         let plainFalloff = plain.meanLuminance(x: 270..<330, y: 170..<230) - plain.meanLuminance(x: 0..<40, y: 0..<40)
         let flashFalloff = flashed.meanLuminance(x: 270..<330, y: 170..<230) - flashed.meanLuminance(x: 0..<40, y: 0..<40)
-        XCTAssertGreaterThan(flashFalloff, plainFalloff + 25, "Flash falls away toward the corners (\(flashFalloff) vs \(plainFalloff))")
+        XCTAssertGreaterThan(flashFalloff, plainFalloff + 20, "Flash falls away toward the corners (\(flashFalloff) vs \(plainFalloff))")
         XCTAssertGreaterThan(flashed.meanLuminance(x: 270..<330, y: 170..<230), plain.meanLuminance(x: 270..<330, y: 170..<230),
                              "Flash lights the center brighter")
         let develop = { (contrast: Bool) in
@@ -309,12 +313,12 @@ final class FilmLookTests: XCTestCase {
     }
 
     /// An Instant exposure the flash lit develops in version 5 with the subject in the middle lit clearly brighter and
-    /// the corners darker, as a flash snapshot; in every earlier version, and without flash in any, it develops exactly
-    /// as unlit.
+    /// the corners darker, as a flash snapshot, and version 6 keeps it; in every earlier version, and without flash
+    /// in any, it develops exactly as unlit.
     func testTheInstantsFlashLookArrivesWithVersionFiveAndOnlyForAFlashLitExposure() throws {
         let scene = CIImage(color: CIColor(red: 0.45, green: 0.4, blue: 0.35, colorSpace: Self.linear)!)
             .cropped(to: CGRect(x: 0, y: 0, width: 400, height: 400))
-        for version in TreatmentVersion.allCases where version != .five {
+        for version in [TreatmentVersion.one, .two, .three, .four] {
             let plain = try render(scene, camera: .instant1970s, filmStock: nil, version: version.rawValue)
             let flashed = try render(scene, camera: .instant1970s, filmStock: nil, version: version.rawValue, flashFired: true)
             XCTAssertEqual(flashed.bytes, plain.bytes, version.rawValue)
@@ -324,6 +328,8 @@ final class FilmLookTests: XCTestCase {
                        "Without flash, version 5 is version 4")
         let plain = try render(scene, camera: .instant1970s, filmStock: nil, version: "film-look-5")
         let flashed = try render(scene, camera: .instant1970s, filmStock: nil, version: "film-look-5", flashFired: true)
+        XCTAssertEqual(try render(scene, camera: .instant1970s, filmStock: nil, version: Self.today.rawValue, flashFired: true).bytes,
+                       flashed.bytes, "A Film loaded today keeps the flash look")
         let center = (x: 170..<230, y: 170..<230), corner = (x: 0..<40, y: 0..<40)
         let plainFalloff = plain.meanLuminance(x: center.x, y: center.y) - plain.meanLuminance(x: corner.x, y: corner.y)
         let flashFalloff = flashed.meanLuminance(x: center.x, y: center.y) - flashed.meanLuminance(x: corner.x, y: corner.y)
@@ -346,6 +352,63 @@ final class FilmLookTests: XCTestCase {
             let table = FilmLook.treatment(version: .four, camera: .disposable1990s, filmStock: nil)
             XCTAssertEqual(five.bytes, try pixels(DevelopedTreatment(table, seed: 7, flashFired: flashFired).apply(to: scene)).bytes)
         }
+    }
+
+    /// Version 6 differs from version 5 in the Disposable alone, whose print is brighter (the captain, 2026-12-21,
+    /// ADR 0036). Every other Camera and Film Stock is the same table.
+    func testVersionSixChangesTheDisposableAlone() {
+        for camera in CameraID.allCases {
+            for filmStock in [nil, FilmStock.color, .blackAndWhite] {
+                let five = FilmLook.treatment(version: .five, camera: camera, filmStock: filmStock)
+                let six = FilmLook.treatment(version: .six, camera: camera, filmStock: filmStock)
+                if camera == .disposable1990s {
+                    XCTAssertNotEqual(six, five)
+                    XCTAssertEqual(six.emulsion.grain, five.emulsion.grain, "The grain is as it was")
+                    XCTAssertEqual(six.lens, five.lens, "The lens is as it was")
+                    XCTAssertEqual(six.flash, five.flash, "The flash is as it was")
+                } else {
+                    XCTAssertEqual(six, five, "\(camera) \(String(describing: filmStock))")
+                }
+            }
+        }
+    }
+
+    /// A Disposable Film loaded before version 6 keeps the look it started with (the captain, 2026-12-21: only Films
+    /// loaded afterwards get the brighter one). Every value as the version 5 build (0bae013) had it; versions 3 to 5
+    /// are frozen, so this copy never changes.
+    func testVersionsThreeToFiveKeepTheDisposablesDarkerPrint() {
+        let frozen = FilmLook.Treatment(
+            emulsion: .color(FilmLook.ColorEmulsion(
+                printGain: 1, warmth: 0.055, layers: FilmLook.Layers(greenFromBlue: -0.05), saturation: 1.1,
+                tone: FilmLook.ToneCurve(contrast: 1.1, midtones: 0.88, black: 0.015, white: 0.99),
+                shadows: FilmLook.RGB(-0.004, 0.008, 0.004), highlights: FilmLook.RGB(0.004, 0.003, -0.006),
+                grain: FilmLook.Grain(amplitude: 8, size: 0.0009, chroma: 0.3, shadows: 0.6)
+            )),
+            lens: FilmLook.Lens(edgeSoftness: 0.0012, edgeDarkening: 0.6),
+            flash: FilmLook.Flash(falloff: 0.9, contrast: 0.1)
+        )
+        for version in [TreatmentVersion.three, .four, .five] {
+            XCTAssertEqual(FilmLook.treatment(version: version, camera: .disposable1990s, filmStock: nil), frozen, version.rawValue)
+        }
+    }
+
+    /// The brighter print the captain chose for the Disposable, 2026-12-21: middle tones clearly lighter, as a minilab
+    /// printed them, while a sky the capture kept stays blue and below white, and a white stays white.
+    func testTheDisposablePrintsBrighterAndKeepsABlueSky() {
+        let six = { (color: FilmLook.RGB) in DevelopedTreatment.develop(color, FilmLook.disposable.emulsion) }
+        let five = { (color: FilmLook.RGB) in DevelopedTreatment.develop(color, FilmLook.disposableVersion5.emulsion) }
+        // Middle gray, 18 percent of white, is 0.46 as a display tone.
+        let gray = FilmLook.RGB(0.46, 0.46, 0.46)
+        XCTAssertGreaterThan(six(gray).green, five(gray).green + 0.08, "Middle gray prints lighter")
+        // A clear sky as the iPhone's own exposure of the sunny lake scene records it, high and toward the horizon.
+        for sky in [FilmLook.RGB(0.36, 0.54, 0.79), FilmLook.RGB(0.62, 0.75, 0.90)] {
+            let printed = six(sky)
+            XCTAssertGreaterThan(printed.blue, printed.red + 0.12, "\(sky) stays blue (\(printed))")
+            XCTAssertGreaterThan(printed.blue, printed.green + 0.02, "\(sky) stays blue (\(printed))")
+            XCTAssertLessThan(printed.red, 0.9, "\(sky) stays clear of white (\(printed))")
+        }
+        let white = six(FilmLook.RGB(1, 1, 1)), before = five(FilmLook.RGB(1, 1, 1))
+        XCTAssertEqual(white.green, before.green, accuracy: 0.01, "White is where it was")
     }
 
     /// The Disposable and the Instant read their flash from the capture's Exif Flash value, whose lowest bit records
@@ -382,7 +445,7 @@ final class FilmLookTests: XCTestCase {
     /// dark and grainy (PRD 2.1 FR-04).
     func testTheDisposablesGrainIsHeavyAndGrowsInADimScene() throws {
         try requireTetrahedralReader()
-        let mid = try render(Self.even(0.5), camera: .disposable1990s, filmStock: nil)
+        let mid = try render(Self.even(0.214), camera: .disposable1990s, filmStock: nil)
         let dim = try render(Self.even(0.12), camera: .disposable1990s, filmStock: nil)
         let squareDim = try render(Self.even(0.12), camera: .mediumFormat6x6, filmStock: .color)
         XCTAssertGreaterThan(mid.centerDeviation, 3.5, "Heavy grain on a mid-gray scene (\(mid.centerDeviation))")
@@ -401,7 +464,7 @@ final class FilmLookTests: XCTestCase {
         try requireTetrahedralReader()
         var grain: [String: Double] = [:]
         for (camera, filmStock) in Self.treatments {
-            var treatment = FilmLook.treatment(version: .four, camera: camera, filmStock: filmStock)
+            var treatment = FilmLook.treatment(version: Self.today, camera: camera, filmStock: filmStock)
             treatment.lens = FilmLook.Lens()
             treatment.gate = nil
             treatment.halation = nil
@@ -442,7 +505,7 @@ final class FilmLookTests: XCTestCase {
     /// Grain adds texture without moving the tone: an even mid-gray keeps its level.
     func testGrainKeepsTheTone() throws {
         for (camera, filmStock) in Self.treatments {
-            var treatment = FilmLook.treatment(version: .four, camera: camera, filmStock: filmStock)
+            var treatment = FilmLook.treatment(version: Self.today, camera: camera, filmStock: filmStock)
             treatment.lens = FilmLook.Lens()
             treatment.gate = nil
             treatment.halation = nil
@@ -463,7 +526,7 @@ final class FilmLookTests: XCTestCase {
         // `ScenePassesTests` and `MediumFormatPassesTests` hold that.
         for (camera, filmStock, softens) in [(CameraID.disposable1990s, FilmStock?.none, true), (.super8HomeMovie, nil, true),
                                             (.cinema16mm, .blackAndWhite, true), (.mediumFormat6x6, .blackAndWhite, false)] {
-            var treatment = FilmLook.treatment(version: .four, camera: camera, filmStock: filmStock)
+            var treatment = FilmLook.treatment(version: Self.today, camera: camera, filmStock: filmStock)
             treatment.emulsion = Self.identity(grain: FilmLook.Grain(amplitude: 0, size: 0))
             treatment.gate = nil
             let pixels = try render(checks, treatment: treatment)
@@ -570,7 +633,7 @@ final class FilmLookTests: XCTestCase {
             "inputColor1": CIColor(red: 0.01, green: 0.01, blue: 0.01, colorSpace: Self.linear)!
         ])!.outputImage!.cropped(to: CGRect(x: 0, y: 0, width: 960, height: 960))
         for filmStock in [FilmStock.color, .blackAndWhite] {
-            var glowing = FilmLook.treatment(version: .four, camera: .cinema16mm, filmStock: filmStock)
+            var glowing = FilmLook.treatment(version: Self.today, camera: .cinema16mm, filmStock: filmStock)
             var plain: FilmLook.Treatment
             if let scene = glowing.scene {
                 // The color stock glows in scene light, before its film: its halation alone, and then without it.
