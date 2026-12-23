@@ -3,7 +3,9 @@
 # internal, ADR 0015), shows no price while the price decision (DEC-02) is open, and asks nothing of any other site:
 # no file loaded from another address, no script that sends or stores anything, no cookie, and the
 # Content-Security-Policy in Web/public/_headers that tells the browser so. Links a reader follows are not requests.
-# With --deploy it also refuses the App Store id placeholder in Web/public/_redirects (Web/README.md).
+# With --deploy it also refuses a download link that would not open the app's App Store page: the page either says
+# "Coming soon to the App Store" and links nowhere, or links to /app, which Web/public/_redirects sends to that page
+# (Web/README.md).
 #
 # Usage: sh Scripts/verify-web.sh [--deploy]
 set -eu
@@ -53,10 +55,19 @@ found=$(search_pages '<style\b|[[:space:]]style[[:space:]]*=|[[:space:]]on[a-z]+
 
 if [ "$deploy" = 1 ]; then
     redirects=Web/public/_redirects
-    if grep -v '^[[:space:]]*#' "$redirects" | grep -q 'APP_STORE_ID'; then
-        fail "$redirects still has the APP_STORE_ID placeholder: put the app's App Store id there before deploying"
-    elif ! grep -qE '^/app[[:space:]]+https://apps\.apple\.com/([a-z]{2}/)?app/([a-z0-9-]+/)?id[0-9]+[[:space:]]+30[12]' "$redirects"; then
-        fail "$redirects must send /app to the app's App Store page, https://apps.apple.com/app/id<digits>"
+    links=$(search_pages 'href[[:space:]]*=[[:space:]]*["'"'"']?(/app["'"'"'[:space:]>?#]|https?://apps\.apple\.com)')
+    soon=$(search_pages 'coming soon to the app store')
+    rules=$([ ! -f "$redirects" ] || grep -vE '^[[:space:]]*(#|$)' "$redirects" || true)
+    if [ -n "$links" ] && [ -n "$soon" ]; then
+        fail "the site both links to the App Store and says it is coming soon; keep one:" "$links
+$soon"
+    elif [ -n "$links" ]; then
+        printf '%s\n' "$rules" | grep -qE '^/app[[:space:]]+https://apps\.apple\.com/([a-z]{2}/)?app/([a-z0-9-]+/)?id[0-9]+[[:space:]]+30[12]' ||
+            fail "$redirects must send /app to the app's App Store page, https://apps.apple.com/app/id<digits>, since the site links to it:" "$links"
+    elif [ -z "$soon" ]; then
+        fail "the site neither links to the App Store nor says Coming soon to the App Store"
+    elif printf '%s\n' "$rules" | grep -q 'apps\.apple\.com'; then
+        fail "$redirects sends readers to an App Store page while the site says it is coming soon"
     fi
 fi
 exit "$failed"

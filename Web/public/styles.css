@@ -268,10 +268,22 @@ h2 { font-weight: 800; font-size: clamp(2.25rem, 4.2vw, 3.25rem); line-height: 1
   display: grid; place-content: center; text-align: center; font-weight: 800; font-size: .9375rem; line-height: 1.2; margin-top: 48px; padding: 0 1.6em; }
 .round:active { background: var(--taste-cream-pressed); }
 .final .fine { margin-top: 30px; }
+
+/* A label where a download link goes once the App Store page exists. Cream is kept for what a press does something
+   to, so a label takes the surface fill and answers neither the pointer nor a press. */
+.soon, .soon:hover, .soon:active { background: var(--taste-surface); color: var(--taste-ink-body); }
+.round.soon { box-shadow: 0 0 0 7px #000, 0 0 0 9px var(--taste-line); padding: 0 1em; text-wrap: balance; }
 .foot { border-top: 1px solid var(--taste-button); }
 .foot-in { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-block: 28px 36px; font-size: .8125rem; color: var(--taste-ink-faint); }
 .brand-sm { font-size: .9375rem; color: var(--taste-ink); }
 .brand-sm img { width: 22px; height: 22px; border-radius: 6px; }
+
+/* The section links stay in the middle of the window whatever the width of what is beside them. In rem, so a large
+   text size keeps the bar that wraps. */
+@media (min-width: 58rem) {
+  .nav { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .nav .pill { justify-self: end; }
+}
 
 /* Narrower screens */
 @media (max-width: 1100px) {
@@ -304,6 +316,7 @@ h2 { font-weight: 800; font-size: clamp(2.25rem, 4.2vw, 3.25rem); line-height: 1
 @media (max-width: 600px) {
   :root { --gutter: 18px; }
   .nav { padding-block: 16px; }
+  .pill.soon { padding: 8px 14px; font-size: .75rem; white-space: normal; text-align: center; text-wrap: balance; }
   .hero { padding-top: 40px; }
   .hero h1 { font-size: clamp(2.5rem, 12vw, 2.875rem); }
   .hero .sub { font-size: 1rem; line-height: 1.5; }
@@ -331,6 +344,9 @@ h2 { font-weight: 800; font-size: clamp(2.25rem, 4.2vw, 3.25rem); line-height: 1
   .reset { margin-left: 8px; }
   .final h2 { font-size: 2.5rem; }
   .faq details { padding: 0 22px; }
+}
+@media (max-width: 374px) {
+  .pill.soon { padding-inline: 12px; font-size: .6875rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
