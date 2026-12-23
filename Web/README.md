@@ -13,7 +13,7 @@ Cloudflare serves it as a Worker with static assets and no code of its own (`wra
 - `public/fonts/`: Manrope, made from the app's own font files (`App/Immersia/Sources/Resources/Fonts/`) as WOFF2, with its SIL Open Font License in `OFL.txt`.
 - `public/pictures/`: the introduction's practice picture as each Camera develops it, from `App/Immersia/Sources/Resources/Introduction/`, as WebP; `LICENSE.txt` gives its CC0 source.
   The app icon is `AppIcon.png` from the app's asset catalog, made smaller.
-- `public/_headers`: a Content-Security-Policy that lets the page load only its own files, and no referrer.
+- `public/_headers`: a Content-Security-Policy that lets the page load only its own files, no referrer, and `no-transform`, which keeps Cloudflare from adding its analytics script.
 - The three places for a download link (the top bar, the first screen and the end) say "Coming soon to the App Store" and link nowhere until the App Store page exists ("When the App Store page exists" below).
 - `public/404.html`: the page for an address the site does not have.
 

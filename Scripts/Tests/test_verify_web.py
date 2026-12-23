@@ -92,6 +92,13 @@ class VerifyWebTests(unittest.TestCase):
         self.edit("Web/public/_headers", "default-src 'none';", "default-src 'self';")
         self.assertFails("must send a Content-Security-Policy")
 
+    # Found on the first deploy, 2026-12-23: Cloudflare added its Web Analytics script to the page, which promises none.
+    def test_the_page_must_tell_cloudflare_to_add_no_script(self):
+        self.edit("Web/public/_headers", ", no-transform", "")
+        self.assertFails("so Cloudflare adds no analytics script")
+        self.edit("Web/public/_headers", "immutable", "immutable, no-transform")
+        self.assertFails("so Cloudflare adds no analytics script")
+
     def test_inline_style_fails_because_the_policy_blocks_it(self):
         self.edit("Web/public/index.html", '<h1>', '<h1 style="color: red">')
         self.assertFails("inline script, style or handlers")
