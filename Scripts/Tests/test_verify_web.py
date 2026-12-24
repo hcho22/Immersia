@@ -1,9 +1,10 @@
 """Scripts/verify-web.sh: the product site names no maker or film, shows no price and asks nothing of another site.
 
 The rules are the landing page plan's (no maker or film names, no price, no analytics, cookies or third-party
-requests, the App Store id in place before a deploy); each test plants one fault in a copy of the real site.
+requests, no download link without an App Store page behind it); each test plants one fault in a copy of the real site.
 """
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -91,6 +92,13 @@ class VerifyWebTests(unittest.TestCase):
         self.edit("Web/public/_headers", "default-src 'none';", "default-src 'self';")
         self.assertFails("must send a Content-Security-Policy")
 
+    # Found on the first deploy, 2026-12-23: Cloudflare added its Web Analytics script to the page, which promises none.
+    def test_the_page_must_tell_cloudflare_to_add_no_script(self):
+        self.edit("Web/public/_headers", ", no-transform", "")
+        self.assertFails("so Cloudflare adds no analytics script")
+        self.edit("Web/public/_headers", "immutable", "immutable, no-transform")
+        self.assertFails("so Cloudflare adds no analytics script")
+
     def test_inline_style_fails_because_the_policy_blocks_it(self):
         self.edit("Web/public/index.html", '<h1>', '<h1 style="color: red">')
         self.assertFails("inline script, style or handlers")
@@ -103,13 +111,46 @@ class VerifyWebTests(unittest.TestCase):
         self.edit("Web/public/index.html", '<h1>', '<script>\n  document.title = "x";\n</script>\n<h1>')
         self.assertFails("inline script, style or handlers")
 
-    def test_a_deploy_needs_the_app_store_id(self):
-        self.assertEqual(self.run_check().returncode, 0)
-        self.assertFails("APP_STORE_ID placeholder", "--deploy")
-        self.edit("Web/public/_redirects", "idAPP_STORE_ID", "id1234567890")
-        self.assertEqual(self.run_check("--deploy").returncode, 0)
-        self.edit("Web/public/_redirects", "https://apps.apple.com/app/id1234567890", "https://example.com/app")
+    # The captain, 2026-12-23: publish before the App Store page exists, with the download links saying
+    # "Coming soon to the App Store". No reader may meet a link to an App Store page that is not there.
+    SOON = '<span class="main soon">Coming soon to the App Store</span>'
+    LINK = '<a class="main press" href="/app">Get it on the App Store</a>'
+
+    def link_every_download(self):
+        page = self.root / "Web/public/index.html"
+        text, count = re.subn(r'<span class="(\w+) soon">Coming soon to the App Store</span>', r'<a class="\1" href="/app">Get the app</a>',
+                              page.read_text())
+        self.assertEqual(count, 3)
+        page.write_text(text)
+
+    def test_the_site_as_built_can_be_deployed(self):
+        result = self.run_check("--deploy")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_deploy_refuses_one_link_beside_the_coming_soon_words(self):
+        self.edit("Web/public/index.html", self.SOON, self.LINK)
+        self.assertFails("both links to the App Store and says it is coming soon", "--deploy")
+
+    def test_a_deploy_refuses_download_links_with_no_app_store_page(self):
+        self.link_every_download()
+        redirects = self.root / "Web/public/_redirects"
         self.assertFails("must send /app to the app's App Store page", "--deploy")
+        for target in ("https://apps.apple.com/app/idAPP_STORE_ID", "https://example.com/app"):
+            with self.subTest(target):
+                redirects.write_text(f"/app {target} 302\n")
+                self.assertFails("must send /app to the app's App Store page", "--deploy")
+        redirects.write_text("/app https://apps.apple.com/app/id1234567890 302\n")
+        result = self.run_check("--deploy")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_deploy_refuses_an_app_store_redirect_while_coming_soon(self):
+        (self.root / "Web/public/_redirects").write_text("/app https://apps.apple.com/app/idAPP_STORE_ID 302\n")
+        self.assertFails("sends readers to an App Store page while the site says it is coming soon", "--deploy")
+
+    def test_a_deploy_refuses_a_page_with_neither_link_nor_words(self):
+        page = self.root / "Web/public/index.html"
+        page.write_text(page.read_text().replace("Coming soon to the App Store", "Immersia"))
+        self.assertFails("neither links to the App Store nor says", "--deploy")
 
 
 if __name__ == "__main__":

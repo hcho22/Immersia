@@ -13,8 +13,8 @@ Cloudflare serves it as a Worker with static assets and no code of its own (`wra
 - `public/fonts/`: Manrope, made from the app's own font files (`App/Immersia/Sources/Resources/Fonts/`) as WOFF2, with its SIL Open Font License in `OFL.txt`.
 - `public/pictures/`: the introduction's practice picture as each Camera develops it, from `App/Immersia/Sources/Resources/Introduction/`, as WebP; `LICENSE.txt` gives its CC0 source.
   The app icon is `AppIcon.png` from the app's asset catalog, made smaller.
-- `public/_headers`: a Content-Security-Policy that lets the page load only its own files, and no referrer.
-- `public/_redirects`: `/app`, which every "Get the app" link opens, goes to the App Store page.
+- `public/_headers`: a Content-Security-Policy that lets the page load only its own files, no referrer, and `no-transform`, which keeps Cloudflare from adding its analytics script.
+- The three places for a download link (the top bar, the first screen and the end) say "Coming soon to the App Store" and link nowhere until the App Store page exists ("When the App Store page exists" below).
 - `public/404.html`: the page for an address the site does not have.
 
 The page shows no price, no maker or film name, and nothing Immersia v1 does not do (no Group Films).
@@ -24,23 +24,28 @@ It sets no cookie, runs no analytics and asks nothing of any other site.
 ## Changing it
 
 Open `public/index.html` through a local server, since its addresses start at `/`, for example `python3 -m http.server -d Web/public 8000`.
-`npx wrangler dev` from this folder (with `wrangler.jsonc` copied from the example) serves it as Cloudflare does, with the headers and the `/app` redirect.
+`npx wrangler dev` from this folder (with `wrangler.jsonc` copied from the example) serves it as Cloudflare does, with the headers.
 After a change, look at it at 1440 and 390 points wide, with Reduce Motion on, and with the browser's text size doubled.
 
 A pull request that changes only `Web/` and Markdown runs validation's packages part alone (`Scripts/validation-scope.sh`).
 
 ## Deploying
 
-Deploy once the app's App Store page exists.
-
-1. Put the app's App Store id (digits only) in place of `APP_STORE_ID` in `public/_redirects`, and commit it.
-2. Copy `wrangler.example.jsonc` to `wrangler.jsonc` (git ignores it).
-3. Log in to the Cloudflare account that holds `immersiacamera.app` with `npx wrangler login`.
-4. From the repository's root:
+1. Copy `wrangler.example.jsonc` to `wrangler.jsonc` (git ignores it).
+2. Log in to the Cloudflare account that holds `immersiacamera.app` with `npx wrangler login`.
+3. From the repository's root:
 
 ```sh
 sh Scripts/verify-web.sh --deploy && (cd Web && npx wrangler deploy)
 ```
 
-The check refuses to pass while `public/_redirects` still holds the placeholder.
 `wrangler` is not a dependency of the repository.
+The first deploy also makes the address's DNS record and certificate, so it can take a few minutes to answer.
+
+## When the App Store page exists
+
+1. Add `public/_redirects` with one line, `/app https://apps.apple.com/app/id<digits> 302`, using the app's App Store id.
+2. In `public/index.html`, turn each of the three `<span class="... soon">` labels into a link to `/app`: `<a class="pill press" href="/app">Get the app</a>` in the top bar, `<a class="main press" href="/app">Get it on the App Store</a>` on the first screen and `<a class="round press-round" href="/app">Get the app</a>` at the end.
+3. Remove the `.soon` rules from `public/styles.css`, then deploy as above.
+
+`verify-web.sh --deploy` refuses a site that links to the App Store without that redirect, or that has both a link and the "Coming soon" words.
