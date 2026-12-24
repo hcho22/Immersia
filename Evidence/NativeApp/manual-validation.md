@@ -1,15 +1,23 @@
 # Physical v1 Validation Handoff
 
-Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons, re-pinned on 2026-12-16 to the build that also holds the camera that stays on after a first answer to the camera or microphone question on iOS 27, re-pinned on 2026-12-17 to the build that also holds the Darkroom's tool names kept apart at every text size, and re-pinned on 2026-12-18 to the build that also holds all five of Adjust's crop shapes whole in their row, re-pinned on 2026-12-21 to the build whose Group Film page no longer promises guests nothing to install unless the app came from the App Store, and re-pinned on 2026-12-22 to the build that also holds the build number and export-compliance answer TestFlight needs, which are build settings only.
+Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons, re-pinned on 2026-12-16 to the build that also holds the camera that stays on after a first answer to the camera or microphone question on iOS 27, re-pinned on 2026-12-17 to the build that also holds the Darkroom's tool names kept apart at every text size, and re-pinned on 2026-12-18 to the build that also holds all five of Adjust's crop shapes whole in their row, re-pinned on 2026-12-21 to the build whose Group Film page no longer promises guests nothing to install unless the app came from the App Store, re-pinned on 2026-12-22 to the build that also holds the build number and export-compliance answer TestFlight needs, which are build settings only, and re-pinned on 2026-12-23 to the build that also holds the Disposable's exposure for bright light and its brighter print.
 Text in history keeps the product's earlier name, Immerse ([ADR 0035](../../2026-09-29-film-camera-experience-v1/adr/0035-the-product-is-named-immersia-and-every-identifier-takes-the-name-before-launch.md)).
 **Plan only; every physical scenario below is deferred and unaccepted. v1 is not ready for manual sign-off.**
 Nothing in this plan has been run on a phone.
 
 ## The Candidate
 
-The software candidate is commit `29e05ec446bbb98c4eca4ea8c20754fd1e3c751c` on `main`, the squash of https://github.com/hcho22/Immersia/pull/117, which sets the build number and the export-compliance answer that TestFlight needs in the app and its App Clip.
-Only build settings changed in the app: nothing a person sees or does in it differs from the pin before it, `0bae013`.
-It holds everything `0bae013` did, and these changes merged since:
+The software candidate is commit `6938841ea61071b0e134073745b18add60cd39f7` on `main`, the squash of https://github.com/hcho22/Immersia/pull/118, which gives the Disposable the iPhone's automatic exposure in bright light, so a sunny sky keeps its color, and a brighter print on the Films loaded with it.
+It is the first pin that can run [SK01](#sk01---a-sunny-sky-and-a-dim-room-on-the-disposable).
+It holds everything the pin before it, `29e05ec`, did, and this change merged since:
+
+| Pull request | What it changed | Where | Record |
+| --- | --- | --- | --- |
+| https://github.com/hcho22/Immersia/pull/118 | The Disposable reads the scene's light at the shutter: at EV 12 or brighter, or when the light cannot be read, it takes the iPhone's automatic exposure, and only a dimmer scene holds the fixed exposure, on every open Disposable Film and both cameras. A Disposable Film loaded with this build records treatment version 6, a brighter print; one loaded before keeps its darker print, and the other four Cameras look the same. Load Film says "no exposure control" where it said "fixed exposure", the note on a lens that cannot hold an exposure says "Dim scenes come out brighter on this lens", and the introduction's Disposable picture has the new print. The server's change is only the version label on its own proof events | `App`, `Packages`, `Backend`, `Web` | [098](disposable-daylight-098.md); [ADR 0036](../../2026-09-29-film-camera-experience-v1/adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md) |
+
+Its device checks are named in "What changed between `29e05ec` and this pin" below.
+The pin before this one, `29e05ec`, the squash of https://github.com/hcho22/Immersia/pull/117, which sets the build number and the export-compliance answer that TestFlight needs in the app and its App Clip, held everything `0bae013` did, and these changes merged after it.
+Only build settings changed in the app: nothing a person sees or does in it differs from `0bae013`.
 
 | Pull request | What it changed | Where | Record |
 | --- | --- | --- | --- |
@@ -18,8 +26,8 @@ It holds everything `0bae013` did, and these changes merged since:
 | https://github.com/hcho22/Immersia/pull/115 | Tests only: a launch's first drag is held until the app has taken it | `App`'s UI tests; no app source | [099](main-ci-flakes-099.md) |
 | https://github.com/hcho22/Immersia/pull/117 | The app and its App Clip share one build number, 1 (`CURRENT_PROJECT_VERSION`), and both answer that they use no encryption that needs export documents (`ITSAppUsesNonExemptEncryption`, NO) | `App`'s project settings and README; no app source | - |
 
-None of them has a device check of its own: "What changed between `0bae013` and this pin" below says so.
-The pin before this one, `0bae013`, the squash of https://github.com/hcho22/Immersia/pull/113, which drops "with nothing to install" from the Host's Group Film page unless StoreKit reports an App Store install, held everything `d4a4a71` did, and these changes merged after it:
+None of them has a device check of its own: "What changed between `0bae013` and `29e05ec`" below says so.
+The pin before that one, `0bae013`, the squash of https://github.com/hcho22/Immersia/pull/113, which drops "with nothing to install" from the Host's Group Film page unless StoreKit reports an App Store install, held everything `d4a4a71` did, and these changes merged after it:
 
 | Pull request | What it changed | Where | Record |
 | --- | --- | --- | --- |
@@ -188,7 +196,7 @@ To check it out and confirm it:
 
 ```sh
 git fetch origin
-git checkout --detach 29e05ec446bbb98c4eca4ea8c20754fd1e3c751c
+git checkout --detach 6938841ea61071b0e134073745b18add60cd39f7
 git rev-parse HEAD     # must print the hash above
 git status --short     # must print nothing
 ```
@@ -196,10 +204,10 @@ git status --short     # must print nothing
 Re-pin before any manual run if the app has changed since this commit.
 The app is built from `App/Immersia`, the local packages under `Packages` and Clerk's iOS SDK 1.7.3 (`App/Immersia/project.yml`).
 The v2 scenarios also need the server in `Backend`.
-To tell whether any of it has changed, run `git diff --stat 29e05ec446bbb98c4eca4ea8c20754fd1e3c751c origin/main -- App Packages Backend`.
+To tell whether any of it has changed, run `git diff --stat 6938841ea61071b0e134073745b18add60cd39f7 origin/main -- App Packages Backend`.
 No output means the software is the same and this pin stands.
-When this pin was chosen `29e05ec` was the newest commit on `main` that changes any of them.
-https://github.com/hcho22/Immersia/pull/118, the Disposable's exposure in bright light and its brighter print, merged as `6938841` before this re-pin did, so that command lists its files: this pin does not hold it, and the next re-pin, to a build that does, comes before [SK01](#sk01---a-sunny-sky-and-a-dim-room-on-the-disposable) is run.
+When this pin was chosen `6938841` was the newest commit on `main` that changes any of them.
+https://github.com/hcho22/Immersia/pull/122, the Zoom Dial and the pinch on the 6×6, the Super 8 and the 16mm, merged as `e26333f` before this re-pin did, so that command lists its files: this pin does not hold it, and the next re-pin, to a build that does, comes before [ZD01 to ZD10](#the-zoom-dial-and-the-pinch-on-a-real-iphone) are run.
 Any output in `App` or `Packages` means the candidate has changed: write the new commit's full hash here, and reassess every scenario the change touches before running it.
 A change to tests or to a README only, under `App`, changes no app, but a test change still moves the pin, so the plan names the commit that was built.
 Output in `Backend` alone leaves the app as it is: deploy the changed server and reassess the V, S, J, K and N scenarios it touches.
@@ -209,6 +217,8 @@ reassess affected scenarios after any production, asset, signing or OS change.
 The earlier pins are history; do not test any of them as the candidate.
 Their hashes, paths and commands are as they were at that commit, under the earlier name.
 
+- `29e05ec446bbb98c4eca4ea8c20754fd1e3c751c` on `main` (https://github.com/hcho22/Immersia/pull/117), the pin from 2026-12-22 to 2026-12-23.
+  It holds everything `6938841` does except https://github.com/hcho22/Immersia/pull/118: its Disposable holds one fixed exposure in every light and prints darker, so it cannot pass SK01.
 - `0bae0133c61f74c9915c010abac2560e7d0bddce` on `main` (https://github.com/hcho22/Immersia/pull/113), the pin from 2026-12-21 to 2026-12-22.
   It holds everything `29e05ec` does except the changes to tests and https://github.com/hcho22/Immersia/pull/117: it sets no build number and gives no export-compliance answer, and the app a person uses is the same.
 - `d4a4a71ad671697267f7e4ffc6cc9d049f3d2704` on `main` (https://github.com/hcho22/Immersia/pull/107), the pin from 2026-12-18 to 2026-12-21.
@@ -259,7 +269,19 @@ and [QA-14 handoff](launch-readiness.md). It does not replace those IDs, change
 original ADRs, include deferred Groups/Accounts, or check any tracker box.
 The counts are the ones `Scripts/verify-requirement-map.sh` checks since this re-pin (163 intake IDs since the 2026-10-29 amendment's tasks, and 136 clauses since FR-36 to FR-41 gained theirs on 2026-10-30); 137 intake IDs were the count after CAP-15, the warning below 2 GB free, was added on 2026-10-13, and 154 after the 2026-10-26 amendment; the 122 tasks and 72 clauses this plan cited before were the counts before PRD 2.0 added fourteen tasks and two clauses (FR-01 A11 and FR-07 A05), and 136 intake IDs the count before CAP-15.
 
-### What changed between `0bae013` and this pin
+### What changed between `29e05ec` and this pin
+
+Each line names the record to read and the scenarios below that carry its device checks.
+
+| Change since `29e05ec` | Record | Scenarios |
+| --- | --- | --- |
+| The Disposable takes the iPhone's automatic exposure at EV 12 or brighter and holds the fixed exposure only in a dimmer scene; a Disposable Film loaded with this build prints brighter, and one loaded before keeps its print | [098](disposable-daylight-098.md) | [SK01](#sk01---a-sunny-sky-and-a-dim-room-on-the-disposable), [L05](#l05---each-look-on-real-captures-against-its-approved-board) (the Disposable, on a Film loaded with this build) |
+| Load Film's controls line says "no exposure control", a lens that cannot hold an exposure is noted as "Dim scenes come out brighter on this lens", and the introduction's Disposable picture has the new print | [098](disposable-daylight-098.md) | None of their own |
+
+The exposure rule holds in every scenario that shoots a Disposable, a Group Film's Rolls included; none of those scenarios' other expectations change.
+The rest of `git diff 29e05ec 6938841 -- App Packages Backend` is tests, READMEs, comments and the version label on the server's own proof events.
+
+### What changed between `0bae013` and `29e05ec`
 
 Only build settings changed in the app: its build number and its export-compliance answer, the same in the App Clip.
 No scenario below changes, none is added, and none needs to be reassessed.
@@ -312,7 +334,7 @@ Each line names the record to read and the scenarios below that carry its device
 | Change since `637f624` | Record | Scenarios |
 | --- | --- | --- |
 | The Darkroom's Reset to Original, crop shapes, crop orientation and Rotate left and right act when the finger lifts from their Large Content Viewer, and the turn buttons now show it | [091](large-content-viewer-lift-091.md) | [Y01](#y01---the-darkrooms-buttons-held-at-an-accessibility-text-size) |
-| The shooting screen's Done, Zoom Steps, focus switch, Focus and Exposure buttons and their slider's close button, Switch Camera and flash act when the finger lifts from their Large Content Viewer | [091](large-content-viewer-lift-091.md) | [Y02](#y02---the-shooting-screens-buttons-held-at-an-accessibility-text-size) |
+| The shooting screen's Done, Zoom Steps, focus switch, Focus and Exposure buttons and their slider's close button, Switch Camera and flash act when the finger lifts from their Large Content Viewer | [091](large-content-viewer-lift-091.md) | [Y02](#y02---the-shooting-screens-controls-held-at-an-accessibility-text-size) |
 
 Nothing else a person sees in the app changed: the rest of `git diff 637f624 d270925 -- App Packages Backend` is tests and the project file.
 
@@ -522,7 +544,8 @@ The rows after it were recorded at the earlier candidates they name and keep the
 
 | Observed software gate | Bound evidence and limit |
 | --- | --- |
-| Gates at the pinned candidate `29e05ec` | The pull request check of https://github.com/hcho22/Immersia/pull/117 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `a99d559` on the fourth attempt of run 51096595595; the earlier attempts lost parts that never got a hosted Mac, and no part that ran failed. That head's tree differs from `29e05ec`'s only by https://github.com/hcho22/Immersia/pull/115, which changes UI tests and documents. An unsigned Release archive made before the pull request's last rebase held version 1.0, build 1 and the export-compliance answer NO in both the app and the App Clip. A Mac and simulators only: no iPhone ran anything. |
+| Gates at the pinned candidate `6938841` | The pull request check of https://github.com/hcho22/Immersia/pull/118 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `1e5b1e9` on the ninth attempt of run 51110488377; the earlier attempts lost parts that never got a hosted Mac. That head's tree differs from `6938841`'s only by https://github.com/hcho22/Immersia/pull/117, which changes the app's project settings and a README. The three tests of the exposure rule each failed with the rule broken and passed ten runs in a row with it ([098](disposable-daylight-098.md)). A Mac and simulators only, and the simulator has no camera: no picture has been taken by the exposure rule, and no iPhone ran anything. |
+| Gates at the earlier candidate `29e05ec` | The pull request check of https://github.com/hcho22/Immersia/pull/117 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `a99d559` on the fourth attempt of run 51096595595; the earlier attempts lost parts that never got a hosted Mac, and no part that ran failed. That head's tree differs from `29e05ec`'s only by https://github.com/hcho22/Immersia/pull/115, which changes UI tests and documents. An unsigned Release archive made before the pull request's last rebase held version 1.0, build 1 and the export-compliance answer NO in both the app and the App Clip. A Mac and simulators only: no iPhone ran anything. |
 | Gates at the earlier candidate `0bae013` | The pull request check of https://github.com/hcho22/Immersia/pull/113 passed all seven checks at its head `582e338`, whose tree is `0bae013`'s. A Mac and simulators only: no iPhone ran anything. |
 | Gates at the earlier candidate `d4a4a71` | The pull request check of https://github.com/hcho22/Immersia/pull/107 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `98d56be`, whose change is `d4a4a71`'s, rebased on `b6afc20`; the version before the rebase, `50207ed`, passed them too. The stricter Adjust screen test, which holds each crop shape inside its own row, failed on the code before the change on an iPhone SE and an iPhone 17 Pro simulator and passed after it on those and an iPhone 17 Pro Max, ten runs in a row on the SE; all 43 Darkroom and Print Zoom screen tests passed on the SE and the 17 Pro, on iOS 27.2. The iPhone SE failure the row below records is fixed. A Mac and simulators only: no iPhone ran anything. |
 | Gates at the earlier candidate `fce361c` | The pull request check of https://github.com/hcho22/Immersia/pull/105 passed all seven checks (scope, ui-flows, packages, harness, ui-text, app and local-native) at its head `ca6f28c`, which is `fce361c`'s change rebased on `162ff3e`'s tree. The new hosted test passed ten runs in a row and failed against the old tool row; all 22 Darkroom screen tests passed on an iPhone 17 Pro simulator on iOS 27.2. One Darkroom screen test fails on an iPhone SE simulator both on `main` before the change and with it (the 3:2 crop shape off its row under Adjust), and CI runs it on the iPhone 17 Pro only. A Mac and simulators only: no iPhone ran anything. |
@@ -3541,7 +3564,7 @@ The iPhone, its iOS version, a screen recording of steps 2 to 9, and what each s
 Adjust's row of crop shapes (Original, Freeform, Square, 4:3 and 3:2) did not fit a 375-point iPhone since the Orbit design: 3:2 was off the row at the default text size on every iPhone narrower than the Pro Max, and 4:3 was cut at the row's edge on an iPhone SE.
 The build moves the crop orientation button into the heading, before Rotate left, and narrows the shapes' side padding evenly from 12 points to no less than 8 where all five would not otherwise fit (https://github.com/hcho22/Immersia/pull/107).
 The simulator holds each shape inside its own row on an iPhone SE, an iPhone 17 Pro and an iPhone 17 Pro Max at the default text size (`PopulatedWorkflowTests`) and the row scrolling at the largest size; only a phone shows how the row looks and feels at its real width.
-The candidate pinned on 2026-12-18, `d4a4a71`, is the first pin that holds it, and the candidate pinned on 2026-12-22, `29e05ec`, holds it too (The Candidate, above).
+The candidate pinned on 2026-12-18, `d4a4a71`, is the first pin that holds it, and the candidate pinned on 2026-12-23, `6938841`, holds it too (The Candidate, above).
 Run by hand with the candidate installed on an iPhone SE (3rd generation) or another 375-point iPhone; a wider iPhone is a second run and need not be at hand.
 The scenario's letters are two because every single letter A to Z already begins another scenario's ID.
 It reads **UNTESTED: physical execution deferred**.
@@ -4373,7 +4396,7 @@ The mini-app's words promise more than this shows: bring the days observed to th
 The Disposable held one exposure for every scene, and in full sun it was about three stops too bright, so the sky was white in the saved picture.
 Since the captain's decision of 2026-12-21 a scene at EV 12 or brighter takes the phone's automatic exposure and only a dimmer one holds the fixed exposure ([098](disposable-daylight-098.md), ADR 0036).
 The simulator has no camera, so no picture has been taken by this rule: the tests hold which light holds the exposure and how long the shutter waits, and the pictures the captain saw were iPhone raw files developed with the app's own code.
-The candidate above does not hold it: run this on the first build pinned after the change merges.
+The candidate pinned on 2026-12-23, `6938841`, is the first pin that holds it (The Candidate, above).
 The captain accepted merging before this check, which stays his to run.
 It reads **UNTESTED: physical execution deferred**.
 
@@ -4413,7 +4436,7 @@ An App Clip card shows for a scan or a link only once a version is released on t
 With the Worker's `TESTFLIGHT_URL` set and `APP_STORE_ID` empty (Backend/SETUP.md, step 4a), the join page tells a guest on an iPhone to install TestFlight and the beta and links the beta; the app drops "with nothing to install" under the QR code unless StoreKit's app transaction reports an App Store install.
 Both are v2's, not v1's: the v1 candidate above needs neither.
 The Worker's tests (`Backend/tests/join-page.test.ts`) and the app's hosted test (`JoinCodeCardTests`) hold the words; the simulator showed the beta sentence for an Xcode install.
-The candidate pinned on 2026-12-21, `0bae013`, is the first pin that holds it, and the candidate pinned on 2026-12-22, `29e05ec`, holds it too (The Candidate, above).
+The candidate pinned on 2026-12-21, `0bae013`, is the first pin that holds it, and the candidate pinned on 2026-12-23, `6938841`, holds it too (The Candidate, above).
 Each scenario reads **UNTESTED: no TestFlight build or public link yet**.
 
 ### TB01 - A guest without the beta opens the link
