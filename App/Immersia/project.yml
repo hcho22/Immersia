@@ -8,7 +8,7 @@ settings:
     MARKETING_VERSION: "1.0"
     # App Store Connect refuses a build number it already has for this version, and an App Clip whose number differs
     # from its app's, so raise this one value before each upload.
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
 packages:
   FilmDomain:
     path: ../../Packages/FilmDomain
