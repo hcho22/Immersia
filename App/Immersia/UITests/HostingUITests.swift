@@ -53,9 +53,7 @@ final class HostingUITests: ScreenTestCase {
     func testAPersonUnder16IsNotSignedUpAndStaysSignedOut() throws {
         let app = app(hosting: "signedOut")
         app.launch()
-        openCameraCatalog(app)
-        tapWhole(app, app.buttons["group-film"])
-        XCTAssertTrue(app.staticTexts["Hosting needs an Account"].exists(within: 10))
+        openAgeQuestion(app)
         let continueButton = app.buttons["age-continue"]
         XCTAssertFalse(continueButton.isEnabled, "No answer is chosen for the person")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Accounts are for people 16 or over'")).firstMatch.exists)
@@ -64,6 +62,7 @@ final class HostingUITests: ScreenTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'you are 16 or over'")).firstMatch.exists)
         keep(app, "Hosting-age")
         try audit(app, name: "Hosting-age", for: JournalFlowTests.auditTypes)
+        closeKeyboard(from: app.textFields["birth-year"], app)
         continueButton.tap()
         XCTAssertTrue(app.staticTexts["You can't sign in yet"].exists(within: 5))
         XCTAssertTrue(app.staticTexts["Accounts are for people 16 or over. You can still join Group Films as a guest, and every personal Film works as before."].exists)
@@ -85,10 +84,7 @@ final class HostingUITests: ScreenTestCase {
         let app = app(hosting: "signedOut")
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        openCameraCatalog(app)
-        tapWhole(app, app.buttons["group-film"])
-        XCTAssertTrue(app.staticTexts["Hosting needs an Account"].exists(within: 10))
-        XCTAssertTrue(app.buttons["age-continue"].exists(within: 10), "Apple is asked for at most three seconds")
+        openAgeQuestion(app)
         keep(app, "Hosting-age-largest-text")
         scrollUpUntilWhole(app, app.buttons["birth-month"])
         choose(month: "January", year: String(Calendar.current.component(.year, from: .now) - 15), app)
@@ -97,7 +93,8 @@ final class HostingUITests: ScreenTestCase {
         scrollUp(app, by: 100) { continueButton.frame.maxY <= app.keyboards.firstMatch.frame.minY }
         keep(app, "Hosting-age-largest-text-answered")
         XCTAssertLessThanOrEqual(continueButton.frame.maxY, app.keyboards.firstMatch.frame.minY, "Continue clears the keyboard")
-        continueButton.tap()
+        closeKeyboard(from: app.textFields["birth-year"], app)
+        tapWhole(app, continueButton)
         XCTAssertTrue(app.staticTexts["You can't sign in yet"].exists(within: 5))
         keep(app, "Hosting-too-young-largest-text")
         let back = app.buttons["too-young-back"]
@@ -110,11 +107,10 @@ final class HostingUITests: ScreenTestCase {
     func testSigningInMakesTheAccountAndDeleteAccountIsTwoTapsFromSettings() throws {
         let app = app(hosting: "signedOut")
         app.launch()
-        openCameraCatalog(app)
-        tapWhole(app, app.buttons["group-film"])
-        XCTAssertTrue(app.staticTexts["Hosting needs an Account"].exists(within: 10))
+        openAgeQuestion(app)
         // Sixteen or seventeen whatever the month is.
         choose(month: "December", year: String(Calendar.current.component(.year, from: .now) - 17), app)
+        closeKeyboard(from: app.textFields["birth-year"], app)
         app.buttons["age-continue"].tap()
         XCTAssertTrue(app.staticTexts["Sign in to host"].exists(within: 5))
         XCTAssertTrue(app.buttons["sign-in-apple"].exists, "Sign in with Apple is offered")
@@ -126,11 +122,13 @@ final class HostingUITests: ScreenTestCase {
         XCTAssertTrue(address.exists(within: 5))
         address.tap()
         address.typeText("host@example.com")
+        closeKeyboard(from: address, app)
         app.buttons["email-send"].tap()
         let code = app.textFields["email-code"]
         XCTAssertTrue(code.exists(within: 5))
         code.tap()
         code.typeText("424242")
+        closeKeyboard(from: code, app)
         app.buttons["email-verify"].tap()
         XCTAssertTrue(app.textFields["group-title"].exists(within: 10), "Signed in, with an Account, at Load Film")
         keep(app, "Hosting-signed-in")
@@ -182,6 +180,26 @@ final class HostingUITests: ScreenTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// Opens Group Film signed out and waits for the birth month and year (V2-FR-03). The screen's title comes first: the
+    /// app then asks iOS whether the person's region requires an age check, and shows a spinner where the question will be
+    /// for up to three seconds. iOS 27.2's simulator, with no Apple Account, takes all three, so the title does not show
+    /// that the question is there.
+    private func openAgeQuestion(_ app: XCUIApplication) {
+        openCameraCatalog(app)
+        tapWhole(app, app.buttons["group-film"])
+        XCTAssertTrue(app.staticTexts["Hosting needs an Account"].exists(within: 10))
+        XCTAssertTrue(app.buttons["age-continue"].exists(within: 10), "The birth month and year are asked for once iOS has answered")
+    }
+
+    /// Closes the keyboard with a return, before a button that takes `field`'s form away. Where the button closes the
+    /// keyboard itself, the form's own keyboard animations are cut short as it goes, and iOS at times announces one of
+    /// those as started twice and ended once, so XCTest's count of running animations never comes back to zero and every
+    /// later wait of the launch lasts 60 seconds (`Evidence/NativeApp/age-question-ios27-101.md`).
+    private func closeKeyboard(from field: XCUIElement, _ app: XCUIApplication) {
+        field.typeText("\n")
+        XCTAssertTrue(app.keyboards.firstMatch.isGone(within: 5), "A return closes the keyboard")
     }
 
     private func choose(month: String, year: String, _ app: XCUIApplication) {
