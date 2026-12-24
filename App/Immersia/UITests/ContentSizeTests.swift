@@ -490,9 +490,31 @@ final class ContentSizeTests: ScreenTestCase {
         Thread.sleep(forTimeInterval: 1)
         checkTitleWords("Choose a Camera", app, category)
         if Self.sizes.firstIndex(of: category)! < Self.sizes.firstIndex(of: "XXL")! { checkDialWords(app, category) }
+        checkCameraTapAreas(app, category)
         rows += record(measure(app, Self.catalog, category, below: "Choose a Camera"))
         app.terminate()
         finish(category, rows, Self.journal + Self.catalog)
+    }
+
+    /// Each of the five Cameras is at least 44 points to tap and none lies over another, on the dial, whose tap areas grow
+    /// downward with their words, and in the column (the drawn Cameras' approved plan, 2026-12-24).
+    private func checkCameraTapAreas(_ app: XCUIApplication, _ category: String) {
+        var areas: [(id: String, frame: CGRect)] = []
+        func visit(_ element: XCUIElementSnapshot) {
+            if element.elementType == .button && element.identifier.hasPrefix("camera-") {
+                areas.append((element.identifier, element.frame))
+            }
+            element.children.forEach(visit)
+        }
+        do { visit(try app.snapshot()) } catch { XCTFail("Catalog \(category): \(error)") }
+        XCTAssertEqual(Set(areas.map(\.id)).count, 5, "The five Cameras, \(category)")
+        for (index, area) in areas.enumerated() {
+            XCTAssertGreaterThanOrEqual(min(area.frame.width, area.frame.height), 44, "\(area.id) \(category)")
+            for other in areas[(index + 1)...] {
+                XCTAssertFalse(area.frame.insetBy(dx: 0.5, dy: 0.5).intersects(other.frame),
+                               "\(area.id) \(area.frame) and \(other.id) \(other.frame) overlap, \(category)")
+            }
+        }
     }
 
     /// The dial's capacity lines (B01, the sizes below XXL) read whole as drawn, never cut short with an ellipsis: their

@@ -151,6 +151,12 @@ The FR-04 wording replaced is kept here:
 - "It offers no step between these and no pinch or digital zoom, and no zoom control at all on an iPhone with one rear lens and no reported crop."
 - "A step is taken only between exposures, like a lens switch."
 
+**Decision of 2026-12-24 (amended in place, no version change).**
+The captain asked for Choose a Camera's five buttons to show his own drawings of the Cameras: "i want to replace the generic buttons of each camera for immersia with animated camera images from the link", the link being his design sheet for Immersia's film.
+He settled three points on a playable preview: a Camera moves only when tapped, once, for about a second; all five are in full color on black, each with a thin light edge; and the middle circle shows the chosen Camera larger, where it acts.
+The color is his exception to Orbit's rule of no color but the shutter and the main action, for this screen alone.
+FR-03's paragraph on Choose a Camera states it, marked "2026-12-24"; no FR, DEC or section number changes, and no acceptance clause is added or removed.
+
 **Decisions of 2026-10-16 (amended in version 2.1, no version change).**
 After trying the build on his iPhone, the captain made three decisions, recorded in [ADR 0017](adr/0017-the-shooting-screen-never-turns-and-the-6x6-has-a-normal-viewfinder-and-native-zoom.md) and in the tracker's decisions table:
 
@@ -617,6 +623,12 @@ Browsing does not create a Trial Film, consume eligibility, or lock a Camera. Lo
 
 Choose a Camera says one short line about each Camera, beside its name and capacity: the Disposable "1990s disposable camera", the Instant "1970s instant camera", the 6×6 "Borderless square picture", the Super 8 "1960s home-movie camera" and the 16mm "Visible grain and soft dark edges". (Added 2026-12-13.)
 The full look, controls, audio behavior and Reveal Rule are on Load Film, before the Camera is locked.
+
+Each Camera on that screen is the captain's drawing of it, in color with a thin light edge, over its name and capacity. (Added 2026-12-24.)
+A tap chooses a Camera, which gets a white label, a larger drawing and a thicker edge, and the chosen Camera acts once, larger, in the middle of the dial: the Disposable's flash fires, the Instant's print slides out, the 6×6's lens closes and its crank turns, the Super 8's film wheel spins and the 16mm's crank turns.
+The action takes about 1.2 seconds and ends on the drawing at rest; nothing moves when the screen opens, Choose works during it, and there is no sound or vibration.
+At the larger text sizes the Cameras stand in a column, each row led by its drawing, and the chosen row's Camera acts.
+With Reduce Motion on, the drawings stay still.
 
 **Acceptance:** Canceling preview/setup has no entitlement side effect. Loading is neither a capture nor Development, and cannot bypass permissions or entitlement checks.
 
@@ -1458,6 +1470,7 @@ Rows tagged [v2 Groups] record decisions made for the Group design, which versio
 | "Rewind & Develop Early" for ending a photo roll early | Captain decision, 2026-10-28 (DEC-01, for this label only): "Finish & Develop Early", chosen over "Wind On & Develop Early" and over keeping the old name, because neither photo Roll Camera's original rewinds its film at the end. The early-finish rule and the Movie Cameras' "Stop & Develop Early" are unchanged. |
 | No requirement for the first-run screens; two open questions about onboarding | Captain decision, 2026-12-13: the introduction "One slow frame", once, on an iPhone with no Films (FR-02). |
 | The full look and Reveal Rule under each Camera on Choose a Camera | Captain decision, 2026-12-13, "too wordy": one short line each (FR-03); Load Film keeps the full text. |
+| Plain grey circles for the Cameras on Choose a Camera | Captain decision, 2026-12-24: "animated camera images" from his design sheet, in color, each acting once when tapped (FR-03). |
 
 The ADR compilation preserves historical text unchanged. Where an ADR is narrower or older than later detailed rules, its collection notes identify the applicable qualification rather than rewriting its history.
 

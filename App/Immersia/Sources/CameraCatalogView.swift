@@ -11,6 +11,8 @@ struct CameraCatalogView: View {
     @Environment(\.hosting) private var hosting
     var loaded: (Film) -> Void
     @State private var chosen: CameraPackage
+    /// The chosen Camera's action, which a tap on a Camera plays and opening the screen does not.
+    @State private var action = CameraAction()
     @State private var width: CGFloat = 0
     /// Whether a finger is dragging the screen. A drag is never a choice: on CI's iOS 26.5 simulator a drag that began
     /// beside the 16mm row, moved the screen with the finger and lifted at rest chose the 16mm after the Super 8 was
@@ -29,7 +31,7 @@ struct CameraCatalogView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     Group {
-                        if dynamicTypeSize >= .xxLarge { column } else { CameraDial(chosen: $chosen).padding(.top, 8) }
+                        if dynamicTypeSize >= .xxLarge { column } else { CameraDial(chosen: chosen, action: action, choose: choose).padding(.top, 8) }
                     }
                     .disabled(dragging)
                     Text(chosen.catalogLine).orbitFont(.body).foregroundStyle(Orbit.body)
@@ -38,7 +40,7 @@ struct CameraCatalogView: View {
                         .padding(.horizontal, 24)
                         .accessibilityIdentifier("camera-line")
                     // In the column, Choose follows the Cameras, so none sits under it.
-                    if dynamicTypeSize >= .xxLarge { choose }
+                    if dynamicTypeSize >= .xxLarge { chooseButton }
                     // Group Film, only where the app has a server (v2 Stage 1): Personal stays the default (V2-FR-10).
                     if hosting != nil { GroupFilmEntry().padding(.horizontal, 24) }
                 }
@@ -47,7 +49,7 @@ struct CameraCatalogView: View {
             .scrollBounceBehavior(.basedOnSize)
             // Only while the finger moves the screen: a tap begins as tracking and must still choose.
             .onScrollPhaseChange { _, phase in dragging = phase == .interacting }
-            .safeAreaBar(edge: .bottom, spacing: 8) { if dynamicTypeSize < .xxLarge { choose } }
+            .safeAreaBar(edge: .bottom, spacing: 8) { if dynamicTypeSize < .xxLarge { chooseButton } }
             .orbitSheetGround(screen: true)
             .navigationTitle(Self.title)
             // Beside the bar's button where it fits there whole (B01); on its own line, where it has room, where it does
@@ -74,8 +76,14 @@ struct CameraCatalogView: View {
             && OrbitAppearance.largeTitleWidth(Self.title, at: dynamicTypeSize) <= width - 16 - 16 - 44 - 20
     }
 
+    /// Chooses a Camera and plays its action, again where it is the chosen one already.
+    private func choose(_ camera: CameraPackage) {
+        chosen = camera
+        action.play()
+    }
+
     /// Choose (B01): the catalog's one main action, which goes on to the chosen Camera's Load Film.
-    private var choose: some View {
+    private var chooseButton: some View {
         NavigationLink {
             LoadFilmView(camera: chosen, loaded: loaded)
         } label: {
@@ -86,28 +94,38 @@ struct CameraCatalogView: View {
         .padding(.horizontal, 24).padding(.bottom, 8)
     }
 
-    /// The Cameras in a column under their Photo and Movie headings, for the larger text sizes.
+    /// The Cameras in a column under their Photo and Movie headings, for the larger text sizes, each row led by its
+    /// Camera's drawing: beside the words, or above them at the sizes whose longest name does not fit beside it on the
+    /// 375-point iPhone SE.
     private var column: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let stacks = dynamicTypeSize >= .accessibility4
+        let row = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 14))
+        return VStack(alignment: .leading, spacing: 10) {
             ForEach([CameraMedium.photo, .movie], id: \.rawValue) { medium in
                 OrbitSectionLabel(medium == .photo ? "Photo" : "Movie").padding(.top, 8).padding(.leading, 4)
                 ForEach(CameraCatalog.all.filter { $0.medium == medium }) { camera in
-                    Button { chosen = camera } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            camera.shortNameText.orbitFont(.headline)
-                            camera.capacityText.orbitFont(.footnote)
-                                .foregroundStyle(camera == chosen ? Orbit.onWhiteSecondary : Orbit.label)
+                    let selected = camera == chosen
+                    Button { choose(camera) } label: {
+                        row {
+                            CameraPicture(camera: camera.id, size: stacks ? CGSize(width: 108, height: 84) : CGSize(width: 72, height: 56),
+                                          edge: selected ? 2 : 1.1, scale: selected ? 1.1 : 1, alignment: stacks ? .leading : .center,
+                                          action: selected ? action : nil)
+                            VStack(alignment: .leading, spacing: 2) {
+                                camera.shortNameText.orbitFont(.headline)
+                                camera.capacityText.orbitFont(.footnote)
+                                    .foregroundStyle(selected ? Orbit.onWhiteSecondary : Orbit.label)
+                            }
                         }
-                        .foregroundStyle(camera == chosen ? Color.black : Color.white)
+                        .foregroundStyle(selected ? Color.black : Color.white)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 22).padding(.vertical, 12)
-                        .background(camera == chosen ? Color.white : Orbit.button, in: RoundedRectangle(cornerRadius: 28))
+                        .padding(.leading, stacks ? 22 : 14).padding(.trailing, 22).padding(.vertical, 12)
+                        .background(selected ? Color.white : Orbit.button, in: RoundedRectangle(cornerRadius: 28))
                         .contentShape(RoundedRectangle(cornerRadius: 28))
                     }
                     .buttonStyle(CameraOptionPressStyle())
                     .accessibilityLabel(camera.shortNameText)
                     .accessibilityValue(camera.capacitySpokenLabel)
-                    .accessibilityAddTraits(camera == chosen ? .isSelected : [])
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                     .accessibilityIdentifier("camera-\(camera.id.rawValue)")
                 }
             }
@@ -127,26 +145,31 @@ private struct CameraOptionPressStyle: ButtonStyle {
 }
 
 /// The dial (B01): a dashed orbit 300 points across with the Photo Cameras on its upper arc and the Movie Cameras on its
-/// lower one, each an 84-point circle, white with a white ring when chosen, and the chosen Camera in its middle.
+/// lower one, each the captain's drawing of it over its name and capacity, and the chosen Camera in its middle, drawn
+/// larger, where it acts. The chosen Camera on the orbit has a white label, a larger drawing and a thicker edge.
 private struct CameraDial: View {
-    @Binding var chosen: CameraPackage
-    /// Where each Camera sits on the orbit, in degrees from the top, clockwise.
-    private static let angles: [CameraID: Double] = [
-        .disposable1990s: -60, .instant1970s: 0, .mediumFormat6x6: 60, .cinema16mm: -135, .super8HomeMovie: 135,
+    let chosen: CameraPackage
+    let action: CameraAction
+    let choose: (CameraPackage) -> Void
+    /// The middle of each Camera's tap area from the orbit's middle, close to the orbit and clear of its neighbours.
+    private static let places: [CameraID: CGPoint] = [
+        .disposable1990s: CGPoint(x: -137, y: -86), .instant1970s: CGPoint(x: 0, y: -153),
+        .mediumFormat6x6: CGPoint(x: 137, y: -86), .cinema16mm: CGPoint(x: -113, y: 104),
+        .super8HomeMovie: CGPoint(x: 113, y: 104),
     ]
-    private static let radius: CGFloat = 150
-    private static let option: CGFloat = 84
+    /// A Camera's tap area, which grows downward with its words.
+    private static let area = CGSize(width: 98, height: 106)
+    private static let picture = CGSize(width: 84, height: 67)
 
     var body: some View {
         let photo = CameraCatalog.all.filter { $0.medium == .photo }
         let movie = CameraCatalog.all.filter { $0.medium == .movie }
         VStack(spacing: 0) {
             OrbitSectionLabel("Photo").frame(height: 14)
-            // The orbit's middle sits 200 points down, which leaves room above the chosen Camera's ring at the top and
-            // below the Movie Cameras at the bottom.
+            // The orbit's middle sits 200 points down, which leaves room above the chosen Camera at the top and below the
+            // Movie Cameras at the bottom.
             ZStack {
-                OrbitDashedRing(lineWidth: 1, dash: [2, 6], color: Orbit.hairline)
-                    .frame(width: Self.radius * 2, height: Self.radius * 2)
+                OrbitDashedRing(lineWidth: 1, dash: [2, 6], color: Orbit.hairline).frame(width: 300, height: 300)
                 ForEach(photo) { option($0) }
                 summary
                 ForEach(movie) { option($0) }
@@ -160,63 +183,69 @@ private struct CameraDial: View {
     }
 
     private func option(_ camera: CameraPackage) -> some View {
-        let angle = (Self.angles[camera.id] ?? 0) * .pi / 180
         let selected = camera == chosen
-        return Button { chosen = camera } label: {
-            VStack(spacing: 1) {
-                camera.shortNameText
-                    .font(.orbit(size: camera.shortName.count > 8 ? 12 : 14, weight: .bold, relativeTo: .subheadline))
-                camera.capacityText.font(.orbit(size: 11, weight: .semibold, relativeTo: .caption))
-                    .foregroundStyle(selected ? Orbit.onWhiteSecondary : Orbit.label)
+        let place = Self.places[camera.id] ?? .zero
+        return Button { choose(camera) } label: {
+            VStack(spacing: 3) {
+                CameraPicture(camera: camera.id, size: Self.picture, edge: selected ? 2 : 1.1, scale: selected ? 1.1 : 1)
+                VStack(spacing: 0) {
+                    camera.shortNameText.font(.orbit(size: 14, weight: .bold, relativeTo: .subheadline))
+                    camera.capacityText.font(.orbit(size: 11, weight: .semibold, relativeTo: .caption))
+                        .foregroundStyle(selected ? Orbit.onWhiteSecondary : Orbit.label)
+                }
+                .lineLimit(1)
+                // Each line whole, at its own width.
+                .fixedSize()
+                .foregroundStyle(selected ? Color.black : Color.white)
+                .padding(EdgeInsets(top: 2, leading: 7, bottom: 3, trailing: 7))
+                .background(selected ? Color.white : .black, in: RoundedRectangle(cornerRadius: 11))
             }
-            .lineLimit(1)
-            // Each line whole: the circle measures its words at their own width, never cut short at its inner width.
-            .fixedSize()
-            .foregroundStyle(selected ? Color.black : Color.white)
-            // A circle 84 points across, or as wide as its words need, with a white ring 5 points out when chosen.
-            .modifier(InscribedCircle(minimum: Self.option, fill: selected ? .white : Orbit.button,
-                                      ring: selected ? .white : nil, ringGap: 5, margin: 2, clearance: 4))
+            .frame(minWidth: Self.area.width, minHeight: Self.area.height, alignment: .top)
+            // Over the orbit's dashes, which part round each Camera.
+            .background(Orbit.ground, in: RoundedRectangle(cornerRadius: 20))
+            .contentShape(Rectangle())
         }
         .buttonStyle(CameraOptionPressStyle())
         .accessibilityLabel(camera.shortNameText)
         .accessibilityValue(camera.capacitySpokenLabel)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("camera-\(camera.id.rawValue)")
-        .offset(x: Self.radius * sin(angle), y: -Self.radius * cos(angle))
+        .frame(width: Self.area.width, height: Self.area.height, alignment: .top)
+        .offset(x: place.x, y: place.y)
     }
 
-    /// The chosen Camera in the dial's middle: its picture shape, its name and capacity.
+    /// The chosen Camera in the dial's middle, where its action plays, with its name and capacity.
     private var summary: some View {
-        VStack(spacing: 6) {
-            CameraShapeMark(camera: chosen, scale: 0.5)
-            chosen.shortNameText.orbitFont(.heading, weight: .extraBold).foregroundStyle(.white)
+        VStack(spacing: 0) {
+            CameraPicture(camera: chosen.id, size: CGSize(width: 110, height: 84), edge: 1.6, action: action)
+            chosen.shortNameText.orbitFont(.heading, weight: .extraBold).foregroundStyle(.white).padding(.top, 4)
             chosen.capacityText.orbitFont(.footnote).foregroundStyle(Orbit.label)
         }
-        .frame(width: 180, height: 180)
+        .padding(.top, 14)
+        .frame(width: 180, height: 180, alignment: .top)
         .background(Orbit.surface, in: Circle())
         .overlay(Circle().strokeBorder(Orbit.hairline, lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A Camera's picture shape in grey (B01, B02): the Instant's white card, the Disposable's upright 3:2, the 6×6's
+/// A Camera's picture shape in grey (B02): the Instant's white card, the Disposable's upright 3:2, the 6×6's
 /// square, and a 4:3 frame for a Movie Camera.
 struct CameraShapeMark: View {
     let camera: CameraPackage
-    var scale: CGFloat = 1
 
     var body: some View {
         Group {
             switch camera.id {
             case .instant1970s:
-                VStack { Rectangle().fill(Orbit.disabledMark).frame(width: 82 * scale, height: 82 * scale) }
-                    .padding(.top, 8 * scale)
-                    .frame(width: 98 * scale, height: 119 * scale, alignment: .top)
+                VStack { Rectangle().fill(Orbit.disabledMark).frame(width: 82, height: 82) }
+                    .padding(.top, 8)
+                    .frame(width: 98, height: 119, alignment: .top)
                     .background(Color(hex: 0xF2F2F2))
-            case .disposable1990s: Rectangle().fill(Color(hex: 0x3A3A3A)).frame(width: 66 * scale, height: 99 * scale)
-            case .mediumFormat6x6: Rectangle().fill(Color(hex: 0x4A4A4A)).frame(width: 84 * scale, height: 84 * scale)
+            case .disposable1990s: Rectangle().fill(Color(hex: 0x3A3A3A)).frame(width: 66, height: 99)
+            case .mediumFormat6x6: Rectangle().fill(Color(hex: 0x4A4A4A)).frame(width: 84, height: 84)
             case .super8HomeMovie, .cinema16mm:
-                Rectangle().fill(Color(hex: 0x3A3A3A)).frame(width: 96 * scale, height: 72 * scale)
+                Rectangle().fill(Color(hex: 0x3A3A3A)).frame(width: 96, height: 72)
             }
         }
         .accessibilityHidden(true)

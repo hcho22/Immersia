@@ -113,6 +113,8 @@ targets:
         excludes:
           - AccountSettings.swift
           - CameraCatalogView.swift
+          - CameraDrawing.swift
+          - CameraPicture.swift
           - CameraSamplesView.swift
           - ClerkHostSignIn.swift
           - GroupFilmGate.swift

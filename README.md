@@ -52,7 +52,7 @@ Movie capture uses a 4:3 native format that is provisional pending DEC-04.
 
 All screens live in [`App/Immersia/Sources`](App/Immersia/Sources).
 
-- **Load.** Start a Film from the Journal, pick a Camera, name the Film, on the 6×6 and the 16mm choose Color or Black and white, and for Movie Cameras choose Portrait or Landscape.
+- **Load.** Start a Film from the Journal, pick a Camera by its drawing, name the Film, on the 6×6 and the 16mm choose Color or Black and white, and for Movie Cameras choose Portrait or Landscape.
   The Camera, Film Stock and Movie orientation cannot change after loading.
   The Camera permission is requested here and in Open Camera, not at launch.
 - **Capture.** Open Camera shows a live viewfinder, remaining exposures or M:SS time, and a shutter that saves each capture privately inside the app.

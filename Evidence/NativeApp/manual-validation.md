@@ -2523,7 +2523,7 @@ nonmigration are both required; one cannot substitute for the other.
 | --- | --- |
 | FR-01 A01...A11 | M01, M02, M04, M05, H03, H08, M09, M18...M20, M30, and for A11 (each look judged against its Format Reference, no aging added) L01, L03, L05 and I01; quality and rights decisions remain open. |
 | FR-02 A01...A02 | M03, M12, M24, G01 to G03 for the introduction, and X01 for Start a Film held at an accessibility text size. |
-| FR-03 A01...A03 | M01, M02, M06, T01. |
+| FR-03 A01...A03 | M01, M02, M06, T01, and DC01 and DC02 for the drawn Cameras on Choose a Camera (2026-12-24). |
 | FR-04 A01...A06 | M04, M06...M08, M12, M15...M17, T02...T08, S03, S05; the viewfinder never previewing the developed result is also watched in L03 and L05; the shooting screen held sideways, the 6×6's viewfinder and its zoom steps are H01 to H10, the Instant's camera after each exposure is C01, the control strip under the Viewfinder area and the top bar held sideways (2026-10-29) are U01 to U03, the Zoom Dial and the pinch (2026-12-21) are ZD01 to ZD10, and the shooting screen's controls held at an accessibility text size are Y02. |
 | FR-05 A01...A06 | M07, M18...M20, M29, L03, L04, L06, and H04 for a clip's orientation; approved output specs still needed, and L08 puts one of them, color tags on a Movie, to the captain. |
 | FR-06 A01...A05 | M09...M11, M24, L01, L02, L07, I03, S03, F01 and F02 for the early-finish action's label, and R01 to R05 for a Development that stops when Immersia leaves the screen and its words (2026-10-29). |
@@ -3757,6 +3757,54 @@ At the largest text size the finger at rest shows the Large Content Viewer and i
 Sideways the dial stays where it is and its numbers read upright.
 
 **Write down.** What VoiceOver says at each swipe, and a screen recording.
+
+## The Drawn Cameras on a Real iPhone
+
+Since the captain's decision of 2026-12-24 the five Cameras on Choose a Camera are his own drawings, and the chosen one acts once in the middle of the dial ([103](drawn-cameras-103.md)).
+The simulator showed every drawing, action and text size; how the colors and the thin light edge read on a real screen, and how the action feels under a finger, need a phone.
+The candidate pinned on 2026-12-24, `68d4f83`, does not hold them, so the plan has to be re-pinned to a later commit first (The Candidate, above); run neither of these on an earlier one.
+The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
+Both read **UNTESTED: physical execution deferred**.
+
+### DC01 - The five Cameras and their actions
+
+**Steps.**
+
+1. Open **Start a Film** and look at the screen for five seconds without touching it.
+2. Tap each of the five Cameras in turn, letting each action end.
+3. Tap the chosen Camera again, and tap a second Camera while the first one still moves.
+4. Tap a Camera and tap **Choose** at once.
+5. Do steps 1 and 2 again in bright sunlight, and in a dark room at the lowest brightness.
+
+**Expect.**
+
+- Nothing moves until a tap.
+- A tapped Camera gets the white label, a larger drawing and a thicker edge. In the middle it acts once, for about a second, and stops: the Disposable's flash fires, the Instant's print slides out, the 6×6's lens closes and opens and its crank turns, the Super 8's film wheel spins, the 16mm's crank turns. The five on the ring stay still.
+- A second tap starts the action over, and **Choose** opens Load Film at once.
+- There is no sound and no vibration.
+- Every Camera's outline shows against the black in both lights.
+
+**It fails if.**
+A tap chooses the wrong Camera, an action stutters, repeats by itself or stops partway, **Choose** waits for it, or a dark part of a Camera is lost in the background.
+
+**Write down.**
+The iPhone and its iOS version, a screen recording of step 2, and whether an action feels too quick or too slow.
+
+### DC02 - Reduce Motion, VoiceOver and the largest text size
+
+**Steps.**
+
+1. Turn on Reduce Motion in iPhone Settings, open **Start a Film** and tap each Camera.
+2. Turn Reduce Motion off and VoiceOver on, and swipe through the screen; double-tap a Camera.
+3. Turn VoiceOver off, set the largest accessibility text size and scroll through the Cameras, tapping each.
+
+**Expect.**
+
+- With Reduce Motion the chosen Camera changes and nothing moves.
+- VoiceOver reads each Camera's name, its capacity and whether it is selected, and says nothing about a drawing.
+- At the largest size each row starts with its Camera above its whole name and capacity, and the tapped row's Camera acts.
+
+**Write down.** What VoiceOver says for one Camera, and a screenshot of each step.
 
 ## The First Answer to the Camera and Microphone Questions on an iOS 27 iPhone
 
