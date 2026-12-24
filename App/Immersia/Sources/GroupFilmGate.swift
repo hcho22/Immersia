@@ -93,6 +93,7 @@ struct AgeConfirmationView: View {
     @State private var askingApple = true
     @State private var month: Int?
     @State private var yearText = ""
+    @FocusState private var yearFocused: Bool
     @Environment(\.dynamicTypeSize) private var textSize
 
     /// Side by side, or one above the other at the accessibility sizes, where half a row would break a month's name.
@@ -139,6 +140,7 @@ struct AgeConfirmationView: View {
                 .accessibilityIdentifier("birth-month")
                 TextField("Year", text: $yearText)
                     .keyboardType(.numberPad).textContentType(.none)
+                    .focused($yearFocused)
                     .onChange(of: yearText) { _, typed in
                         let digits = String(typed.filter(\.isNumber).prefix(4))
                         if digits != typed { yearText = digits }
@@ -151,10 +153,8 @@ struct AgeConfirmationView: View {
             }
             Text("Your birth month and year stay on this iPhone. Immersia keeps only that you confirmed you are 16 or over.")
                 .orbitFont(.footnote).foregroundStyle(Orbit.label).fixedSize(horizontal: false, vertical: true)
-            // Never closes the keyboard itself: the keyboard goes with the year's field when the next step replaces this
-            // form. Closing it here animates the form as it is taken away, and iOS at times announces one of those
-            // animations as started twice and ended once, which XCTest waits on until a test runs out of time.
             Button("Continue") {
+                yearFocused = false
                 guard let month, let year else { return }
                 if AgeGate.isOldEnough(birthYear: year, birthMonth: month) { confirmed(.birthMonthAndYear) } else { declined() }
             }
