@@ -185,7 +185,7 @@ final class HostingUITests: ScreenTestCase {
         openCameraCatalog(app)
         tapWhole(app, app.buttons["group-film"])
         XCTAssertTrue(app.staticTexts["Hosting needs an Account"].exists(within: 10))
-        XCTAssertTrue(app.buttons["age-continue"].exists(within: 10), "The birth month and year are asked for after iOS")
+        XCTAssertTrue(app.buttons["age-continue"].exists(within: 10), "The birth month and year are asked for once iOS has answered")
     }
 
     private func choose(month: String, year: String, _ app: XCUIApplication) {
