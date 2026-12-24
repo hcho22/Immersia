@@ -38,7 +38,7 @@ Why iOS announces one animation twice is inside iOS and was not found.
 | Repeats | Animations cut short | Announced as started twice | Stalled for 60 s |
 | --- | --- | --- | --- |
 | 40 of the way to Continue, the app as it is, keyboard up | 9 in every repeat | 4 repeats | 4, the same ones |
-| 12 of the way in to Load Film, with the repair of Continue taken out below, keyboard up at Sign In | 7 in every repeat | 2 repeats | 2, the same ones |
+| 12 of the way in to Load Film, keyboard up at Sign In, run while the app still had the repair of Continue described below | 7 in every repeat | 2 repeats | 2, the same ones |
 | 24 of the way in to Load Film, the app as it is, keyboard closed before each button | none of a form's | none | none |
 
 The first keyboard of a launch also has 14 animations cut short as it comes up, on iOS's own scroll edge effects, which are in no window then.
