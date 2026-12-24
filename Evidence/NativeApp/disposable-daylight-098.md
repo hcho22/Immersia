@@ -69,3 +69,4 @@ Run on 2026-12-22 with Xcode 27.3 and an iPhone 17 Pro simulator on iOS 27.2:
 - The app's hosted tests of the shooting screen, the introduction and the Film Journal (92), and the Film Stock and introduction screen tests (9), which hold the new words on Load Film.
 
 `testColorFilmStockDevelopsExactlyAsAFilmWithoutOne`, which reads back two 16mm clips and compares them byte for byte, failed one run in eight here and one in eight on the code before this change, so it is not this change's; the Disposable is not in it.
+The cause was found on 2026-12-24, and the test compares rendered frames since (`clip-encoder-variance-102.md`).

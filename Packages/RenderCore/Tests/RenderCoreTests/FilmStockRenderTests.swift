@@ -109,21 +109,29 @@ final class FilmStockRenderTests: XCTestCase {
         }
     }
 
-    /// Color development of the two Cameras is unchanged by Film Stock: the color Film Stock and a Film loaded before
-    /// Film Stock existed develop the same master, byte for byte.
+    /// Color development of the two Cameras is unchanged by Film Stock (ADR 0014): the color Film Stock and a Film loaded
+    /// before Film Stock existed develop the same master, byte for byte, and the same Movie frames, pixel for pixel. The
+    /// Movie frames compared are the look's own renders, never two Developed Clips read back: on a busy machine the
+    /// system's H.264 encoder can write the same frames in two ways (Evidence/NativeApp/clip-encoder-variance-102.md).
     func testColorFilmStockDevelopsExactlyAsAFilmWithoutOne() async throws {
         try requireTetrahedralReader()
         let camera = CameraCatalog.mediumFormat6x6
         XCTAssertEqual(try NativePhotoRenderer.develop(source: photo, camera: camera, seed: 42, filmStock: .color),
                        try NativePhotoRenderer.develop(source: photo, camera: camera, seed: 42))
-        let withStock = root.appendingPathComponent("color.mov"), without = root.appendingPathComponent("none.mov")
-        try await NativeMovieRenderer.developClip(source: movie, destination: withStock, camera: CameraCatalog.cinema16mm,
-            filmStock: .color, seed: 7, orientation: .landscape, longEdge: 320)
-        try await NativeMovieRenderer.developClip(source: movie, destination: without, camera: CameraCatalog.cinema16mm,
+        let scene = try XCTUnwrap(CIImage(contentsOf: photo))
+        func developedFrame(_ frame: Int, _ filmStock: FilmStock?) throws -> [UInt8] {
+            let treatment = try DevelopedTreatment(version: NativePhotoRenderer.treatmentVersion, camera: .cinema16mm,
+                                                   filmStock: filmStock, seed: 7)
+            return rendered(try treatment.apply(to: scene, frame: frame, frameRate: 24), extent: scene.extent).bytes
+        }
+        let differing = try [0, 2, 5].filter { try developedFrame($0, .color) != developedFrame($0, nil) }
+        XCTAssertEqual(differing, [], "16mm frames that develop differently without a Film Stock")
+        let clip = root.appendingPathComponent("none.mov")
+        try await NativeMovieRenderer.developClip(source: movie, destination: clip, camera: CameraCatalog.cinema16mm,
             seed: 7, orientation: .landscape, longEdge: 320)
-        let colorFrames = try await decodedFrames(withStock)
-        let framesWithout = try await decodedFrames(without)
-        XCTAssertEqual(colorFrames.map(\.bytes), framesWithout.map(\.bytes))
+        let clipFrames = try await decodedFrames(clip)
+        XCTAssertGreaterThan(try XCTUnwrap(clipFrames.first).largestChannelSpread, 40,
+                             "A Developed Clip of a Film without a Film Stock is in color")
     }
 
     /// A black-and-white 16mm Film's Developed Clip is monochrome in every frame, keeps the Camera's 24 frames per
@@ -183,12 +191,18 @@ final class FilmStockRenderTests: XCTestCase {
 
     /// The mean 8-bit sRGB level of a gray picture's 512 x 512 corner.
     private func meanLevel(_ image: CIImage) -> Double {
-        var bytes = [UInt8](repeating: 0, count: 512 * 512 * 4)
-        CIContext().render(image, toBitmap: &bytes, rowBytes: 512 * 4, bounds: CGRect(x: 0, y: 0, width: 512, height: 512),
-                           format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
-        let pixels = DecodedPixels(width: 512, height: 512, bytes: bytes)
+        let pixels = rendered(image, extent: CGRect(x: 0, y: 0, width: 512, height: 512))
         XCTAssertLessThanOrEqual(pixels.largestChannelSpread, 2)
-        return stride(from: 0, to: bytes.count, by: 4).reduce(0.0) { $0 + Double(bytes[$1]) } / Double(512 * 512)
+        return stride(from: 0, to: pixels.bytes.count, by: 4).reduce(0.0) { $0 + Double(pixels.bytes[$1]) } / Double(512 * 512)
+    }
+
+    /// A picture's sRGB pixels as Core Image renders them, with nothing encoded in between.
+    private func rendered(_ image: CIImage, extent: CGRect) -> DecodedPixels {
+        let width = Int(extent.width), height = Int(extent.height)
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        CIContext().render(image, toBitmap: &bytes, rowBytes: width * 4, bounds: extent, format: .RGBA8,
+                           colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
+        return DecodedPixels(width: width, height: height, bytes: bytes)
     }
 
     /// A neutral ramp from black at the left to white at the right.
