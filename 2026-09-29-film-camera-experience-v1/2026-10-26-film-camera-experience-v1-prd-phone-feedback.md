@@ -338,6 +338,9 @@ Tap-to-focus adds to continuous autofocus, so a VoiceOver user who does not tap 
 4. Each step records in the movie Camera's 4:3 shape at the same output size, frame rate and Developed Treatment as at 1x; where a lens offers no suitable 4:3 movie format, that step is not offered on that phone.
    The last sentence is the **Builder's reading** of "exactly as the 6×6 does", which keeps the 6×6's square and output size at every step.
 
+> **2026-12-21:** Superseded in this FR: "no step between them, no pinch or digital zoom, and no control on an iPhone with one rear lens", and item 3 with its acceptance, "a step cannot be changed while recording".
+> The zoom now slides between and past the steps on a Zoom Dial and by a pinch, and while a clip records (PRD 2.1 FR-04, [ADR 0037](adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md)).
+
 **Acceptance.** On a phone with more than one rear lens, the Super 8 and the 16mm show the same steps the 6×6 shows, less any step item 4 leaves out on that phone; a step cannot be changed while recording; a clip recorded at each step plays in the Developed Movie at the Movie's frame rate and shape.
 
 **Data and compatibility.** No stored data changes; clips already recorded are unaffected.

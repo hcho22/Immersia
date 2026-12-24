@@ -141,6 +141,16 @@ He made two decisions, recorded in [ADR 0036](adr/0036-the-disposable-exposes-fo
 The words "fixed exposure" leave the app and the website, since they are no longer true in bright light.
 Section 6.1 and FR-04 are amended in place, each with a short note marked "2026-12-21"; no FR, DEC or section number changes.
 
+**Decision of 2026-12-21 (amended in place, no version change).**
+The captain asked for "scrolling zoom like native ios camera app for film that have zoom feature", and chose a dial and a pinch, the reach of the iPhone's own Camera app, and zooming while a clip records.
+On the 6×6, the Super 8 and the 16mm the zoom now runs through every value from the widest step to past the longest one, not only the Zoom Steps.
+FR-04's paragraph on zoom states it, with a short note marked "2026-12-21"; [ADR 0037](adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md) records the decision, and the [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) carries a note under FR-26.
+No FR, DEC or section number changes, and no acceptance clause is added or removed.
+The FR-04 wording replaced is kept here:
+
+- "It offers no step between these and no pinch or digital zoom, and no zoom control at all on an iPhone with one rear lens and no reported crop."
+- "A step is taken only between exposures, like a lens switch."
+
 **Decisions of 2026-10-16 (amended in version 2.1, no version change).**
 After trying the build on his iPhone, the captain made three decisions, recorded in [ADR 0017](adr/0017-the-shooting-screen-never-turns-and-the-6x6-has-a-normal-viewfinder-and-native-zoom.md) and in the tracker's decisions table:
 
@@ -631,8 +641,11 @@ Upside-down portrait is not handled: the screen reads as if the iPhone were upri
 
 The 6×6 Medium Format's rear camera offers one zoom step for each lens the iPhone has, labeled as the iPhone's own Camera app labels it: 0.5x for an ultra wide lens, 1x, and the telephoto lens at its factor, such as 2x, 2.5x, 3x or 5x.
 It adds a sensor-crop step, such as 2x, only where the camera's own interface reports that crop as a native step of one of those lenses, labeled by the factor it shows, and never where a real lens already gives that factor.
-It offers no step between these and no pinch or digital zoom, and no zoom control at all on an iPhone with one rear lens and no reported crop.
-A step is taken only between exposures, like a lens switch.
+An iPhone with one rear lens and no reported crop shows its 1x step.
+A slide along the steps, or a hold on one, opens a Zoom Dial across the control strip, and a pinch on the viewfinder opens it too; both reach every zoom from the widest step to five times the longest one for photos and three times it for movie clips, at most 15x for a clip, and never past what the phone's camera reports.
+The dial closes about a second after the finger lifts, the lit step reads the zoom in use, and a tap on a step goes to that step's own zoom.
+The zoom changes between exposures and while a clip records, but not while a photo is being taken or saved, and it starts at 1x when the camera opens and on the return from the front camera.
+In Manual or Fixed focus the picture pauses briefly where the zoom passes from one lens to the next, and a clip started so stays on its lens and zooms from that lens's own step upward.
 The 6×6's focus, exposure and square framing remain at every step, and where a lens cannot focus by hand the note "Manual focus unavailable on this lens" applies.
 Zoom belongs to the 6×6 and its rear camera alone: the front camera and every other Camera keep their single lens.
 
@@ -645,9 +658,11 @@ Personal capture works offline once entitled and needs no server. Starting the T
 > **2026-10-26:** Superseded in this FR: the viewfinder sized as "the largest box ... the room leaves" (now the iPhone Camera's 4:3 photo frame, FR-23), the Darkroom turning with the iPhone (it never turns, FR-29), Zoom on the 6×6 alone (the Super 8 and the 16mm too, FR-26), and the Super 8's fixed-focus lens (a focus switch starting on Auto, FR-25); see the [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md).
 
 > **2026-10-29:** Superseded in this FR: the 6×6's "Focus and Exposure rows are there whatever the lens" (they now open from buttons in one control strip under the Viewfinder area, FR-39), and, for the shooting screen's header, its words turning as one line (the top bar stays above the Viewfinder area and only its pieces turn in place, with the Camera's name hidden while sideways, FR-40); see the [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md).
-> "No pinch or digital zoom" stands for capture; Print Zoom is only for looking at a developed print (FR-36, FR-38).
+> "No pinch or digital zoom" stood for capture until 2026-12-21; Print Zoom is only for looking at a developed print (FR-36, FR-38).
 
 > **2026-12-21:** The Disposable's rule read "The 1990s Disposable has fixed exposure: scene brightness and flash use decide how an exposure develops, so a dim scene without flash develops dark and grainy, and flash lights only nearby subjects." until the captain chose that bright light sets the exposure ([ADR 0036](adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md)).
+
+> **2026-12-21:** The zoom paragraph's sentences on the Zoom Dial, the pinch, the reach and zooming while a clip records were added that day in place of "no step between these and no pinch or digital zoom" (see the zoom's "Decision of 2026-12-21" in the document guide); they hold for the 6×6, the Super 8 and the 16mm (FR-26).
 
 > **2026-10-30:** The sentence on the 1970s Instant's optional flash was added that day, when the captain gave the Instant the Disposable's flash and a harsh flash look of its own (see "Decision of 2026-10-30" in the document guide).
 
@@ -1439,6 +1454,7 @@ Rows tagged [v2 Groups] record decisions made for the Group design, which versio
 | A 6×6 Medium Format waist-level viewfinder that shows the scene reversed left to right | Captain decision, 2026-10-16 (ADR 0017): "6x6 Viewfinder - normal viewfinder. No reverse". The rear viewfinder shows the scene the normal way; the front viewfinder stays mirrored for every Camera, and no developed exposure is reversed. |
 | A shooting screen that turns with the iPhone | Captain decision, 2026-10-16 (ADR 0017), after he saw a Camera held sideways with its viewfinder running off the screen: "viewfinder should be same size whether the user is shooting portrait or landscape style. Adjust the text when shooting so that its legible when shooting both styles", and "Like iPhone Camera" when asked how it should work. The screen keeps its portrait layout in every hold, the viewfinder keeps its size and place, and only the words and icons turn to read upright. Photos still save the way the iPhone was held. |
 | A single lens on every Camera | Captain decision, 2026-10-16 (ADR 0017): "6x6 - allow zoom as allowed by camera native (0.5x, 1x, 3x, 5x, etc.)". The 6×6's rear camera offers the steps of the iPhone's own lenses, and a sensor-crop step only where the camera reports one; the front camera and every other Camera keep their single lens. |
+| Zoom Steps only, with no pinch or digital zoom and no change while a clip records | Captain decision, 2026-12-21 (ADR 0037): "scrolling zoom like native ios camera app for film that have zoom feature", with a dial and a pinch, the Camera app's own reach, and zooming while a clip records (FR-04). |
 | "Rewind & Develop Early" for ending a photo roll early | Captain decision, 2026-10-28 (DEC-01, for this label only): "Finish & Develop Early", chosen over "Wind On & Develop Early" and over keeping the old name, because neither photo Roll Camera's original rewinds its film at the end. The early-finish rule and the Movie Cameras' "Stop & Develop Early" are unchanged. |
 | No requirement for the first-run screens; two open questions about onboarding | Captain decision, 2026-12-13: the introduction "One slow frame", once, on an iPhone with no Films (FR-02). |
 | The full look and Reveal Rule under each Camera on Choose a Camera | Captain decision, 2026-12-13, "too wordy": one short line each (FR-03); Load Film keeps the full text. |

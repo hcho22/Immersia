@@ -43,7 +43,7 @@ public struct AVFoundationCaptureDeviceDiscoverer: CaptureDeviceDiscovering {
 #if os(iOS)
 extension AVFoundationCaptureDeviceDiscoverer {
     /// The rear lenses as the iPhone reports them, labeled the way its Camera app labels them. The lens list and each
-    /// lens's factor come from the rear virtual device (triple, dual wide or dual camera), which is only read: the
+    /// lens's factor come from the rear virtual device (triple, dual wide or dual camera), the combined camera: the
     /// switch-over zoom factors say where each lens takes over, and `displayVideoZoomFactorMultiplier` converts the
     /// virtual device's zoom factor to the Camera app's (0.5 where an ultra wide lens starts at 1). Each lens's native
     /// crops are the zoom factors its active format reports (`secondaryNativeResolutionZoomFactors`), which depend on the
@@ -53,12 +53,10 @@ extension AVFoundationCaptureDeviceDiscoverer {
             return .wideOnly
         }
         let wideOnly = RearLensCapabilities(
-            lenses: [.init(.wide, displayFactor: 1, nativeCropFactors: nativeCrops(of: wide))]
+            lenses: [.init(.wide, displayFactor: 1, nativeCropFactors: nativeCrops(of: wide),
+                           maximumZoomFactor: Double(wide.activeFormat.videoMaxZoomFactor))]
         )
-        guard let virtual = AVCaptureDevice.DiscoverySession(
-            deviceTypes: [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera],
-            mediaType: .video, position: .back
-        ).devices.first else { return wideOnly }
+        guard let virtual = combinedRearCamera() else { return wideOnly }
         let constituents = virtual.constituentDevices
         let switchOvers = [1.0] + virtual.virtualDeviceSwitchOverVideoZoomFactors.map { $0.doubleValue }
         guard constituents.count == switchOvers.count else { return wideOnly }
@@ -73,10 +71,21 @@ extension AVFoundationCaptureDeviceDiscoverer {
             default: return wideOnly
             }
             lenses.append(.init(
-                lens, displayFactor: (factor * multiplier * 10).rounded() / 10, nativeCropFactors: nativeCrops(of: device)
+                lens, displayFactor: (factor * multiplier * 10).rounded() / 10, nativeCropFactors: nativeCrops(of: device),
+                maximumZoomFactor: Double(device.activeFormat.videoMaxZoomFactor)
             ))
         }
-        return RearLensCapabilities(lenses: lenses)
+        return RearLensCapabilities(lenses: lenses, combinedCamera: .init(
+            displayMultiplier: multiplier, maximumZoomFactor: Double(virtual.activeFormat.videoMaxZoomFactor),
+            nativeCropFactors: nativeCrops(of: virtual)
+        ))
+    }
+
+    static func combinedRearCamera() -> AVCaptureDevice? {
+        AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera],
+            mediaType: .video, position: .back
+        ).devices.first
     }
 
     private static func nativeCrops(of lens: AVCaptureDevice) -> [Double] {

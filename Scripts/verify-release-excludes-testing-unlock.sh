@@ -11,7 +11,7 @@
 # photo view's hosted-test probe (`PhotoViewProbe` in App/Immersia/Sources/PhotoView.swift) and v2 Stage 1's stand-in
 # server and Server checks (`DebugHosting.swift`, `ServerChecksView.swift`) and v2 Stage 2's stand-in for the event
 # functions (`DebugGroupFilms.swift`) and v2 Stage 4's stand-in for StoreKit and the Roll functions (`DebugRollStore.swift`)
-# to Debug.
+# and the simulator's stand-in rear camera (`StandInCamera.swift`) to Debug.
 # The app alone also carries no App Clip in either configuration (v2 Stage 3): the mini-app is embedded only by the
 # ImmersiaWithClip scheme, whose own check is Scripts/verify-app-clip-size.sh.
 set -eu
@@ -32,7 +32,7 @@ for configuration in Debug Release; do
         DevelopedPreviews PreviewDevelopment ImmersiaDebugDevelopedPreview "Develop at once" "Debug preview" \
         develop-at-once-notice PhotoViewProbe DebugHosting ImmersiaDebugHosting ServerChecksView "Server checks" \
         DebugGroupFilms DebugEventBackend ImmersiaDebugGroupFilm ImmersiaDebugJoinLink \
-        DebugRollStore DebugRollBackend ImmersiaDebugRollStore; do
+        DebugRollStore DebugRollBackend ImmersiaDebugRollStore StandInCamera; do
         if grep -rqaF "$marker" "$bundle"; then found=yes; else found=no; fi
         case "$configuration:$found" in
             Debug:no) echo "Debug bundle lacks \"$marker\"; the Release check cannot be trusted" >&2; exit 1 ;;

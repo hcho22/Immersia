@@ -197,6 +197,15 @@ private struct FixtureTrialStore: DeviceTrialStoring {
                 }
             }
         }
+        // `--stand-in-camera` runs the shooting screen on an iPhone 13 Pro's rear lenses by the app's own zoom rules, since
+        // the simulator has no camera. It takes no picture, and its Zoom Dial stays 3 seconds after a lift, long enough for
+        // XCTest to see it, or the number of seconds after `--zoom-dial-stay`, or the app's own one with `app` there.
+        if arguments.contains("--stand-in-camera") {
+            scenario.model.capture.setForTesting(standIn: .threeLenses)
+            let named = arguments.firstIndex(of: "--zoom-dial-stay")
+                .flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil } ?? "3"
+            if let seconds = Double(named) { ZoomDialHold.staysAfterLift = .seconds(seconds) }
+        }
         scenario.model.refresh()
         try await scenario.inspect(reason: reopening ? "reopen" : "seeded")
         // `--recipe-outside-limits` leaves print 1 a stored print exposure of 3.5 stops, which only a build with wider

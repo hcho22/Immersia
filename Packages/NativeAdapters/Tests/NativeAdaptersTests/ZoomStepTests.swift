@@ -15,10 +15,10 @@ final class ZoomStepTests: XCTestCase {
 
     private func labels(_ capabilities: RearLensCapabilities) -> [String] { capabilities.zoomSteps.map(\.label) }
 
-    func testOneRearLensShowsNoZoomControl() {
-        XCTAssertEqual(RearLensCapabilities.wideOnly.zoomSteps, [])
-        XCTAssertNil(RearLensCapabilities.wideOnly.restingStep)
-        XCTAssertEqual(labels(lenses([(.wide, 1)])), [])
+    /// The scrolling zoom (the captain, 2026-12-21, ADR 0037): one lens zooms past its 1x, so it has that step to show.
+    func testOneRearLensOffersItsOneStep() {
+        XCTAssertEqual(labels(.wideOnly), ["1x"])
+        XCTAssertEqual(RearLensCapabilities.wideOnly.restingStep?.lens, .wide)
     }
 
     func testWideAndUltraWideOfferHalfAndOne() {
@@ -130,7 +130,7 @@ final class ZoomStepTests: XCTestCase {
         )
     }
 
-    func testThe6x6AndMovieCamerasOfferOnlyTheirRearZoomSteps() throws {
+    func testThe6x6AndMovieCamerasOfferOnlyTheirRearZoomSteps() {
         XCTAssertEqual(plan(.mediumFormat6x6, rear: threeLenses).zoomSteps.map(\.label), ["0.5x", "1x", "3x"])
         XCTAssertEqual(plan(.mediumFormat6x6, rear: threeLenses).restingZoomStep?.label, "1x")
         XCTAssertEqual(plan(.mediumFormat6x6, position: .front, rear: threeLenses).zoomSteps, [],
@@ -144,61 +144,31 @@ final class ZoomStepTests: XCTestCase {
             XCTAssertEqual(movie.zoomSteps.map(\.label), ["0.5x", "1x", "3x"], "\(camera) follows the phone's reported lenses")
             XCTAssertEqual(movie.restingZoomStep?.label, "1x")
             XCTAssertEqual(plan(camera, position: .front, rear: threeLenses).zoomSteps, [], "\(camera) front has no zoom steps")
-            let telephoto = try XCTUnwrap(movie.zoomSteps.last)
-            XCTAssertEqual(movie.zoomDecision(to: telephoto, during: .idle), .allowed)
-            XCTAssertEqual(movie.zoomDecision(to: telephoto, during: .recordingMovie), .blockedDuring(.recordingMovie))
-            XCTAssertEqual(movie.zoomDecision(to: telephoto, during: .savingMovieClip), .blockedDuring(.savingMovieClip))
         }
         for camera in [CameraID.disposable1990s, .instant1970s] {
             XCTAssertEqual(plan(camera, rear: threeLenses).zoomSteps, [], "\(camera) keeps its single lens")
         }
-        XCTAssertEqual(plan(.mediumFormat6x6, rear: .wideOnly).zoomSteps, [], "One lens, no zoom control")
-    }
-
-    func testAZoomChangeWaitsForTheCameraToBeBetweenExposures() throws {
-        let plan = plan(.mediumFormat6x6, rear: threeLenses)
-        let telephoto = try XCTUnwrap(plan.zoomSteps.last)
-        XCTAssertEqual(plan.zoomDecision(to: telephoto, during: .idle), .allowed)
-        for phase in [CapturePhase.savingPhoto, .recordingMovie, .savingMovieClip, .interrupted] {
-            XCTAssertEqual(plan.zoomDecision(to: telephoto, during: phase), .blockedDuring(phase), "\(phase)")
-        }
-    }
-
-    func testAZoomStepTheIPhoneDoesNotHaveIsRefused() {
-        let plan = plan(.mediumFormat6x6, rear: threeLenses)
-        let fiveTimes = ZoomStep(lens: .telephoto, displayFactor: 5)
-        XCTAssertEqual(plan.zoomDecision(to: fiveTimes, during: .idle), .unavailable(fiveTimes))
-        let crop = ZoomStep(lens: .wide, lensZoomFactor: 2, displayFactor: 2)
-        XCTAssertEqual(plan.zoomDecision(to: crop, during: .idle), .unavailable(crop),
-                       "No crop was reported, so none is accepted")
-        let telephotoCrop = ZoomStep(lens: .telephoto, lensZoomFactor: 2, displayFactor: 6)
-        XCTAssertEqual(plan.zoomDecision(to: telephotoCrop, during: .idle), .unavailable(telephotoCrop))
-        let reporting = self.plan(.mediumFormat6x6, rear: lenses([(.ultraWide, 0.5), (.wide, 1), (.telephoto, 3)],
-                                                                 telephotoCrops: [2]))
-        XCTAssertEqual(reporting.zoomDecision(to: telephotoCrop, during: .idle), .allowed,
-                       "A crop the telephoto lens reports is accepted")
-    }
-
-    func testAZoomStepIsRefusedWhereTheCameraOffersNone() {
-        let step = ZoomStep(lens: .telephoto, displayFactor: 3)
-        XCTAssertEqual(plan(.disposable1990s, rear: threeLenses).zoomDecision(to: step, during: .idle), .notOffered)
-        XCTAssertEqual(plan(.mediumFormat6x6, position: .front, rear: threeLenses).zoomDecision(to: step, during: .idle), .notOffered)
-        XCTAssertEqual(plan(.mediumFormat6x6, rear: .wideOnly).zoomDecision(to: step, during: .idle), .notOffered)
     }
 
     /// A lens's native crops depend on the format it runs on, which it has only once it is the session's input, so the
-    /// lenses are read again then. A crop that format does not report would be a digital enlargement: it is refused, the
-    /// read no longer offers it, and the step the camera was on is still there to return to.
-    func testACropTheLensDoesNotReportOnceItRunsIsRefused() throws {
+    /// lenses are read again then, and a crop that format does not report is no longer a step.
+    func testACropTheLensDoesNotReportOnceItRunsIsNoLongerAStep() {
         let before = plan(.mediumFormat6x6, rear: lenses([(.ultraWide, 0.5), (.wide, 1), (.telephoto, 4)], telephotoCrops: [2]))
-        let eight = try XCTUnwrap(before.zoomSteps.last)
-        XCTAssertEqual(eight.label, "8x")
-        XCTAssertEqual(before.zoomDecision(to: eight, during: .idle), .allowed, "Offered from the format the lens had")
+        XCTAssertEqual(before.zoomSteps.map(\.label), ["0.5x", "1x", "4x", "8x"], "Offered from the format the lens had")
         let running = before.updatingRearLenses(lenses([(.ultraWide, 0.5), (.wide, 1), (.telephoto, 4)]))
-        XCTAssertEqual(running.zoomDecision(to: eight, during: .idle), .unavailable(eight), "Refused once its lens runs")
         XCTAssertEqual(running.zoomSteps.map(\.label), ["0.5x", "1x", "4x"], "The 8x step is no longer offered")
-        let resting = try XCTUnwrap(before.restingZoomStep)
-        XCTAssertEqual(running.zoomDecision(to: resting, during: .idle), .allowed, "The step the camera was on is still offered")
+    }
+
+    /// The combined camera reports its lenses' crops in its own factors, which start at the widest lens: 4 and 16 on an
+    /// iPhone 17 Pro are the wide lens's 2x and the telephoto lens's 8x.
+    func testTheCombinedCamerasCropsAreStepsOfTheLensTheyAreOf() {
+        let capabilities = RearLensCapabilities(
+            lenses: [.init(.ultraWide, displayFactor: 0.5), .init(.wide, displayFactor: 1), .init(.telephoto, displayFactor: 4)],
+            combinedCamera: .init(displayMultiplier: 0.5, maximumZoomFactor: 200, nativeCropFactors: [4, 16])
+        )
+        XCTAssertEqual(labels(capabilities), ["0.5x", "1x", "2x", "4x", "8x"])
+        XCTAssertEqual(capabilities.zoomSteps.filter(\.isSensorCrop).map(\.lens), [.wide, .telephoto])
+        XCTAssertEqual(capabilities.zoomSteps.filter(\.isSensorCrop).map(\.lensZoomFactor), [2, 2])
     }
 
     func testReadingTheRearLensesAgainKeepsTheRestOfThePlan() throws {
@@ -208,7 +178,7 @@ final class ZoomStepTests: XCTestCase {
             ),
             capabilities: CaptureCapabilities(availablePositions: [.rear, .front], supportsLensSwitchDuringSession: true)
         )
-        XCTAssertEqual(original.zoomSteps, [])
+        XCTAssertEqual(original.zoomSteps.map(\.label), ["1x"])
         let updated = original.updatingRearLenses(lenses([(.ultraWide, 0.5), (.wide, 1), (.telephoto, 3)], crops: [2]))
         XCTAssertEqual(updated.zoomSteps.map(\.label), ["0.5x", "1x", "2x", "3x"])
         XCTAssertEqual(updated.behavior, original.behavior)
@@ -251,6 +221,24 @@ final class ZoomStepTests: XCTestCase {
 
         let wideOnly = movieLenses([.wide: wide])
         XCTAssertEqual(labels(wideOnly), ["1x", "2x"], "The wide lens keeps its own native crop")
+    }
+
+    /// The plan the captain approved on 2026-12-21: on an iPhone whose combined camera has no movie size matching the wide
+    /// lens's, clips zoom on one lens at a time (ADR 0037).
+    func testAClipUsesTheCombinedCameraOnlyWhereItRecordsTheWideLensMovieSize() throws {
+        let size = Format(width: 1440, height: 1080)
+        let rear = RearLensCapabilities(
+            lenses: [.init(.ultraWide, displayFactor: 0.5), .init(.wide, displayFactor: 1), .init(.telephoto, displayFactor: 3)],
+            combinedCamera: .init(displayMultiplier: 0.5, maximumZoomFactor: 180))
+        func camera(_ combinedFormats: [Format]) -> CaptureZoom.Camera {
+            let movie = MovieCaptureFormat.lensesRecordingTheWideLensFormat(
+                rear, formats: { _ in [size] }, combinedFormats: combinedFormats,
+                dimensions: { ($0.width, $0.height) }, recordsMovieFrameRate: { $0.thirty })
+            return CaptureZoom(mediaKind: .movie, lenses: movie, holdsFocus: false).zoomed(to: 3.5, during: .idle).camera
+        }
+        XCTAssertEqual(camera([Format(width: 1920, height: 1080), size]), .combined)
+        XCTAssertEqual(camera([Format(width: 1920, height: 1080)]), .lens(.telephoto), "No 4:3 size")
+        XCTAssertEqual(camera([Format(width: 1440, height: 1080, thirty: false)]), .lens(.telephoto), "Too slow")
     }
 
     func testAZoomStepLensRecordsExactlyTheWideLensMovieSize() {

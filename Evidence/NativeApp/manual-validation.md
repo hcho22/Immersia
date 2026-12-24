@@ -2106,6 +2106,7 @@ The screenshots and developed pictures, rear and front.
 
 - The 6×6 lists the same steps as the Camera app, each labeled the same, and each shows that lens's view: 0.5x the widest, 1x the middle, the telephoto step the narrowest.
 - No step the iPhone lacks; a native crop step of any lens, such as 2x, only where the Camera app also lists it.
+  On a build with the Zoom Dial (2026-12-21, [ZD01](#zd01---the-dial-beside-the-iphones-own-camera-app)) the lit step reads the zoom in use, and an iPhone with one rear lens shows its 1x.
 - A tap never lands on a step other than the one tapped: a step is taken, or the camera stays where it was.
 - The front camera, the Disposable and the Instant show no zoom steps.
 - The 6×6 is on 1x each time it opens, and the other Cameras opened after it are not zoomed: the Super 8 opens on its own 1x.
@@ -2118,6 +2119,7 @@ The screenshots and developed pictures, rear and front.
 **What is a finding and not a failure.**
 Whether a native crop step appears, and where, is the iPhone's own to say; the 13 Pro has no high-resolution wide sensor, so none is expected.
 A crop step that, tapped, leaves the pill while the camera stays on the step it was on is the app refusing a crop the lens's format does not report once it runs, rather than enlarging digitally; write down which step did it.
+On a build with the Zoom Dial the camera zooms to that factor all the same, since every zoom between the steps is offered there.
 
 **Write down.**
 The Camera app's labels, the 6×6's labels, each step's screenshot and which Cameras show steps.
@@ -2468,7 +2470,7 @@ nonmigration are both required; one cannot substitute for the other.
 | FR-01 A01...A11 | M01, M02, M04, M05, H03, H08, M09, M18...M20, M30, and for A11 (each look judged against its Format Reference, no aging added) L01, L03, L05 and I01; quality and rights decisions remain open. |
 | FR-02 A01...A02 | M03, M12, M24, G01 to G03 for the introduction, and X01 for Start a Film held at an accessibility text size. |
 | FR-03 A01...A03 | M01, M02, M06, T01. |
-| FR-04 A01...A06 | M04, M06...M08, M12, M15...M17, T02...T08, S03, S05; the viewfinder never previewing the developed result is also watched in L03 and L05; the shooting screen held sideways, the 6×6's viewfinder and its zoom steps are H01 to H10, the Instant's camera after each exposure is C01, the control strip under the Viewfinder area and the top bar held sideways (2026-10-29) are U01 to U03, and the shooting screen's controls held at an accessibility text size are Y02. |
+| FR-04 A01...A06 | M04, M06...M08, M12, M15...M17, T02...T08, S03, S05; the viewfinder never previewing the developed result is also watched in L03 and L05; the shooting screen held sideways, the 6×6's viewfinder and its zoom steps are H01 to H10, the Instant's camera after each exposure is C01, the control strip under the Viewfinder area and the top bar held sideways (2026-10-29) are U01 to U03, the Zoom Dial and the pinch (2026-12-21) are ZD01 to ZD10, and the shooting screen's controls held at an accessibility text size are Y02. |
 | FR-05 A01...A06 | M07, M18...M20, M29, L03, L04, L06, and H04 for a clip's orientation; approved output specs still needed, and L08 puts one of them, color tags on a Movie, to the captain. |
 | FR-06 A01...A05 | M09...M11, M24, L01, L02, L07, I03, S03, F01 and F02 for the early-finish action's label, and R01 to R05 for a Development that stops when Immersia leaves the screen and its words (2026-10-29). |
 | FR-07 A01...A05 (PRD 2.1 baseline) | M13, M14, M28, D01, D04, I02, W01 to W06 (current Darkroom layout and controls); FR-29 to FR-34 supersede the baseline orientation, Crop and Dodge/Burn tool details; Z01 to Z08 for Print Zoom in the photo view and the Darkroom and Adjust's crop box and straighten dial (2026-10-29), Y01 for the Darkroom's buttons held at an accessibility text size, and CR01 for all five crop shapes whole in Adjust's row. |
@@ -2570,6 +2572,8 @@ Run only against the pinned candidate and only after the captain authorizes the 
 **Prepare.** Use a test Super 8 Film, a test 16mm Film, and a 6×6 Film on a phone with multiple rear lenses. Record the step labels the iPhone Camera app exposes and the same Film's 6×6 steps.
 
 **Steps.** Compare the Super 8 and 16mm steps with the 6×6. Select each step only between short Recorded Clips; attempt no step change while a clip is recording. On the Super 8 and 16mm, tap Switch Camera twice, to the front camera and back, and compare the steps again, then select each one. Play each resulting Developed Clip.
+
+**On a build with the Zoom Dial (2026-12-21).** The zoom changes while a clip records too: leave out "attempt no step change while a clip is recording" here and "A change during recording is unavailable" below, and run [ZD05](#zd05---zooming-while-a-clip-records-on-auto) and [ZD06](#zd06---a-clip-started-on-fixed) for it.
 
 **Expect.** Super 8 and 16mm offer the iPhone's reported Zoom Steps, subject to supported 4:3 movie formats, without added steps. After the switch to the front camera and back they offer the same steps, and each one changes the lens. A change during recording is unavailable. Clips from each offered step keep the same 4:3 output shape, frame rate and Developed Treatment as that Camera's 1× clip.
 
@@ -3570,6 +3574,135 @@ On an iPhone with Display Zoom turned on, a screen 320 points wide, the row may 
 
 **Write down.**
 The iPhone, its iOS version and the text size, a screenshot of Adjust at the default size and one at the largest size, and what each step did.
+
+## The Zoom Dial and the Pinch on a Real iPhone
+
+The 6×6, the Super 8 and the 16mm zoom through every value between and past the iPhone's lenses: a slide along the Zoom Steps, a hold on one or a pinch on the viewfinder opens a dial across the control strip ([100](zoom-dial-100.md), [ADR 0037](../../2026-09-29-film-camera-experience-v1/adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md)).
+The simulator has no camera, so it shows the dial over a stand-in for one; every change of lens, every pause, the recorded clips and the feel in the hand need a phone.
+The candidate named at the top of this plan holds it only once it is re-pinned to a commit that does; run none of these on an earlier one.
+Use an iPhone with two or more rear lenses, an iPhone 13 Pro where one is at hand; ZD09 alone needs an iPhone with one.
+Before starting, write down the steps and the largest zoom the iPhone's own Camera app shows for photos and for video.
+The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
+All ten read **UNTESTED: physical execution deferred**.
+
+### ZD01 - The dial beside the iPhone's own Camera app
+
+**Steps.**
+
+1. Open the camera of a 6×6 Film with the focus switch on **Auto**. Rest a finger on a Zoom Step until the dial opens, then slide slowly to the left to the end, and to the right to the other end.
+2. Slide again from 1x, and lift the finger between two lenses.
+3. Slide from 1x once more and lift, put the finger back on the dial at once, before it closes, and slide again. Do this with the second touch near the dial's end, away from the steps' places.
+4. Do the same in the iPhone's Camera app and compare.
+
+**Expect.**
+
+- The dial fills the strip; the strip and the viewfinder do not move or change size.
+- The picture follows the finger, a tick is felt at each lens and at each end, and the zoom ends at the widest step and at five times the longest one (15x on an iPhone 13 Pro).
+- The dial closes about a second after the finger lifts, and the lit step reads the zoom, such as 1.7x.
+- A finger put back before then keeps the dial open and slides on from the zoom it has, with no jump.
+
+**It fails if.**
+The picture lags so far behind the finger that it cannot be aimed, the dial opens a step's zoom instead of sliding, a finger put back on the open dial does nothing or jumps to another zoom, or the ends differ from the Camera app's by more than half a step's worth.
+
+**Write down.**
+Both apps' ends, a screen recording, and what the slide feels like beside the Camera app's.
+
+### ZD02 - Passing each lens on Auto
+
+**Steps.** On the 6×6 on **Auto**, slide slowly from the widest step to past the longest, and back, in daylight at a scene a few metres away. Do it again in dim light, and very close to an object.
+Then open the camera five times on each of the 6×6, the Super 8 and the 16mm, on **Auto** where the Camera has that switch, and on the 6×6 go to the front camera and back five times, watching the first moment of the picture each time.
+
+**Expect.** Each opening and each return from the front camera shows the 1x picture from its first moment, never the widest lens's picture first.
+The picture never goes black or freezes as a lens takes over. A small shift of the view or the color at a lens is the iPhone's own, as in its Camera app.
+
+**What is a finding and not a failure.** In dim light or very close, the longest lens may not take over and the 1x lens's picture is enlarged instead, as in the Camera app.
+
+**Write down.** Whether any lens change paused, and a screen recording.
+
+### ZD03 - Passing each lens on Manual and on Fixed
+
+**Steps.**
+
+1. On the 6×6 on **Manual**, set a near focus and +1.0 EV, then slide from the widest step to past the longest and back.
+2. On the Super 8 on **Fixed**, between clips, do the same.
+3. Switch the 6×6 between Auto and Manual at 1.7x and at the longest step's zoom.
+
+**Expect.**
+The picture pauses for a moment where the zoom passes from one lens to the next, and nowhere else.
+The Focus slider and the exposure value stay where they were set, or at the nearest that lens allows.
+The zoom stays where it was when the focus switch changes.
+
+**It fails if.** The pause is long enough to lose the subject, the screen stays black, the dial closes under the finger, or the zoom goes back to 1x.
+
+**Write down.** How long each pause is, from a screen recording.
+
+### ZD04 - The pinch
+
+**Steps.** On the 6×6, the Super 8 and the 16mm, pinch out and in on the viewfinder, upright and sideways. Tap the viewfinder after each pinch. Pinch on a Disposable, an Instant and the front camera of a 6×6.
+
+**Expect.** The pinch zooms and the dial shows how far; it closes about a second after the fingers lift. A tap still focuses there and shows the square. Nothing zooms on the Disposable, the Instant or a front camera.
+
+**Write down.** Any pinch that was read as a tap, or the other way round.
+
+### ZD05 - Zooming while a clip records on Auto
+
+**Steps.**
+
+1. On the 16mm with a color Film Stock and on the Super 8 on **Auto**, start a clip at 1x. While it records, slide to the end and back, tap each step, and pinch.
+2. Stop, develop the Film and play the Movie.
+
+**Expect.**
+The recording goes on throughout, to three times the longest step (9x on an iPhone 13 Pro).
+The Developed Movie shows the zoom as it was made, in one clip with its sound, at the same shape and frame rate as an unzoomed clip, with no black or repeated frames where a lens took over.
+
+**It fails if.** The clip ends by itself, sound and picture drift apart, or the Movie's shape or frame rate changes.
+
+**Write down.** The clip's length against the time you recorded, and what a lens change looks like in the Movie.
+
+### ZD06 - A clip started on Fixed
+
+**Steps.** On the Super 8 on **Fixed**, start a clip at 1x and slide both ways as far as the dial goes. While it still records, switch to **Auto**, slide again, then stop the clip. Start another clip at the longest step.
+
+**Expect.** The dial starts at the lens's own step and a shorter step is dimmed; the clip never ends by itself. Auto frees the focus at once. After the clip ends the zoom reaches every step again, at the zoom the clip ended on.
+
+**Write down.** The dial's lowest zoom during each clip.
+
+### ZD07 - The 16mm's color at the longest lens
+
+**Steps.** With a color Film Stock, record one clip at 1x and one at the longest step in daylight, then both under a warm household bulb, and one that zooms from 1x to the longest step. Develop.
+
+**Expect.** Daylight develops neutral and the bulb's light orange at both zooms, as in [L03](#l03---the-16mm-color-stock-under-warm-light), since each clip records the white balance of the lens it started on.
+
+**Write down.** Whether a clip at the longest step develops a different color than the one at 1x in the same light.
+
+### ZD08 - Pictures at and past the longest lens
+
+**Steps.** On the 6×6 take the same scene at 1x, 1.7x, the longest step and the largest zoom, on Auto and on Manual. Take them again in the Camera app at the same zooms. Develop.
+
+**Expect.** Every picture is a 3072 by 3072 square framed as the viewfinder showed it. Past the longest lens it is softer, no more than the Camera app's picture at that zoom.
+
+**Write down.** The lens each saved original reports, and the two apps' pictures side by side.
+
+### ZD09 - An iPhone with one rear lens
+
+**Steps.** On an iPhone with one rear lens, open the 6×6 and the Super 8 and slide on the 1x step; pinch.
+
+**Expect.** The strip shows 1x alone, and the dial goes to 5x for photos and 3x for clips. The strip sits where the plan's [U01](#u01---the-strips-reach-with-a-thumb-on-each-camera) has it.
+
+### ZD10 - VoiceOver and the largest text size
+
+**Steps.**
+
+1. With VoiceOver on, find the zoom on the 6×6, swipe up and down on it, then select a Zoom Step and double-tap it.
+2. Turn VoiceOver off and set the largest accessibility text size. Rest a finger on a step for about a second and lift it; then slide along the steps.
+3. Turn the iPhone sideways and slide again.
+
+**Expect.**
+VoiceOver reads "Zoom", then the zoom, such as "1.7 times", says it can be adjusted, and each swipe changes it a little and reads the new one.
+At the largest text size the finger at rest shows the Large Content Viewer and its lift takes the step; the slide opens the dial.
+Sideways the dial stays where it is and its numbers read upright.
+
+**Write down.** What VoiceOver says at each swipe, and a screen recording.
 
 ## The First Answer to the Camera and Microphone Questions on an iOS 27 iPhone
 

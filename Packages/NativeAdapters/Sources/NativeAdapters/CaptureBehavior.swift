@@ -38,7 +38,8 @@ public struct CaptureBehavior: Equatable, Sendable {
     public let focus: FocusBehavior
     public let exposure: ExposureBehavior
     public let viewfinder: ViewfinderShape
-    /// The rear camera offers the iPhone's reported lens steps on the 6×6, Super 8 and 16mm, never digital steps between them.
+    /// The rear camera zooms on the 6×6, Super 8 and 16mm: the iPhone's reported lens steps, and every zoom between and
+    /// past them (`CaptureZoom`).
     public let offersZoomSteps: Bool
     /// The shutter bar offers the iPhone's flash, on a lens that has one: the Disposable and the Instant.
     public let offersFlash: Bool
@@ -86,7 +87,7 @@ public struct CaptureBehavior: Equatable, Sendable {
     }
 
     /// The exposure bias a lens takes when it becomes the session's camera, or nil where it keeps its own. Only the 6×6
-    /// biases its exposure: on a zoom step its lens takes the person's bias from the lens it replaces, within its own
+    /// biases its exposure: as it zooms to another lens, that lens takes the person's bias from the lens it replaces, within its own
     /// range, as their Focus position goes with them, and it keeps its own where none is carried. Every other Camera's
     /// lens returns to the unbiased automatic default.
     public func lensExposureBias(carrying bias: Float?, within range: ClosedRange<Float>) -> Float? {

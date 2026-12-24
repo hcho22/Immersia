@@ -303,6 +303,7 @@ Per Camera: the 6×6 has Zoom Steps, Auto / Manual, Focus and Exposure; the Supe
    Accepted cost: the 6×6's sliders take one more tap.
 4. Where the selected lens cannot focus by hand or bias its exposure, the strip says so in place of that slider, as "Manual focus unavailable on this lens" works today (FR-04, FR-25 item 6).
 5. On the front camera, which keeps its single lens, the strip shows no Zoom Steps (FR-26), and a Zoom Step still cannot be changed while a clip records.
+   (2026-12-21: since [ADR 0037](adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md) the zoom changes while a clip records too, and a Zoom Dial opens across the strip as the 6×6's sliders do.)
 6. On the iPhone SE (3rd generation), which leaves no room under the Viewfinder area, the strip sits over the bottom edge of the picture, as the iPhone Camera app's controls do on that phone.
    Any other supported iPhone that leaves no room under the area does the same (**Builder's reading**); no other is known.
 7. Held sideways, the strip stays under the Viewfinder area; only its words and icons turn to read upright (ADR 0017).
