@@ -1,22 +1,35 @@
 # Physical v1 Validation Handoff
 
-Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons, re-pinned on 2026-12-16 to the build that also holds the camera that stays on after a first answer to the camera or microphone question on iOS 27, re-pinned on 2026-12-17 to the build that also holds the Darkroom's tool names kept apart at every text size, and re-pinned on 2026-12-18 to the build that also holds all five of Adjust's crop shapes whole in their row, re-pinned on 2026-12-21 to the build whose Group Film page no longer promises guests nothing to install unless the app came from the App Store, re-pinned on 2026-12-22 to the build that also holds the build number and export-compliance answer TestFlight needs, which are build settings only, and re-pinned on 2026-12-23 to the build that also holds the Disposable's exposure for bright light and its brighter print.
+Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons, re-pinned on 2026-12-16 to the build that also holds the camera that stays on after a first answer to the camera or microphone question on iOS 27, re-pinned on 2026-12-17 to the build that also holds the Darkroom's tool names kept apart at every text size, and re-pinned on 2026-12-18 to the build that also holds all five of Adjust's crop shapes whole in their row, re-pinned on 2026-12-21 to the build whose Group Film page no longer promises guests nothing to install unless the app came from the App Store, re-pinned on 2026-12-22 to the build that also holds the build number and export-compliance answer TestFlight needs, which are build settings only, re-pinned on 2026-12-23 to the build that also holds the Disposable's exposure for bright light and its brighter print, and re-pinned on 2026-12-24 to the build that also holds the Zoom Dial, the pinch and zooming while a clip records on the 6×6, the Super 8 and the 16mm, with build number 2.
 Text in history keeps the product's earlier name, Immerse ([ADR 0035](../../2026-09-29-film-camera-experience-v1/adr/0035-the-product-is-named-immersia-and-every-identifier-takes-the-name-before-launch.md)).
 **Plan only; every physical scenario below is deferred and unaccepted. v1 is not ready for manual sign-off.**
 Nothing in this plan has been run on a phone.
 
 ## The Candidate
 
-The software candidate is commit `6938841ea61071b0e134073745b18add60cd39f7` on `main`, the squash of https://github.com/hcho22/Immersia/pull/118, which gives the Disposable the iPhone's automatic exposure in bright light, so a sunny sky keeps its color, and a brighter print on the Films loaded with it.
-It is the first pin that can run [SK01](#sk01---a-sunny-sky-and-a-dim-room-on-the-disposable).
-It holds everything the pin before it, `29e05ec`, did, and this change merged since:
+The software candidate is commit `68d4f8337eeb4c9614f1dec16bbef501ad6ed2c9` on `main`, the squash of https://github.com/hcho22/Immersia/pull/124, which raises the build number of the app and its App Clip to 2.
+TestFlight build 2 of version 1.0 is made from this commit.
+It is the first pin that holds the Zoom Dial, the pinch and zooming while a clip records, from https://github.com/hcho22/Immersia/pull/122, so the first that can run [ZD01 to ZD10](#the-zoom-dial-and-the-pinch-on-a-real-iphone).
+It holds everything the pin before it, `6938841`, did, and these changes merged since:
+
+| Pull request | What it changed | Where | Record |
+| --- | --- | --- | --- |
+| https://github.com/hcho22/Immersia/pull/119 | Documents only: the re-pin to the TestFlight build settings build | None of `App`, `Packages`, `Backend` | - |
+| https://github.com/hcho22/Immersia/pull/121 | The product site says Coming soon to the App Store until the listing exists | `Web` and `Scripts`; none of `App`, `Packages`, `Backend` | - |
+| https://github.com/hcho22/Immersia/pull/122 | On the rear camera of the 6×6, the Super 8 and the 16mm, a slide along the Zoom Steps, a hold on one or a pinch on the viewfinder opens a dial over the control strip that reaches every zoom from the widest step to five times the longest for photos and three times for clips (at most 15x for a clip), within what the camera reports. The zoom changes while a clip records too, and one asked for while a capture saves is reached once it has saved. An iPhone with one rear lens now shows its 1x step and zooms. With focus on Auto the iPhone's combined rear camera runs; on Manual and Fixed one lens runs, with a short pause between lenses. A tap on a step still goes to that step's own zoom | `App`, `Packages` | [100](zoom-dial-100.md); [ADR 0037](../../2026-09-29-film-camera-experience-v1/adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md) |
+| https://github.com/hcho22/Immersia/pull/124 | The build number the app and its App Clip share goes from 1 to 2 (`CURRENT_PROJECT_VERSION`), since App Store Connect refuses a number it already has | `App`'s project settings; no app source | - |
+
+Their device checks are named in "What changed between `6938841` and this pin" below.
+The pin before this one, `6938841`, the squash of https://github.com/hcho22/Immersia/pull/118, which gives the Disposable the iPhone's automatic exposure in bright light, so a sunny sky keeps its color, and a brighter print on the Films loaded with it.
+It was the first pin that could run [SK01](#sk01---a-sunny-sky-and-a-dim-room-on-the-disposable).
+It held everything `29e05ec` did, and this change merged after it:
 
 | Pull request | What it changed | Where | Record |
 | --- | --- | --- | --- |
 | https://github.com/hcho22/Immersia/pull/118 | The Disposable reads the scene's light at the shutter: at EV 12 or brighter, or when the light cannot be read, it takes the iPhone's automatic exposure, and only a dimmer scene holds the fixed exposure, on every open Disposable Film and both cameras. A Disposable Film loaded with this build records treatment version 6, a brighter print; one loaded before keeps its darker print, and the other four Cameras look the same. Load Film says "no exposure control" where it said "fixed exposure", the note on a lens that cannot hold an exposure says "Dim scenes come out brighter on this lens", and the introduction's Disposable picture has the new print. The server's change is only the version label on its own proof events | `App`, `Packages`, `Backend`, `Web` | [098](disposable-daylight-098.md); [ADR 0036](../../2026-09-29-film-camera-experience-v1/adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md) |
 
-Its device checks are named in "What changed between `29e05ec` and this pin" below.
-The pin before this one, `29e05ec`, the squash of https://github.com/hcho22/Immersia/pull/117, which sets the build number and the export-compliance answer that TestFlight needs in the app and its App Clip, held everything `0bae013` did, and these changes merged after it.
+Its device checks are named in "What changed between `29e05ec` and `6938841`" below.
+The pin before that one, `29e05ec`, the squash of https://github.com/hcho22/Immersia/pull/117, which sets the build number and the export-compliance answer that TestFlight needs in the app and its App Clip, held everything `0bae013` did, and these changes merged after it.
 Only build settings changed in the app: nothing a person sees or does in it differs from `0bae013`.
 
 | Pull request | What it changed | Where | Record |
@@ -196,7 +209,7 @@ To check it out and confirm it:
 
 ```sh
 git fetch origin
-git checkout --detach 6938841ea61071b0e134073745b18add60cd39f7
+git checkout --detach 68d4f8337eeb4c9614f1dec16bbef501ad6ed2c9
 git rev-parse HEAD     # must print the hash above
 git status --short     # must print nothing
 ```
@@ -204,12 +217,12 @@ git status --short     # must print nothing
 Re-pin before any manual run if the app has changed since this commit.
 The app is built from `App/Immersia`, the local packages under `Packages` and Clerk's iOS SDK 1.7.3 (`App/Immersia/project.yml`).
 The v2 scenarios also need the server in `Backend`.
-To tell whether any of it has changed, run `git diff --stat 6938841ea61071b0e134073745b18add60cd39f7 origin/main -- App Packages Backend`.
+To tell whether any of it has changed, run `git diff --stat 68d4f8337eeb4c9614f1dec16bbef501ad6ed2c9 origin/main -- App Packages Backend`.
 No output means the software is the same and this pin stands.
-When this pin was chosen `6938841` was the newest commit on `main` that changes any of them.
-https://github.com/hcho22/Immersia/pull/122, the Zoom Dial and the pinch on the 6×6, the Super 8 and the 16mm, merged as `e26333f` before this re-pin did, so that command lists its files: this pin does not hold it, and the next re-pin, to a build that does, comes before [ZD01 to ZD10](#the-zoom-dial-and-the-pinch-on-a-real-iphone) are run.
+When this pin was chosen `68d4f83` was the newest commit on `main` that changes the app.
+https://github.com/hcho22/Immersia/pull/123 merged as `25a1815` before this re-pin did, so that command lists one file, `App/Immersia/UITests/HostingUITests.swift`: it changes two screen tests only, the app is the same, and this pin stays at the commit TestFlight build 2 is made from.
 Any output in `App` or `Packages` means the candidate has changed: write the new commit's full hash here, and reassess every scenario the change touches before running it.
-A change to tests or to a README only, under `App`, changes no app, but a test change still moves the pin, so the plan names the commit that was built.
+A change to tests or to a README only, under `App`, changes no app, but the plan names the commit that was built, so a test change in that build moves the pin too.
 Output in `Backend` alone leaves the app as it is: deploy the changed server and reassess the V, S, J, K and N scenarios it touches.
 Record the exact eventual tested revision and configuration;
 reassess affected scenarios after any production, asset, signing or OS change.
@@ -217,6 +230,8 @@ reassess affected scenarios after any production, asset, signing or OS change.
 The earlier pins are history; do not test any of them as the candidate.
 Their hashes, paths and commands are as they were at that commit, under the earlier name.
 
+- `6938841ea61071b0e134073745b18add60cd39f7` on `main` (https://github.com/hcho22/Immersia/pull/118), the pin from 2026-12-23 to 2026-12-24.
+  It holds everything `68d4f83` does in the app except https://github.com/hcho22/Immersia/pull/122 and https://github.com/hcho22/Immersia/pull/124: its zoom has only the fixed steps, with no dial, no pinch and no change while a clip records, so it cannot pass ZD01 to ZD10, and its build number is 1.
 - `29e05ec446bbb98c4eca4ea8c20754fd1e3c751c` on `main` (https://github.com/hcho22/Immersia/pull/117), the pin from 2026-12-22 to 2026-12-23.
   It holds everything `6938841` does except https://github.com/hcho22/Immersia/pull/118: its Disposable holds one fixed exposure in every light and prints darker, so it cannot pass SK01.
 - `0bae0133c61f74c9915c010abac2560e7d0bddce` on `main` (https://github.com/hcho22/Immersia/pull/113), the pin from 2026-12-21 to 2026-12-22.
@@ -263,13 +278,27 @@ Their hashes, paths and commands are as they were at that commit, under the earl
 Two earlier commits of `main` appear in two scenarios as the build installed before the candidate: `0e69ed23e62c7244aecc6e6632c7fba2f8159f08` in [L07](#l07---a-film-started-before-this-build-keeps-its-look) and `9d54ba166299eea3edfecc2c9fde29331a76dae4` in [I03](#i03---an-instant-pack-begun-before-the-update-keeps-its-contrast).
 Neither is a candidate, and neither scenario can be run on this one: those builds install as the earlier app, whose Films cannot reach this one.
 
-This is the execution companion to the [163-task evidence map](../../2026-09-29-film-camera-experience-v1/2026-09-29-film-camera-experience-v1-evidence-map.md),
+This is the execution companion to the [164-task evidence map](../../2026-09-29-film-camera-experience-v1/2026-09-29-film-camera-experience-v1-evidence-map.md),
 [136 acceptance clauses and nine invariants](../../2026-09-29-film-camera-experience-v1/2026-09-29-film-camera-experience-v1-acceptance-evidence.md),
 and [QA-14 handoff](launch-readiness.md). It does not replace those IDs, change
 original ADRs, include deferred Groups/Accounts, or check any tracker box.
-The counts are the ones `Scripts/verify-requirement-map.sh` checks since this re-pin (163 intake IDs since the 2026-10-29 amendment's tasks, and 136 clauses since FR-36 to FR-41 gained theirs on 2026-10-30); 137 intake IDs were the count after CAP-15, the warning below 2 GB free, was added on 2026-10-13, and 154 after the 2026-10-26 amendment; the 122 tasks and 72 clauses this plan cited before were the counts before PRD 2.0 added fourteen tasks and two clauses (FR-01 A11 and FR-07 A05), and 136 intake IDs the count before CAP-15.
+The counts are the ones `Scripts/verify-requirement-map.sh` checks since this re-pin (164 intake IDs since CAP-22, the Zoom Dial and the pinch, was added on 2026-12-21, and 136 clauses since FR-36 to FR-41 gained theirs on 2026-10-30); 137 intake IDs were the count after CAP-15, the warning below 2 GB free, was added on 2026-10-13, 154 after the 2026-10-26 amendment, and 163 after the 2026-10-29 amendment's tasks; the 122 tasks and 72 clauses this plan cited before were the counts before PRD 2.0 added fourteen tasks and two clauses (FR-01 A11 and FR-07 A05), and 136 intake IDs the count before CAP-15.
 
-### What changed between `29e05ec` and this pin
+### What changed between `6938841` and this pin
+
+Each line names the record to read and the scenarios below that carry its device checks.
+
+| Change since `6938841` | Record | Scenarios |
+| --- | --- | --- |
+| The Zoom Dial and the pinch on the 6×6, the Super 8 and the 16mm, to five times the longest step for photos and three times for clips, on an iPhone with one rear lens too | [100](zoom-dial-100.md) | [ZD01 to ZD10](#the-zoom-dial-and-the-pinch-on-a-real-iphone), [H06](#h06---the-zoom-steps-on-this-iphone), [Y02](#y02---the-shooting-screens-controls-held-at-an-accessibility-text-size) step 3 |
+| The zoom changes while a clip records, and one asked for while a photo saves is reached once it has saved, where both were refused | [100](zoom-dial-100.md) | [ZD05](#zd05---zooming-while-a-clip-records-on-auto), [ZD06](#zd06---a-clip-started-on-fixed), [Q05](#q05---movie-zoom-steps-on-real-lenses), [H07](#h07---focus-exposure-and-a-zoom-while-a-photo-saves) |
+| Focus on Auto runs the iPhone's combined rear camera on those three Cameras, and Manual and Fixed run one lens | [100](zoom-dial-100.md) | [ZD02](#zd02---passing-each-lens-on-auto), [ZD03](#zd03---passing-each-lens-on-manual-and-on-fixed), [ZD07](#zd07---the-16mms-color-at-the-longest-lens), [ZD08](#zd08---pictures-at-and-past-the-longest-lens), [Q04](#q04---focus-on-real-lenses), [H08](#h08---the-6x6-picture-at-every-zoom-step), [L03](#l03---the-16mm-color-stock-under-warm-light) |
+| The app and its App Clip have build number 2 | None | None: Settings shows the version, 1.0, and not the build number |
+
+The Disposable, the Instant and every front camera zoom no more than before.
+The rest of `git diff 6938841 68d4f83 -- App Packages Backend` is tests, a README, the project file that lists the new files, and the Debug build's stand-in camera for the simulator.
+
+### What changed between `29e05ec` and `6938841`
 
 Each line names the record to read and the scenarios below that carry its device checks.
 
@@ -544,7 +573,8 @@ The rows after it were recorded at the earlier candidates they name and keep the
 
 | Observed software gate | Bound evidence and limit |
 | --- | --- |
-| Gates at the pinned candidate `6938841` | The pull request check of https://github.com/hcho22/Immersia/pull/118 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `1e5b1e9` on the ninth attempt of run 51110488377; the earlier attempts lost parts that never got a hosted Mac. That head's tree differs from `6938841`'s only by https://github.com/hcho22/Immersia/pull/117, which changes the app's project settings and a README. The three tests of the exposure rule each failed with the rule broken and passed ten runs in a row with it ([098](disposable-daylight-098.md)). A Mac and simulators only, and the simulator has no camera: no picture has been taken by the exposure rule, and no iPhone ran anything. |
+| Gates at the pinned candidate `68d4f83` | The pull request check of https://github.com/hcho22/Immersia/pull/124 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `04580c3`, whose tree is the same as `68d4f83`'s, on the second attempt of run 51487112238; in the first attempt the app, harness and ui-flows parts never got a hosted Mac, and no part that ran failed. The Zoom Dial's own pull request, https://github.com/hcho22/Immersia/pull/122, passed all seven at its head `1595d87` on the fourth attempt of run 51390764998; that head's `App`, `Packages` and `Backend` are the same as those of its merge, `e26333f`. A Mac and simulators only, and the simulator has no camera: the zoom ran on a stand-in for one ([100](zoom-dial-100.md)), no real lens has run it, and no iPhone ran anything. |
+| Gates at the earlier candidate `6938841` | The pull request check of https://github.com/hcho22/Immersia/pull/118 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `1e5b1e9` on the ninth attempt of run 51110488377; the earlier attempts lost parts that never got a hosted Mac. That head's tree differs from `6938841`'s only by https://github.com/hcho22/Immersia/pull/117, which changes the app's project settings and a README. The three tests of the exposure rule each failed with the rule broken and passed ten runs in a row with it ([098](disposable-daylight-098.md)). A Mac and simulators only, and the simulator has no camera: no picture has been taken by the exposure rule, and no iPhone ran anything. |
 | Gates at the earlier candidate `29e05ec` | The pull request check of https://github.com/hcho22/Immersia/pull/117 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `a99d559` on the fourth attempt of run 51096595595; the earlier attempts lost parts that never got a hosted Mac, and no part that ran failed. That head's tree differs from `29e05ec`'s only by https://github.com/hcho22/Immersia/pull/115, which changes UI tests and documents. An unsigned Release archive made before the pull request's last rebase held version 1.0, build 1 and the export-compliance answer NO in both the app and the App Clip. A Mac and simulators only: no iPhone ran anything. |
 | Gates at the earlier candidate `0bae013` | The pull request check of https://github.com/hcho22/Immersia/pull/113 passed all seven checks at its head `582e338`, whose tree is `0bae013`'s. A Mac and simulators only: no iPhone ran anything. |
 | Gates at the earlier candidate `d4a4a71` | The pull request check of https://github.com/hcho22/Immersia/pull/107 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `98d56be`, whose change is `d4a4a71`'s, rebased on `b6afc20`; the version before the rebase, `50207ed`, passed them too. The stricter Adjust screen test, which holds each crop shape inside its own row, failed on the code before the change on an iPhone SE and an iPhone 17 Pro simulator and passed after it on those and an iPhone 17 Pro Max, ten runs in a row on the SE; all 43 Darkroom and Print Zoom screen tests passed on the SE and the 17 Pro, on iOS 27.2. The iPhone SE failure the row below records is fixed. A Mac and simulators only: no iPhone ran anything. |
@@ -1937,6 +1967,7 @@ All ten read **UNTESTED: physical execution deferred**.
 The build before the 2026-10-17 pin showed the 6×6's rear viewfinder reversed, turned the shooting screen with the iPhone and had no zoom steps; none of H01 to H10 applies to it, and M05's earlier reversed-viewfinder check was dropped with the reversal.
 The 2026-10-26 amendment, in the candidate since 2026-10-28, kept the screen from turning and changed its layout (ADR 0019): one full-width 4:3 Viewfinder area under a one-line header, a focus switch starting on **Auto** (ADR 0020), and Zoom Steps on the Super 8 and the 16mm too. What follows describes the candidate; [Q02](#q02---live-picture-in-the-viewfinder-area), [Q04](#q04---focus-on-real-lenses) and [Q05](#q05---movie-zoom-steps-on-real-lenses) carry the amendment's own checks.
 The 2026-10-29 control strip and sideways top bar, in the candidate since 2026-10-30, are the exception ([081](shooting-strip-081.md)): where H01, H02 or "What the build does" below say the focus switch, the 6×6's rows and the Zoom Steps float over the bottom of the Viewfinder area, or that the turned header runs down the area's side on a translucent panel or scrolls across the screen, [U01 to U03](#the-control-strip-and-the-sideways-top-bar-on-a-real-iphone) describe the candidate.
+The Zoom Dial, in the candidate since 2026-12-24, is another ([100](zoom-dial-100.md)): where "What the build does" below says a step is taken only between exposures or Recorded Clips, that the buttons are dimmed while the camera is busy or recording, or that a refused crop step leaves the camera where it was, [ZD01 to ZD10](#the-zoom-dial-and-the-pinch-on-a-real-iphone) describe the candidate.
 
 Like L01 to L08 and W01 to W06, they are written to be run by hand, alone, on HC_iPhone13 with the [Debug testing unlock](#debug-testing-unlock) on, and they use the common steps and the "What to write down" rule of [Looks on a Real iPhone](#before-you-start).
 The authority and stop conditions at the top of this plan apply to each of them unchanged.
@@ -1949,7 +1980,7 @@ The authority and stop conditions at the top of this plan apply to each of them 
 | H04 / FR-04, FR-05; CAP-01, MOV-04 | Take photos upright and on each side, and a clip started upright and one started on its side. Each photo develops the way it was held, upright in the picture; each clip keeps the orientation it started in, even if the iPhone is turned while it records, while the words and icons turn with the iPhone to read upright. | Developed pictures and clips, with the orientation each was taken in. [Steps](#h04---photos-and-clips-taken-sideways). |
 | H05 / FR-04; CAP-05, CAP-14 | The 6×6's rear viewfinder shows a page of text the normal way, not reversed, also after switching to the front lens and back; the front viewfinder is mirrored; the saved and developed pictures of both are not. Every other Camera is as before. | A paired viewfinder screenshot and developed picture of an asymmetric target, rear and front. [Steps](#h05---the-6x6-viewfinder-is-not-reversed). |
 | H06 / FR-04; CAP-07, CAP-14 | The 6×6's zoom steps are exactly the rear lenses this iPhone has, labeled as its own Camera app labels them, and each one changes the picture to that lens. No step the iPhone lacks, any native crop step, of any lens, only where the Camera app also shows it, no zoom control on the front camera, the Disposable or the Instant, 1x each time the 6×6 opens, and no other Camera opened afterwards is zoomed. The Super 8's and the 16mm's own steps are [Q05](#q05---movie-zoom-steps-on-real-lenses). | The Camera app's labels written down first, a screenshot at each step. [Steps](#h06---the-zoom-steps-on-this-iphone). |
-| H07 / FR-04; CAP-06, CAP-07 | With the 6×6's focus switch on **Manual**, at each zoom step the Focus slider works where the lens can focus by hand, or the note "Manual focus unavailable on this lens" shows in its place, and the Exposure slider keeps the bias you set, within that lens's range. The viewfinder does not move as the sliders and notes change. A zoom step tapped while a photo saves is refused, and the saved photo is from the lens that took it. | Screenshots per step, the lens the saved file reports. [Steps](#h07---focus-exposure-and-a-zoom-while-a-photo-saves). |
+| H07 / FR-04; CAP-06, CAP-07 | With the 6×6's focus switch on **Manual**, at each zoom step the Focus slider works where the lens can focus by hand, or the note "Manual focus unavailable on this lens" shows in its place, and the Exposure slider keeps the bias you set, within that lens's range. The viewfinder does not move as the sliders and notes change. A zoom step tapped while a photo saves is reached once the photo has saved, and the saved photo is from the lens that took it. | Screenshots per step, the lens the saved file reports. [Steps](#h07---focus-exposure-and-a-zoom-while-a-photo-saves). |
 | H08 / FR-01; CAM-05 | One exposure of the same scene at every zoom step develops to a borderless 3072 by 3072 square. Beside the 1x picture the telephoto and any crop step show a narrower view with no more softness than the iPhone's own Camera shows at that step. | Developed pictures, the size Photos reports, the captain's eye on detail. [Steps](#h08---the-6x6-picture-at-every-zoom-step). |
 | H09 / FR-04; QA-13 | Tap Done with the iPhone held sideways: the Film screen turns with the iPhone at once, and so do the Journal and Settings. Open the camera sideways and it comes up in the portrait layout. | Screen recording of each turn. [Steps](#h09---done-while-the-iphone-is-sideways). |
 | H10 / FR-29, FR-35; DRK, DEV | After camera use, the Darkroom from the Journal keeps its one portrait arrangement in every hold. The Instant reveal and Darkroom remain inside the shooting screen's portrait hold; cancelling Darkroom must not release that outer hold. Closing the reveal follows the pack-end Originals question and resumes capture. | Screenshots and a screen recording of the Instant case. [Steps](#h10---the-darkroom-and-an-instant-print-after-the-camera), plus [W01](#w01---the-darkroom-keeps-one-layout-in-every-hold) and [W05](#w05---turning-with-the-darkroom-open). |
@@ -2161,13 +2192,13 @@ The Camera app's labels, the 6×6's labels, each step's screenshot and which Cam
 
 - The Focus slider changes focus at each step whose lens can focus by hand, and the note shows in its place at a step whose lens cannot.
 - The Exposure value stays +1.0 EV at every step, or the nearest a lens allows, and the picture's brightness with it; the viewfinder does not move as a slider gives way to a note or back.
-- A zoom step tapped while a photo saves does nothing, and the photo is from the lens that was active at the shutter.
+- A zoom step tapped while a photo saves is reached once the photo has saved (since 2026-12-21, [100](zoom-dial-100.md); before, the tap did nothing), and the photo is from the lens and at the zoom that were active at the shutter.
 
 **It fails if.**
 
 - A control shows that does nothing, or the note shows where the lens focuses by hand.
 - The Exposure value falls back to 0.0 EV, or the viewfinder moves, on a zoom step.
-- A zoom step changes the lens while a photo saves, or the app fails.
+- A zoom step tapped while a photo saves changes that photo or is lost, or the app fails.
 
 **Write down.**
 Per step: focus, the note, the exposure value shown; and the lens each saved photo reports.
@@ -2292,7 +2323,7 @@ Every capture develops, one after another in the order it was saved, and none is
 That is how to tell the switch's state without opening Settings: while it is on, those four Cameras' shooting screens show **Develop at once** with a hammer beside **Done**, from before the first capture, and with it off, as on the Instant at any time, nothing shows there.
 The roll itself stays sealed and develops exactly as before, and the Instant is unchanged.
 Release, TestFlight and App Store builds have none of it (`sh Scripts/verify-release-excludes-testing-unlock.sh`).
-The candidate, `d4a4a71`, holds it, as did the pins of 2026-12-17, `fce361c`, of 2026-12-16, `162ff3e`, of 2026-12-15, `d270925`, of 2026-12-14, `637f624`, of 2026-12-04, `e154d71`, of 2026-12-02, `26f33c7`, of 2026-11-01, `48c6afe`, of 2026-10-30, `4410d45`, of 2026-10-29, `25fdec1`, and of 2026-10-28, `d5fd1af`.
+The candidate holds it, as did the pins of 2026-12-23, `6938841`, of 2026-12-22, `29e05ec`, of 2026-12-21, `0bae013`, of 2026-12-18, `d4a4a71`, of 2026-12-17, `fce361c`, of 2026-12-16, `162ff3e`, of 2026-12-15, `d270925`, of 2026-12-14, `637f624`, of 2026-12-04, `e154d71`, of 2026-12-02, `26f33c7`, of 2026-11-01, `48c6afe`, of 2026-10-30, `4410d45`, of 2026-10-29, `25fdec1`, and of 2026-10-28, `d5fd1af`.
 A card over the viewfinder is a developed result shown before Development, which FR-04 rules out for the product, so **turn the switch off for every scenario outside P01 to P05**, and above all for L03 and L05, which watch that the viewfinder never previews the developed result; no **Develop at once** beside **Done** shows it is off.
 Run by hand on HC_iPhone13 with the [Debug testing unlock](#debug-testing-unlock) on, with the common steps of [Looks on a Real iPhone](#before-you-start).
 Each scenario reads **UNTESTED: physical execution deferred**.
@@ -2507,7 +2538,7 @@ nonmigration are both required; one cannot substitute for the other.
 | Section 11: one treatment; privacy defeats retries/old Movies | M11, M14, M17, M19...M23, T07, L07, I03. |
 | Section 11: Archive/Delete/billing separate; first-save-only irreversible Trial | M03, M24, M27, T01...T12, B02. |
 
-All 163 intake tracker records, named implementation artifacts and exact local
+All 164 intake tracker records, named implementation artifacts and exact local
 commands remain in the evidence map; 108 deferred Group/Account tasks remain
 excluded. Traceability coverage is not completion. Native/manual evidence also
 does not approve unresolved native-stack, naming, rendering, asset rights,
@@ -2520,7 +2551,7 @@ Among what stays provisional are the Movie capture's native 4:3 format size (DEC
 A board approval is specification review, not hardware acceptance, which is what L05 is for.
 
 The candidate is no longer on an isolated branch: it is on `main` of the repository, whose source is public.
-Containment is that the app itself is exposed to no one: the repository records no TestFlight or App Store distribution, this plan authorizes none, and the only installs it describes are the captain's own onto his own phone.
+Containment is that the app is not on the App Store: its only builds for anyone else are the TestFlight beta's, build 2 of which is made from this candidate. This plan authorizes no distribution, and the only installs it describes are the captain's own onto his own phone.
 A code rollback
 cannot undo consumed Trial, restore deleted private source media or recall Photos
 exports; old device backups may restore removed app data. Recovery acceptance
@@ -3294,7 +3325,7 @@ The captain runs them; an agent needs its own scope for every step, the deletion
 **Prepare the services, for N03 and N06 to N08 only.**
 
 1. On the Mac, run the setup wizard, `bash Scripts/setup-v2-services.sh`, from the repository's root to its end; it redoes the stages the rename changed and ends with a check ([SETUP](../../Backend/SETUP.md), steps 1 to 7).
-2. Build `d4a4a71` in Debug with the `App/Immersia/Config/Server.local.xcconfig` it wrote: scheme **Immersia** on the Host's iPhone, **ImmersiaWithClip** where a step says so.
+2. Build the candidate in Debug with the `App/Immersia/Config/Server.local.xcconfig` it wrote: scheme **Immersia** on the Host's iPhone, **ImmersiaWithClip** where a step says so.
 3. Have a second iPhone on iOS 26 (G1) with neither app installed, with Developer Mode on.
 
 In every scenario, "Immerse" on a screen, in a message, in a file's name or on a page is a failure, apart from an event title or note somebody typed and old pictures in Photos.
@@ -3304,7 +3335,7 @@ In every scenario, "Immerse" on a screen, in a message, in a file's name or on a
 **Steps.**
 
 1. Finish the iPhone's preparation above, then search the iPhone for Immerse.
-2. Build and run `d4a4a71` with scheme **Immersia**, as "Xcode Build and Run" says.
+2. Build and run the candidate with scheme **Immersia**, as "Xcode Build and Run" says.
 3. Tap **Skip** on the introduction, then look at the Film Journal and, in Xcode, at the app's bundle identifier.
 
 **Expect.**
@@ -3564,7 +3595,7 @@ The iPhone, its iOS version, a screen recording of steps 2 to 9, and what each s
 Adjust's row of crop shapes (Original, Freeform, Square, 4:3 and 3:2) did not fit a 375-point iPhone since the Orbit design: 3:2 was off the row at the default text size on every iPhone narrower than the Pro Max, and 4:3 was cut at the row's edge on an iPhone SE.
 The build moves the crop orientation button into the heading, before Rotate left, and narrows the shapes' side padding evenly from 12 points to no less than 8 where all five would not otherwise fit (https://github.com/hcho22/Immersia/pull/107).
 The simulator holds each shape inside its own row on an iPhone SE, an iPhone 17 Pro and an iPhone 17 Pro Max at the default text size (`PopulatedWorkflowTests`) and the row scrolling at the largest size; only a phone shows how the row looks and feels at its real width.
-The candidate pinned on 2026-12-18, `d4a4a71`, is the first pin that holds it, and the candidate pinned on 2026-12-23, `6938841`, holds it too (The Candidate, above).
+The candidate pinned on 2026-12-18, `d4a4a71`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, and on 2026-12-24, `68d4f83`, hold it too (The Candidate, above).
 Run by hand with the candidate installed on an iPhone SE (3rd generation) or another 375-point iPhone; a wider iPhone is a second run and need not be at hand.
 The scenario's letters are two because every single letter A to Z already begins another scenario's ID.
 It reads **UNTESTED: physical execution deferred**.
@@ -3602,7 +3633,7 @@ The iPhone, its iOS version and the text size, a screenshot of Adjust at the def
 
 The 6×6, the Super 8 and the 16mm zoom through every value between and past the iPhone's lenses: a slide along the Zoom Steps, a hold on one or a pinch on the viewfinder opens a dial across the control strip ([100](zoom-dial-100.md), [ADR 0037](../../2026-09-29-film-camera-experience-v1/adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md)).
 The simulator has no camera, so it shows the dial over a stand-in for one; every change of lens, every pause, the recorded clips and the feel in the hand need a phone.
-The candidate named at the top of this plan holds it only once it is re-pinned to a commit that does; run none of these on an earlier one.
+The candidate pinned on 2026-12-24, `68d4f83`, is the first pin that holds it (The Candidate, above); run none of these on an earlier one.
 Use an iPhone with two or more rear lenses, an iPhone 13 Pro where one is at hand; ZD09 alone needs an iPhone with one.
 Before starting, write down the steps and the largest zoom the iPhone's own Camera app shows for photos and for video.
 The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
@@ -4396,7 +4427,7 @@ The mini-app's words promise more than this shows: bring the days observed to th
 The Disposable held one exposure for every scene, and in full sun it was about three stops too bright, so the sky was white in the saved picture.
 Since the captain's decision of 2026-12-21 a scene at EV 12 or brighter takes the phone's automatic exposure and only a dimmer one holds the fixed exposure ([098](disposable-daylight-098.md), ADR 0036).
 The simulator has no camera, so no picture has been taken by this rule: the tests hold which light holds the exposure and how long the shutter waits, and the pictures the captain saw were iPhone raw files developed with the app's own code.
-The candidate pinned on 2026-12-23, `6938841`, is the first pin that holds it (The Candidate, above).
+The candidate pinned on 2026-12-23, `6938841`, is the first pin that holds it, and the candidate pinned on 2026-12-24, `68d4f83`, holds it too (The Candidate, above).
 The captain accepted merging before this check, which stays his to run.
 It reads **UNTESTED: physical execution deferred**.
 
@@ -4436,8 +4467,8 @@ An App Clip card shows for a scan or a link only once a version is released on t
 With the Worker's `TESTFLIGHT_URL` set and `APP_STORE_ID` empty (Backend/SETUP.md, step 4a), the join page tells a guest on an iPhone to install TestFlight and the beta and links the beta; the app drops "with nothing to install" under the QR code unless StoreKit's app transaction reports an App Store install.
 Both are v2's, not v1's: the v1 candidate above needs neither.
 The Worker's tests (`Backend/tests/join-page.test.ts`) and the app's hosted test (`JoinCodeCardTests`) hold the words; the simulator showed the beta sentence for an Xcode install.
-The candidate pinned on 2026-12-21, `0bae013`, is the first pin that holds it, and the candidate pinned on 2026-12-23, `6938841`, holds it too (The Candidate, above).
-Each scenario reads **UNTESTED: no TestFlight build or public link yet**.
+The candidate pinned on 2026-12-21, `0bae013`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, and on 2026-12-24, `68d4f83`, hold it too (The Candidate, above).
+Each scenario reads **UNTESTED: physical execution deferred**; each needs a TestFlight build, and TB01 its public link.
 
 ### TB01 - A guest without the beta opens the link
 
