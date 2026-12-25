@@ -21,8 +21,8 @@ final class DevelopmentMemoryTests: XCTestCase {
         let photo = try Data(contentsOf: fixtures.appendingPathComponent(made.photo.relativePath))
 
         let repository = try FilmRepository(rootURL: root)
-        let film = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Twelve photos")
-        for _ in 1...12 { try repository.savePhotoCapture(filmID: film.id, sourceData: photo) }
+        let film = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Eighteen photos")
+        for _ in 1...18 { try repository.savePhotoCapture(filmID: film.id, sourceData: photo) }
         try repository.completeEarly(filmID: film.id)
 
         let readings = Readings()
@@ -32,10 +32,12 @@ final class DevelopmentMemoryTests: XCTestCase {
         })
         try await processor.develop(filmID: film.id)
 
-        // The first photo also loads what every photo uses, so the growth is read from the second to the twelfth.
-        let growth = try XCTUnwrap(readings.value(12)) - XCTUnwrap(readings.value(2))
-        let tenDecodedPhotos = 10 * 4032 * 3024 * 4
-        XCTAssertLessThan(growth, tenDecodedPhotos / 2, "Ten more photos left \(growth / 1_048_576) MB behind: \(readings)")
+        // One reading varies by some 100 MB, since Core Image keeps a few pictures at a time to use again, so five are
+        // averaged at each end. The first photo also loads what every photo uses and is left out. The limit is about
+        // 210 MB, halfway between the most left with the fix (107 MB) and the least without it (315 MB).
+        let growth = try readings.mean(14...18) - readings.mean(2...6)
+        let twelveDecodedPhotos = 12 * 4032 * 3024 * 4
+        XCTAssertLessThan(growth, twelveDecodedPhotos * 3 / 8, "Twelve more photos left \(growth / 1_048_576) MB behind: \(readings)")
     }
 
     /// The memory the system counts against this process, the figure an iPhone's limit is held to.
@@ -57,7 +59,10 @@ private final class Readings: @unchecked Sendable, CustomStringConvertible {
     private var bytes: [Int: Int] = [:]
 
     func record(_ sequence: Int, _ value: Int) { lock.withLock { bytes[sequence] = value } }
-    func value(_ sequence: Int) -> Int? { lock.withLock { bytes[sequence] } }
+    func mean(_ sequences: ClosedRange<Int>) throws -> Int {
+        let values = lock.withLock { sequences.compactMap { bytes[$0] } }
+        return try XCTUnwrap(values.count == sequences.count ? values.reduce(0, +) / values.count : nil, "Every photo was read")
+    }
     var description: String {
         lock.withLock { bytes.sorted { $0.key < $1.key }.map { "\($0.value / 1_048_576)" }.joined(separator: ", ") + " MB" }
     }
