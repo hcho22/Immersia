@@ -122,7 +122,8 @@ final class JournalStoreReadTests: XCTestCase {
             try FilmRepository(rootURL: root, fileManager: saving).savePhotoCapture(filmID: film.id, sourceData: Data("second".utf8))
         }
         let walking = PausingFileManager(beforeListing: { listed in
-            if listed.lastPathComponent == film.id.uuidString { moved.wait() }
+            guard listed.lastPathComponent == film.id.uuidString else { return }
+            XCTAssertEqual(moved.wait(timeout: .now() + 4), .success, "A save waited for the walk")
         }, afterListing: { listed in
             if listed.lastPathComponent == film.id.uuidString { walked.signal() }
         })
