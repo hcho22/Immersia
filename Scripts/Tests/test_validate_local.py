@@ -13,24 +13,26 @@ APP = "-quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia"
 ALLOWANCE = "-test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO"
 SCREEN = APP + " -derivedDataPath DerivedData/ValidationSimulator -destination platform=iOS Simulator,id=APP-SIM"
 
+# The captain, 2026-12-24: use less compute. One build folder for all, optimized, with the assertions kept.
+PACKAGE_BUILD = " --scratch-path DerivedData/Packages -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug"
 MAC = [
     "python3 -B -m unittest discover -s Scripts/Tests",
     "verify-validation-parts.sh",
     "verify-requirement-map.sh",
     "verify-product-name.sh",
     "verify-web.sh",
-    "swift test --package-path Packages/FilmDomain",
-    "swift test --package-path Packages/MediaCatalog",
-    "swift test --package-path Packages/RenderFixtures",
-    "swift test --package-path Packages/RenderCore",
-    "swift test --package-path Packages/FilmPersistence",
-    "swift test --package-path Packages/NativeAdapters",
-    "swift test --package-path Packages/EntitlementCore",
-    "swift test --package-path Packages/FilmRuntime",
-    "swift test --package-path Packages/ImmersiaServer",
-    "swift test --package-path Probes/TrialCommitStudy",
-    "swift test --package-path Probes/DevelopmentProcessExit",
-    "swift build --package-path Probes/AssetReviewGenerator",
+    "swift test --package-path Packages/FilmDomain" + PACKAGE_BUILD,
+    "swift test --package-path Packages/MediaCatalog" + PACKAGE_BUILD,
+    "swift test --package-path Packages/RenderFixtures" + PACKAGE_BUILD,
+    "swift test --package-path Packages/RenderCore" + PACKAGE_BUILD,
+    "swift test --package-path Packages/FilmPersistence" + PACKAGE_BUILD,
+    "swift test --package-path Packages/NativeAdapters" + PACKAGE_BUILD,
+    "swift test --package-path Packages/EntitlementCore" + PACKAGE_BUILD,
+    "swift test --package-path Packages/FilmRuntime" + PACKAGE_BUILD,
+    "swift test --package-path Packages/ImmersiaServer" + PACKAGE_BUILD,
+    "swift test --package-path Probes/TrialCommitStudy" + PACKAGE_BUILD,
+    "swift test --package-path Probes/DevelopmentProcessExit" + PACKAGE_BUILD,
+    "swift build --package-path Probes/AssetReviewGenerator" + PACKAGE_BUILD,
     "verify-document-package.sh",
     "npm ci --prefix Backend --no-audit --no-fund",
     "npm run --prefix Backend typecheck",
