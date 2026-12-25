@@ -39,24 +39,43 @@ import urllib.parse
 DOCUMENTS = ["Evidence/", "2026-09-29-*", "2026-09-29-*/", "taste/", "Web/", "AGENTS.md", "CLAUDE.md", "FEATURE_MAP.md",
              "README.md", "App/Immersia/README.md", "Packages/*/README.md", "Probes/*/README.md"]
 # What only the packages part runs: the backend's tests, the packages' own, the repository's checks and the scripts'
-# tests. The workflow that starts jobs again when GitHub had no runner is no part's either.
+# tests. This script and validation-scope.sh choose the parts and change nothing in how one is validated. The workflow that
+# starts jobs again when GitHub had no runner is no part's either.
 PACKAGES_ALONE = ["Backend/", "Packages/*/Tests/", "Scripts/Tests/", "Scripts/verify-document-package.sh",
                   "Scripts/verify-product-name.sh", "Scripts/verify-requirement-map.sh",
                   "Scripts/verify-validation-parts.sh", "Scripts/verify-web.sh", "Scripts/install-r2-stand-in.sh",
-                  "Scripts/collect-failure-evidence.sh", "Scripts/validation-scope.sh", "Scripts/no-runner-jobs.py",
+                  "Scripts/collect-failure-evidence.sh", "Scripts/validation-scope.sh", "Scripts/validation-reuse.py",
+                  "Scripts/no-runner-jobs.py",
                   "Scripts/setup-v2-services.sh", "Scripts/migrate-setup-state.sh", "Scripts/CheckServerConfiguration.swift",
                   ".github/workflows/native-reruns.yml"]
-# The paths each part does not read. A test build compiles every test target of its scheme, but a screen test's result
-# does not depend on the hosted tests' sources, which the app part compiles and runs.
+
+
+def screen_suites(*names):
+    return ["App/Immersia/UITests/%s.swift" % name for name in names]
+
+
+# The app's screen-test suites whose files hold nothing but the suite, by the parts that run them: ui-text runs
+# ContentSizeTests, ui-flows every other one, and app the audits again in dark (Scripts/validation-parts.sh). A file with a
+# helper another suite calls, such as IntroductionUITests.swift, is in no list, so every screen part reads it.
+# Scripts/Tests/test_validation_reuse.py holds the lists to the files (Evidence/NativeApp/screen-suites-read-130.md).
+TEXT_SIZES_ALONE = screen_suites("ContentSizeTests")
+FLOWS_ALONE = screen_suites("CaptureSidewaysUITests", "DevelopedPreviewUITests", "GroupFilmUITests", "RollsUITests")
+FLOWS_AND_APP = screen_suites("FilmStockUITests", "HostingUITests", "JournalFlowTests", "LowStorageUITests",
+                              "MovieCapacityUITests")
+# The paths each part does not read. A test build compiles every test target of its scheme and every suite of a target,
+# but a test's result does not depend on the source of a suite its part does not run, which another part compiles and
+# runs.
 NOT_READ = {
     # Its checks read documents, the site and every live file's text (Scripts/verify-product-name.sh), but no record.
     "packages": ["Evidence/"],
     # Every probe but PopulatedJournalHarness, whose screen tests it runs over the app's sources.
     "harness": DOCUMENTS + PACKAGES_ALONE + ["Probes/[!P]*/", "App/Immersia/Tests/", "App/Immersia/UITests/",
                                              "App/Immersia/ClipUITests/", "App/Immersia/Clip/"],
-    "ui-text": DOCUMENTS + PACKAGES_ALONE + ["Probes/", "App/Immersia/Tests/", "App/Immersia/ClipUITests/"],
-    "ui-flows": DOCUMENTS + PACKAGES_ALONE + ["Probes/", "App/Immersia/Tests/", "App/Immersia/ClipUITests/"],
-    "app": DOCUMENTS + PACKAGES_ALONE + ["Probes/"],
+    "ui-text": DOCUMENTS + PACKAGES_ALONE + FLOWS_ALONE + FLOWS_AND_APP + ["Probes/", "App/Immersia/Tests/",
+                                                                         "App/Immersia/ClipUITests/"],
+    "ui-flows": DOCUMENTS + PACKAGES_ALONE + TEXT_SIZES_ALONE + ["Probes/", "App/Immersia/Tests/",
+                                                                 "App/Immersia/ClipUITests/"],
+    "app": DOCUMENTS + PACKAGES_ALONE + TEXT_SIZES_ALONE + FLOWS_ALONE + ["Probes/"],
 }
 
 
