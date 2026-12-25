@@ -115,9 +115,11 @@ fi
 if runs app; then
     # The hosted tests below build on what this simulator build leaves in DerivedData/ValidationSimulator, and the dark
     # audits at the end of the part run from what the hosted tests build, so all three stay in one part.
+    # Without ARCHS a build for any simulator compiles the app a second time for Intel Macs, which no test here runs
+    # (Evidence/NativeApp/arm-simulator-build-114.md).
     xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia \
         -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData/ValidationSimulator \
-        CODE_SIGNING_ALLOWED=NO build
+        ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
     xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia \
         -destination 'generic/platform=iOS' -derivedDataPath DerivedData/ValidationDevice \
         CODE_SIGNING_ALLOWED=NO build
