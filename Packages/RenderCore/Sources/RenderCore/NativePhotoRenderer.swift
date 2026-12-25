@@ -135,7 +135,9 @@ public enum NativePhotoRenderer {
         }
     }
 
-    private static func adjust(_ source: CIImage, recipe: DarkroomRecipe, camera: CameraPackage) throws -> CIImage {
+    /// The recipe's edits to the picture. `straighten` turns it: a print's own turn unless a preview gives its lighter one.
+    static func adjust(_ source: CIImage, recipe: DarkroomRecipe, camera: CameraPackage,
+                       straighten: (CIImage, Double) throws -> CIImage = straighten) throws -> CIImage {
         var image = source.applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: recipe.printExposureStops])
         if let grade = recipe.contrastGrade {
             image = image.applyingFilter("CIColorControls", parameters: [kCIInputContrastKey: 0.7 + Double(grade) * 0.15])
@@ -214,7 +216,7 @@ public enum NativePhotoRenderer {
             image = normalize(image.cropped(to: area))
         }
         if camera.id != .instant1970s, let degrees = recipe.straighteningDegrees, degrees != 0 {
-            image = try straighten(image, degrees: degrees)
+            image = try straighten(image, degrees)
         }
         if let vignette {
             image = applyVignette(vignette, to: image)
@@ -223,7 +225,7 @@ public enum NativePhotoRenderer {
         return image
     }
 
-    private static func rotateQuarterTurns(_ image: CIImage, turns: Int) -> CIImage {
+    static func rotateQuarterTurns(_ image: CIImage, turns: Int) -> CIImage {
         let quarter = ((turns % DarkroomLimits.rotationQuarterTurnCount) + DarkroomLimits.rotationQuarterTurnCount)
             % DarkroomLimits.rotationQuarterTurnCount
         guard quarter != 0 else { return image }
@@ -245,7 +247,7 @@ public enum NativePhotoRenderer {
     private static func straighten(_ image: CIImage, degrees: Double) throws -> CIImage {
         let radians = CGFloat(degrees * .pi / 180)
         guard let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB),
-              let source = straighteningContext.createCGImage(image, from: image.extent, format: .RGBAf, colorSpace: space)
+              let source = sharedContext.createCGImage(image, from: image.extent, format: .RGBAf, colorSpace: space)
         else { throw NativeRenderError.renderFailed }
         let sourceWidth = CGFloat(source.width), sourceHeight = CGFloat(source.height)
         let output = StraighteningGeometry.croppedSize(width: Double(source.width), height: Double(source.height),
@@ -266,8 +268,8 @@ public enum NativePhotoRenderer {
         return CIImage(cgImage: straightened)
     }
 
-    /// Core Image's context for straightening, made once: a context is safe to share.
-    private static let straighteningContext = CIContext(options: [.cacheIntermediates: false])
+    /// Core Image's context for straightening and for the Darkroom's previews, made once: a context is safe to share.
+    static let sharedContext = CIContext(options: [.cacheIntermediates: false])
 
     /// Applies a smooth radial exposure change that reaches the requested stop value at each print corner.
     private static func applyVignette(_ stops: Double, to image: CIImage) -> CIImage {
