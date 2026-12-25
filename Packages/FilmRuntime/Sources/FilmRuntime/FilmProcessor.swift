@@ -221,9 +221,13 @@ public actor FilmProcessor {
 /// (`EventPictureDevelopment`, v2) are its callers in Release; a Debug build's preview of a saved capture calls it too
 /// (`PreviewDevelopment`), so both the event picture and the preview are what Development makes.
 enum CaptureDevelopment {
+    /// Core Image autoreleases the decoded picture. A photo Roll develops without once suspending, so without a pool here
+    /// every photo's picture stays in memory until the last one is done (`DevelopmentMemoryTests`).
     static func master(source: URL, film: Film, treatment: TreatmentAssignment, run: DevelopmentRun) throws -> Data {
-        try NativePhotoRenderer.develop(source: source, camera: film.camera, seed: treatment.seed, filmStock: film.filmStock,
-                                        treatmentVersion: run.treatmentVersion(of: treatment))
+        try autoreleasepool {
+            try NativePhotoRenderer.develop(source: source, camera: film.camera, seed: treatment.seed, filmStock: film.filmStock,
+                                            treatmentVersion: run.treatmentVersion(of: treatment))
+        }
     }
 
     static func clip(source: URL, destination: URL, film: Film, treatment: TreatmentAssignment,
@@ -273,7 +277,9 @@ enum DevelopmentWorker {
                         try Task.checkCancellation()
                     }
                     try Task.checkCancellation()
-                    try repository.writeDevelopedMaster(filmID: filmID, sequenceNumber: capture.sequenceNumber, data: data)
+                    try autoreleasepool {
+                        try repository.writeDevelopedMaster(filmID: filmID, sequenceNumber: capture.sequenceNumber, data: data)
+                    }
                 } else {
                     let output = work.appendingPathComponent("\(capture.sequenceNumber).mov")
                     try await CaptureDevelopment.clip(source: source.url, destination: output, film: film, treatment: treatment,
