@@ -3,6 +3,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Started by hand, every part runs and no earlier result is reused.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -11,6 +13,9 @@ jobs:
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
       parts: ${{ steps.scope.outputs.parts }}
       note: ${{ steps.scope.outputs.note }}
@@ -18,8 +23,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+      # Of the parts the change needs, one that already passed for the very files it reads is left out, on main as on a
+      # pull request (Scripts/validation-reuse.py, Evidence/NativeApp/part-results-reused-106.md). This job's log says
+      # why each part is needed, and the summary check which run proved a part left out.
       - name: Choose the parts
         id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           # A pull request is checked out as its merge into the base branch, whose first parent is the base.
           # If the change cannot be listed, the list stays empty and every part runs.
@@ -27,13 +37,19 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt" || : > "$RUNNER_TEMP/changed.txt"
           fi
-          sh Scripts/validation-scope.sh "$GITHUB_EVENT_NAME" < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+          sh Scripts/validation-scope.sh "$GITHUB_EVENT_NAME" < "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/needed.txt"
+          cat "$RUNNER_TEMP/needed.txt"
+          # If the earlier results cannot be looked for, every needed part runs.
+          python3 Scripts/validation-reuse.py choose "$GITHUB_REPOSITORY" "$GITHUB_EVENT_NAME" "$GITHUB_RUN_ATTEMPT" \
+            < "$RUNNER_TEMP/needed.txt" > "$RUNNER_TEMP/chosen.txt" || cp "$RUNNER_TEMP/needed.txt" "$RUNNER_TEMP/chosen.txt"
+          tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/chosen.txt"
   # Validation in parts side by side, each on its own runner (Scripts/validation-parts.sh says what each holds).
   # One job ran them in turn for about two hours. The limit stops a stuck part, and stays the same share over the
   # slowest part seen as when the parts began, since one runner runs a part up to 1.4 times as long as another
   # (Evidence/NativeApp/print-zoom-and-crop-box-080.md).
   part:
     needs: scope
+    if: needs.scope.outputs.parts != '[]'
     name: ${{ matrix.part }}
     strategy:
       fail-fast: false
@@ -75,6 +91,23 @@ jobs:
           echo "MINIO_BINARY=$RUNNER_TEMP/r2-stand-in/minio" >> "$GITHUB_ENV"
       - name: Validate
         run: sh Scripts/validate-local.sh
+      # The record a later run looks for before it runs this part again. Seven days bound how long a result may stand
+      # in for a run, since GitHub changes its Mac image, and with it the simulators, about once a week. A record that
+      # cannot be kept costs a later run its time and never fails the part that passed.
+      - name: Name what this part passed for
+        id: passed
+        continue-on-error: true
+        run: |
+          python3 Scripts/validation-reuse.py record "$IMMERSIA_VALIDATE_PART" | tee -a "$GITHUB_OUTPUT" DerivedData/passed.txt
+      - name: Record that this part passed
+        if: steps.passed.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.passed.outputs.name }}
+          path: DerivedData/passed.txt
+          retention-days: 7
+          overwrite: true
       # A packages part that failed keeps what the machine recorded about a media read that did not finish: the video
       # decoder's crash and memory-pressure reports, the system log around the failure filtered to it and to the test
       # processes, and the process-exit probe's Films (Scripts/collect-failure-evidence.sh), so a clip that
@@ -119,7 +152,8 @@ jobs:
         with:
           name: native-test-results-${{ matrix.part }}
           path: DerivedData/*.xcresult
-  # The one check to read: green only when every part that ran is, and it says which parts did not run and why.
+  # The one check to read: green only when every part that ran is, and it says which parts did not run and why, with
+  # the run that proved each part left out.
   local-native:
     needs: [scope, part]
     if: always()
@@ -131,6 +165,7 @@ jobs:
       contents: read
     steps:
       - name: Collect the parts' notes
+        if: needs.scope.outputs.parts != '[]'
         uses: actions/download-artifact@v8
         with:
           pattern: validation-notes-*
@@ -143,9 +178,12 @@ jobs:
             cat notes/*/part-notes.txt 2> /dev/null || echo "No part left a note."
           } | tee -a "$GITHUB_STEP_SUMMARY"
           test "${{ needs.scope.result }}" = success
-          test "${{ needs.part.result }}" = success
+          # The part jobs are skipped only when every needed part already passed for the files it reads.
+          if [ "$PARTS" = "[]" ]; then expected=skipped; else expected=success; fi
+          test "${{ needs.part.result }}" = "$expected"
         env:
           SCOPE_NOTE: ${{ needs.scope.outputs.note }}
+          PARTS: ${{ needs.scope.outputs.parts }}
       # GitHub cancels a job it finds no runner for after 15 minutes to over two hours in its queue, before the job
       # runs a step. The check then says so by name, and whether .github/workflows/native-reruns.yml starts the job
       # again when this run ends (Scripts/no-runner-jobs.py, Evidence/NativeApp/no-runner-reruns-095.md). The
