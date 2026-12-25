@@ -123,8 +123,8 @@ final class ReceiptScenarioTests: XCTestCase {
         assertPendingBytes(try await scenario.inventory())
         try await scenario.corruptPending()
         try await scenario.release()
-        try await rejected(PersistenceError.invalidMedia) { try await save.value }
-        try await rejected(PersistenceError.invalidMedia) { try await scenario.recover() }
+        try await rejected(PersistenceError.mediaChangedDuringVerification) { try await save.value }
+        try await rejected(PersistenceError.mediaChangedDuringVerification) { try await scenario.recover() }
         let result = try await scenario.inventory()
         XCTAssertTrue(result.pending)
         XCTAssertEqual(result.films.first?.savedCaptureCount, 0)

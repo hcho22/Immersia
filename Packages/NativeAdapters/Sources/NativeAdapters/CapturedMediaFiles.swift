@@ -1,4 +1,5 @@
 @preconcurrency import AVFoundation
+import CryptoKit
 import FilmDomain
 import Foundation
 import ImageIO
@@ -17,6 +18,11 @@ public struct CapturedMediaFiles: Sendable {
 
     public func movieDestination(id: UUID) -> URL {
         directory.appendingPathComponent("\(id.uuidString).mov")
+    }
+
+    /// Stages a photo that passes the complete check, and the hash of the bytes that did.
+    public func photoSavedEvent(_ data: Data, id: UUID) throws -> CaptureSaveEvent {
+        .photoSaved(try savePhoto(data, id: id), sha256: Checksum.sha256Hex(data))
     }
 
     public func savePhoto(_ data: Data, id: UUID) throws -> URL {
@@ -40,9 +46,11 @@ public struct CapturedMediaFiles: Sendable {
     private static func validatePhoto(_ data: Data) throws {
         guard let imageSource = CGImageSourceCreateWithData(data as CFData, nil),
               CGImageSourceGetStatus(imageSource) == .statusComplete,
+              CGImageSourceGetCount(imageSource) == 1,
               let image = CGImageSourceCreateImageAtIndex(imageSource, 0, [
                   kCGImageSourceShouldCacheImmediately: true
-              ] as CFDictionary), image.width > 0, image.height > 0 else {
+              ] as CFDictionary), image.width > 0, image.height > 0,
+              CGImageSourceGetStatusAtIndex(imageSource, 0) == .statusComplete else {
             throw NativeCaptureError.invalidMedia
         }
     }
@@ -83,8 +91,9 @@ public struct CapturedMediaFiles: Sendable {
                 continue
             }
             if record.mediaKind == .photo {
-                try Self.validatePhoto(Data(contentsOf: url))
-                result.append(.photoSaved(url))
+                let data = try Data(contentsOf: url)
+                try Self.validatePhoto(data)
+                result.append(.photoSaved(url, sha256: Checksum.sha256Hex(data)))
             } else {
                 guard let orientation = record.orientation, let budget = record.remainingFrames else {
                     throw NativeCaptureError.invalidMedia
@@ -119,33 +128,45 @@ public struct CapturedMediaFiles: Sendable {
             throw NativeCaptureError.invalidMedia
         }
 
-        // Read decoded frames through EOF; a readable container alone is not a valid saved clip.
+        // Hashed before it decodes, so a clip that changes from here on no longer matches and its copy is refused.
+        let sha256 = try Checksum.sha256Hex(contentsOf: url)
+        // Every movie format the camera records from is 420v, so any other format converts each frame for nothing.
+        try Self.decodeWhole(track, of: asset, settings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        ]) { CMSampleBufferGetImageBuffer($0) != nil }
+        if let sound = audio.first {
+            try Self.decodeWhole(sound, of: asset, settings: [AVFormatIDKey: kAudioFormatLinearPCM]) {
+                CMSampleBufferDataIsReady($0) && CMSampleBufferGetDataBuffer($0) != nil
+            }
+        }
+        try synchronize(url)
+        return .movieClipSaved(url: url, durationSeconds: duration, orientation: orientation, sha256: sha256)
+    }
+
+    /// Reads a track's decoded samples through EOF; a readable container alone is not a valid saved clip.
+    private static func decodeWhole(
+        _ track: AVAssetTrack, of asset: AVAsset, settings: [String: Any], isWhole: (CMSampleBuffer) -> Bool
+    ) throws {
         let reader = try AVAssetReader(asset: asset)
-        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
-        ])
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
         output.alwaysCopiesSampleData = false
         guard reader.canAdd(output) else { throw NativeCaptureError.invalidMedia }
         reader.add(output)
         guard reader.startReading() else { throw NativeCaptureError.invalidMedia }
         defer { if reader.status == .reading { reader.cancelReading() } }
-        var frames = 0
+        var samples = 0
         while let sample = output.copyNextSampleBuffer() {
             try Task.checkCancellation()
-            guard CMSampleBufferGetImageBuffer(sample) != nil else {
-                throw NativeCaptureError.invalidMedia
-            }
-            frames += 1
+            guard isWhole(sample) else { throw NativeCaptureError.invalidMedia }
+            samples += CMSampleBufferGetNumSamples(sample)
         }
-        guard reader.status == .completed, frames > 0 else { throw NativeCaptureError.invalidMedia }
-        try synchronize(url)
-        return .movieClipSaved(url: url, durationSeconds: duration, orientation: orientation)
+        guard reader.status == .completed, samples > 0 else { throw NativeCaptureError.invalidMedia }
     }
 
     public func removeCommittedFile(for event: CaptureSaveEvent) throws {
         let url: URL
         switch event {
-        case let .photoSaved(value), let .movieClipSaved(value, _, _): url = value
+        case let .photoSaved(value, _), let .movieClipSaved(value, _, _, _): url = value
         default: return
         }
         guard url.deletingLastPathComponent().standardizedFileURL.path == directory.standardizedFileURL.path else {
@@ -168,6 +189,26 @@ public struct CapturedMediaFiles: Sendable {
         let file = try FileHandle(forWritingTo: url)
         defer { try? file.close() }
         try file.synchronize()
+    }
+}
+
+/// The hashes `FilmPersistence` proves a capture's copies by.
+enum Checksum {
+    static func sha256Hex(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func sha256Hex(contentsOf url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hash = SHA256()
+        // `FileHandle` autoreleases each chunk, so without a pool for each the whole clip stays in memory to the end.
+        while try autoreleasepool(invoking: {
+            guard let chunk = try handle.read(upToCount: 1_048_576), !chunk.isEmpty else { return false }
+            hash.update(data: chunk)
+            return true
+        }) {}
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }
 

@@ -25,7 +25,7 @@ import ProductionReceiptHarness
             createdAt: Date(timeIntervalSince1970: 1_790_870_000),
             orientation: camera.medium == .movie ? .landscape : nil, remainingFrames: film.remainingMovieFrames))
         let event: CaptureSaveEvent
-        if camera.medium == .photo { event = .photoSaved(try files.savePhoto(Data(contentsOf: source), id: id)) }
+        if camera.medium == .photo { event = try files.photoSavedEvent(Data(contentsOf: source), id: id) }
         else {
             try FileManager.default.copyItem(at: source, to: files.movieDestination(id: id))
             event = try await files.movieSavedEvent(id: id, orientation: .landscape, remainingFrames: film.remainingMovieFrames!)
