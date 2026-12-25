@@ -16,3 +16,7 @@ inputs only, not the pricing decision (OC-5): the app reads what is on sale from
 the server and each price from the App Store, and no pack is configured for
 production. Like the subscription file, it runs only where Apple's local StoreKit
 session activates (CI's iOS 26.2 billing simulator).
+
+`CameraDrawings.json` is not StoreKit data.
+It holds the outlines of the captain's five drawn Cameras, which `CameraDrawingTests` compares the app's drawings with.
+`Probes/CameraDrawings/make_fixtures.js` writes it from his code: never edit it by hand.

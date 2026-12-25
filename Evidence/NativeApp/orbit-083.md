@@ -5,6 +5,9 @@ The approved design is the round 3 canvas (https://claude.ai/artifact/KeHjXptRQx
 "a - keep cream" settles its one open question: each screen's single main action is filled cream, #E6D3B3 (pressed #CDBB9C, disabled #2B2822).
 Orbit's look across the rounds: black, no color but the red shutter or record button and the cream main action, Manrope with tabular figures, circles throughout, and a Film's developed prints on that Film's own screen in a loose two-column grid ("option A").
 
+> **2026-12-24:** The captain made one exception to "no color but the red shutter or record button and the cream main action": the five Cameras on Choose a Camera are his own drawings, in full color.
+> It holds for that screen's drawings alone, and B01's circles below are gone ([103](drawn-cameras-103.md)).
+
 This change is the look and the layout only.
 Nothing the app does changed: the Film lifecycle, capture and each Camera's controls, Development and its pause rules, the Darkroom's tools and saving, the Instant's reveal and originals question, the Trial and Subscription, permissions, Photos saving, and storage and backup.
 The words are the app's own, apart from the few the new layout needs, listed under "Where the build differs from the canvas"; words the canvas adds are proposals and are not built.

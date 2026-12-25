@@ -26,7 +26,7 @@ mac_probes="TrialCommitStudy DevelopmentProcessExit"
 built_probes="AssetReviewGenerator"
 harness_probe="PopulatedJournalHarness"
 # Probes with their own commands and evidence, which validation has never run (each probe's README).
-separate_probes="ExportPrivacyHarness LookReviewBoards NativeAdaptersCompileProbe ReceiptScenarioHarness SetupAccessibilityProbe TrialKeychainProbe"
+separate_probes="CameraDrawings ExportPrivacyHarness LookReviewBoards NativeAdaptersCompileProbe ReceiptScenarioHarness SetupAccessibilityProbe TrialKeychainProbe"
 
 harness_test_targets="PopulatedJournalHarnessTests"
 app_unit_test_target="ImmersiaTests"

@@ -80,9 +80,10 @@ Where: top-right corner, an X icon.
 What: closes the sheet without loading a Film.
 
 ### Camera dial
-Where: center, Instant, Disposable and 6×6 on the upper arc, 16mm and Super 8 on the lower one; a plain column at the largest text sizes.
-What: tap a Camera to see its capacity and one line about it.
+Where: center, Instant, Disposable and 6×6 on the upper arc, 16mm and Super 8 on the lower one, each a drawing of the Camera; a column at the largest text sizes.
+What: tap a Camera to choose it; it moves once, larger, in the middle, over its capacity and one line about it.
 Also called: the camera wheel.
+Code: `CameraDrawing.swift`, `CameraPicture.swift`
 
 ### Host a Group Film
 Where: under the Camera's description (server builds only).
