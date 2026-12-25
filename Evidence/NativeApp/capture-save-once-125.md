@@ -17,6 +17,7 @@ The check of a clip asked the decoder for 32BGRA, so every frame was converted f
 ## What changed
 
 - The complete check runs once, in `CapturedMediaFiles`, as a capture is staged or found again after a relaunch.
+  [Shutter ready 126](shutter-ready-126.md) has since moved it behind the shutter, to the start of the save.
 - The saved event carries the SHA-256 of the bytes that passed, and an event without one is still checked in full by the save.
 - The pending copy and the Film's copy are made by `copyItem`, which clones where the volume can and writes every byte where it cannot.
 - Both checks of a clip read the decoder's own 420v frames, and both hashing loops free each piece as they go.
