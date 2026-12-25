@@ -424,22 +424,38 @@ public final class FilmRepository {
         sequenceNumber: Int,
         verifiedMedia: [VerifiedMedia] = []
     ) throws {
+        try cleanupSourcesAfterVerifiedMasters(filmID: filmID, sequenceNumbers: [sequenceNumber], verifiedMedia: verifiedMedia)
+    }
+
+    /// Removes the originals of these captures together or not at all: one that may not go, or one developed file that is
+    /// missing, changed or unverified, keeps them all. A Movie Film's Movie stands behind every one of its originals, so
+    /// one removal of them all reads it once.
+    public func cleanupSourcesAfterVerifiedMasters(
+        filmID: UUID,
+        sequenceNumbers: [Int],
+        verifiedMedia: [VerifiedMedia]
+    ) throws {
         try database.withTransaction {
             let film = try film(id: filmID)
-            guard let capture = film.captures.first(where: { $0.sequenceNumber == sequenceNumber }),
-                  capture.revealState == .revealed else { throw PersistenceError.mediaNotRevealed }
-            guard let source = try database.asset(filmID: filmID, sequenceNumber: sequenceNumber, kind: .source) else { return }
-            guard let disposition = try originalDisposition(filmID: filmID, sequenceNumber: sequenceNumber) else {
-                throw PersistenceError.originalChoiceRequired
+            var sources: [StoredAsset] = []
+            for sequenceNumber in sequenceNumbers {
+                guard let capture = film.captures.first(where: { $0.sequenceNumber == sequenceNumber }),
+                      capture.revealState == .revealed else { throw PersistenceError.mediaNotRevealed }
+                guard let source = try database.asset(filmID: filmID, sequenceNumber: sequenceNumber, kind: .source) else { continue }
+                guard let disposition = try originalDisposition(filmID: filmID, sequenceNumber: sequenceNumber) else {
+                    throw PersistenceError.originalChoiceRequired
+                }
+                switch disposition {
+                case .declined: break
+                case .exportRequested: throw PersistenceError.originalExportPending
+                case let .exported(hash, identifier):
+                    guard hash == source.sha256, !identifier.isEmpty else { throw PersistenceError.originalExportPending }
+                }
+                sources.append(source)
             }
-            switch disposition {
-            case .declined: break
-            case .exportRequested: throw PersistenceError.originalExportPending
-            case let .exported(hash, identifier):
-                guard hash == source.sha256, !identifier.isEmpty else { throw PersistenceError.originalExportPending }
-            }
+            guard !sources.isEmpty else { return }
             let required: [(Int, StoredAsset.Kind)] = film.camera.medium == .photo
-                ? [(sequenceNumber, .master)] : [(sequenceNumber, .clip), (0, .movie)]
+                ? sources.map { ($0.sequenceNumber, .master) } : sources.map { ($0.sequenceNumber, .clip) } + [(0, .movie)]
             for (sequence, kind) in required {
                 guard let master = try database.asset(filmID: filmID, sequenceNumber: sequence, kind: kind) else {
                     throw PersistenceError.missingVerifiedMaster
@@ -453,10 +469,18 @@ public final class FilmRepository {
                     $0.sha256 == master.sha256 && $0.kind == (kind == .master ? .photo : .movie)
                 }) else { throw PersistenceError.invalidMedia }
             }
-            try database.enqueueDeletion(filmID: filmID, relativePath: source.relativePath)
-            try database.deleteAsset(filmID: filmID, sequenceNumber: sequenceNumber, kind: .source)
+            for source in sources {
+                try database.enqueueDeletion(filmID: filmID, relativePath: source.relativePath)
+                try database.deleteAsset(filmID: filmID, sequenceNumber: source.sequenceNumber, kind: .source)
+            }
         }
         try finishPendingDeletions(filmID: filmID)
+    }
+
+    /// The Films that still hold an original whose choice is recorded: one not developed yet, one whose originals wait to
+    /// be saved to Photos, or one whose removal was cut off.
+    public func filmsHoldingDecidedOriginals() throws -> [UUID] {
+        try database.filmsHoldingDecidedSources()
     }
 
     public func originalDisposition(filmID: UUID, sequenceNumber: Int) throws -> OriginalDisposition? {

@@ -261,6 +261,7 @@ final class JournalModel {
         switch phase {
         case .active:
             processor.appReturnedToTheScreen()
+            Task { await processor.finishRemovingOriginals() }
             refresh()
             #if DEBUG
             developedPreviews.resume()

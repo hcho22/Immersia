@@ -314,6 +314,25 @@ final class SQLiteDatabase {
         }
     }
 
+    /// `original-<sequence>` is the key `FilmRepository` records an original's choice under.
+    func filmsHoldingDecidedSources() throws -> [UUID] {
+        try withStatement("""
+            SELECT DISTINCT assets.film_id FROM assets JOIN film_values
+            ON film_values.film_id = assets.film_id AND film_values.key = 'original-' || assets.sequence
+            WHERE assets.kind = 'source';
+            """) { statement in
+            var result: [UUID] = []
+            while true {
+                let status = sqlite3_step(statement)
+                if status == SQLITE_DONE { return result }
+                guard status == SQLITE_ROW, let id = UUID(uuidString: String(cString: sqlite3_column_text(statement, 0))) else {
+                    throw failure(SQLiteError.stepFailed)
+                }
+                result.append(id)
+            }
+        }
+    }
+
     private func withStatement<T>(_ sql: String, _ operation: (OpaquePointer) throws -> T) throws -> T {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
