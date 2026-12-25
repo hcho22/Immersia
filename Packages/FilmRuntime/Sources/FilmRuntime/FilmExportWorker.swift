@@ -24,7 +24,7 @@ enum FilmExportWorker {
         let repository = try FilmRepository(rootURL: root)
         let film = try repository.film(id: filmID)
         let soundChoice = try repository.movieSoundChoice(filmID: filmID)
-        let developedMovieAllowsAudio = soundChoice != .silent
+        let allowsAudio = originals ? film.camera.recordsLiveSound == true : soundChoice != .silent
         let selected = Array(Set(sequences)).sorted()
         guard !selected.isEmpty else { throw FilmExportError.nothingToExport }
         // Validate the entire requested selection before creating any external copy.
@@ -53,13 +53,7 @@ enum FilmExportWorker {
                     continue
                 }
                 let asset = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: kind)
-                let verification: VerifiedMedia
-                if film.camera.medium == .photo { verification = try VerifiedMedia.photo(at: asset.url) }
-                else {
-                    verification = try await VerifiedMedia.movie(at: asset.url,
-                        allowsAudio: originals ? film.camera.recordsLiveSound == true : developedMovieAllowsAudio)
-                }
-                guard verification.sha256 == asset.record.sha256 else { throw PersistenceError.mediaChangedDuringVerification }
+                try await verify(asset.url, against: asset, film: film, allowsAudio: allowsAudio)
                 let extensionName: String
                 if film.camera.medium == .movie { extensionName = "mov" }
                 else if originals {
@@ -75,16 +69,12 @@ enum FilmExportWorker {
                     let data = try NativePhotoRenderer.print(master: Data(contentsOf: asset.url), recipe: recipe, camera: film.camera,
                         process: repository.photoPrintProcess(filmID: filmID))
                     try data.write(to: file, options: .atomic)
-                    _ = try VerifiedMedia.photo(at: file)
+                    // An unedited print is the stored master's own bytes; an edited one is new, and nothing has decoded it yet.
+                    if recipe == .original { try await verify(file, against: asset, film: film, allowsAudio: allowsAudio) }
+                    else { _ = try VerifiedMedia.photo(at: file) }
                 } else {
                     try FileManager.default.copyItem(at: asset.url, to: file)
-                    let copied: VerifiedMedia
-                    if film.camera.medium == .photo { copied = try VerifiedMedia.photo(at: file) }
-                    else {
-                        copied = try await VerifiedMedia.movie(at: file,
-                            allowsAudio: originals ? film.camera.recordsLiveSound == true : developedMovieAllowsAudio)
-                    }
-                    guard copied.sha256 == asset.record.sha256 else { throw PersistenceError.mediaChangedDuringVerification }
+                    try await verify(file, against: asset, film: film, allowsAudio: allowsAudio)
                 }
                 if originals { try repository.chooseOriginalExport(filmID: filmID, sequenceNumber: sequence, export: true) }
                 try Task.checkCancellation()
@@ -106,5 +96,16 @@ enum FilmExportWorker {
             throw FilmExportError.interrupted(saved: saved, total: items.count)
         }
         if originals { try await DevelopmentWorker.cleanup(root: root, filmID: filmID) }
+    }
+
+    /// Requires that `file`, the stored media or a copy of it, holds the bytes `asset`'s record names and that they decode
+    /// whole. A developed result's record is itself the proof of a whole decode (`StoredMediaAsset.matchesRecord`), so
+    /// only one that no longer matches it is decoded, to refuse the export with what is wrong. An original always is.
+    private static func verify(_ file: URL, against asset: StoredMediaAsset, film: Film, allowsAudio: Bool) async throws {
+        if asset.record.kind != .source, try asset.matchesRecord(file) { return }
+        let verification = film.camera.medium == .photo
+            ? try VerifiedMedia.photo(at: file)
+            : try await VerifiedMedia.movie(at: file, allowsAudio: allowsAudio)
+        guard verification.sha256 == asset.record.sha256 else { throw PersistenceError.mediaChangedDuringVerification }
     }
 }
