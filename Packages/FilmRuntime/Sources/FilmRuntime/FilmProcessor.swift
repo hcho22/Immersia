@@ -402,7 +402,7 @@ enum DevelopmentWorker {
         guard !sequences.isEmpty else { return }
         let movieAllowsAudio = try repository.movieSoundChoice(filmID: filmID) != .silent
         var evidence = verified
-        for (sequence, kind) in sequences.map({ ($0, StoredAsset.Kind.clip) }) + [(0, .movie)] {
+        for (sequence, kind) in [(0, StoredAsset.Kind.movie)] + sequences.map({ ($0, .clip) }) {
             let asset = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: kind)
             guard !evidence.contains(where: { $0.kind == .movie && $0.sha256 == asset.record.sha256 }) else { continue }
             evidence.append(try await VerifiedMedia.movie(at: asset.url,
