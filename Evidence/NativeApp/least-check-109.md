@@ -32,7 +32,8 @@ Over a period like this one the saving is at most the 7.4 hours, less the hosted
 | Screen tests | The harness 40 minutes, `ui-text` 39, `ui-flows` 37 | One gate, side by side |
 
 The StoreKit suites need iOS 26.2: on iOS 27.2, the only runtime on that Mac, a purchase test ran out of time in all four gates and hung for half an hour in an earlier change.
-Mac-only runs peaked at 1,261 to 1,948 MB, over six of them.
+A package's build and tests peaked at 1,700 to 2,897 MB with every compiler and test process counted.
+Six earlier readings of 1,261 to 1,948 MB missed the processes that start a group of their own.
 The size for an Xcode build and for one simulator's tests is an estimate, since the readings leave out Xcode's build service and the simulator.
 
 ## What is given up

@@ -204,7 +204,7 @@ The times are from the project's Mac (Apple silicon, 24 GB) with a cold build ([
 - When a part of the script is needed here, run one at a time with `IMMERSIA_VALIDATE_PART`. Four side by side filled the Mac's memory and swap, and two Xcode builds at once is the most it takes.
 - A result still holds for a later version when nothing it reads has changed since: after a change to documents alone, only the first row runs again.
 - For how long a test takes, compare the job times of recent runs on `main` with the pull request's own, instead of running `main` here.
-- A tool that reserves memory for a run needs about 2,500 MB for package, script or backend tests, whose own peaks were 1,300 to 1,950 MB, and 4,000 to 6,000 MB for an Xcode build or one simulator's tests.
+- A tool that reserves memory for a run needs about 3,500 MB for package, script or backend tests, whose compilers and tests together peaked at 1,700 to 2,900 MB, and 4,000 to 6,000 MB for an Xcode build or one simulator's tests.
 
 CI ([`.github/workflows/native.yml`](.github/workflows/native.yml)) runs the same script on `macos-26` with Xcode 26.5 for every pull request and push to `main`, creating its own iOS 26.5 and iOS 26.2 simulators and keeping the `.xcresult` bundles as artifacts.
 It runs the script as five parts side by side, chosen with `IMMERSIA_VALIDATE_PART` (`packages`, `harness`, `ui-text`, `ui-flows`, `app`), each with a 110-minute limit, and one summary check, `local-native`, is green only when every part is.
