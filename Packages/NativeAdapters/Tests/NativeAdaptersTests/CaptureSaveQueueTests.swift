@@ -13,20 +13,29 @@ final class CaptureSaveQueueTests: XCTestCase {
     /// 17 frames.
     private var clip: URL!
 
-    override func setUp() async throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("CaptureSaveQueue-\(UUID())")
-        let manifest = try await RenderFixtureGenerator.writeFixtures(
-            outputDirectory: root.appendingPathComponent("Fixtures"),
+    /// Written once for the class. Each clip takes a hardware encoder, and most of these tests read none.
+    private static let fixtures = FileManager.default.temporaryDirectory
+        .appendingPathComponent("CaptureSaveQueueFixtures-\(UUID())")
+    private static let manifest = Task {
+        try await RenderFixtureGenerator.writeFixtures(
+            outputDirectory: fixtures,
             settings: RenderFixtureSettings(
                 photoWidth: 64, photoHeight: 64, movieWidth: 64, movieHeight: 64, movieFrameRate: MovieFrames.perSecond,
                 movieDurationSeconds: MovieFrames.seconds(17), movieOrientation: .landscape
             )
         )
-        photo = try Data(contentsOf: root.appendingPathComponent("Fixtures").appendingPathComponent(manifest.photo.relativePath))
-        clip = root.appendingPathComponent("Fixtures").appendingPathComponent(manifest.movie.relativePath)
+    }
+
+    override func setUp() async throws {
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("CaptureSaveQueue-\(UUID())")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let manifest = try await Self.manifest.value
+        photo = try Data(contentsOf: Self.fixtures.appendingPathComponent(manifest.photo.relativePath))
+        clip = Self.fixtures.appendingPathComponent(manifest.movie.relativePath)
     }
 
     override func tearDown() { try? FileManager.default.removeItem(at: root) }
+    override class func tearDown() { try? FileManager.default.removeItem(at: fixtures) }
 
     /// What made the shutter wait was reading the whole capture and committing it. A photo and a clip that no decoder
     /// reads show neither happens first: both free the shutter, and only the save behind it refuses them.
@@ -201,6 +210,26 @@ final class CaptureSaveQueueTests: XCTestCase {
         await saving.value
     }
 
+    /// Leaving the app stops the camera and saves on: what was taken is saved, and nothing more is taken until the camera
+    /// runs again.
+    func testLeavingTheAppSavesEveryCaptureWaiting() async throws {
+        let backend = try makeBackend(CameraCatalog.disposable1990s)
+        var taken: [UUID] = []
+        for _ in 0..<3 { taken.append(try await backend.take(.photo(photo))) }
+        await backend.committer.hold()
+        let saving = Task { await backend.save() }
+        try await backend.committer.waitForACommit()
+        await backend.interrupt()
+        await backend.committer.letGo()
+        await saving.value
+        let saved = await backend.committer.saved, phase = await backend.phase
+        XCTAssertEqual(saved, taken)
+        XCTAssertEqual(try backend.staged(), [])
+        XCTAssertEqual(phase, .interrupted)
+        do { try await backend.requireReady(); XCTFail("The shutter works with the camera stopped") }
+        catch { XCTAssertEqual(error as? NativeCaptureError, .interrupted) }
+    }
+
     /// Only Delete Film cancels: the save under way ends, nothing more is saved, and no staged file is left.
     func testDeletingTheFilmCancelsEveryCaptureWaiting() async throws {
         let backend = try makeBackend(CameraCatalog.disposable1990s)
@@ -269,6 +298,7 @@ private actor StandInBackend {
     var film: Film? { saves.operations.film }
     var isCancelled: Bool { saves.isCancelled }
     func requireReady() throws { try saves.requireReady() }
+    func interrupt() { saves.interrupt() }
 
     func begin(_ media: CaptureMediaKind, at date: Date = Date()) throws -> PendingCaptureRecord {
         try saves.requireReady()
