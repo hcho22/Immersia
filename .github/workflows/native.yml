@@ -7,9 +7,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A pull request's newer commit cancels the run of the one it replaces, whose result nobody reads, and gives back its
+# Macs and its places in GitHub's queue. Each push to main keeps a run of its own, so a break there still names its
+# merge (Evidence/NativeApp/superseded-runs-105.md).
+concurrency:
+  group: native-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # Which parts this change needs: all five, or the packages part alone for a pull request that changes only
-  # Markdown, or only the product site in Web/ and Markdown (Scripts/validation-scope.sh). Every push to main runs all five.
+  # documents, or only the product site in Web/ and documents (Scripts/validation-scope.sh). Every push to main runs all five.
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -61,7 +67,15 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
       IMMERSIA_VALIDATE_PART: ${{ matrix.part }}
     steps:
+      # All but Evidence/, 1.2 GB of records that no build, test or check reads (Evidence/NativeApp/job-setup-111.md).
+      # The records' names are still listed, so git ls-files answers as in a whole checkout.
       - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/Evidence/
       - name: Create isolated simulators
         run: |
           create() { xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "com.apple.CoreSimulator.SimRuntime.$2"; }
@@ -76,19 +90,33 @@ jobs:
           esac
       # The v2 backend's tests (packages part) store pictures in MinIO, the local stand-in for Cloudflare R2, built from
       # source with Go, since neither MinIO nor Homebrew will keep a binary of it (Scripts/install-r2-stand-in.sh).
+      # The build is kept in the repository's cache, for as long as the script that makes it is unchanged: GitHub drops it
+      # after seven days without use, and the next run then builds it again. A pull request reads main's copy, which
+      # r2-stand-in.yml keeps, and can only write its own (Evidence/NativeApp/job-setup-111.md). The path is one a Linux
+      # machine can name too: GitHub finds a cache only by the same path it was saved under.
+      - name: Fetch the R2 stand-in an earlier run built
+        if: matrix.part == 'packages'
+        id: stand-in
+        uses: actions/cache@v6
+        with:
+          path: DerivedData/r2-stand-in
+          key: r2-stand-in-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Scripts/install-r2-stand-in.sh') }}
       # The image keeps Go only in its tool cache, off the PATH. The script picks MinIO's own toolchain, so any Go from
       # 1.21 on does.
       - name: Install Go for the R2 stand-in
-        if: matrix.part == 'packages'
+        if: matrix.part == 'packages' && steps.stand-in.outputs.cache-hit != 'true'
         uses: actions/setup-go@v7
         with:
           go-version: '1.26'
           cache: false
-      - name: Install the R2 stand-in
+      - name: Build the R2 stand-in
+        if: matrix.part == 'packages' && steps.stand-in.outputs.cache-hit != 'true'
+        run: sh Scripts/install-r2-stand-in.sh DerivedData/r2-stand-in
+      - name: Use the R2 stand-in
         if: matrix.part == 'packages'
         run: |
-          sh Scripts/install-r2-stand-in.sh "$RUNNER_TEMP/r2-stand-in"
-          echo "MINIO_BINARY=$RUNNER_TEMP/r2-stand-in/minio" >> "$GITHUB_ENV"
+          DerivedData/r2-stand-in/minio --version
+          echo "MINIO_BINARY=$PWD/DerivedData/r2-stand-in/minio" >> "$GITHUB_ENV"
       - name: Validate
         run: sh Scripts/validate-local.sh
       # The record a later run looks for before it runs this part again. Seven days bound how long a result may stand

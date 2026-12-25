@@ -15,6 +15,7 @@ case "$part" in
     *) echo "validate-local: unknown IMMERSIA_VALIDATE_PART \"$part\" (packages, harness, ui-text, ui-flows or app)" >&2; exit 2 ;;
 esac
 . Scripts/validation-parts.sh
+. Scripts/simulators.sh
 runs() { [ "$part" = all ] || [ "$part" = "$1" ]; }
 # The -only-testing or -skip-testing flags that name suites of the app's screen tests.
 suites() {
@@ -25,12 +26,14 @@ suites() {
 # harness runner, and the production accessibility audits (JournalFlowTests, the
 # populated Journal card in MovieCapacityUITests, the Film Stock choice in
 # FilmStockUITests and the low-storage warning in LowStorageUITests) run once more in dark;
-# each simulator's own preferences are restored on exit. Every simulator booted here has
-# its photo-analysis service switched off first (Scripts/quiet-simulator.sh).
+# each simulator's own preferences are restored after its tests. Every simulator booted here has
+# its photo-analysis service switched off first (Scripts/quiet-simulator.sh) and is shut down after its last
+# test, also when validation fails or is stopped. One that was booted before stays booted (Scripts/simulators.sh),
+# but for the billing simulator, whose memory the Release builds need.
 pinned_simulators=""
 pin_simulator() {
     # The quiet script boots the simulator itself, after settings that must be in place before the first boot.
-    sh Scripts/quiet-simulator.sh "$1"
+    boot_simulator "$1"
     xcrun simctl bootstatus "$1" -b > /dev/null
     case " $pinned_simulators " in
         *" $1:"*) ;;
@@ -42,9 +45,14 @@ pin_simulator() {
 restore_simulators() {
     for entry in $pinned_simulators; do
         udid=${entry%%:*}; rest=${entry#*:}
-        xcrun simctl ui "$udid" appearance "${rest%%:*}"
-        xcrun simctl ui "$udid" content_size "${rest#*:}"
+        { xcrun simctl ui "$udid" appearance "${rest%%:*}" && xcrun simctl ui "$udid" content_size "${rest#*:}"; } \
+            || echo "validate-local: could not restore the appearance and text size of $udid"
     done
+    pinned_simulators=""
+}
+release_simulators() {
+    restore_simulators
+    shut_down_booted_here
 }
 # Scripts/screen-tests.sh notes each set of screen tests that passed only through its one rerun, which it is
 # allowed when the simulator's own log shows it dropped a failed test's touch or the result bundle shows an animation
@@ -52,7 +60,7 @@ restore_simulators() {
 mkdir -p DerivedData
 rm -f DerivedData/validation-notes.txt
 finish() {
-    restore_simulators
+    release_simulators
     if [ -s DerivedData/validation-notes.txt ]; then
         echo "Validation notes:"
         cat DerivedData/validation-notes.txt
@@ -68,7 +76,7 @@ if runs app && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
     # could not sign an approved purchase (Evidence/NativeApp/main-ci-flakes-066.md). Booted here, the simulator does
     # that during the app's two builds, and the StoreKit suites come late in the hosted tests' alphabetical order,
     # more than ten minutes into them; run whole, it does that during the Mac tests.
-    sh Scripts/quiet-simulator.sh "$IMMERSIA_STOREKIT_SIMULATOR_UDID"
+    boot_simulator "$IMMERSIA_STOREKIT_SIMULATOR_UDID"
 fi
 if runs packages; then
     # The scripts' own tests, then the guard that holds every test target to a part.
@@ -77,14 +85,18 @@ if runs packages; then
     sh Scripts/verify-requirement-map.sh
     sh Scripts/verify-product-name.sh
     sh Scripts/verify-web.sh
+    # One build folder for all of them, so a package that others use is compiled once, and Swift's optimizer on, as in
+    # the app that ships: the render tests spend most of an unoptimized run in the tests' own loops over pixels. The
+    # assertions an optimized build leaves out are kept (Evidence/NativeApp/shared-package-build-112.md).
+    set -- --scratch-path DerivedData/Packages -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug
     for package in $mac_packages; do
-        swift test --package-path "Packages/$package"
+        swift test --package-path "Packages/$package" "$@"
     done
     for probe in $mac_probes; do
-        swift test --package-path "Probes/$probe"
+        swift test --package-path "Probes/$probe" "$@"
     done
     for probe in $built_probes; do
-        swift build --package-path "Probes/$probe"
+        swift build --package-path "Probes/$probe" "$@"
     done
     sh Scripts/verify-document-package.sh
     # The v2 backend's tests run against local stand-ins only (MinIO for R2, doubles for Clerk and Apple's push
@@ -117,8 +129,7 @@ if runs app && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
     # follow, which took 14 and 20 minutes on CI beside it against 4 to 6 before
     # (Evidence/NativeApp/packages-part-margin-092.md), and the App Clip's screen tests and the dark audits run beside one
     # simulator, as every other part's screen tests do.
-    xcrun simctl shutdown "$IMMERSIA_STOREKIT_SIMULATOR_UDID" \
-        || echo "validate-local: could not shut down the billing simulator $IMMERSIA_STOREKIT_SIMULATOR_UDID"
+    shut_down_simulator "$IMMERSIA_STOREKIT_SIMULATOR_UDID"
 fi
 if runs app; then
     sh Scripts/verify-release-excludes-testing-unlock.sh
@@ -133,6 +144,8 @@ if runs harness && [ -n "${IMMERSIA_WORKFLOW_SIMULATOR_UDID:-}" ]; then
     sh Scripts/screen-tests.sh "$IMMERSIA_WORKFLOW_SIMULATOR_UDID" Populated test "" \
         -project "Probes/$harness_probe/$harness_probe.xcodeproj" -scheme "$harness_probe" \
         -derivedDataPath DerivedData/PopulatedJournalHarness
+    # Run whole, the app's tests follow on their own simulator, unless one simulator serves both.
+    [ "$IMMERSIA_WORKFLOW_SIMULATOR_UDID" = "${IMMERSIA_SIMULATOR_UDID:-}" ] || release_simulators
 fi
 if runs packages && [ -n "${IMMERSIA_SIMULATOR_UDID:-}" ]; then
     pin_simulator "$IMMERSIA_SIMULATOR_UDID"

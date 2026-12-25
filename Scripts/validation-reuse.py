@@ -39,13 +39,13 @@ import urllib.parse
 DOCUMENTS = ["Evidence/", "2026-09-29-*", "2026-09-29-*/", "taste/", "Web/", "AGENTS.md", "CLAUDE.md", "FEATURE_MAP.md",
              "README.md", "App/Immersia/README.md", "Packages/*/README.md", "Probes/*/README.md"]
 # What only the packages part runs: the backend's tests, the packages' own, the repository's checks and the scripts'
-# tests. The workflow that starts jobs again when GitHub had no runner is no part's either.
+# tests. The workflows beside Native validation's own are no part's either.
 PACKAGES_ALONE = ["Backend/", "Packages/*/Tests/", "Scripts/Tests/", "Scripts/verify-document-package.sh",
                   "Scripts/verify-product-name.sh", "Scripts/verify-requirement-map.sh",
                   "Scripts/verify-validation-parts.sh", "Scripts/verify-web.sh", "Scripts/install-r2-stand-in.sh",
                   "Scripts/collect-failure-evidence.sh", "Scripts/validation-scope.sh", "Scripts/no-runner-jobs.py",
                   "Scripts/setup-v2-services.sh", "Scripts/migrate-setup-state.sh", "Scripts/CheckServerConfiguration.swift",
-                  ".github/workflows/native-reruns.yml"]
+                  ".github/workflows/native-reruns.yml", ".github/workflows/r2-stand-in.yml"]
 # The paths each part does not read. A test build compiles every test target of its scheme, but a screen test's result
 # does not depend on the hosted tests' sources, which the app part compiles and runs.
 NOT_READ = {

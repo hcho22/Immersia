@@ -151,7 +151,7 @@ class ValidationReuseTests(unittest.TestCase):
 
     def test_no_screen_part_leaves_out_a_script_it_runs(self):
         # The scripts Scripts/validate-local.sh and Scripts/screen-tests.sh run in those parts.
-        for script in ("validate-local.sh", "validation-parts.sh", "quiet-simulator.sh", "screen-tests.sh", "rerun-tests.py",
+        for script in ("validate-local.sh", "validation-parts.sh", "simulators.sh", "quiet-simulator.sh", "screen-tests.sh", "rerun-tests.py",
                        "dropped-touch-tests.py", "verify-release-excludes-testing-unlock.sh", "verify-app-clip-size.sh"):
             with self.subTest(script):
                 self.assertTrue(os.path.exists(os.path.join(ROOT, "Scripts", script)))

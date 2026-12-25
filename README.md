@@ -182,6 +182,8 @@ sh Scripts/validate-local.sh
 - `IMMERSIA_WORKFLOW_SIMULATOR_UDID` runs the populated Journal harness in [`Probes/PopulatedJournalHarness`](Probes/PopulatedJournalHarness/README.md).
 
 Use simulators you own for the run, never a physical-device ID.
+Validation boots them, and shuts down each one it booted after its last test ([`Scripts/simulators.sh`](Scripts/simulators.sh)).
+For one test command, `sh Scripts/with-simulator.sh <udid> <command>` does the same.
 For dark-mode coverage beyond the audits, and for small-screen checks on an iPhone SE (3rd generation) simulator, see the notes in [`AGENTS.md`](AGENTS.md) and [`Evidence/NativeApp/visual-sweep-048.md`](Evidence/NativeApp/visual-sweep-048.md).
 
 #### The least to run for a change
@@ -214,6 +216,7 @@ A part that already passed for the very files it reads, on any branch in the las
 To run every part whatever has passed, use "Re-run all jobs" or start the workflow by hand.
 A failed screen test is run once more only when the simulator's own log shows it dropped that test's touch, and a run that passed that way says so ([`Evidence/NativeApp/dropped-touch-059.md`](Evidence/NativeApp/dropped-touch-059.md)).
 A failed `packages` part also keeps what the machine recorded about a media read that did not finish, as the `failure-evidence-packages` artifact ([`Scripts/collect-failure-evidence.sh`](Scripts/collect-failure-evidence.sh)).
+A new commit on a pull request cancels the run of the commit before it, while every push to `main` keeps a run of its own ([`Evidence/NativeApp/superseded-runs-105.md`](Evidence/NativeApp/superseded-runs-105.md)).
 The scripts have their own tests: `python3 -m unittest discover -s Scripts/Tests`.
 
 ## Repository layout

@@ -13,24 +13,26 @@ APP = "-quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia"
 ALLOWANCE = "-test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO"
 SCREEN = APP + " -derivedDataPath DerivedData/ValidationSimulator -destination platform=iOS Simulator,id=APP-SIM"
 
+# The captain, 2026-12-24: use less compute. One build folder for all, optimized, with the assertions kept.
+PACKAGE_BUILD = " --scratch-path DerivedData/Packages -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug"
 MAC = [
     "python3 -B -m unittest discover -s Scripts/Tests",
     "verify-validation-parts.sh",
     "verify-requirement-map.sh",
     "verify-product-name.sh",
     "verify-web.sh",
-    "swift test --package-path Packages/FilmDomain",
-    "swift test --package-path Packages/MediaCatalog",
-    "swift test --package-path Packages/RenderFixtures",
-    "swift test --package-path Packages/RenderCore",
-    "swift test --package-path Packages/FilmPersistence",
-    "swift test --package-path Packages/NativeAdapters",
-    "swift test --package-path Packages/EntitlementCore",
-    "swift test --package-path Packages/FilmRuntime",
-    "swift test --package-path Packages/ImmersiaServer",
-    "swift test --package-path Probes/TrialCommitStudy",
-    "swift test --package-path Probes/DevelopmentProcessExit",
-    "swift build --package-path Probes/AssetReviewGenerator",
+    "swift test --package-path Packages/FilmDomain" + PACKAGE_BUILD,
+    "swift test --package-path Packages/MediaCatalog" + PACKAGE_BUILD,
+    "swift test --package-path Packages/RenderFixtures" + PACKAGE_BUILD,
+    "swift test --package-path Packages/RenderCore" + PACKAGE_BUILD,
+    "swift test --package-path Packages/FilmPersistence" + PACKAGE_BUILD,
+    "swift test --package-path Packages/NativeAdapters" + PACKAGE_BUILD,
+    "swift test --package-path Packages/EntitlementCore" + PACKAGE_BUILD,
+    "swift test --package-path Packages/FilmRuntime" + PACKAGE_BUILD,
+    "swift test --package-path Packages/ImmersiaServer" + PACKAGE_BUILD,
+    "swift test --package-path Probes/TrialCommitStudy" + PACKAGE_BUILD,
+    "swift test --package-path Probes/DevelopmentProcessExit" + PACKAGE_BUILD,
+    "swift build --package-path Probes/AssetReviewGenerator" + PACKAGE_BUILD,
     "verify-document-package.sh",
     "npm ci --prefix Backend --no-audit --no-fund",
     "npm run --prefix Backend typecheck",
@@ -108,8 +110,8 @@ PARTS = {
 
 
 class ValidateLocalTests(unittest.TestCase):
-    def validate(self, part=None, simulators=SIMULATORS, xcodebuild_exits="0", failures="harness-film-card-tap"):
-        sandbox = Sandbox(self)
+    def validate(self, part=None, simulators=SIMULATORS, xcodebuild_exits="0", failures="harness-film-card-tap", states=None):
+        sandbox = self.sandbox = Sandbox(self)
         sandbox.record_instead("verify-validation-parts.sh", "verify-requirement-map.sh", "verify-product-name.sh", "verify-web.sh",
                                "verify-document-package.sh",
                                "verify-release-excludes-testing-unlock.sh", "verify-app-clip-size.sh",
@@ -119,7 +121,7 @@ class ValidateLocalTests(unittest.TestCase):
                         "    *unittest*) echo \"python3 $*\" >> \"$STUB_STATE/commands\" ;;\n"
                         "    *) exec \"%s\" \"$@\" ;;\nesac\n" % sys.executable)
         os.makedirs(sandbox.path("Packages", "RenderCore"))
-        environment = dict(simulators)
+        environment = dict(simulators, **(states or {}))
         if part:
             environment["IMMERSIA_VALIDATE_PART"] = part
         result = sandbox.run(["sh", "Scripts/validate-local.sh"], fixture(failures),
@@ -135,11 +137,14 @@ class ValidateLocalTests(unittest.TestCase):
     def test_run_whole_on_one_simulator_it_pins_that_simulator_before_the_harness_and_before_the_app(self):
         # As the single job did, and as a run on a Mac with one simulator does.
         shared = dict(SIMULATORS, IMMERSIA_WORKFLOW_SIMULATOR_UDID="APP-SIM")
-        result, commands = self.validate(simulators=shared)
+        result, commands = self.validate(simulators=shared, states={"STUB_SHUTDOWN": "APP-SIM BILLING-SIM"})
         self.assertEqual(result.returncode, 0, result.stderr)
         harness = [command.replace("HARNESS-SIM", "APP-SIM") for command in HARNESS]
         self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + harness
                          + PIN_APP + RENDER + light(EVERY_SCREEN_SUITE) + CLIP_SCREEN + DARK)
+        # It stays booted between the two, and is shut down once, at the end.
+        self.assertEqual(self.simulator_calls("shutdown"), ["shutdown BILLING-SIM", "shutdown APP-SIM"])
+        self.assertEqual(self.simulator_calls("shutdown", "ui")[-1], "shutdown APP-SIM")
 
     def test_each_part_runs_its_own_share(self):
         for part, expected in PARTS.items():
@@ -186,6 +191,38 @@ class ValidateLocalTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn('unknown IMMERSIA_VALIDATE_PART "ui"', result.stderr)
         self.assertEqual(commands, [])
+
+    def simulator_calls(self, *kinds):
+        """The simctl calls of these kinds, in order, such as "shutdown HARNESS-SIM"."""
+        calls = [call[len("xcrun simctl "):] for call in self.sandbox.calls("tool-calls") if call.startswith("xcrun simctl ")]
+        return [call for call in calls if call.startswith(kinds)]
+
+    # The captain, 2026-12-24: agents' work here uses less memory. A simulator validation left booted held up the next
+    # run of the same task for 47 minutes (Evidence/NativeApp/simulators-shut-down-107.md).
+    def test_each_simulator_it_booted_is_shut_down_after_its_last_test(self):
+        result, _ = self.validate(states={"STUB_SHUTDOWN": "HARNESS-SIM APP-SIM BILLING-SIM"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.simulator_calls("shutdown"), ["shutdown BILLING-SIM", "shutdown HARNESS-SIM", "shutdown APP-SIM"])
+        # The harness's simulator is given its own look back first, and is gone before the app's is made ready.
+        self.assertEqual(self.simulator_calls("shutdown HARNESS", "ui HARNESS-SIM", "ui APP-SIM")[4:9],
+                         ["ui HARNESS-SIM appearance light", "ui HARNESS-SIM content_size medium", "shutdown HARNESS-SIM",
+                          "ui APP-SIM appearance", "ui APP-SIM content_size"])
+        self.assertEqual(self.simulator_calls("shutdown", "ui APP-SIM")[-3:],
+                         ["ui APP-SIM appearance light", "ui APP-SIM content_size medium", "shutdown APP-SIM"])
+
+    def test_a_simulator_that_was_booted_before_stays_booted(self):
+        # All but the billing simulator, whose memory the Release builds need (Evidence/NativeApp/packages-part-margin-092.md).
+        result, _ = self.validate(states={"STUB_BOOTED": "HARNESS-SIM APP-SIM BILLING-SIM"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.simulator_calls("shutdown"), ["shutdown BILLING-SIM"])
+
+    def test_a_failed_validation_shuts_down_what_it_booted(self):
+        for part, booted, exits in (("harness", "HARNESS-SIM", "0 65"), ("app", "BILLING-SIM", "0 65"), ("ui-text", "APP-SIM", "0 65")):
+            with self.subTest(part):
+                result, _ = self.validate(part, xcodebuild_exits=exits, failures="app-start-a-film-tap-and-a-timeout",
+                                          states={"STUB_SHUTDOWN": "HARNESS-SIM APP-SIM BILLING-SIM"})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.simulator_calls("shutdown"), ["shutdown " + booted])
 
     def test_a_failure_no_record_excuses_stops_validation_there(self):
         # Run whole, the harness run is the fifth xcodebuild call, after the version, the two app builds and the
