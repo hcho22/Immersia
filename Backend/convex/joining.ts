@@ -208,6 +208,7 @@ export const join = mutation({
       guestIdentityId: identity?._id,
       guestName: name,
       exposuresUsed: 0,
+      picturesEverStored: 0,
       status: "joined",
       joinedAt: now,
     });
