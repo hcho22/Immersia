@@ -196,14 +196,15 @@ final class SQLiteDatabase {
         }
     }
 
-    func allFilmData() throws -> [Data] {
-        try withStatement("SELECT data FROM films ORDER BY updated_at DESC;") { statement in
-            var result: [Data] = []
+    func allFilmData() throws -> [(id: String, data: Data)] {
+        try withStatement("SELECT id, data FROM films ORDER BY updated_at DESC;") { statement in
+            var result: [(id: String, data: Data)] = []
             while true {
                 let status = sqlite3_step(statement)
                 if status == SQLITE_DONE { return result }
                 guard status == SQLITE_ROW else { throw failure(SQLiteError.stepFailed) }
-                result.append(Data(bytes: sqlite3_column_blob(statement, 0)!, count: Int(sqlite3_column_bytes(statement, 0))))
+                result.append((String(cString: sqlite3_column_text(statement, 0)),
+                               Data(bytes: sqlite3_column_blob(statement, 1)!, count: Int(sqlite3_column_bytes(statement, 1)))))
             }
         }
     }

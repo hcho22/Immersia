@@ -52,6 +52,8 @@ public final class FilmRepository {
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
     private let fileManager: FileManager
+    /// The Films decoded here, each with the stored bytes it was decoded from, for `decodedFilm`.
+    var decodedFilms: [String: (data: Data, film: Film)] = [:]
 
     public init(rootURL: URL, fileManager: FileManager = .default) throws {
         self.rootURL = rootURL
@@ -100,7 +102,16 @@ public final class FilmRepository {
         guard let data = try database.filmData(id: id.uuidString) else {
             throw PersistenceError.filmNotFound
         }
-        return try decoder.decode(Film.self, from: data)
+        return try decodedFilm(id: id.uuidString, data: data)
+    }
+
+    /// Decodes a Film only when its stored bytes are not the ones last decoded here. Every read still takes the stored
+    /// bytes, so another connection's change is never missed.
+    func decodedFilm(id: String, data: Data) throws -> Film {
+        if let known = decodedFilms[id], known.data == data { return known.film }
+        let film = try decoder.decode(Film.self, from: data)
+        decodedFilms[id] = (data, film)
+        return film
     }
 
     /// Saves a per-Film focus selection without changing its locked Camera package or capture history.
