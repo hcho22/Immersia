@@ -8,14 +8,15 @@ on:
 permissions:
   contents: read
 # A pull request's newer commit cancels the run of the one it replaces, whose result nobody reads, and gives back its
-# Macs and its places in GitHub's queue. Each push to main keeps a run of its own, so a break there still names its
-# merge (Evidence/NativeApp/superseded-runs-105.md).
+# Macs and its places in GitHub's queue (Evidence/NativeApp/superseded-runs-105.md). main has one run at a time: it is
+# never stopped, and only the newest push waits for it, since a newer one replaces the run that waits, whose result would
+# be about a main nobody has any more (Evidence/NativeApp/newest-main-131.md). A run started by hand is a group of its own.
 concurrency:
-  group: native-${{ github.event.pull_request.number || github.run_id }}
+  group: native-${{ github.event.pull_request.number || github.event_name == 'push' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # Which parts this change needs: all five, or the packages part alone for a pull request that changes only
-  # documents, or only the product site in Web/ and documents (Scripts/validation-scope.sh). Every push to main runs all five.
+  # documents, or only the product site in Web/ and documents (Scripts/validation-scope.sh). A push to main needs all five.
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5

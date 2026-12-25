@@ -8,7 +8,7 @@
 # regenerates and which the packages part compares (Scripts/verify-document-package.sh,
 # Evidence/NativeApp/documents-only-scope-104.md). The product site in Web/ is no part of the app either, so a pull
 # request that changes only it and documents does the same; the packages part holds the site's own check
-# (Scripts/verify-web.sh). Any other file in the change runs all five parts, and so does every push to main, so
+# (Scripts/verify-web.sh). Any other file in the change runs all five parts, and so does a push to main, so
 # main's own tree always has a full result. Markdown under App or the harness probe counts as code: Xcode bundles
 # what it finds in their source directories into what the app builds and its tests run.
 #
