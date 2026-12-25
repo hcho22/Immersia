@@ -118,6 +118,39 @@ final class FilmProcessorTests: XCTestCase {
         }
     }
 
+    /// A Movie Film develops however many clips it holds (bug found on 2026-12-24). The Movie's file name listed every
+    /// clip, so from 73 clips on the file system refused it and Development stopped with every clip developed and no
+    /// Movie. This Film is left in that state, which Resume Development has to finish: a whole Super 8 cartridge shot a
+    /// second at a time.
+    func testAMovieFilmOfTwoHundredDevelopedClipsWithoutItsMovieFinishesOnResume() async throws {
+        let root = makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = root.appendingPathComponent("Fixtures")
+        var settings = RenderFixtureSettings.defaultExperimental
+        settings.movieWidth = 96; settings.movieHeight = 72; settings.movieDurationSeconds = 1
+        _ = try await RenderFixtureGenerator.writeFixtures(outputDirectory: fixture, settings: settings)
+        let clip = try Data(contentsOf: fixture.appendingPathComponent("synthetic-developed-movie.mov"))
+        let repository = try FilmRepository(rootURL: root)
+        let film = try repository.createFilm(camera: CameraCatalog.super8HomeMovie, title: "Synthetic", movieOrientation: .landscape)
+        for _ in 1...200 {
+            try repository.saveMovieClip(filmID: film.id, sourceData: clip, durationSeconds: 1, orientation: .landscape)
+        }
+        _ = try repository.beginDevelopment(filmID: film.id)
+        for sequence in 1...200 {
+            try repository.writeDevelopedClip(filmID: film.id, sequenceNumber: sequence, data: clip)
+        }
+
+        do { try await FilmProcessor(root: root).develop(filmID: film.id) }
+        catch { return XCTFail("Development stopped: \(error)") }
+
+        let developed = try repository.film(id: film.id)
+        XCTAssertEqual(developed.developmentState, .developed)
+        XCTAssertTrue(developed.canPlaybackDevelopedMovie)
+        let movie = try repository.revealedAsset(filmID: film.id, sequenceNumber: 0, kind: .movie)
+        let verified = try await VerifiedMedia.movie(at: movie.url)
+        XCTAssertEqual(verified.decodedFrameCount, 200 * 18, "Every clip's second, at the fixture's 18 frames a second")
+    }
+
     func testInterruptedRealDevelopmentResumesSameMasterAndRecipeResetIsExact() async throws {
         let root = makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }

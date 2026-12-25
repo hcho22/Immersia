@@ -312,7 +312,7 @@ public final class FilmRepository {
                   audioTracksMatchChoice else {
                 throw PersistenceError.invalidMedia
             }
-            let destination = movieURL(filmID: filmID, clipSequenceNumbers: expected)
+            let destination = movieURL(filmID: filmID)
             try retireAssembledMovies(filmID: filmID)
             try durableWrite(data, to: destination, failureInjection: nil)
             try database.upsertAsset(
@@ -764,11 +764,12 @@ public final class FilmRepository {
             .appendingPathComponent("clip-\(sequenceNumber).mov")
     }
 
-    private func movieURL(filmID: UUID, clipSequenceNumbers: [Int]) -> URL {
-        let clipFingerprint = clipSequenceNumbers.map(String.init).joined(separator: "-")
-        return mediaRootURL
+    /// A new name each time, since the Movie before it is deleted by its name once this one is recorded, and never one
+    /// that grows with the Movie's clips: the file system refuses a name longer than 255 bytes.
+    private func movieURL(filmID: UUID) -> URL {
+        mediaRootURL
             .appendingPathComponent(filmID.uuidString, isDirectory: true)
-            .appendingPathComponent("movie-\(clipFingerprint)-\(UUID()).mov")
+            .appendingPathComponent("movie-\(UUID()).mov")
     }
 
     private func relativePath(for url: URL) -> String {
