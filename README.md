@@ -183,7 +183,28 @@ sh Scripts/validate-local.sh
 
 Use simulators you own for the run, never a physical-device ID.
 For dark-mode coverage beyond the audits, and for small-screen checks on an iPhone SE (3rd generation) simulator, see the notes in [`AGENTS.md`](AGENTS.md) and [`Evidence/NativeApp/visual-sweep-048.md`](Evidence/NativeApp/visual-sweep-048.md).
-A single package can be tested on its own, for example `swift test --package-path Packages/FilmRuntime`.
+
+#### The least to run for a change
+
+CI is the gate: every pull request runs what its change needs there, so the whole script is not a condition for a push.
+Before a push, run the row the change falls in.
+The times are from the project's Mac (Apple silicon, 24 GB) with a cold build ([`Evidence/NativeApp/least-check-109.md`](Evidence/NativeApp/least-check-109.md)).
+
+| What changed | What to run | Time |
+| --- | --- | --- |
+| Markdown, the documents folder or `Evidence` | `sh Scripts/verify-requirement-map.sh`, `sh Scripts/verify-product-name.sh`, and `sh Scripts/verify-document-package.sh` for the documents folder | Under a second |
+| `Web` | `sh Scripts/verify-web.sh` | Under a second |
+| `Scripts` or `.github` | `python3 -B -m unittest discover -s Scripts/Tests` and `sh Scripts/verify-validation-parts.sh` | 1 to 2 minutes |
+| A package | `swift test --package-path Packages/<name>`, then the same for each package that depends on it (`grep -l <name> Packages/*/Package.swift`) | 12 to 18 seconds each; `RenderCore` 86, `FilmRuntime` 99 |
+| `Backend` | `npm run --prefix Backend typecheck`, `npm test --prefix Backend` and `npm run --prefix Backend test:local-backend` ([`Backend/README.md`](Backend/README.md)) | About 2 minutes |
+| `App/Immersia/Sources` | The hosted `ImmersiaTests`, without the two StoreKit suites unless the simulator runs iOS 26.2, then the screen test classes of the screens changed (`-only-testing:`) | 14 minutes, then half a minute to 3 minutes a test |
+| A screen test or the harness | Its own class (`-only-testing:`) | Half a minute to 3 minutes a test |
+
+- While still fixing, run the test that failed and the tests of the file changed. Dark appearance, repeats and the broken copy that a test must fail against wait for the version offered for merge, and run once there.
+- When a part of the script is needed here, run one at a time with `IMMERSIA_VALIDATE_PART`. Four side by side filled the Mac's memory and swap, and two Xcode builds at once is the most it takes.
+- A result still holds for a later version when nothing it reads has changed since: after a change to documents alone, only the first row runs again.
+- For how long a test takes, compare the job times of recent runs on `main` with the pull request's own, instead of running `main` here.
+- A tool that reserves memory for a run needs about 3,500 MB for package, script or backend tests, whose compilers and tests together peaked at 1,700 to 2,900 MB, and 4,000 to 6,000 MB for an Xcode build or one simulator's tests.
 
 CI ([`.github/workflows/native.yml`](.github/workflows/native.yml)) runs the same script on `macos-26` with Xcode 26.5 for every pull request and push to `main`, creating its own iOS 26.5 and iOS 26.2 simulators and keeping the `.xcresult` bundles as artifacts.
 It runs the script as five parts side by side, chosen with `IMMERSIA_VALIDATE_PART` (`packages`, `harness`, `ui-text`, `ui-flows`, `app`), each with a 110-minute limit, and one summary check, `local-native`, is green only when every part is.
