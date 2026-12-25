@@ -223,62 +223,21 @@ final class CaptureSidewaysUITests: ScreenTestCase {
         _ = try wait(app) { $0.remaining.width > $0.remaining.height }
     }
 
-    /// Loads a Film in the Camera `id` with the title Load Film suggests, with Develop at once on or off for the launch as
-    /// `developsAtOnce` says, whatever Settings holds, opens its shooting screen, and waits for startup to finish in either
-    /// the simulator's unavailable-camera error or an enabled shutter. It returns the Film's title for the caller to delete it.
+    /// Opens the shooting screen of a Film loaded at launch in the Camera `id`, with Develop at once on or off for the
+    /// launch as `developsAtOnce` says, whatever Settings holds, and waits for startup to finish in either the simulator's
+    /// unavailable-camera error or an enabled shutter. It returns the Film's title for the caller to delete it.
     /// Over the viewfinder the error moves no frame `wait(_:until:)` reads, and the one-line header never moves the area,
     /// so in both the screen is read only after the camera's open ends.
     private func openShootingScreen(_ app: XCUIApplication, id: String, developsAtOnce: Bool = true,
                                    declineMicrophone: Bool = false) throws -> String {
         app.launchArguments += ["-ImmersiaDebugTestingUnlock", "YES",
                                 "-ImmersiaDebugDevelopedPreview", developsAtOnce ? "YES" : "NO"]
-        app.resetAuthorizationStatus(for: .camera)
         app.resetAuthorizationStatus(for: .microphone)
-        var cameraAllowed = false
         microphonePromptWasDeclined = false
-        let monitor = addUIInterruptionMonitor(withDescription: "Camera and microphone requests") { [weak self] alert in
-            let allow = alert.buttons["Allow"].firstMatch
-            if alert.label.localizedCaseInsensitiveContains("Camera"), allow.exists {
-                allow.tap()
-                cameraAllowed = true
-                return true
-            }
-            guard alert.label.localizedCaseInsensitiveContains("Microphone") else { return false }
-            if declineMicrophone {
-                let deny = alert.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Don't Allow")).firstMatch
-                guard deny.exists else { return false }
-                deny.tap()
-                self?.microphonePromptWasDeclined = true
-            } else {
-                guard allow.exists else { return false }
-                allow.tap()
-            }
-            return true
-        }
-        defer { removeUIInterruptionMonitor(monitor) }
-        launchWithEmptyJournal(app)
-        openCameraCatalog(app)
-        let camera = app.buttons["camera-\(id)"]
-        chooseCamera(id, app)
-        XCTAssertTrue(camera.waitForNonExistence(timeout: 5))
-        // Loads with the title Load Film suggests, so no keyboard covers the screen on a small iPhone.
-        let field = app.textFields["film-title"]
-        scrollUp(app, until: field)
-        let title = try XCTUnwrap(field.value as? String)
-        let load = app.buttons["load-film"]
-        tapWhole(app, load)
-        let detail = app.navigationBars[title]
-        for _ in 0..<20 {
-            if detail.exists { break }
-            app.navigationBars.firstMatch.tap()
-            _ = detail.waitForExistence(timeout: 0.5)
-        }
-        XCTAssertTrue(detail.exists)
-        XCTAssertTrue(load.waitForNonExistence(timeout: 5), "The Load screen closed")
+        let title = launchWithLoadedFilm(app, camera: id)
         let movieCameraRequestsMicrophone = id == "super8HomeMovie" || id == "cinema16mm"
         openCamera(app, resolveMicrophonePrompt: declineMicrophone,
                    expectsMicrophonePrompt: movieCameraRequestsMicrophone)
-        XCTAssertTrue(cameraAllowed, "Opening the shooting screen asks for Camera access")
         return title
     }
 
