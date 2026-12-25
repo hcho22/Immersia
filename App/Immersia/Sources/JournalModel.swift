@@ -153,6 +153,10 @@ final class JournalModel {
         catch { report(error) }
         initialRecoveryPending = false
         refresh()
+        Task {
+            do { try await trial.removeLeftoverMedia() }
+            catch { report(error) }
+        }
     }
 
     func recoverCapture(_ id: UUID) async throws {

@@ -593,8 +593,9 @@ public final class FilmRepository {
         return film
     }
 
-    /// Every cleanup step runs even when an earlier one fails, so one uninspectable
-    /// path never leaves another Film's private files behind; the first failure is rethrown.
+    /// What a launch finishes before the Journal draws: the deletions still owed and what an interrupted write or render
+    /// left. Every cleanup step runs even when an earlier one fails, so one uninspectable path never leaves another Film's
+    /// private files behind; the first failure is rethrown. The Media walk waits for `removeLeftoverMedia`.
     public func recover() throws {
         var failure: Error?
         try database.withTransaction {
@@ -602,8 +603,7 @@ public final class FilmRepository {
             let steps: [() throws -> Void] = [
                 { try self.finishPendingDeletions() },
                 { try self.removeChildren(of: self.tempURL) },
-                { try self.removeChildren(of: work) },
-                { try self.removeUnreferencedMedia(in: self.mediaRootURL, referenced: Set(try self.database.assets().map(\.relativePath))) }
+                { try self.removeChildren(of: work) }
             ]
             for step in steps {
                 do { try step() } catch { failure = failure ?? error }
@@ -611,6 +611,25 @@ public final class FilmRepository {
             removeEmptyStaging()
         }
         if let failure { throw failure }
+    }
+
+    /// Removes the Media files no Film names, which a stop between a file's move into place and its record leaves. No Film
+    /// shows one, so a launch does this behind the Journal. The walk holds no lock, so no save waits for it. What it finds
+    /// is looked up again in a transaction, which every writer of Media holds from the move to the record, so a file just
+    /// moved into place is never taken for a leftover.
+    public func removeLeftoverMedia() throws {
+        let named = try database.assetPaths()
+        var unnamed: [String] = []
+        let walk = Result { try collectFiles(in: relativePath(for: mediaRootURL), notIn: named, into: &unnamed) }
+        if !unnamed.isEmpty {
+            try database.withTransaction {
+                let named = try database.assetPaths()
+                try attemptEach(unnamed.filter { !named.contains($0) }) {
+                    try fileManager.removeItemIfPresent(at: rootURL.appendingPathComponent($0))
+                }
+            }
+        }
+        try walk.get()
     }
 
     public func deleteFilm(filmID: UUID) throws {
@@ -705,14 +724,19 @@ public final class FilmRepository {
         }
     }
 
-    /// Walks every Media folder; an unreadable folder throws instead of reading as empty.
-    private func removeUnreferencedMedia(in directory: URL, referenced: Set<String>) throws {
-        try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: directory)) { url in
-            let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey])
+    /// Walks a Media folder by its files' names and reads the attributes only of what `named` does not hold. A folder that
+    /// cannot be read throws instead of reading as empty; one deleted during the walk is gone.
+    private func collectFiles(in folder: String, notIn named: Set<String>, into unnamed: inout [String]) throws {
+        try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: rootURL.appendingPathComponent(folder))) { url in
+            let path = "\(folder)/\(url.lastPathComponent)"
+            guard !named.contains(path) else { return }
+            let values: URLResourceValues
+            do { values = try url.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey]) }
+            catch CocoaError.fileReadNoSuchFile { return }
             if values.isDirectory == true {
-                try removeUnreferencedMedia(in: url, referenced: referenced)
-            } else if values.isRegularFile == true, !referenced.contains(relativePath(for: url)) {
-                try fileManager.removeItem(at: url)
+                try collectFiles(in: path, notIn: named, into: &unnamed)
+            } else if values.isRegularFile == true {
+                unnamed.append(path)
             }
         }
     }

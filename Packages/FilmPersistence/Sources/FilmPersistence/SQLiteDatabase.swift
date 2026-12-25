@@ -209,6 +209,18 @@ final class SQLiteDatabase {
         }
     }
 
+    func assetPaths() throws -> Set<String> {
+        try withStatement("SELECT relative_path FROM assets;") { statement in
+            var paths: Set<String> = []
+            while true {
+                let status = sqlite3_step(statement)
+                if status == SQLITE_DONE { return paths }
+                guard status == SQLITE_ROW else { throw failure(SQLiteError.stepFailed) }
+                paths.insert(String(cString: sqlite3_column_text(statement, 0)))
+            }
+        }
+    }
+
     func insertTrialConsumption(filmID: UUID, data: Data) throws {
         try withStatement("INSERT OR IGNORE INTO trial_outbox (film_id, data) VALUES (?, ?);") { statement in
             try bindText(filmID.uuidString, to: statement, index: 1)
@@ -279,18 +291,9 @@ final class SQLiteDatabase {
         }
     }
 
-    func assets(filmID: UUID? = nil) throws -> [StoredAsset] {
-        let sql: String
-        if filmID == nil {
-            sql = "SELECT film_id, sequence, kind, relative_path, sha256 FROM assets;"
-        } else {
-            sql = "SELECT film_id, sequence, kind, relative_path, sha256 FROM assets WHERE film_id = ?;"
-        }
-
-        return try withStatement(sql) { statement in
-            if let filmID {
-                try bindText(filmID.uuidString, to: statement, index: 1)
-            }
+    func assets(filmID: UUID) throws -> [StoredAsset] {
+        try withStatement("SELECT film_id, sequence, kind, relative_path, sha256 FROM assets WHERE film_id = ?;") { statement in
+            try bindText(filmID.uuidString, to: statement, index: 1)
             var result: [StoredAsset] = []
             while true {
                 let status = sqlite3_step(statement)

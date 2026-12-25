@@ -101,4 +101,59 @@ final class JournalStoreReadTests: XCTestCase {
         }
         XCTAssertEqual(try journal.filmsWithStaging().map { try journal.hasPendingCapture(filmID: $0.id) }, [true])
     }
+
+    /// The walk for leftover media runs while saves go on. One that has moved its file into Media and not yet recorded it
+    /// keeps the file, and does not wait for the walk.
+    func testASaveInTheMiddleOfTheMediaWalkKeepsItsFile() async throws {
+        let journal = try FilmRepository(rootURL: root)
+        let film = try journal.createFilm(camera: CameraCatalog.disposable1990s, title: "Still being shot")
+        try journal.savePhotoCapture(filmID: film.id, sourceData: Data("first".utf8))
+        let folder = root.appendingPathComponent("Media/\(film.id)")
+        try Data("moved before a stop".utf8).write(to: folder.appendingPathComponent("source-9.bin"))
+
+        let moved = DispatchSemaphore(value: 0), walked = DispatchSemaphore(value: 0)
+        let root = root!
+        let save = Task.detached {
+            let saving = PausingFileManager(afterMove: { file in
+                guard file.lastPathComponent == "source-2.bin" else { return }
+                moved.signal()
+                XCTAssertEqual(walked.wait(timeout: .now() + 4), .success, "A save waited for the walk")
+            })
+            try FilmRepository(rootURL: root, fileManager: saving).savePhotoCapture(filmID: film.id, sourceData: Data("second".utf8))
+        }
+        let walking = PausingFileManager(beforeListing: { listed in
+            if listed.lastPathComponent == film.id.uuidString { moved.wait() }
+        }, afterListing: { listed in
+            if listed.lastPathComponent == film.id.uuidString { walked.signal() }
+        })
+        try FilmRepository(rootURL: root, fileManager: walking).removeLeftoverMedia()
+        try await save.value
+
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted(), ["source-1.bin", "source-2.bin"])
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("source-2.bin")), Data("second".utf8))
+        XCTAssertEqual(try journal.film(id: film.id).savedCaptureCount, 2)
+    }
+}
+
+/// Holds a save after its file is in place, and a walk around the listing of a folder.
+private final class PausingFileManager: FileManager, @unchecked Sendable {
+    private let afterMove, beforeListing, afterListing: (URL) -> Void
+
+    init(afterMove: @escaping (URL) -> Void = { _ in }, beforeListing: @escaping (URL) -> Void = { _ in },
+         afterListing: @escaping (URL) -> Void = { _ in }) {
+        (self.afterMove, self.beforeListing, self.afterListing) = (afterMove, beforeListing, afterListing)
+        super.init()
+    }
+
+    override func moveItem(at source: URL, to destination: URL) throws {
+        try super.moveItem(at: source, to: destination)
+        afterMove(destination)
+    }
+
+    override func contentsOfDirectory(at url: URL, includingPropertiesForKeys keys: [URLResourceKey]?,
+                                      options mask: FileManager.DirectoryEnumerationOptions = []) throws -> [URL] {
+        beforeListing(url)
+        defer { afterListing(url) }
+        return try super.contentsOfDirectory(at: url, includingPropertiesForKeys: keys, options: mask)
+    }
 }

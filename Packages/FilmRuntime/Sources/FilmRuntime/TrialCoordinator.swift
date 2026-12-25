@@ -89,6 +89,9 @@ public actor TrialCoordinator {
         try await reconcileLocked(filmID: filmID, recoverNativeStaging: true)
     }
 
+    /// Removes what a stop left in Media, behind the Journal at launch (`FilmRepository.removeLeftoverMedia`).
+    public func removeLeftoverMedia() throws { try repository.removeLeftoverMedia() }
+
     public func deleteFilm(filmID: UUID, processor: FilmProcessor? = nil) async throws {
         await enter(); defer { leave() }
         // The lease quiesces all receipt/projection work. Unknown saves need not

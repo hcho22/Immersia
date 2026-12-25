@@ -123,8 +123,12 @@ final class FilmPersistenceTests: XCTestCase {
         var reloaded = try repository.film(id: film.id)
         XCTAssertEqual(reloaded.savedCaptureCount, 0)
         XCTAssertEqual(reloaded.remainingExposures, 27)
+        let orphan = rootURL.appendingPathComponent("Media/\(film.id)/source-1.bin")
+        XCTAssertEqual(try Data(contentsOf: orphan), Data("source-1".utf8))
 
         try repository.recover()
+        try repository.removeLeftoverMedia()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
         reloaded = try repository.film(id: film.id)
         XCTAssertEqual(reloaded.savedCaptureCount, 0)
         XCTAssertFalse(try repository.assetExists(filmID: film.id, sequenceNumber: 1, kind: .source))
