@@ -300,7 +300,7 @@ struct RevealedPhoto: View {
                 image = decoded
                 if let decoded, decoded.size.height > 0 { aspect = decoded.size.width / decoded.size.height }
                 failed = decoded == nil
-            } catch { failed = true }
+            } catch { if !Task.isCancelled { failed = true } }
         }
         .onDisappear { if !keepsPictureOutOfSight { image = nil } }
         .accessibilityLabel("Developed photo \(sequence)")
@@ -363,7 +363,7 @@ private struct ZoomablePrint: View {
                 guard !Task.isCancelled else { return }
                 guard let image = decoded.0, let size = decoded.1 else { failed = true; return }
                 picture.show(data, image: image, printSize: size, reading: PrintZoomReading())
-            } catch { failed = true }
+            } catch { if !Task.isCancelled { failed = true } }
         }
         .onDisappear { picture.clear() }
     }

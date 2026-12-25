@@ -143,7 +143,11 @@ public actor FilmProcessor {
         try removeWork(filmID: filmID)
     }
 
+    /// The print with its saved edits, or with `recipe`. Every print waits its turn here, so one with its saved edits,
+    /// which only a view asks for, is not made once that view has gone. One with a `recipe` always is: `saveRecipe` must
+    /// finish once started.
     public func photo(filmID: UUID, sequence: Int, recipe: DarkroomRecipe? = nil) throws -> Data {
+        if recipe == nil { try Task.checkCancellation() }
         let film = try repository.film(id: filmID)
         let master = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)
         let selected = try recipe ?? repository.darkroomRecipe(filmID: filmID, sequence: sequence)
