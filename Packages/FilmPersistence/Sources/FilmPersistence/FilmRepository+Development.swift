@@ -92,7 +92,11 @@ extension FilmRepository {
             _ = try revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)
             try NativePhotoRenderer.validate(recipe, camera: film.camera, process: photoPrintProcess(filmID: filmID))
             try database.setValue(filmID: filmID, key: "recipe-\(sequence)", data: encoder.encode(recipe))
+            try database.enqueueDeletion(filmID: filmID, relativePath: thumbnailPath(filmID: filmID, sequence: sequence))
         }
+        // The edit is saved by now, so a thumbnail that cannot be removed must not fail it. It never shows again, since its
+        // name is the earlier edit's, and its removal stays owed.
+        try? finishPendingDeletions(filmID: filmID)
     }
 
     /// The print process the Film's Film Stock fixed at Load Film, which the Darkroom's controls and every print follow.

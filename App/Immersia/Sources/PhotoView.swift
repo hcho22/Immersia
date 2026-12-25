@@ -247,9 +247,6 @@ struct RevealedPhoto: View {
     /// The decoded print's width over its height, kept while the picture itself is let go out of sight.
     @State private var aspect: CGFloat?
 
-    /// The longest side the print is decoded to, in pixels.
-    private static let maximumPixels = 600
-
     /// What the shown picture depends on: a new print or an edit saved to it reloads it.
     private struct Load: Hashable {
         let revision: UUID
@@ -290,16 +287,10 @@ struct RevealedPhoto: View {
             failed = false
             guard !model.hiddenFilms.contains(filmID) else { image = nil; return }
             do {
-                let data = try await model.processor.photo(filmID: filmID, sequence: sequence)
+                let thumbnail = UIImage(cgImage: try await model.processor.thumbnail(filmID: filmID, sequence: sequence))
                 guard !Task.isCancelled, !model.hiddenFilms.contains(filmID) else { return }
-                let pixels = Self.maximumPixels
-                let decoded = await Task.detached(priority: .userInitiated) {
-                    DisplayPhoto.image(data, maximumPixels: pixels)
-                }.value
-                guard !Task.isCancelled else { return }
-                image = decoded
-                if let decoded, decoded.size.height > 0 { aspect = decoded.size.width / decoded.size.height }
-                failed = decoded == nil
+                image = thumbnail
+                aspect = thumbnail.size.width / thumbnail.size.height
             } catch { if !Task.isCancelled { failed = true } }
         }
         .onDisappear { if !keepsPictureOutOfSight { image = nil } }
