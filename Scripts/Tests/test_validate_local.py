@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest import mock
 
-from support import Sandbox, fixture
+from support import RECORDER, Sandbox, fixture
 
 SIMULATORS = {"IMMERSIA_WORKFLOW_SIMULATOR_UDID": "HARNESS-SIM", "IMMERSIA_SIMULATOR_UDID": "APP-SIM",
               "IMMERSIA_STOREKIT_SIMULATOR_UDID": "BILLING-SIM"}
@@ -41,33 +41,40 @@ MAC = [
 ]
 # The app's builds for simulators and devices, in the app part with the hosted tests (BILLING), which build on the
 # simulator build's DerivedData.
-APP_BUILDS = [
+SIMULATOR_BUILD = [
     "xcodebuild " + APP + " -destination generic/platform=iOS Simulator -derivedDataPath DerivedData/ValidationSimulator"
     " CODE_SIGNING_ALLOWED=NO build",
+]
+DEVICE_BUILD = [
     "xcodebuild " + APP + " -destination generic/platform=iOS -derivedDataPath DerivedData/ValidationDevice"
     " CODE_SIGNING_ALLOWED=NO build",
 ]
 # The Release builds run once the billing simulator's tests are over and it is shut down.
 RELEASE = ["verify-release-excludes-testing-unlock.sh"]
-HARNESS = [
-    "quiet-simulator.sh HARNESS-SIM",
+BUILD = " CODE_SIGNING_ALLOWED=NO build-for-testing"
+HARNESS_BUILD = (
     "xcodebuild -quiet -project Probes/PopulatedJournalHarness/PopulatedJournalHarness.xcodeproj"
     " -scheme PopulatedJournalHarness -derivedDataPath DerivedData/PopulatedJournalHarness"
-    " -destination platform=iOS Simulator,id=HARNESS-SIM -resultBundlePath DerivedData/Populated-<time>.xcresult "
-    + ALLOWANCE + " test",
+    " -destination platform=iOS Simulator,id=HARNESS-SIM")
+HARNESS = [
+    "quiet-simulator.sh HARNESS-SIM",
+    HARNESS_BUILD + BUILD,
+    HARNESS_BUILD + " -resultBundlePath DerivedData/Populated-<time>.xcresult " + ALLOWANCE + " test-without-building",
 ]
 PIN_APP = ["quiet-simulator.sh APP-SIM"]
-RENDER = [
-    "xcodebuild -quiet -scheme RenderCore -destination platform=iOS Simulator,id=APP-SIM"
-    " -derivedDataPath ../../DerivedData/RenderCoreSimulator"
-    " -resultBundlePath ../../DerivedData/RenderCore-<time>.xcresult -skip-testing:RenderCoreTests/LegacyLookTests"
-    " -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 CODE_SIGNING_ALLOWED=NO test",
+RENDER_BUILD = ("xcodebuild -quiet -scheme RenderCore -derivedDataPath ../../DerivedData/RenderCoreSimulator"
+                " -destination platform=iOS Simulator,id=APP-SIM")
+RENDER = PIN_APP + [
+    RENDER_BUILD + BUILD,
+    RENDER_BUILD + " -resultBundlePath ../../DerivedData/RenderCore-<time>.xcresult -skip-testing:RenderCoreTests/LegacyLookTests"
+    " -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 CODE_SIGNING_ALLOWED=NO test-without-building",
 ]
+SCREEN_BUILD = PIN_APP + ["xcodebuild " + SCREEN + BUILD]
 
 
-def light(selection):
+def light(selection, action="test"):
     return ["xcodebuild " + SCREEN + " -resultBundlePath DerivedData/Validation-<time>.xcresult " + selection + " "
-            + ALLOWANCE + " test"]
+            + ALLOWANCE + " " + action]
 
 
 EVERY_SCREEN_SUITE = "-only-testing:ImmersiaUITests"
@@ -90,32 +97,66 @@ BILLING = [
 ]
 # The mini-app: the App Clip's size check, which needs no simulator, then its own screen tests.
 CLIP_SIZE = ["verify-app-clip-size.sh"]
-CLIP_SCREEN = [
-    "xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme ImmersiaClip"
-    " -derivedDataPath DerivedData/MiniAppSimulator -destination platform=iOS Simulator,id=APP-SIM"
-    " -resultBundlePath DerivedData/MiniApp-<time>.xcresult -only-testing:ImmersiaClipUITests " + ALLOWANCE + " test",
-]
+CLIP = ("xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme ImmersiaClip"
+        " -derivedDataPath DerivedData/MiniAppSimulator -destination platform=iOS Simulator,id=APP-SIM")
+CLIP_BUILD = PIN_APP + [CLIP + BUILD]
+
+
+def clip_screen(action="test"):
+    return [CLIP + " -resultBundlePath DerivedData/MiniApp-<time>.xcresult -only-testing:ImmersiaClipUITests " + ALLOWANCE
+            + " " + action]
+
+
 VERSIONS = ["xcodebuild -version", "swift --version"]
-WHOLE = (VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + HARNESS + PIN_APP + RENDER
-         + light(EVERY_SCREEN_SUITE) + CLIP_SCREEN + DARK)
+WHOLE = (VERSIONS + BOOT_BILLING + SIMULATOR_BUILD + MAC + DEVICE_BUILD + BILLING + RELEASE + CLIP_SIZE + HARNESS + RENDER
+         + light(EVERY_SCREEN_SUITE) + clip_screen() + DARK)
 PARTS = {
-    "packages": VERSIONS + MAC + PIN_APP + RENDER,
+    "packages": VERSIONS + MAC + RENDER,
     "harness": VERSIONS + HARNESS,
-    "ui-text": VERSIONS + PIN_APP + light(TEXT_SIZES),
-    "ui-flows": VERSIONS + PIN_APP + light(OTHER_SUITES),
+    "ui-text": VERSIONS + SCREEN_BUILD + light(TEXT_SIZES, "test-without-building"),
+    "ui-flows": VERSIONS + SCREEN_BUILD + light(OTHER_SUITES, "test-without-building"),
     # The dark audits run in the app part, from the hosted tests' build, after the App Clip's screen tests, rather than
     # in ui-flows, which came within minutes of its 110-minute limit with them (Evidence/NativeApp/ui-flows-part-margin-096.md).
-    "app": VERSIONS + BOOT_BILLING + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + PIN_APP + CLIP_SCREEN + DARK,
+    "app": VERSIONS + BOOT_BILLING + SIMULATOR_BUILD + DEVICE_BUILD + BILLING + RELEASE + CLIP_SIZE + CLIP_BUILD
+           + clip_screen("test-without-building") + DARK,
 }
 
 
+# A boot that ends only once the build beside it has started, and such a build that ends only once its boot has. Either
+# fails after ten seconds alone. That build is of the tests for its simulator, or, beside the billing simulator, of the app.
+WAIT = """
+for _ in $(seq 100); do
+    ! grep -q "$awaited" "$STUB_STATE/commands" || exit 0
+    sleep 0.1
+done
+exit 1
+"""
+BOOT_BESIDE_A_BUILD = """
+awaited="id=$1 .*build-for-testing"
+[ "$1" != BILLING-SIM ] || awaited="generic/platform=iOS Simulator .*build"
+""" + WAIT
+BUILD_BESIDE_A_BOOT = """#!/bin/sh
+"$0-recorder" "$@"
+case "$*" in
+    *build-for-testing) awaited="quiet-simulator.sh $(echo "$*" | sed 's/.*id=\\([^ ]*\\).*/\\1/')" ;;
+    *"generic/platform=iOS Simulator"*) awaited="quiet-simulator.sh BILLING-SIM" ;;
+    *) exit 0 ;;
+esac
+""" + WAIT
+
+
 class ValidateLocalTests(unittest.TestCase):
-    def validate(self, part=None, simulators=SIMULATORS, xcodebuild_exits="0", failures="harness-film-card-tap", states=None):
+    def validate(self, part=None, simulators=SIMULATORS, xcodebuild_exits="0", failures="harness-film-card-tap", states=None,
+                 beside=False):
         sandbox = self.sandbox = Sandbox(self)
         sandbox.record_instead("verify-validation-parts.sh", "verify-requirement-map.sh", "verify-product-name.sh", "verify-web.sh",
                                "verify-document-package.sh",
-                               "verify-release-excludes-testing-unlock.sh", "verify-app-clip-size.sh",
-                               "quiet-simulator.sh")
+                               "verify-release-excludes-testing-unlock.sh", "verify-app-clip-size.sh")
+        sandbox.install(sandbox.path("Scripts", "quiet-simulator.sh"), RECORDER + (BOOT_BESIDE_A_BUILD if beside else ""))
+        if beside:
+            xcodebuild = os.path.join(sandbox.tools, "xcodebuild")
+            os.rename(xcodebuild, xcodebuild + "-recorder")
+            sandbox.install(xcodebuild, BUILD_BESIDE_A_BOOT)
         # The scripts' own tests are only recorded; the rerun check still runs for real.
         sandbox.install(os.path.join(sandbox.tools, "python3"), "#!/bin/sh\ncase \"$*\" in\n"
                         "    *unittest*) echo \"python3 $*\" >> \"$STUB_STATE/commands\" ;;\n"
@@ -127,6 +168,10 @@ class ValidateLocalTests(unittest.TestCase):
         result = sandbox.run(["sh", "Scripts/validate-local.sh"], fixture(failures),
                              xcodebuild_exits=xcodebuild_exits, environment=environment)
         commands = [re.sub(r"\d{8}T\d{6}Z", "<time>", command).rstrip() for command in sandbox.calls("commands")]
+        # A boot and the build beside it start at once, so either may be recorded first.
+        for i, (first, second) in enumerate(zip(commands, commands[1:])):
+            if first.endswith(("NO build", "build-for-testing")) and second.startswith("quiet-simulator.sh"):
+                commands[i:i + 2] = [second, first]
         return result, commands
 
     def test_with_no_part_named_it_runs_everything_in_its_one_order(self):
@@ -140,8 +185,8 @@ class ValidateLocalTests(unittest.TestCase):
         result, commands = self.validate(simulators=shared, states={"STUB_SHUTDOWN": "APP-SIM BILLING-SIM"})
         self.assertEqual(result.returncode, 0, result.stderr)
         harness = [command.replace("HARNESS-SIM", "APP-SIM") for command in HARNESS]
-        self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + harness
-                         + PIN_APP + RENDER + light(EVERY_SCREEN_SUITE) + CLIP_SCREEN + DARK)
+        self.assertEqual(commands, VERSIONS + BOOT_BILLING + SIMULATOR_BUILD + MAC + DEVICE_BUILD + BILLING + RELEASE + CLIP_SIZE
+                         + harness + RENDER + light(EVERY_SCREEN_SUITE) + clip_screen() + DARK)
         # It stays booted between the two, and is shut down once, at the end.
         self.assertEqual(self.simulator_calls("shutdown"), ["shutdown BILLING-SIM", "shutdown APP-SIM"])
         self.assertEqual(self.simulator_calls("shutdown", "ui")[-1], "shutdown APP-SIM")
@@ -154,9 +199,14 @@ class ValidateLocalTests(unittest.TestCase):
                 self.assertEqual(commands, expected)
 
     def test_the_five_parts_together_run_what_the_whole_runs(self):
-        setup = set(VERSIONS + PIN_APP)
+        built_beside_the_boot = (light(TEXT_SIZES, "test-without-building") + light(OTHER_SUITES, "test-without-building")
+                                 + clip_screen("test-without-building"))
+        # A part builds a test run's tests while its simulator boots; the whole, whose simulator is up by then, lets the
+        # run build them.
+        setup = set(VERSIONS + SCREEN_BUILD + CLIP_BUILD)
         whole = [command for command in WHOLE if command not in setup]
-        parts = [command for expected in PARTS.values() for command in expected if command not in setup]
+        parts = [command.replace(" test-without-building", " test") if command in built_beside_the_boot else command
+                 for expected in PARTS.values() for command in expected if command not in setup]
         self.assertEqual(len(parts), len(set(parts)), "no test run belongs to two parts")
         # The whole runs the app's screen tests in one run; ui-text and ui-flows split that run by suite.
         self.assertEqual(set(whole) - set(parts), set(light(EVERY_SCREEN_SUITE)))
@@ -165,7 +215,7 @@ class ValidateLocalTests(unittest.TestCase):
     def test_run_whole_without_simulators_it_runs_the_mac_share_alone(self):
         result, commands = self.validate(simulators={})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(commands, VERSIONS + MAC + APP_BUILDS + RELEASE + CLIP_SIZE)
+        self.assertEqual(commands, VERSIONS + SIMULATOR_BUILD + MAC + DEVICE_BUILD + RELEASE + CLIP_SIZE)
 
     def test_the_part_and_simulators_of_the_job_running_these_tests_do_not_reach_them(self):
         # The packages part runs these tests with its own part and simulator in the environment.
@@ -173,7 +223,7 @@ class ValidateLocalTests(unittest.TestCase):
         with mock.patch.dict(os.environ, job):
             result, commands = self.validate(simulators={})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(commands, VERSIONS + MAC + APP_BUILDS + RELEASE + CLIP_SIZE)
+        self.assertEqual(commands, VERSIONS + SIMULATOR_BUILD + MAC + DEVICE_BUILD + RELEASE + CLIP_SIZE)
 
     def test_a_named_part_refuses_to_run_without_its_simulator(self):
         for part, missing in (("packages", "IMMERSIA_SIMULATOR_UDID"), ("harness", "IMMERSIA_WORKFLOW_SIMULATOR_UDID"),
@@ -217,23 +267,41 @@ class ValidateLocalTests(unittest.TestCase):
         self.assertEqual(self.simulator_calls("shutdown"), ["shutdown BILLING-SIM"])
 
     def test_a_failed_validation_shuts_down_what_it_booted(self):
-        for part, booted, exits in (("harness", "HARNESS-SIM", "0 65"), ("app", "BILLING-SIM", "0 65"), ("ui-text", "APP-SIM", "0 65")):
-            with self.subTest(part):
+        # A part's build of its tests is its second xcodebuild call, after the version, and their run is its third.
+        for part, booted, exits in (("harness", "HARNESS-SIM", "0 65"), ("harness", "HARNESS-SIM", "0 0 65"),
+                                    ("app", "BILLING-SIM", "0 65"), ("ui-text", "APP-SIM", "0 65"),
+                                    ("ui-text", "APP-SIM", "0 0 65")):
+            with self.subTest(part, exits=exits):
                 result, _ = self.validate(part, xcodebuild_exits=exits, failures="app-start-a-film-tap-and-a-timeout",
                                           states={"STUB_SHUTDOWN": "HARNESS-SIM APP-SIM BILLING-SIM"})
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(self.simulator_calls("shutdown"), ["shutdown " + booted])
 
+    # The captain, 2026-12-25: "Find places to break things up and parallelize."
+    def test_a_part_builds_its_tests_while_its_simulator_boots(self):
+        for part in ("packages", "harness", "ui-text", "ui-flows", "app"):
+            with self.subTest(part):
+                result, commands = self.validate(part, beside=True)
+                self.assertEqual(result.returncode, 0, "a simulator booted with no build beside it")
+                self.assertEqual(commands, PARTS[part])
+
+    def test_a_build_that_fails_beside_the_boot_ends_the_part_before_any_test(self):
+        for part, tests in (("harness", HARNESS), ("ui-text", PARTS["ui-text"][len(VERSIONS):])):
+            with self.subTest(part):
+                result, commands = self.validate(part, xcodebuild_exits="0 65")
+                self.assertEqual(result.returncode, 65)
+                self.assertEqual(commands, VERSIONS + tests[:2])
+
     def test_a_failure_no_record_excuses_stops_validation_there(self):
-        # Run whole, the harness run is the fifth xcodebuild call, after the version, the two app builds and the
-        # hosted tests.
-        result, commands = self.validate(xcodebuild_exits="0 0 0 0 65", failures="app-start-a-film-tap-and-a-timeout")
+        # Run whole, the harness run is the sixth xcodebuild call, after the version, the two app builds, the hosted
+        # tests and the harness's build.
+        result, commands = self.validate(xcodebuild_exits="0 0 0 0 0 65", failures="app-start-a-film-tap-and-a-timeout")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Populated failed, and the simulator's log and the result bundle do not excuse every failed test", result.stderr)
-        self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + HARNESS)
+        self.assertEqual(commands, VERSIONS + BOOT_BILLING + SIMULATOR_BUILD + MAC + DEVICE_BUILD + BILLING + RELEASE + CLIP_SIZE + HARNESS)
 
     def test_a_run_that_passed_through_a_rerun_says_so_last(self):
-        sandbox_result, commands = self.validate("harness", xcodebuild_exits="0 65 0")
+        sandbox_result, commands = self.validate("harness", xcodebuild_exits="0 0 65 0")
         self.assertEqual(sandbox_result.returncode, 0, sandbox_result.stderr)
         self.assertEqual(len([command for command in commands if "Populated-" in command]), 2)
         said = sandbox_result.stdout.strip().splitlines()
