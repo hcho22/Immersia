@@ -46,6 +46,7 @@ final class GroupFilmsTests: XCTestCase {
     private var groupFilms: GroupFilms!
     private var identities: MemoryGuestIdentityStore!
     private var server: DebugHostingServer!
+    private var hosting: HostingSession!
 
     override func setUp() async throws {
         base = FileManager.default.temporaryDirectory.appending(path: "GroupFilmsTests-\(UUID().uuidString)")
@@ -56,8 +57,8 @@ final class GroupFilmsTests: XCTestCase {
         server.events = backend
         network = Network(server)
         let signIn = DebugHostSignIn(server: server, signedIn: false)
-        let hosting = HostingSession(signIn: signIn, functions: network,
-                                     defaults: UserDefaults(suiteName: "GroupFilmsTests-\(UUID().uuidString)")!)
+        hosting = HostingSession(signIn: signIn, functions: network,
+                                 defaults: UserDefaults(suiteName: "GroupFilmsTests-\(UUID().uuidString)")!)
         groupFilms = try GroupFilmsSetup.make(hosting: hosting, folder: GroupFilmsFolder(url: base, isShared: false), identities: identities,
                                               joinHost: DebugGroupFilms.joinHost, supportAddress: nil)
     }
@@ -86,6 +87,28 @@ final class GroupFilmsTests: XCTestCase {
         let receiver = try await groupFilms.rolls.trial.receiver(filmID: filmID)
         try await receiver.commit(.photoSaved(source))
         groupFilms.rolls.refresh()
+    }
+
+    /// The Group Films with the shooting screen's camera allowed, on a simulator that has none: opening it attaches the
+    /// Roll's capture backend and then fails.
+    private func withACamera() throws -> GroupFilms {
+        let root = base.appending(path: "WithACamera", directoryHint: .isDirectory)
+        let rolls = try JournalModel(root: root, trialStore: NoTrialStore(), cameraAuthorizer: SyntheticCamera(granted: true),
+                                     subscriptions: nil)
+        return GroupFilms(server: EventServer(functions: hosting.functions), hosting: hosting, rolls: rolls, rollsRoot: root,
+                          queue: try UploadQueue(directory: base.appending(path: "WithACamera-Uploads")),
+                          folder: GroupFilmsFolder(url: base, isShared: false), identities: identities,
+                          joinHost: DebugGroupFilms.joinHost, supportAddress: nil, functions: hosting.functions)
+    }
+
+    /// A picture as the camera leaves it behind the shutter: on disk beside its record, and not saved.
+    private func leaveOnePictureWaiting(_ filmID: UUID) async throws -> CapturedMediaFiles {
+        let film = try XCTUnwrap(groupFilms.rolls.film(filmID))
+        do { try await groupFilms.rolls.capture.open(film: film, model: groupFilms.rolls); XCTFail("The simulator has no camera") }
+        catch let error as NativeCaptureError where error == .notRunning || error == .configurationFailed { }
+        let staging = try CapturedMediaFiles(directory: groupFilms.rolls.repository.captureStagingDirectory(filmID: filmID))
+        _ = try staging.savePhoto(syntheticPhoto(), id: UUID())
+        return staging
     }
 
     private func source(_ filmID: UUID, _ sequence: Int) throws -> StoredMediaAsset? {
@@ -130,6 +153,28 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertNil(groupFilms.place(eventID)?.pendingWithdrawal)
         XCTAssertTrue(network.paths.withLock { $0.contains("joining:withdraw") })
         XCTAssertEqual(groupFilms.rolls.film(filmID)?.remainingExposures, 26, "No exposure comes back")
+    }
+
+    /// Pictures wait behind the shutter to be saved, so the last ones can still wait when the camera closes. Withdraw takes
+    /// every picture the guest took, and the pictures that are sent include them
+    /// (`Evidence/NativeApp/shutter-ready-126.md`).
+    func testPicturesStillWaitingToBeSavedAreWithdrawnOrSentWithTheOthers() async throws {
+        groupFilms = try withACamera()
+        let (eventID, filmID) = try await joined()
+        network.offline.withLock { $0 = true }
+        try await shoot(filmID)
+        _ = try await leaveOnePictureWaiting(filmID)
+        await groupFilms.developPending()
+        XCTAssertEqual(groupFilms.waiting[eventID], 2, "The picture that waited is sent too")
+
+        let staging = try await leaveOnePictureWaiting(filmID)
+        await groupFilms.withdraw(eventID)
+        XCTAssertEqual(groupFilms.place(eventID)?.pendingWithdrawal, 3, "The server is told of every picture taken")
+        XCTAssertEqual(groupFilms.rolls.film(filmID)?.captures.map(\.revealState),
+                       [.discardedPlaceholder, .discardedPlaceholder, .discardedPlaceholder])
+        XCTAssertEqual(try staging.pendingRecords(), [])
+        await groupFilms.developPending()
+        XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0, "Nothing withdrawn is sent after all")
     }
 
     func testARemovedGuestsPhoneDeletesItsWaitingPicturesWhenItNextComesOnline() async throws {

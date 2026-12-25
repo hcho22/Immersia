@@ -422,6 +422,8 @@ final class GroupFilms {
     /// Instant prints, are deleted at once, offline included; the server is told now or when the phone is next online.
     func withdraw(_ eventID: String) async {
         guard let place = place(eventID), let filmID = place.rollFilmID else { return }
+        // A picture still waiting to be saved would otherwise be saved after the count, and sent.
+        await finishSaves(of: filmID)
         let used = rolls.film(filmID)?.captures.count ?? 0
         await retireLocally(place, throughExposure: used)
         update(eventID) { $0.pendingWithdrawal = max($0.pendingWithdrawal ?? 0, used) }
@@ -652,6 +654,7 @@ final class GroupFilms {
         guard let place = place(eventID) else { return }
         _ = try? await queue.removeAll(eventID: eventID)
         if let filmID = place.rollFilmID, rolls.film(filmID) != nil {
+            try? await rolls.capture.cancelForPrivacy(filmID: filmID)
             try? await rolls.trial.deleteFilm(filmID: filmID, processor: rolls.processor)
         }
         places.removeAll { $0.eventID == eventID }
@@ -675,9 +678,19 @@ final class GroupFilms {
         }
     }
 
+    /// The last pictures can still be waiting to be saved when the camera closes. One that cannot be saved waits for its
+    /// retry, and the saved ones go on without it.
+    private func finishSaves(of filmID: UUID) async {
+        guard rolls.capture.filmID == filmID else { return }
+        try? await rolls.capture.finishSaves(filmID: filmID)
+        rolls.refresh()
+    }
+
     func developPending() async {
         for place in places {
-            guard let filmID = place.rollFilmID, let film = rolls.film(filmID), place.place != .removed else { continue }
+            guard let filmID = place.rollFilmID, place.place != .removed else { continue }
+            if !rolls.capture.presented { await finishSaves(of: filmID) }
+            guard let film = rolls.film(filmID) else { continue }
             let instant = film.camera.revealRule == .instantPerExposure
             for capture in film.captures where !capture.isDiscarded {
                 guard active, !rolls.capture.presented, !Task.isCancelled else { return }
