@@ -54,10 +54,11 @@ final class AlbumPageTests: XCTestCase {
         try await wait(for: "the first picture is shown") {
             FileManager.default.fileExists(atPath: groupFilms.albumCopies.file("picture-1", eventID: summary.eventId).path)
         }
-        XCTAssertEqual(server.given.withLock { $0 }, 60)
-        // 200 places of at least 104 points, however many fit in a row.
+        // 200 places of at least 104 points, however many fit in a row. A cell asks for its picture before iOS has given
+        // the page its new height.
         let row = floor((scroll.bounds.width + 6) / 110)
-        XCTAssertGreaterThan(scroll.contentSize.height, 200 / row * 104, "the page is as long as the whole album from the start")
+        try await wait(for: "the page is as long as the whole album from the start") { scroll.contentSize.height > 200 / row * 104 }
+        XCTAssertEqual(server.given.withLock { $0 }, 60)
         scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentSize.height - scroll.bounds.height), animated: false)
         try await wait(for: "the last picture is shown") {
             FileManager.default.fileExists(atPath: groupFilms.albumCopies.file("picture-200", eventID: summary.eventId).path)

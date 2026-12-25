@@ -87,6 +87,16 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: copies.appending(path: event).path), "copies left: \(kept)", line: line)
     }
 
+    /// Does this and waits until the app has looked through the copies because of it, which takes away those of an event
+    /// this phone does not hold: a copy still there then was meant to stay.
+    private func whileTheCopiesAreLookedThrough(_ work: () async throws -> Void) async throws {
+        let leftBehind = copies.appending(path: "event-left-behind", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: leftBehind, withIntermediateDirectories: true)
+        try await work()
+        for _ in 0..<1_000 where FileManager.default.fileExists(atPath: leftBehind.path) { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copies.path), [event])
+    }
+
     func testTheyGoWhenTheGuestLeavesAndNoneIsKeptAfterThat() async throws {
         try await openAlbum()
         await groupFilms.leave(event)
@@ -196,19 +206,15 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
     func testTheyStayWithTheEventAndALaunchDeletesWhatAStopLeftBehind() async throws {
         try await openAlbum()
         await groupFilms.refresh()
-        let leftBehind = copies.appending(path: "event-left-behind", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: leftBehind, withIntermediateDirectories: true)
-        try launch()
-        for _ in 0..<1_000 where FileManager.default.fileExists(atPath: leftBehind.path) { try await Task.sleep(for: .milliseconds(5)) }
+        try await whileTheCopiesAreLookedThrough { try launch() }
         await groupFilms.albumCopies.trim()
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copies.path), [event])
         XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
     }
 
     /// A launch keeps the signed-in Host's copies too, before the sign-in service has answered.
     func testTheyStayWhenTheHostLaunchesTheAppAgain() async throws {
         try await openAlbum(asGuest: false, isHost: true)
-        try launch()
+        try await whileTheCopiesAreLookedThrough { try launch() }
         await groupFilms.albumCopies.trim()
         XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
     }
@@ -218,8 +224,8 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         try await openAlbum(asGuest: false)
         var place = try XCTUnwrap(groupFilms.place(event))
         place.asGuest = true
-        groupFilms.adoptForTesting(place)
-        await hosting.signOut()
+        try await whileTheCopiesAreLookedThrough { groupFilms.adoptForTesting(place) }
+        try await whileTheCopiesAreLookedThrough { await hosting.signOut() }
         await groupFilms.albumCopies.trim()
         XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
     }

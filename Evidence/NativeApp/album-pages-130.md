@@ -157,7 +157,7 @@ With small pictures the whole of it ran to its end: all 5,400 were saved in the 
 - `AlbumPicturesTests` holds the number of questions to the server and what each asked for: one page to open, one address to save one picture, 20 at a time to save them all, 60 for a page left open, and none again when a reply is slower than its addresses last.
   It also holds the numbers after a late picture, the gap on a page read before, the page that comes by itself after a lost connection, and the older server.
 - `EventClientTests` holds the fall back to the whole album to a first page the server failed, and to nothing else.
-- `LocalBackendTests` reads two pages and an address from the real functions with the app's own client.
+- `LocalBackendTests` has the app's own client ask the real functions for a first page, a later one and addresses before the reveal, and each is refused as sealed; the runs above read a revealed album from them with the same client.
 - `AlbumPageTests` opens the section itself with 200 pictures: it is as long as the album from the start, with 60 of them read, and the rest come as it is scrolled.
 - `AlbumCopiesOnThePhoneTests` holds the copies to the same rule for an answer with addresses as for the album.
 - Each was run against code with its rule taken out and failed there, and then ran ten times in a row.
