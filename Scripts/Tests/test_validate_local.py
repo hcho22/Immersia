@@ -1,6 +1,7 @@
-"""Scripts/validate-local.sh: what each part runs, and that the five parts together run what the whole does."""
+"""Scripts/validate-local.sh: what each part runs, and that the six parts together run what the whole does."""
 import os
 import re
+import shutil
 import sys
 import unittest
 from unittest import mock
@@ -13,14 +14,19 @@ APP = "-quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia"
 ALLOWANCE = "-test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO"
 SCREEN = APP + " -derivedDataPath DerivedData/ValidationSimulator -destination platform=iOS Simulator,id=APP-SIM"
 
+# The documents part runs on Linux on CI, so it names no Xcode and no Swift.
+DOCUMENTS = [
+    "verify-requirement-map.sh",
+    "verify-product-name.sh",
+    "verify-web.sh",
+    "python3 -B -m unittest discover -s Scripts/Tests -p test_verify_web.py",
+    "verify-document-package.sh",
+]
 # The captain, 2026-12-24: use less compute. One build folder for all, optimized, with the assertions kept.
 PACKAGE_BUILD = " --scratch-path DerivedData/Packages -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug"
 MAC = [
     "python3 -B -m unittest discover -s Scripts/Tests",
     "verify-validation-parts.sh",
-    "verify-requirement-map.sh",
-    "verify-product-name.sh",
-    "verify-web.sh",
     "swift test --package-path Packages/FilmDomain" + PACKAGE_BUILD,
     "swift test --package-path Packages/MediaCatalog" + PACKAGE_BUILD,
     "swift test --package-path Packages/RenderFixtures" + PACKAGE_BUILD,
@@ -33,7 +39,6 @@ MAC = [
     "swift test --package-path Probes/TrialCommitStudy" + PACKAGE_BUILD,
     "swift test --package-path Probes/DevelopmentProcessExit" + PACKAGE_BUILD,
     "swift build --package-path Probes/AssetReviewGenerator" + PACKAGE_BUILD,
-    "verify-document-package.sh",
     "npm ci --prefix Backend --no-audit --no-fund",
     "npm run --prefix Backend typecheck",
     "npm test --prefix Backend",
@@ -96,9 +101,10 @@ CLIP_SCREEN = [
     " -resultBundlePath DerivedData/MiniApp-<time>.xcresult -only-testing:ImmersiaClipUITests " + ALLOWANCE + " test",
 ]
 VERSIONS = ["xcodebuild -version", "swift --version"]
-WHOLE = (VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + HARNESS + PIN_APP + RENDER
+WHOLE = (DOCUMENTS + VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + HARNESS + PIN_APP + RENDER
          + light(EVERY_SCREEN_SUITE) + CLIP_SCREEN + DARK)
 PARTS = {
+    "documents": DOCUMENTS,
     "packages": VERSIONS + MAC + PIN_APP + RENDER,
     "harness": VERSIONS + HARNESS,
     "ui-text": VERSIONS + PIN_APP + light(TEXT_SIZES),
@@ -110,7 +116,8 @@ PARTS = {
 
 
 class ValidateLocalTests(unittest.TestCase):
-    def validate(self, part=None, simulators=SIMULATORS, xcodebuild_exits="0", failures="harness-film-card-tap", states=None):
+    def validate(self, part=None, simulators=SIMULATORS, xcodebuild_exits="0", failures="harness-film-card-tap", states=None,
+                 shell="sh"):
         sandbox = self.sandbox = Sandbox(self)
         sandbox.record_instead("verify-validation-parts.sh", "verify-requirement-map.sh", "verify-product-name.sh", "verify-web.sh",
                                "verify-document-package.sh",
@@ -124,7 +131,7 @@ class ValidateLocalTests(unittest.TestCase):
         environment = dict(simulators, **(states or {}))
         if part:
             environment["IMMERSIA_VALIDATE_PART"] = part
-        result = sandbox.run(["sh", "Scripts/validate-local.sh"], fixture(failures),
+        result = sandbox.run([shell, "Scripts/validate-local.sh"], fixture(failures),
                              xcodebuild_exits=xcodebuild_exits, environment=environment)
         commands = [re.sub(r"\d{8}T\d{6}Z", "<time>", command).rstrip() for command in sandbox.calls("commands")]
         return result, commands
@@ -140,7 +147,7 @@ class ValidateLocalTests(unittest.TestCase):
         result, commands = self.validate(simulators=shared, states={"STUB_SHUTDOWN": "APP-SIM BILLING-SIM"})
         self.assertEqual(result.returncode, 0, result.stderr)
         harness = [command.replace("HARNESS-SIM", "APP-SIM") for command in HARNESS]
-        self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + harness
+        self.assertEqual(commands, DOCUMENTS + VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + harness
                          + PIN_APP + RENDER + light(EVERY_SCREEN_SUITE) + CLIP_SCREEN + DARK)
         # It stays booted between the two, and is shut down once, at the end.
         self.assertEqual(self.simulator_calls("shutdown"), ["shutdown BILLING-SIM", "shutdown APP-SIM"])
@@ -153,7 +160,7 @@ class ValidateLocalTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(commands, expected)
 
-    def test_the_five_parts_together_run_what_the_whole_runs(self):
+    def test_the_six_parts_together_run_what_the_whole_runs(self):
         setup = set(VERSIONS + PIN_APP)
         whole = [command for command in WHOLE if command not in setup]
         parts = [command for expected in PARTS.values() for command in expected if command not in setup]
@@ -162,10 +169,17 @@ class ValidateLocalTests(unittest.TestCase):
         self.assertEqual(set(whole) - set(parts), set(light(EVERY_SCREEN_SUITE)))
         self.assertEqual(set(parts) - set(whole), set(light(TEXT_SIZES) + light(OTHER_SUITES)))
 
+    @unittest.skipUnless(shutil.which("dash"), "dash, the shell the documents part's runner uses for sh, is not installed")
+    def test_the_documents_part_runs_the_same_in_its_runners_shell(self):
+        # The captain, 2026-12-24: use less compute. A documents-only pull request needs no Mac.
+        result, commands = self.validate("documents", simulators={}, shell="dash")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(commands, DOCUMENTS)
+
     def test_run_whole_without_simulators_it_runs_the_mac_share_alone(self):
         result, commands = self.validate(simulators={})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(commands, VERSIONS + MAC + APP_BUILDS + RELEASE + CLIP_SIZE)
+        self.assertEqual(commands, DOCUMENTS + VERSIONS + MAC + APP_BUILDS + RELEASE + CLIP_SIZE)
 
     def test_the_part_and_simulators_of_the_job_running_these_tests_do_not_reach_them(self):
         # The packages part runs these tests with its own part and simulator in the environment.
@@ -173,7 +187,7 @@ class ValidateLocalTests(unittest.TestCase):
         with mock.patch.dict(os.environ, job):
             result, commands = self.validate(simulators={})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(commands, VERSIONS + MAC + APP_BUILDS + RELEASE + CLIP_SIZE)
+        self.assertEqual(commands, DOCUMENTS + VERSIONS + MAC + APP_BUILDS + RELEASE + CLIP_SIZE)
 
     def test_a_named_part_refuses_to_run_without_its_simulator(self):
         for part, missing in (("packages", "IMMERSIA_SIMULATOR_UDID"), ("harness", "IMMERSIA_WORKFLOW_SIMULATOR_UDID"),
@@ -230,7 +244,7 @@ class ValidateLocalTests(unittest.TestCase):
         result, commands = self.validate(xcodebuild_exits="0 0 0 0 65", failures="app-start-a-film-tap-and-a-timeout")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Populated failed, and the simulator's log and the result bundle do not excuse every failed test", result.stderr)
-        self.assertEqual(commands, VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + HARNESS)
+        self.assertEqual(commands, DOCUMENTS + VERSIONS + BOOT_BILLING + MAC + APP_BUILDS + BILLING + RELEASE + CLIP_SIZE + HARNESS)
 
     def test_a_run_that_passed_through_a_rerun_says_so_last(self):
         sandbox_result, commands = self.validate("harness", xcodebuild_exits="0 65 0")

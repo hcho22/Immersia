@@ -1,18 +1,18 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-# Validation runs whole when IMMERSIA_VALIDATE_PART is unset, as on a Mac here. CI runs it as five parts side by
-# side, one per job (.github/workflows/native.yml): packages, harness, ui-text, ui-flows and app.
+# Validation runs whole when IMMERSIA_VALIDATE_PART is unset, as on a Mac here. CI runs it as six parts side by
+# side, one per job (.github/workflows/native.yml): documents, packages, harness, ui-text, ui-flows and app.
 # Scripts/validation-parts.sh says what each part holds. A named part needs its simulators; run whole, a phase
 # whose simulator is not given is skipped.
 part=${IMMERSIA_VALIDATE_PART:-all}
 case "$part" in
-    all) ;;
+    all|documents) ;;
     app) : "${IMMERSIA_SIMULATOR_UDID:?the app part needs IMMERSIA_SIMULATOR_UDID}" \
            "${IMMERSIA_STOREKIT_SIMULATOR_UDID:?the app part needs IMMERSIA_STOREKIT_SIMULATOR_UDID}" ;;
     harness) : "${IMMERSIA_WORKFLOW_SIMULATOR_UDID:?the harness part needs IMMERSIA_WORKFLOW_SIMULATOR_UDID}" ;;
     packages|ui-text|ui-flows) : "${IMMERSIA_SIMULATOR_UDID:?the $part part needs IMMERSIA_SIMULATOR_UDID}" ;;
-    *) echo "validate-local: unknown IMMERSIA_VALIDATE_PART \"$part\" (packages, harness, ui-text, ui-flows or app)" >&2; exit 2 ;;
+    *) echo "validate-local: unknown IMMERSIA_VALIDATE_PART \"$part\" (documents, packages, harness, ui-text, ui-flows or app)" >&2; exit 2 ;;
 esac
 . Scripts/validation-parts.sh
 . Scripts/simulators.sh
@@ -67,6 +67,16 @@ finish() {
     fi
 }
 trap finish EXIT
+if runs documents; then
+    # CI runs this part on Linux, so nothing in it may need a Mac's tools.
+    sh Scripts/verify-requirement-map.sh
+    sh Scripts/verify-product-name.sh
+    sh Scripts/verify-web.sh
+    # That check's own tests try it on copies of the site, so a change to the site alone runs them too.
+    python3 -B -m unittest discover -s Scripts/Tests -p test_verify_web.py
+    sh Scripts/verify-document-package.sh
+fi
+[ "$part" != documents ] || exit 0
 xcodebuild -version
 swift --version
 if runs app && [ -n "${IMMERSIA_STOREKIT_SIMULATOR_UDID:-}" ]; then
@@ -82,9 +92,6 @@ if runs packages; then
     # The scripts' own tests, then the guard that holds every test target to a part.
     python3 -B -m unittest discover -s Scripts/Tests
     sh Scripts/verify-validation-parts.sh
-    sh Scripts/verify-requirement-map.sh
-    sh Scripts/verify-product-name.sh
-    sh Scripts/verify-web.sh
     # One build folder for all of them, so a package that others use is compiled once, and Swift's optimizer on, as in
     # the app that ships: the render tests spend most of an unoptimized run in the tests' own loops over pixels. The
     # assertions an optimized build leaves out are kept (Evidence/NativeApp/shared-package-build-112.md).
@@ -98,7 +105,6 @@ if runs packages; then
     for probe in $built_probes; do
         swift build --package-path "Probes/$probe" "$@"
     done
-    sh Scripts/verify-document-package.sh
     # The v2 backend's tests run against local stand-ins only (MinIO for R2, doubles for Clerk and Apple's push
     # service, Convex's open-source local backend); nothing reaches a real service.
     npm ci --prefix "$backend" --no-audit --no-fund
