@@ -7,9 +7,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A pull request's newer commit cancels the run of the one it replaces, whose result nobody reads, and gives back its
+# Macs and its places in GitHub's queue. Each push to main keeps a run of its own, so a break there still names its
+# merge (Evidence/NativeApp/superseded-runs-105.md).
+concurrency:
+  group: native-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # Which parts this change needs: all five, or the packages part alone for a pull request that changes only
-  # Markdown, or only the product site in Web/ and Markdown (Scripts/validation-scope.sh). Every push to main runs all five.
+  # documents, or only the product site in Web/ and documents (Scripts/validation-scope.sh). Every push to main runs all five.
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5
