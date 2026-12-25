@@ -11,14 +11,27 @@ public enum EventCaller: Equatable, Sendable {
 public actor GuestSessions {
     private let functions: any ServerFunctions
     private var tokens: [String: (token: String, expiresAt: Date)] = [:]
+    /// The session being started for an event, which every call that needs its token meanwhile waits for.
+    private var starting: [String: Task<Result<String, ServerError>, Never>] = [:]
 
     public init(functions: any ServerFunctions) {
         self.functions = functions
     }
 
-    /// A current token for the event, from the cache or a new session.
+    /// A current token for the event, from the cache or a new session, one for all who ask at once.
     public func token(eventID: String, identity: GuestIdentity) async throws(ServerError) -> String {
         if let held = tokens[eventID], held.expiresAt.timeIntervalSinceNow > 60 { return held.token }
+        if let started = starting[eventID] { return try await started.value.get() }
+        // A task of its own, so a caller that is cancelled does not take the session from the others.
+        let start = Task { () async -> Result<String, ServerError> in
+            do throws(ServerError) { return .success(try await self.start(eventID: eventID, identity: identity)) } catch { return .failure(error) }
+        }
+        starting[eventID] = start
+        defer { starting[eventID] = nil }
+        return try await start.value.get()
+    }
+
+    private func start(eventID: String, identity: GuestIdentity) async throws(ServerError) -> String {
         let reply = try await functions.call(.mutation, "guests:startSession", [
             "publicId": .string(identity.publicId), "secret": .string(identity.secret), "eventId": .string(eventID),
         ])
@@ -33,8 +46,9 @@ public actor GuestSessions {
         tokens[eventID] = (token, expiresAt)
     }
 
-    public func forget(eventID: String) {
-        tokens[eventID] = nil
+    /// Forgets a token the server refused, unless a new one has taken its place since.
+    public func forget(_ token: String, eventID: String) {
+        if tokens[eventID]?.token == token { tokens[eventID] = nil }
     }
 }
 
@@ -257,11 +271,12 @@ public struct EventServer: Sendable {
         var args = extra
         args["eventId"] = .string(eventID)
         guard case .guest(let identity) = caller else { return try await functions.call(kind, path, args) }
-        args["guestToken"] = .string(try await sessions.token(eventID: eventID, identity: identity))
+        let token = try await sessions.token(eventID: eventID, identity: identity)
+        args["guestToken"] = .string(token)
         do {
             return try await functions.call(kind, path, args)
         } catch .refused(.guestTokenRefused) {
-            await sessions.forget(eventID: eventID)
+            await sessions.forget(token, eventID: eventID)
             args["guestToken"] = .string(try await sessions.token(eventID: eventID, identity: identity))
             return try await functions.call(kind, path, args)
         }
