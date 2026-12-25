@@ -75,6 +75,8 @@ final class GroupFilms {
     /// Trial store that refuses every use, so a Roll can never start, use or block the Trial (V2-FR-07).
     let rolls: JournalModel
     let queue: UploadQueue
+    /// The viewing copies of the albums opened on this phone. Nothing else keeps other people's pictures here.
+    let albumCopies: AlbumCopies
     let joinHost: String?
     let supportAddress: String?
     /// Where `rolls` keeps its Films.
@@ -121,13 +123,14 @@ final class GroupFilms {
     var shootOnArrival: String?
 
     init(server: EventServer, hosting: HostingSession, rolls: JournalModel, rollsRoot: URL, queue: UploadQueue,
-         folder: GroupFilmsFolder, identities: any GuestIdentityStoring, miniAppIdentities: (any GuestIdentityStoring)? = nil,
+         albumCopies: AlbumCopies, folder: GroupFilmsFolder, identities: any GuestIdentityStoring, miniAppIdentities: (any GuestIdentityStoring)? = nil,
          joinHost: String?, supportAddress: String?, functions: any ServerFunctions) {
         self.server = server
         self.hosting = hosting
         self.rolls = rolls
         self.rollsRoot = rollsRoot
         self.queue = queue
+        self.albumCopies = albumCopies
         self.joinHost = joinHost
         self.supportAddress = supportAddress
         self.identities = identities
@@ -137,6 +140,10 @@ final class GroupFilms {
         self.uploader = PictureUploader(functions: functions)
         places = (try? JSONDecoder().decode([LocalPlace].self, from: Data(contentsOf: placesURL))) ?? []
         hosting.accountDeleted = { [weak self] in self?.accountDeleted() }
+        hosting.accountLeft = { [weak self] in self?.dropAlbumCopies() }
+        // What a stop left behind before an event's copies were deleted goes now.
+        dropAlbumCopies()
+        Task { [albumCopies] in await albumCopies.trim() }
         recovering = Task { [rolls] in await rolls.recoverAtLaunch() }
     }
 
@@ -152,12 +159,26 @@ final class GroupFilms {
     }
 
     private func save() {
+        dropAlbumCopies()
         do {
             try FileManager.default.createDirectory(at: placesURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(places).write(to: placesURL, options: .atomic)
         } catch {
             notice = "Immersia could not save this iPhone's Group Films. Free space and try again."
         }
+    }
+
+    /// Whether this phone may keep copies of the event's album: the Host's and a joined person's, as shown now. Whoever
+    /// left the event still sees its album after the reveal (V2-FR-56), with nothing kept.
+    private func keepsAlbum(_ place: LocalPlace) -> Bool {
+        (place.asGuest || hosting.isSignedIn) && (place.isHost || place.place == .joined)
+    }
+
+    /// Deletes the copies of every album this phone may no longer keep. It runs with every change of the places and
+    /// whenever the Account leaves this phone, so no way out of an event has to remember them.
+    private func dropAlbumCopies() {
+        let kept = Set(places.filter(keepsAlbum).map(\.eventID))
+        Task { [albumCopies] in await albumCopies.keepOnly(eventIDs: kept) }
     }
 
     private func update(_ eventID: String, _ change: (inout LocalPlace) -> Void) {
@@ -462,7 +483,17 @@ final class GroupFilms {
 
     func album(_ eventID: String) async throws -> Album {
         guard let place = place(eventID) else { throw ServerError.refused(.notAMember) }
-        return try await server.album(eventID: eventID, as: try caller(for: place))
+        let caller = try caller(for: place), asked = ContinuousClock.now
+        do {
+            let album = try await server.album(eventID: eventID, as: caller)
+            await albumCopies.list(album, eventID: eventID, asked: asked)
+            // The event may have left this phone while the server answered.
+            if !(self.place(eventID).map(keepsAlbum) ?? false) { await albumCopies.remove(eventID: eventID) }
+            return album
+        } catch ServerError.refused(let reason) {
+            await albumCopies.remove(eventID: eventID)
+            throw ServerError.refused(reason)
+        }
     }
 
     func markRevealSeen(_ eventID: String) {

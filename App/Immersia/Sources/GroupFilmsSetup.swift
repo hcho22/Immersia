@@ -39,13 +39,14 @@ enum GroupFilmsSetup {
     #endif
 
     static func make(hosting: HostingSession, folder: GroupFilmsFolder, identities: any GuestIdentityStoring,
-                     miniAppIdentities: (any GuestIdentityStoring)? = nil, joinHost: String?,
-                     supportAddress: String?) throws -> GroupFilms {
+                     miniAppIdentities: (any GuestIdentityStoring)? = nil, joinHost: String?, supportAddress: String?,
+                     albumCopies: URL = .cachesDirectory.appending(path: "AlbumCopies", directoryHint: .isDirectory)) throws -> GroupFilms {
         let rollsRoot = folder.url.appending(path: "Rolls", directoryHint: .isDirectory)
         let rolls = try JournalModel(root: rollsRoot, trialStore: NoTrialStore(), subscriptions: nil)
         let queue = try UploadQueue(directory: folder.url.appending(path: "Uploads", directoryHint: .isDirectory))
         return GroupFilms(server: EventServer(functions: hosting.functions), hosting: hosting, rolls: rolls, rollsRoot: rollsRoot,
-                          queue: queue, folder: folder, identities: identities, miniAppIdentities: miniAppIdentities,
+                          queue: queue, albumCopies: AlbumCopies(directory: albumCopies), folder: folder,
+                          identities: identities, miniAppIdentities: miniAppIdentities,
                           joinHost: joinHost, supportAddress: supportAddress, functions: hosting.functions)
     }
 }
