@@ -3,7 +3,8 @@
 No vendor is reached. Stand-ins for `npx` (Convex's and Cloudflare's CLIs), `curl` and `open` answer as the real
 services would and keep what the wizard sends them, so the tests can prove the flow, that a run stopped anywhere
 resumes at that stage, that a finished run skips every finished stage, and that no secret reaches the terminal, the
-progress file or any file of the repository. The app's own ServerConfiguration check is compiled and run for real.
+progress file or any file of the repository. The app's own ServerConfiguration check is compiled and run for real, by
+the wizard's own command: the first run compiles it, and later runs with the same sources get that build (XCRUN).
 """
 import json
 import os
@@ -123,6 +124,26 @@ else:
     sys.exit("unexpected curl call: " + url)
 '''
 
+# Stands in for xcrun, which the wizard calls to compile the ServerConfiguration check, over a second for each run: the
+# first call with these options and sources goes to the real xcrun, and a later one gets a copy of what that call built.
+XCRUN = "#!" + sys.executable + r'''
+import hashlib, os, shutil, subprocess, sys
+args = sys.argv[1:]
+output = args.index("-o") + 1
+digest = hashlib.sha256("\0".join(args[:output]).encode())
+for source in args[output + 1:]:
+    with open(source, "rb") as file:
+        digest.update(file.read())
+kept = os.path.join(os.environ["KEPT_CHECKS"], digest.hexdigest())
+if not os.path.exists(kept):
+    compiled = subprocess.run(["__XCRUN__"] + args)
+    if compiled.returncode != 0:
+        sys.exit(compiled.returncode)
+    shutil.copy(args[output], kept)
+else:
+    shutil.copy(kept, args[output])
+'''.replace("__XCRUN__", shutil.which("xcrun") or "xcrun")
+
 RECORDER = r'''#!/bin/sh
 echo "$(basename "$0") $*" >> "$STUB_STATE/calls"
 '''
@@ -146,6 +167,11 @@ REPOSITORY_FILES = [
 @unittest.skipUnless(shutil.which("xcrun") and shutil.which("node") and shutil.which("openssl"),
                      "needs Xcode's command line tools, Node and openssl")
 class SetupV2ServicesTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.kept_checks = tempfile.mkdtemp()
+        cls.addClassCleanup(shutil.rmtree, cls.kept_checks)
+
     def setUp(self):
         self.root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.root)
@@ -167,7 +193,7 @@ class SetupV2ServicesTests(unittest.TestCase):
         self.home = os.path.join(self.root, "home")
         for folder in (self.state, self.tools, self.home):
             os.makedirs(folder)
-        for name, text in (("npx", NPX), ("curl", CURL), ("open", RECORDER), ("npm", RECORDER)):
+        for name, text in (("npx", NPX), ("curl", CURL), ("xcrun", XCRUN), ("open", RECORDER), ("npm", RECORDER)):
             self.install(os.path.join(self.tools, name), text)
         keys = os.path.join(self.root, "Apple Keys")
         os.makedirs(keys)
@@ -185,7 +211,8 @@ class SetupV2ServicesTests(unittest.TestCase):
     def run_wizard(self, answers, *arguments):
         environment = {name: value for name, value in os.environ.items()
                        if not name.startswith(("IMMERSIA_", "CONVEX_", "CLOUDFLARE_", "XDG_"))}
-        environment.update(PATH=self.tools + os.pathsep + os.environ["PATH"], HOME=self.home, STUB_STATE=self.state)
+        environment.update(PATH=self.tools + os.pathsep + os.environ["PATH"], HOME=self.home, STUB_STATE=self.state,
+                           KEPT_CHECKS=self.kept_checks)
         result = subprocess.run(["bash", os.path.join(self.tree, "Scripts", "setup-v2-services.sh"), *arguments],
                                 input="".join(line + "\n" for line in answers), env=environment,
                                 capture_output=True, text=True, timeout=300)
