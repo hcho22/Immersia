@@ -17,6 +17,12 @@ discarding still ends with `CancellationError`. Once a Development's result is
 made, a failure to remove the originals chosen to be removed after it is
 `OriginalsNotRemoved`.
 
+`thumbnail` gives the Film screen and the Journal a print at 600 pixels, from the
+file `FilmPersistence` keeps under `Thumbnails` or, where none can be read, from
+the whole print. The store is asked first either way, so a sealed, discarded or
+deleted print has none. None is written while the app warns of low storage
+(`Evidence/NativeApp/kept-thumbnails-124.md`).
+
 ## Development Observation
 
 The optional `developmentObserver` initializer argument is absent by default.

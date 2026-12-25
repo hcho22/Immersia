@@ -69,6 +69,7 @@ public actor FilmProcessor {
     private var removing: Set<UUID> = []
     /// Whether the app is away from the screen, from `appLeftTheScreen` until `appReturnedToTheScreen`.
     private let away = Mutex(false)
+    private let rendererStarted = Mutex(false)
 
     public init(root: URL, developmentObserver: DevelopmentObserver? = nil, freeSpace: (any FreeSpaceReading)? = nil) throws {
         self.root = root
@@ -162,7 +163,10 @@ public actor FilmProcessor {
     /// can be read, one made from the whole print and kept. Only the store's checks and the whole print take a turn here,
     /// so kept thumbnails are read side by side.
     public nonisolated func thumbnail(filmID: UUID, sequence: Int) async throws -> CGImage {
-        if let kept = PrintThumbnail.read(try await thumbnailFile(filmID: filmID, sequence: sequence)) { return kept }
+        if let kept = PrintThumbnail.read(try await thumbnailFile(filmID: filmID, sequence: sequence)) {
+            startRenderer(with: kept)
+            return kept
+        }
         let (print, file) = try await printForThumbnail(filmID: filmID, sequence: sequence)
         guard let made = PrintThumbnail.make(of: print) else { throw NativeRenderError.unreadableSource }
         // The picture does not wait for its file, whose turn comes after the prints ahead of it. One that is not written
@@ -174,6 +178,16 @@ public actor FilmProcessor {
             try? await self.keepThumbnail(data, in: file, filmID: filmID, sequence: sequence)
         }
         return made
+    }
+
+    /// Makes one small print, once, and lets it go. The first print a process makes also starts the renderer. The prints
+    /// behind the thumbnails paid for that, so once thumbnails are read, the first print a person opens would.
+    private nonisolated func startRenderer(with thumbnail: CGImage) {
+        guard rendererStarted.withLock({ started in defer { started = true }; return !started }) else { return }
+        Task.detached(priority: .utility) {
+            guard let data = PrintThumbnail.encode(thumbnail) else { return }
+            _ = try? NativePhotoRenderer.print(master: data, recipe: DarkroomRecipe(printExposureStops: 1), camera: CameraCatalog.disposable1990s)
+        }
     }
 
     private func thumbnailFile(filmID: UUID, sequence: Int) throws -> URL {

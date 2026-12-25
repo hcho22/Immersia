@@ -109,8 +109,9 @@ final class KeptThumbnailTests: XCTestCase {
         try repository.saveDarkroomRecipe(filmID: film.id, sequence: 1, recipe: recipe)
         XCTAssertEqual(try repository.darkroomRecipe(filmID: film.id, sequence: 1), recipe)
         XCTAssertNotEqual(try repository.thumbnailFile(filmID: film.id, sequence: 1), unedited, "The earlier edit's file has no reader")
-        try FilmRepository(rootURL: root).recover()
-        XCTAssertFalse(exists(unedited))
+        failing.folder = nil
+        try keep(repository, film, 1)
+        XCTAssertFalse(exists(unedited), "It goes when the next thumbnail is kept")
     }
 
     /// A build from before thumbnails discards a print without knowing of them.

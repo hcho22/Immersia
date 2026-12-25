@@ -4,7 +4,7 @@ import RenderCore
 
 /// The thumbnails kept of revealed prints, so that showing a Film does not make every whole print again. Each is a
 /// private picture: it is made only of a revealed print and goes with it, through the deletions owed in the transaction
-/// that discards, deletes or edits the print.
+/// that discards or deletes the print. A saved edit removes the one before it.
 extension FilmRepository {
     /// Part of every kept thumbnail's name. Raise it with any change to how a saved edit prints or to the thumbnail
     /// itself, so that none made before the change shows after it.
