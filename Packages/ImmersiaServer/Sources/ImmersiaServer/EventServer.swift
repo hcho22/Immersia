@@ -11,23 +11,33 @@ public enum EventCaller: Equatable, Sendable {
 public actor GuestSessions {
     private let functions: any ServerFunctions
     private var tokens: [String: (token: String, expiresAt: Date)] = [:]
-    /// The session being started for an event, which every call that needs its token meanwhile waits for.
-    private var starting: [String: Task<Result<String, ServerError>, Never>] = [:]
+    /// The newest session start, which the next one waits for.
+    private var latest: Task<Result<String, ServerError>, Never>?
 
     public init(functions: any ServerFunctions) {
         self.functions = functions
     }
 
-    /// A current token for the event, from the cache or a new session, one for all who ask at once.
+    /// Whether a call for the event needs no new session.
+    public func holdsToken(eventID: String) -> Bool { held(eventID) != nil }
+
+    private func held(_ eventID: String) -> String? {
+        guard let held = tokens[eventID], held.expiresAt.timeIntervalSinceNow > 60 else { return nil }
+        return held.token
+    }
+
+    /// A current token for the event, from the cache or a new session. Sessions start one at a time: each start reads all of
+    /// the guest identity's sessions on the server, so starts side by side conflict there and some fail.
     public func token(eventID: String, identity: GuestIdentity) async throws(ServerError) -> String {
-        if let held = tokens[eventID], held.expiresAt.timeIntervalSinceNow > 60 { return held.token }
-        if let started = starting[eventID] { return try await started.value.get() }
-        // A task of its own, so a caller that is cancelled does not take the session from the others.
+        if let held = held(eventID) { return held }
+        let before = latest
         let start = Task { () async -> Result<String, ServerError> in
+            _ = await before?.value
+            // The start before it may have been for the same event.
+            if let held = self.held(eventID) { return .success(held) }
             do throws(ServerError) { return .success(try await self.start(eventID: eventID, identity: identity)) } catch { return .failure(error) }
         }
-        starting[eventID] = start
-        defer { starting[eventID] = nil }
+        latest = start
         return try await start.value.get()
     }
 
@@ -238,6 +248,12 @@ public struct EventServer: Sendable {
     public func guestToken(eventID: String, as caller: EventCaller) async throws(ServerError) -> String? {
         guard case .guest(let identity) = caller else { return nil }
         return try await sessions.token(eventID: eventID, identity: identity)
+    }
+
+    /// Whether the caller can ask as a member at once, with no guest session to start first.
+    public func canAskAsMember(eventID: String, as caller: EventCaller) async -> Bool {
+        guard case .guest = caller else { return true }
+        return await sessions.holdsToken(eventID: eventID)
     }
 
     // MARK: The guest identity

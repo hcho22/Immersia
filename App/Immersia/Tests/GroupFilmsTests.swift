@@ -289,10 +289,11 @@ final class GroupFilmsRefreshTests: XCTestCase {
         }
     }
 
-    nonisolated private static func summary(_ eventID: String, title: String, opensAt: Double = 0) -> JSONValue {
+    /// An event numbered by its id, a higher number opened later.
+    nonisolated private static func summary(_ eventID: String, title: String) -> JSONValue {
         let now = Date.now.timeIntervalSince1970 * 1000
         return ["eventId": .string(eventID), "title": .string(title), "hostName": "Maya", "hostLeft": false, "camera": "disposable",
-                "exposuresPerRoll": 27, "phase": "open", "opensAt": .number(opensAt), "endsAt": .number(now + 3_600_000),
+                "exposuresPerRoll": 27, "phase": "open", "opensAt": .number(Double(eventID.split(separator: "-").last ?? "") ?? 0), "endsAt": .number(now + 3_600_000),
                 "revealDelayMs": 0, "revealsAt": .number(now + 3_600_000), "albumEndsAt": .number(now + 86_400_000),
                 "albumNotice": "none", "joiningPaused": false]
     }
@@ -323,7 +324,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
     private func place(_ count: Int, withRolls: Bool = true) throws {
         for number in 1...count {
             let eventID = "event-\(number)"
-            let summary: EventSummary = try Self.summary(eventID, title: "Before", opensAt: Double(number)).decoded()
+            let summary: EventSummary = try Self.summary(eventID, title: "Before").decoded()
             let film = withRolls ? try groupFilms.rolls.loadEventRoll(eventID: eventID, camera: CameraCatalog.disposable1990s, title: "Before",
                                                                       filmStock: nil, exposuresUsed: 0) : nil
             groupFilms.adoptForTesting(LocalPlace(eventID: eventID, summary: summary, isHost: false, asGuest: true, place: .joined,
@@ -343,8 +344,8 @@ final class GroupFilmsRefreshTests: XCTestCase {
         let pass = Task { await groupFilms.refresh() }
         await fulfillment(of: [first], timeout: 30)
         XCTAssertEqual(server.waiting, questions(3...10), "Eight places at once, both questions of each, and no ninth")
-        let second = server.waits(for: 4)
         server.letGo()
+        let second = server.waits(for: 4)
         await fulfillment(of: [second], timeout: 30)
         XCTAssertEqual(server.waiting, questions(1...2))
         server.letGo()
@@ -356,11 +357,10 @@ final class GroupFilmsRefreshTests: XCTestCase {
     func testAPictureThatWaitsIsSentBeforeAnyPlaceHasAnswered() async throws {
         try place(1)
         try await groupFilms.queue.enqueue(eventID: "event-1", exposureNumber: 1, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
-        server.hold { ["joining:standing", "joining:memberView", "pictures:requestUpload"].contains($0.path) }
-        let all = server.waits(for: 3)
+        server.hold { ["joining:standing", "pictures:requestUpload"].contains($0.path) }
+        let all = server.waits(for: 2)
         let pass = Task { await groupFilms.refresh() }
         await fulfillment(of: [all], timeout: 30)
-        XCTAssertTrue(server.waiting.contains(Question(path: "pictures:requestUpload", eventID: "event-1")))
         server.letGo()
         await pass.value
     }
@@ -378,7 +378,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
             server.letGo { $0.path == "joining:memberView" }
             server.hold { _ in false }
             server.letGo()
-            await sync.value
+            _ = await sync.value
         }
         XCTAssertEqual(groupFilms.places.map(\.eventID), ["event-1"], "The deleted event is not written back")
         XCTAssertEqual(groupFilms.place("event-1")?.place, .removed, "The member's view still said joined")
@@ -394,7 +394,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         await fulfillment(of: [view], timeout: 30)
         await groupFilms.deleteGuestIdentity()
         server.letGo()
-        await sync.value
+        _ = await sync.value
         XCTAssertEqual(groupFilms.places, [])
         XCTAssertEqual(groupFilms.rolls.films, [], "No Roll is made for an event the phone no longer holds")
     }
@@ -412,7 +412,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         XCTAssertNotNil(groupFilms.ending)
         groupFilms.ending = nil
         server.letGo()
-        await sync.value
+        _ = await sync.value
         XCTAssertNil(groupFilms.ending, "The person read it once")
     }
 
@@ -425,8 +425,8 @@ final class GroupFilmsRefreshTests: XCTestCase {
             let all = server.waits(for: 6)
             let pass = Task { await groupFilms.refresh() }
             await fulfillment(of: [all], timeout: 30)
-            let again = server.waits(for: 6)
             server.letGo(answered: false)
+            let again = server.waits(for: 6)
             await fulfillment(of: [again], timeout: 30)
             server.letGo(answered: dropped == 1)
             await pass.value
@@ -443,15 +443,17 @@ final class GroupFilmsRefreshTests: XCTestCase {
         let eight = server.waits(for: 16)
         let pass = Task { await groupFilms.refresh() }
         await fulfillment(of: [eight], timeout: 30)
-        await groupFilms.refresh()
-        XCTAssertEqual(server.asked.count, 16, "A second pass beside the first asks nothing")
+        let ended = XCTestExpectation(description: "A second pass beside the first ends at once")
+        Task { await groupFilms.refresh(); ended.fulfill() }
+        await fulfillment(of: [ended], timeout: 30)
+        XCTAssertEqual(server.asked.count, 16, "and asks nothing")
 
         groupFilms.enteredBackground()
         let anew = server.waits(for: 32)
         groupFilms.becameActive()
         await fulfillment(of: [anew], timeout: 30)
-        let last = server.waits(for: 2)
         server.letGo()
+        let last = server.waits(for: 2)
         await fulfillment(of: [last], timeout: 30)
         await pass.value
         XCTAssertEqual(server.waiting, questions(1...1))
@@ -470,9 +472,17 @@ final class GroupFilmsRefreshTests: XCTestCase {
         try await groupFilms.rolls.trial.receiver(filmID: filmID).commit(.photoSaved(source))
         groupFilms.rolls.refresh()
         server.answer("event-1", standing: ["event": "open", "place": "removed"])
-        async let developed: Void = groupFilms.developPending()
-        await groupFilms.sync("event-1")
-        await developed
+        server.hold { $0.path == "joining:standing" }
+        let standing = server.waits(for: 1)
+        let sync = Task { await groupFilms.sync("event-1") }
+        await fulfillment(of: [standing], timeout: 30)
+        let developed = Task { await groupFilms.developPending() }
+        // Nothing tells when a Development is under way. One that has ended by now, or not begun, passes without showing
+        // anything, and never fails.
+        try await Task.sleep(for: .milliseconds(100))
+        server.letGo()
+        _ = await sync.value
+        await developed.value
         let waiting = await groupFilms.queue.pending()
         XCTAssertEqual(waiting, [], "V2-FR-53: what a removed guest's phone holds for the event goes")
     }

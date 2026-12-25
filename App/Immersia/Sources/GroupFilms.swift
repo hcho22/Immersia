@@ -554,7 +554,7 @@ final class GroupFilms {
         var left = eventIDs[...]
         var unanswered: [String] = []
         await withTaskGroup(of: String?.self) { group in
-            func syncNext() {
+            @MainActor func syncNext() {
                 guard refreshing == pass, let eventID = left.popFirst() else { return }
                 group.addTask { await self.sync(eventID) ? nil : eventID }
             }
@@ -594,10 +594,12 @@ final class GroupFilms {
     func sync(_ eventID: String) async -> Bool {
         guard let place = place(eventID), let caller = try? caller(for: place) else { return true }
         // The member's view is asked for beside the standing, which saves a round trip, but the standing is acted on
-        // first, and returning before the view is used cancels it. Where a withdrawal is still to be told, the view is
-        // asked for after it.
-        let together = (place.place == .joined || place.place == .left) && place.pendingWithdrawal == nil
+        // first, and returning before the view is used cancels it. It is asked for afterwards where a withdrawal is still
+        // to be told, or a guest session to be started, which only a guest who still has a place gets.
         let server = server
+        let together = if (place.place == .joined || place.place == .left) && place.pendingWithdrawal == nil {
+            await server.canAskAsMember(eventID: eventID, as: caller)
+        } else { false }
         async let early = together ? try? server.memberView(eventID: eventID, as: caller) : nil
         let standing: EventStanding
         do {
