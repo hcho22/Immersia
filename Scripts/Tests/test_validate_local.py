@@ -48,7 +48,7 @@ MAC = [
 # simulator build's DerivedData.
 APP_BUILDS = [
     "xcodebuild " + APP + " -destination generic/platform=iOS Simulator -derivedDataPath DerivedData/ValidationSimulator"
-    " CODE_SIGNING_ALLOWED=NO build",
+    " ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build",
     "xcodebuild " + APP + " -destination generic/platform=iOS -derivedDataPath DerivedData/ValidationDevice"
     " CODE_SIGNING_ALLOWED=NO build",
 ]
