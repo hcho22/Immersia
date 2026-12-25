@@ -11,6 +11,8 @@
 #
 # Usage: git diff --name-only --no-renames <base> <head> | sh Scripts/validation-scope.sh <event name>
 # Prints two GitHub step outputs: `parts`, a JSON list, and `note`, one sentence for the summary check to say.
+# The workflow then leaves out a needed part that already passed for the very files it reads
+# (Scripts/validation-reuse.py).
 set -eu
 event=${1:?usage: validation-scope.sh <event name> with the changed paths on standard input}
 every='["packages","harness","ui-text","ui-flows","app"]'
