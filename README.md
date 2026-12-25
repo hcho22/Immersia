@@ -195,6 +195,7 @@ A part that already passed for the very files it reads, on any branch in the las
 To run every part whatever has passed, use "Re-run all jobs" or start the workflow by hand.
 A failed screen test is run once more only when the simulator's own log shows it dropped that test's touch, and a run that passed that way says so ([`Evidence/NativeApp/dropped-touch-059.md`](Evidence/NativeApp/dropped-touch-059.md)).
 A failed `packages` part also keeps what the machine recorded about a media read that did not finish, as the `failure-evidence-packages` artifact ([`Scripts/collect-failure-evidence.sh`](Scripts/collect-failure-evidence.sh)).
+A new commit on a pull request cancels the run of the commit before it, while every push to `main` keeps a run of its own ([`Evidence/NativeApp/superseded-runs-105.md`](Evidence/NativeApp/superseded-runs-105.md)).
 The scripts have their own tests: `python3 -m unittest discover -s Scripts/Tests`.
 
 ## Repository layout
