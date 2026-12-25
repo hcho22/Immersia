@@ -1,5 +1,6 @@
 #if DEBUG
 import EntitlementCore
+import FilmDomain
 import Foundation
 import Observation
 import SwiftUI
@@ -31,6 +32,24 @@ final class TestingUnlock {
     /// What loading a Film uses: the verified StoreKit access, or an active subscription while unlocked.
     func loadAccess(_ verified: SubscriptionAccess) -> SubscriptionAccess {
         enabled ? .active : verified
+    }
+}
+
+/// A Film loaded at launch, for screen tests whose subject comes after Load Film: launching with
+/// `-ImmersiaDebugLoadedFilm <Camera id>` on an empty Journal loads a Film in that Camera as the Load screen does, with
+/// the title it suggests, after iOS's own Camera request. With a Film in the Journal it does nothing, so a test's later
+/// launches add none. Compiled out of Release, which `Scripts/verify-release-excludes-testing-unlock.sh` checks.
+enum DebugLoadedFilm {
+    static let defaultsKey = "ImmersiaDebugLoadedFilm"
+
+    @MainActor
+    static func load(into model: JournalModel, defaults: UserDefaults) async {
+        guard let id = defaults.string(forKey: defaultsKey), model.films.isEmpty,
+              let camera = CameraCatalog.all.first(where: { $0.id.rawValue == id }) else { return }
+        do {
+            _ = try await model.load(camera: camera, title: camera.suggestedTitle(roll: 1), orientation: .portrait,
+                                     filmStock: camera.defaultFilmStock)
+        } catch { model.report(error) }
     }
 }
 
