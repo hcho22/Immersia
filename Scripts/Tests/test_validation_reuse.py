@@ -15,7 +15,8 @@ import unittest
 from support import ROOT, Sandbox
 
 REPOSITORY = "example/Immersia"
-PARTS = ["packages", "harness", "ui-text", "ui-flows", "app"]
+# The documents part reads every live file, so it runs again for all but a record (Evidence/).
+PARTS = ["documents", "packages", "harness", "ui-text", "ui-flows", "app"]
 SCREENS = ["harness", "ui-text", "ui-flows", "app"]
 
 # Answers `gh api repos/.../actions/artifacts?per_page=100&name=NAME` from records.json, a map of names to artifacts, and
@@ -120,27 +121,27 @@ class ValidationReuseTests(unittest.TestCase):
                 ("Packages/RenderCore/Sources/RenderCore/FilmLook.swift", PARTS),
                 (".github/workflows/native.yml", PARTS),
                 ("Scripts/screen-tests.sh", PARTS),
-                ("App/Immersia/Clip/ClipApp.swift", ["packages", "ui-text", "ui-flows", "app"]),
-                ("App/Immersia/UITests/ContentSizeTests.swift", ["packages", "ui-text"]),
-                ("App/Immersia/UITests/RollsUITests.swift", ["packages", "ui-flows"]),
-                ("App/Immersia/UITests/JournalFlowTests.swift", ["packages", "ui-flows", "app"]),
-                ("App/Immersia/UITests/UITestSupport.swift", ["packages", "ui-text", "ui-flows", "app"]),
-                ("App/Immersia/Tests/OrbitTests.swift", ["packages", "app"]),
-                ("App/Immersia/ClipUITests/ClipTests.swift", ["packages", "app"]),
-                ("Probes/PopulatedJournalHarness/Tests/WorkflowTests.swift", ["packages", "harness"]),
-                ("Probes/PopulatedJournalHarness/Sources/Notes.md", ["packages", "harness"]),
-                ("Probes/TrialCommitStudy/Package.swift", ["packages"]),
+                ("App/Immersia/Clip/ClipApp.swift", ["documents", "packages", "ui-text", "ui-flows", "app"]),
+                ("App/Immersia/UITests/ContentSizeTests.swift", ["documents", "packages", "ui-text"]),
+                ("App/Immersia/UITests/RollsUITests.swift", ["documents", "packages", "ui-flows"]),
+                ("App/Immersia/UITests/JournalFlowTests.swift", ["documents", "packages", "ui-flows", "app"]),
+                ("App/Immersia/UITests/UITestSupport.swift", ["documents", "packages", "ui-text", "ui-flows", "app"]),
+                ("App/Immersia/Tests/OrbitTests.swift", ["documents", "packages", "app"]),
+                ("App/Immersia/ClipUITests/ClipTests.swift", ["documents", "packages", "app"]),
+                ("Probes/PopulatedJournalHarness/Tests/WorkflowTests.swift", ["documents", "packages", "harness"]),
+                ("Probes/PopulatedJournalHarness/Sources/Notes.md", ["documents", "packages", "harness"]),
+                ("Probes/TrialCommitStudy/Package.swift", ["documents", "packages"]),
                 ("Packages/MediaCatalog/Sources/MediaCatalog/Resources/README.md", PARTS),
-                ("Packages/RenderCore/README.md", ["packages"]),
-                ("App/Immersia/README.md", ["packages"]),
-                ("Packages/RenderCore/Tests/RenderCoreTests/FilmLookTests.swift", ["packages"]),
-                ("Backend/convex/reads.ts", ["packages"]),
-                ("Web/public/index.html", ["packages"]),
-                ("Scripts/verify-web.sh", ["packages"]),
-                ("Scripts/on-simulator.sh", ["packages"]),
-                ("Evals/AgentTooling/failures.py", ["packages"]),
-                ("2026-09-29-film-camera-experience-v1-documents.zip", ["packages"]),
-                ("AGENTS.md", ["packages"]),
+                ("Packages/RenderCore/README.md", ["documents"]),
+                ("App/Immersia/README.md", ["documents"]),
+                ("Packages/RenderCore/Tests/RenderCoreTests/FilmLookTests.swift", ["documents", "packages"]),
+                ("Backend/convex/reads.ts", ["documents", "packages"]),
+                ("Web/public/index.html", ["documents", "packages"]),
+                ("Scripts/verify-web.sh", ["documents", "packages"]),
+                ("Scripts/on-simulator.sh", ["documents", "packages"]),
+                ("Evals/AgentTooling/failures.py", ["documents", "packages"]),
+                ("2026-09-29-film-camera-experience-v1-documents.zip", ["documents"]),
+                ("AGENTS.md", ["documents"]),
                 ("Evidence/NativeApp/dial.png", [])):
             with self.subTest(path):
                 self.assertRunAgain(path, parts)
@@ -151,17 +152,17 @@ class ValidationReuseTests(unittest.TestCase):
         self.commit()
         self.write("Evidence/NativeApp/dial.png", "second\n")
         self.commit()
-        self.assertEqual(self.script("affected", "HEAD~2").split(), ["packages", "app"])
+        self.assertEqual(self.script("affected", "HEAD~2").split(), ["documents", "packages", "app"])
         self.assertEqual(self.script("affected", "HEAD~1"), "")
 
-    def test_a_change_of_these_rules_runs_only_the_part_that_tests_them_again(self):
+    def test_a_change_of_these_rules_runs_no_part_but_the_two_that_check_them(self):
         # The captain, 2026-12-25: make CI at least twice as fast. The rules choose parts and validate nothing themselves.
         before = self.keys()
         with open(self.sandbox.path("Scripts", "validation-reuse.py"), "a") as file:
             file.write("# changed\n")
         self.commit()
         after = self.keys()
-        self.assertEqual([part for part in PARTS if before[part] != after[part]], ["packages"])
+        self.assertEqual([part for part in PARTS if before[part] != after[part]], ["documents", "packages"])
 
     def test_a_file_of_a_kind_no_list_names_runs_every_part_again(self):
         self.assertRunAgain("Fonts/Manrope.ttf", PARTS)
@@ -204,8 +205,8 @@ class ValidationReuseTests(unittest.TestCase):
 
     def test_a_part_that_passed_for_the_same_files_is_left_out_and_the_note_names_its_run(self):
         parts, note = self.choose(PARTS, records={**self.record("harness", 501), **self.record("app", 502)})
-        self.assertEqual(parts, ["packages", "ui-text", "ui-flows"])
-        self.assertIn("Ran now: packages, ui-text, ui-flows.", note)
+        self.assertEqual(parts, ["documents", "packages", "ui-text", "ui-flows"])
+        self.assertIn("Ran now: documents, packages, ui-text, ui-flows.", note)
         self.assertIn("harness (https://github.com/example/Immersia/actions/runs/501)", note)
         self.assertIn("app (https://github.com/example/Immersia/actions/runs/502)", note)
 
@@ -218,7 +219,7 @@ class ValidationReuseTests(unittest.TestCase):
         self.assertIn("Ran now: none.", note)
 
     def test_only_the_parts_the_change_needs_are_looked_for(self):
-        self.assertEqual(self.choose(["packages"], event="pull_request", records={})[0], ["packages"])
+        self.assertEqual(self.choose(["documents"], event="pull_request", records={})[0], ["documents"])
         self.assertEqual(len(self.sandbox.calls("gh-calls")), 1)
 
     def test_a_forks_record_does_not_count(self):
