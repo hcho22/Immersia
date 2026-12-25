@@ -99,9 +99,13 @@ final class ConvexHTTPClientTests: XCTestCase {
         var session = StubNetwork.session { _ in (503, Data()) }
         var client = ConvexHTTPClient(deploymentURL: deployment, session: session) { nil }
         await assertThrows(.unreachable) { _ = try await client.call(.query, "accounts:me", [:]) }
-        session = StubNetwork.session { _ in (200, json(["status": "error", "errorMessage": "Server Error"])) }
-        client = ConvexHTTPClient(deploymentURL: deployment, session: session) { nil }
-        await assertThrows(.failed("Server Error")) { _ = try await client.call(.query, "accounts:me", [:]) }
+        // A function that failed: 200 from the local backend, and 560 as Convex's own clients expect it too. The album reads
+        // it as a server from before the pages.
+        for status in [200, 560] {
+            session = StubNetwork.session { _ in (status, json(["status": "error", "errorMessage": "Server Error"])) }
+            client = ConvexHTTPClient(deploymentURL: deployment, session: session) { nil }
+            await assertThrows(.failed("Server Error")) { _ = try await client.call(.query, "accounts:me", [:]) }
+        }
     }
 }
 
