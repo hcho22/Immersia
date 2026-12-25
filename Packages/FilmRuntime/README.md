@@ -17,6 +17,14 @@ discarding still ends with `CancellationError`. Once a Development's result is
 made, a failure to remove the originals chosen to be removed after it is
 `OriginalsNotRemoved`.
 
+`preview` draws a Darkroom edit for the screen without making its print, and
+keeps the photo decoded in memory for the next edit. `darkroomPrint` and
+`saveRecipe` make the print itself, and keep the last one while that Darkroom is
+open. Every one of them reads through the same revealed-photo check as `photo`.
+Whoever shows the Darkroom calls `closeDarkroom` as it closes and on a memory
+warning; a discard of the photo and a Film's deletion let go of both by
+themselves (`Evidence/NativeApp/darkroom-preview-127.md`).
+
 ## Development Observation
 
 The optional `developmentObserver` initializer argument is absent by default.
