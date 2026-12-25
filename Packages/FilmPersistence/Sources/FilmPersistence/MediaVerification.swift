@@ -12,14 +12,17 @@ public struct VerifiedMedia: Sendable {
 
     public static func photo(at url: URL) throws -> VerifiedMedia {
         let hash = try Checksum.sha256Hex(contentsOf: url)
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              CGImageSourceGetStatus(source) == .statusComplete,
-              CGImageSourceGetCount(source) == 1,
-              let image = CGImageSourceCreateImageAtIndex(source, 0, [
-                kCGImageSourceShouldCacheImmediately: true
-              ] as CFDictionary), image.width > 0, image.height > 0,
-              CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete else {
-            throw PersistenceError.invalidMedia
+        // ImageIO autoreleases what it decodes, and a caller checks a whole Roll in one loop.
+        try autoreleasepool {
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  CGImageSourceGetStatus(source) == .statusComplete,
+                  CGImageSourceGetCount(source) == 1,
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, [
+                    kCGImageSourceShouldCacheImmediately: true
+                  ] as CFDictionary), image.width > 0, image.height > 0,
+                  CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete else {
+                throw PersistenceError.invalidMedia
+            }
         }
         guard try Checksum.sha256Hex(contentsOf: url) == hash else {
             throw PersistenceError.mediaChangedDuringVerification

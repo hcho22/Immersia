@@ -143,15 +143,18 @@ public enum NativeMovieRenderer {
             guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess, let buffer else {
                 throw NativeRenderError.writerFailed()
             }
-            let treated = try treatment.apply(to: image, frame: frame, frameRate: fps)
-            context.render(treated, to: buffer, bounds: bounds, colorSpace: colorSpace)
+            // Core Image's temporary objects for a frame go with the frame, not with the clip.
+            try autoreleasepool {
+                let treated = try treatment.apply(to: image, frame: frame, frameRate: fps)
+                context.render(treated, to: buffer, bounds: bounds, colorSpace: colorSpace)
+            }
             guard adaptor.append(buffer, withPresentationTime: CMTime(value: Int64(frame), timescale: Int32(fps))) else {
                 throw writerFailure()
             }
             frame += 1
         }
 
-        while let sample = output.copyNextSampleBuffer() {
+        while let sample = autoreleasepool(invoking: { output.copyNextSampleBuffer() }) {
             try Task.checkCancellation()
             guard let buffer = CMSampleBufferGetImageBuffer(sample) else { throw NativeRenderError.invalidMovie() }
             let time = CMSampleBufferGetPresentationTimeStamp(sample)
