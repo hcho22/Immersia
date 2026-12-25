@@ -10,10 +10,14 @@ The records of every heavy run on the project's Mac from 13 to 24 December 2026 
 Runs there wait in a line until the memory they ask for is free.
 
 - They waited 758 minutes while the Mac was awake, most of it for memory.
-  About 172 of those minutes, in six pieces of work, ended when an idle simulator left over from the same work was shut down.
-  In two of the six other runs were also ahead in the line, so the simulator was not shown to be the only cause there.
+  About 142 of those minutes, in five pieces of work, ended when an idle simulator left over from the same work was shut down.
+  In two of the five other runs were also ahead in the line, so the simulator was not shown to be the only cause there.
 - The clearest case is this repository's own: `Scripts/validate-local.sh` ended with its simulator booted, and the next run of the same script waited 46.8 minutes, until that simulator was shut down.
-- Three idle simulators shut down together took the Mac's free memory from 31% to 72% and its swap in use from 6,730 to 2,207 MB, which is about 4.7 GiB a simulator.
+- One simulator booted with nothing in it, read on 24 December through `Scripts/with-simulator.sh`, took the memory in use from 14,819 to 19,577 MiB (4.6 GiB more) and the free memory from 64% to 33% in 35 seconds.
+  Five seconds after the command ended the simulator was shut down, 12,341 MiB were in use and 65% was free.
+  Other work ran on the Mac at the same time, so these are readings of the whole Mac and not of the simulator alone.
+- An earlier reading gave about 4.7 GiB a simulator: three idle ones shut down together took the free memory from 31% to 72% and the swap in use from 6,730 to 2,207 MB.
+  Two of the three had been booted less than half a minute before, so the reading above is the better one.
 
 The simulators' own cost is a boot, 19 seconds through `Scripts/quiet-simulator.sh`, for each run that starts one.
 
@@ -38,3 +42,4 @@ After a failure the simulator is no longer there to look at.
 `Scripts/Tests/test_validate_local.py` and `Scripts/Tests/test_with_simulator.py` run the scripts with a stand-in for `simctl`, and hold which simulator is shut down, when, and that one booted before stays.
 They cover a failing part and a command stopped by an interrupt, a termination and a hang-up.
 The scripts were broken eight ways, one at a time, and the tests failed each time.
+`Scripts/with-simulator.sh` also ran on a real simulator, the reading above, and left it shut down.
