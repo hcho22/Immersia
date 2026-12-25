@@ -378,7 +378,10 @@ enum DisplayPhoto {
         return Int((max(screen.bounds.width, screen.bounds.height) * screen.scale).rounded(.up))
     }
 
-    nonisolated static func image(_ data: Data, maximumPixels: Int = 1600) -> UIImage? {
+    /// The longest side in pixels of a print's screen-sized picture, before Print Zoom needs more.
+    nonisolated static let printPixels = 1600
+
+    nonisolated static func image(_ data: Data, maximumPixels: Int = printPixels) -> UIImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -599,6 +602,9 @@ struct DarkroomView: View {
     @State private var rendering = false
     @State private var renderTask: Task<Void, Never>?
     @State private var renderID = UUID()
+    /// Whether the print has changed under the crop box, which showed the change itself: its picture is made as Adjust is
+    /// left, and the crop box stays in its place until then, so the print from before the change never shows.
+    @State private var cropBoxStandsIn = false
     @State private var error: String?
     /// The print the crop box sits over, made once for the recipe's other edits.
     @State private var uncropped: UncroppedPrint?
@@ -713,8 +719,12 @@ struct DarkroomView: View {
             .onChange(of: tool) {
                 zoom = PrintZoomReading()
                 picture.follow(zoom)
+                if cropBoxStandsIn { render() }
             }
-            .onDisappear { renderTask?.cancel(); picture.clear(); uncropped = nil }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                closeDarkroom()
+            }
+            .onDisappear { renderTask?.cancel(); picture.clear(); uncropped = nil; closeDarkroom() }
         }
     }
 
@@ -740,7 +750,7 @@ struct DarkroomView: View {
     @ViewBuilder private var printPreview: some View {
         if model.hiddenFilms.contains(filmID) {
             ProgressView()
-        } else if tool == .adjust, !isInstant, let uncropped, uncropped.matches(recipe) {
+        } else if tool == .adjust || cropBoxStandsIn, let uncropped = cropBoxPrint {
             CropEditor(print: uncropped, quarterTurns: recipe.rotationQuarterTurns ?? 0, crop: recipe.crop,
                        degrees: recipe.straighteningDegrees ?? 0, ratio: cropRatio, square: isSquareOnly,
                        dialing: dialing) { crop in
@@ -965,15 +975,12 @@ struct DarkroomView: View {
         guard tool == .adjust, !isInstant, uncropped?.matches(recipe) != true else { readShape(); return }
         let flat = UncroppedPrint.recipe(for: recipe)
         do {
-            let data = try await model.processor.photo(filmID: filmID, sequence: sequence, recipe: flat)
-            let pixels = DisplayPhoto.fullScreenPixels
-            let decoded = await Task.detached(priority: .userInitiated) {
-                (DisplayPhoto.image(data, maximumPixels: pixels), DisplayPhoto.pixelSize(data))
-            }.value
-            guard !Task.isCancelled, let image = decoded.0, let size = decoded.1 else { return }
+            let preview = try await model.processor.preview(filmID: filmID, sequence: sequence, recipe: flat,
+                                                            maximumPixels: DisplayPhoto.fullScreenPixels)
+            guard !Task.isCancelled else { return }
             let picture = ZoomedPicture()
-            picture.show(data, image: image, printSize: size, reading: PrintZoomReading())
-            uncropped = UncroppedPrint(recipe: flat, picture: picture, pixelSize: size)
+            picture.show(preview, of: flat, reading: PrintZoomReading(), print: print(of: flat))
+            uncropped = UncroppedPrint(recipe: flat, picture: picture, pixelSize: preview.printSize)
             readShape()
         } catch { if !Task.isCancelled { self.error = FailureCopy.message(for: error) } }
     }
@@ -1012,19 +1019,41 @@ struct DarkroomView: View {
         renderTask?.cancel()
         let id = UUID()
         renderID = id
+        if tool == .adjust, cropBoxPrint != nil {
+            cropBoxStandsIn = true
+            rendering = false
+            error = nil
+            return
+        }
         let selected = recipe
         rendering = true
         renderTask = Task {
             do {
-                let data = try await model.processor.photo(filmID: filmID, sequence: sequence, recipe: selected)
+                let preview = try await model.processor.preview(filmID: filmID, sequence: sequence, recipe: selected,
+                                                                maximumPixels: DisplayPhoto.printPixels)
                 guard !Task.isCancelled, renderID == id, !model.hiddenFilms.contains(filmID) else { return }
-                if let image = DisplayPhoto.image(data), let size = DisplayPhoto.pixelSize(data) {
-                    picture.show(data, image: image, printSize: size, reading: zoom)
-                }
+                picture.show(preview, of: selected, reading: zoom, print: print(of: selected))
                 error = nil
             } catch { if !Task.isCancelled { self.error = FailureCopy.message(for: error) } }
-            if renderID == id { rendering = false }
+            if renderID == id { rendering = false; cropBoxStandsIn = false }
         }
+    }
+
+    /// The print the crop box shows, where it can: every print but an Instant's, once made for the edits as they are.
+    private var cropBoxPrint: UncroppedPrint? {
+        guard !isInstant, let uncropped, uncropped.matches(recipe) else { return nil }
+        return uncropped
+    }
+
+    /// Makes the print itself, for a look closer than the preview's.
+    private func print(of recipe: DarkroomRecipe) -> @Sendable () async throws -> Data {
+        { [processor = model.processor, filmID, sequence] in
+            try await processor.darkroomPrint(filmID: filmID, sequence: sequence, recipe: recipe)
+        }
+    }
+
+    private func closeDarkroom() {
+        Task { [processor = model.processor] in await processor.closeDarkroom() }
     }
 }
 
