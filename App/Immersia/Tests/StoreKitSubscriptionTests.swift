@@ -12,6 +12,11 @@ final class StoreKitSubscriptionTests: XCTestCase {
     private let month = "test.immersia.monthly"
     private let year = "test.immersia.yearly"
 
+    override class func setUp() {
+        super.setUp()
+        waitForANewSimulatorsTrustData()
+    }
+
     private func session() async throws -> SKTestSession {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "LocalSubscriptions", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: url)
