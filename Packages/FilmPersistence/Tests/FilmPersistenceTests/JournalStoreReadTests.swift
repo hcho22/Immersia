@@ -49,4 +49,56 @@ final class JournalStoreReadTests: XCTestCase {
         try journal.savePhotoCapture(filmID: films[1].id, sourceData: Data("source".utf8))
         for _ in 1...2 { XCTAssertEqual(try journal.allFilms().map(\.title), ["B", "E", "D", "C", "A"]) }
     }
+
+    /// Only Films with a staging folder are asked for an unfinished save. A finished Film's empty folder goes at launch, so
+    /// Films already shot cost nothing; a folder with a save in it, or one a camera may still write to, stays.
+    func testALaunchLeavesStagingFoldersOnlyWhereASaveCanStillBe() throws {
+        let journal = try FilmRepository(rootURL: root)
+        func film(_ title: String, day: Double, finished: Bool, stagedFile: String? = nil) throws -> URL {
+            let film = try journal.createFilm(camera: CameraCatalog.disposable1990s, title: title,
+                                              loadedAt: Date(timeIntervalSince1970: 1_790_000_000 + day * 86_400))
+            try journal.savePhotoCapture(filmID: film.id, sourceData: Data("source".utf8))
+            if finished { try journal.completeEarly(filmID: film.id) }
+            let commit = try journal.captureStagingDirectory(filmID: film.id).appendingPathComponent("Commit")
+            try FileManager.default.createDirectory(at: commit, withIntermediateDirectories: true)
+            if let stagedFile { try Data("{}".utf8).write(to: commit.appendingPathComponent(stagedFile)) }
+            return commit
+        }
+        let finished = try film("Finished", day: 1, finished: true)
+        let unfinishedSave = try film("Finished with a save left", day: 2, finished: true, stagedFile: "capture.json")
+        let shooting = try film("Still being shot", day: 3, finished: false)
+        _ = try journal.createFilm(camera: CameraCatalog.disposable1990s, title: "Never shot")
+        let gone = root.appendingPathComponent("Staging/\(UUID())")
+        try FileManager.default.createDirectory(at: gone, withIntermediateDirectories: true)
+
+        try journal.recover()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: finished.deletingLastPathComponent().path))
+        XCTAssertEqual(try Data(contentsOf: unfinishedSave.appendingPathComponent("capture.json")), Data("{}".utf8))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: shooting.path))
+        XCTAssertEqual(try journal.filmsWithStaging().map(\.title), ["Still being shot", "Finished with a save left"])
+        XCTAssertEqual(try journal.filmsWithStaging().map { try journal.hasPendingCapture(filmID: $0.id) }, [false, true])
+    }
+
+    /// A staging folder that cannot be looked into never reads as a Film with nothing left to save.
+    func testAStagingFolderThatCannotBeReadIsStillReported() throws {
+        let journal = try FilmRepository(rootURL: root)
+        let film = try journal.createFilm(camera: CameraCatalog.disposable1990s, title: "Finished")
+        try journal.savePhotoCapture(filmID: film.id, sourceData: Data("source".utf8))
+        try journal.completeEarly(filmID: film.id)
+        let staging = root.appendingPathComponent("Staging")
+        let commit = staging.appendingPathComponent("\(film.id)/Commit")
+        try FileManager.default.createDirectory(at: commit, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: commit.appendingPathComponent("capture.json"))
+
+        for folder in [commit, commit.deletingLastPathComponent(), staging] {
+            try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
+            try journal.recover()
+            XCTAssertThrowsError(try journal.filmsWithStaging().map { try journal.hasPendingCapture(filmID: $0.id) },
+                                 folder.lastPathComponent) {
+                XCTAssertEqual(($0 as? CocoaError)?.code, .fileReadNoPermission)
+            }
+        }
+        XCTAssertEqual(try journal.filmsWithStaging().map { try journal.hasPendingCapture(filmID: $0.id) }, [true])
+    }
 }

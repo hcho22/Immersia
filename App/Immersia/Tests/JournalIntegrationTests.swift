@@ -736,6 +736,23 @@ final class JournalIntegrationTests: XCTestCase {
         XCTAssertEqual(model.pendingFilms, [kept.id])
         XCTAssertTrue(model.hasPendingSave(kept.id))
     }
+
+    /// While one Film's staging folder cannot be looked into, no Film reads as saved.
+    func testAStagingFolderThatCannotBeReadHoldsEveryFilmAndAlerts() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalUnreadableStaging-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try JournalModel(root: root)
+        let films = try ["Synthetic unreadable roll", "Synthetic other roll"].map {
+            try model.repository.createFilm(camera: CameraCatalog.disposable1990s, title: $0)
+        }
+        let staging = try model.repository.captureStagingDirectory(filmID: films[0].id)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: staging.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: staging.path) }
+        model.refresh()
+        XCTAssertNotNil(model.alert)
+        XCTAssertEqual(model.pendingFilms, Set(films.map(\.id)))
+    }
 }
 
 /// The error the production store raises when Keychain returns `status`.

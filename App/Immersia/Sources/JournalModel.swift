@@ -124,13 +124,19 @@ final class JournalModel {
 
     private func reloadFilms() {
         do {
-            films = try repository.allFilms()
+            let listed = try repository.allFilms()
+            if films != listed {
+                films = listed
+                // The Trial owner deletes Films off the main actor, so a Film just listed can be gone already.
+                let left = try repository.allFilms()
+                if left != listed { films = left }
+            }
             filmsAreKnown = true
             var pending: Set<UUID> = []
-            // The Trial owner deletes Films off the main actor, so a listed Film can be gone by its check.
-            for film in films {
+            // One can also go before its check.
+            for film in try repository.filmsWithStaging() {
                 do { if try repository.hasPendingCapture(filmID: film.id) { pending.insert(film.id) } }
-                catch PersistenceError.filmNotFound { films.removeAll { $0.id == film.id } }
+                catch PersistenceError.filmNotFound {}
             }
             pendingFilms = pending
         } catch {

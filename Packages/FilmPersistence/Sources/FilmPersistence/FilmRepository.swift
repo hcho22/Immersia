@@ -527,6 +527,15 @@ public final class FilmRepository {
         return false
     }
 
+    /// The Films with a staging folder, newest loaded first: the only ones that can have an unfinished save. A folder whose
+    /// Film is gone waits for its owed deletion and is no Film's.
+    public func filmsWithStaging() throws -> [Film] {
+        try fileManager.contentsOfDirectoryIfPresent(at: rootURL.appendingPathComponent("Staging")).compactMap { folder in
+            guard let id = UUID(uuidString: folder.lastPathComponent) else { return nil }
+            do { return try film(id: id) } catch PersistenceError.filmNotFound { return nil }
+        }.sorted { $0.loadedAt > $1.loadedAt }
+    }
+
     public func revealedAsset(filmID: UUID, sequenceNumber: Int, kind: StoredAsset.Kind) throws -> StoredMediaAsset {
         let film = try film(id: filmID)
         if kind == .movie {
@@ -599,6 +608,7 @@ public final class FilmRepository {
             for step in steps {
                 do { try step() } catch { failure = failure ?? error }
             }
+            removeEmptyStaging()
         }
         if let failure { throw failure }
     }
@@ -682,6 +692,17 @@ public final class FilmRepository {
 
     private func removeChildren(of directory: URL) throws {
         try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: directory)) { try fileManager.removeItem(at: $0) }
+    }
+
+    /// Removes the empty staging folders of finished Films, which take no more saves, so a launch or a refresh looks only
+    /// at the Films still being shot. `rmdir` refuses a folder that holds anything, so an unfinished save keeps its folder,
+    /// and one that cannot be looked into stays for the Film's own check to report.
+    private func removeEmptyStaging() {
+        for film in (try? filmsWithStaging()) ?? [] where film.completionState != .open {
+            let staging = rootURL.appendingPathComponent("Staging/\(film.id)")
+            rmdir(staging.appendingPathComponent("Commit").path)
+            rmdir(staging.path)
+        }
     }
 
     /// Walks every Media folder; an unreadable folder throws instead of reading as empty.

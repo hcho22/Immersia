@@ -126,7 +126,7 @@ public actor TrialCoordinator {
 
     private func reconcileLocked(filmID: UUID? = nil, recoverNativeStaging: Bool = false) async throws {
         try reconcileLegacyOutbox(filmID: filmID)
-        let films = try filmID.map { [try repository.film(id: $0)] } ?? repository.allFilms()
+        let films = try filmID.map { [try repository.film(id: $0)] } ?? repository.filmsWithStaging()
         for film in films {
             try await projectPending(filmID: film.id)
             guard recoverNativeStaging else { continue }
