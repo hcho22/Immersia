@@ -122,15 +122,32 @@ public final class FilmRepository {
         savedAt: Date = Date(),
         failureInjection: SaveFailureInjection? = nil
     ) throws -> Film {
+        try withFile(holding: sourceData) { file, sha256 in
+            try savePhotoCapture(filmID: filmID, sourceFile: file, sha256: sha256, captureID: captureID, savedAt: savedAt,
+                                 failureInjection: failureInjection)
+        }
+    }
+
+    /// Saves a checked photo. The Film keeps a copy of `sourceFile`, proved by `sha256`, the hash of the bytes that passed
+    /// the check.
+    @discardableResult
+    public func savePhotoCapture(
+        filmID: UUID,
+        sourceFile: URL,
+        sha256: String,
+        captureID: String = UUID().uuidString,
+        savedAt: Date = Date(),
+        failureInjection: SaveFailureInjection? = nil
+    ) throws -> Film {
         let result = try database.withTransaction {
             var film = try film(id: filmID)
             if let receipt = try captureReceipt(filmID: filmID, captureID: captureID) {
-                try validate(receipt, kind: .photo, data: sourceData)
+                try validate(receipt, kind: .photo, sha256: sha256)
                 return film
             }
             let capture = try film.recordSavedPhoto(at: savedAt)
             let destination = sourceURL(filmID: filmID, sequenceNumber: capture.sequenceNumber)
-            try durableWrite(sourceData, to: destination, failureInjection: failureInjection)
+            try durableCopy(of: sourceFile, sha256: sha256, to: destination, failureInjection: failureInjection)
             try save(film)
             try database.upsertAsset(
                 StoredAsset(
@@ -138,10 +155,10 @@ public final class FilmRepository {
                     sequenceNumber: capture.sequenceNumber,
                     kind: .source,
                     relativePath: relativePath(for: destination),
-                    sha256: Checksum.sha256Hex(sourceData)
+                    sha256: sha256
                 )
             )
-            try saveReceipt(captureID: captureID, filmID: filmID, capture: capture, data: sourceData)
+            try saveReceipt(captureID: captureID, filmID: filmID, capture: capture, sha256: sha256)
             return film
         }
         if failureInjection == .afterDatabaseCommitBeforeAcknowledgement {
@@ -160,10 +177,30 @@ public final class FilmRepository {
         savedAt: Date = Date(),
         failureInjection: SaveFailureInjection? = nil
     ) throws -> Film {
+        try withFile(holding: sourceData) { file, sha256 in
+            try saveMovieClip(filmID: filmID, sourceFile: file, sha256: sha256, durationSeconds: durationSeconds,
+                              orientation: orientation, captureID: captureID, savedAt: savedAt,
+                              failureInjection: failureInjection)
+        }
+    }
+
+    /// Saves a checked clip, as `savePhotoCapture(filmID:sourceFile:sha256:captureID:savedAt:failureInjection:)` does a
+    /// photo.
+    @discardableResult
+    public func saveMovieClip(
+        filmID: UUID,
+        sourceFile: URL,
+        sha256: String,
+        durationSeconds: TimeInterval,
+        orientation: ClipOrientation,
+        captureID: String = UUID().uuidString,
+        savedAt: Date = Date(),
+        failureInjection: SaveFailureInjection? = nil
+    ) throws -> Film {
         let result = try database.withTransaction {
             var film = try film(id: filmID)
             if let receipt = try captureReceipt(filmID: filmID, captureID: captureID) {
-                try validate(receipt, kind: .movieClip(seconds: durationSeconds, orientation: orientation), data: sourceData)
+                try validate(receipt, kind: .movieClip(seconds: durationSeconds, orientation: orientation), sha256: sha256)
                 return film
             }
             let capture = try film.recordSavedMovieClip(
@@ -172,7 +209,7 @@ public final class FilmRepository {
                 at: savedAt
             )
             let destination = sourceURL(filmID: filmID, sequenceNumber: capture.sequenceNumber, fileExtension: "mov")
-            try durableWrite(sourceData, to: destination, failureInjection: failureInjection)
+            try durableCopy(of: sourceFile, sha256: sha256, to: destination, failureInjection: failureInjection)
             try save(film)
             try database.upsertAsset(
                 StoredAsset(
@@ -180,10 +217,10 @@ public final class FilmRepository {
                     sequenceNumber: capture.sequenceNumber,
                     kind: .source,
                     relativePath: relativePath(for: destination),
-                    sha256: Checksum.sha256Hex(sourceData)
+                    sha256: sha256
                 )
             )
-            try saveReceipt(captureID: captureID, filmID: filmID, capture: capture, data: sourceData)
+            try saveReceipt(captureID: captureID, filmID: filmID, capture: capture, sha256: sha256)
             return film
         }
         if failureInjection == .afterDatabaseCommitBeforeAcknowledgement {
@@ -197,12 +234,19 @@ public final class FilmRepository {
         return try decoder.decode(CaptureCommitReceipt.self, from: data)
     }
 
-    private func saveReceipt(captureID: String, filmID: UUID, capture: CaptureRecord, data: Data) throws {
+    private func withFile(holding data: Data, _ save: (URL, String) throws -> Film) throws -> Film {
+        let file = tempURL.appendingPathComponent(UUID().uuidString)
+        defer { try? fileManager.removeItemIfPresent(at: file) }
+        try data.write(to: file)
+        return try save(file, Checksum.sha256Hex(data))
+    }
+
+    private func saveReceipt(captureID: String, filmID: UUID, capture: CaptureRecord, sha256: String) throws {
         guard !captureID.isEmpty, ![".", ".."].contains(captureID),
               URL(fileURLWithPath: captureID).lastPathComponent == captureID else { throw PersistenceError.invalidAssetPath }
         let receipt = CaptureCommitReceipt(
             captureID: captureID, filmID: filmID, sequenceNumber: capture.sequenceNumber,
-            kind: capture.kind, sourceSHA256: Checksum.sha256Hex(data)
+            kind: capture.kind, sourceSHA256: sha256
         )
         try database.insertReceipt(receipt, data: encoder.encode(receipt))
         if capture.sequenceNumber == 1, case let .trial(device) = try filmAccess(filmID: filmID) {
@@ -211,8 +255,8 @@ public final class FilmRepository {
         }
     }
 
-    private func validate(_ receipt: CaptureCommitReceipt, kind: CaptureKind, data: Data) throws {
-        guard receipt.kind == kind, receipt.sourceSHA256 == Checksum.sha256Hex(data) else {
+    private func validate(_ receipt: CaptureCommitReceipt, kind: CaptureKind, sha256: String) throws {
+        guard receipt.kind == kind, receipt.sourceSHA256 == sha256 else {
             throw PersistenceError.conflictingCaptureReceipt
         }
     }
@@ -640,13 +684,38 @@ public final class FilmRepository {
         to destination: URL,
         failureInjection: SaveFailureInjection?
     ) throws {
+        try durablyPlace(at: destination, failureInjection: failureInjection) { try data.write(to: $0, options: [.atomic]) }
+    }
+
+    /// `copyItem` makes a clone where the volume has them, which takes no room and no time that grows with the file, and
+    /// writes a whole copy where it does not.
+    private func durableCopy(
+        of file: URL,
+        sha256: String,
+        to destination: URL,
+        failureInjection: SaveFailureInjection?
+    ) throws {
+        try durablyPlace(at: destination, failureInjection: failureInjection) { copy in
+            try fileManager.copyItem(at: file, to: copy)
+            guard try Checksum.sha256Hex(contentsOf: copy) == sha256 else {
+                throw PersistenceError.mediaChangedDuringVerification
+            }
+        }
+    }
+
+    /// Flushes what `fill` puts in a file of its own before that file takes its place in the Film.
+    private func durablyPlace(
+        at destination: URL,
+        failureInjection: SaveFailureInjection?,
+        fill: (URL) throws -> Void
+    ) throws {
         try fileManager.createDirectory(
             at: destination.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
         let temp = tempURL.appendingPathComponent(UUID().uuidString)
         do {
-            try data.write(to: temp, options: [.atomic])
+            try fill(temp)
             let handle = try FileHandle(forWritingTo: temp)
             do {
                 try handle.synchronize()
