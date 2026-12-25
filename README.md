@@ -182,6 +182,8 @@ sh Scripts/validate-local.sh
 - `IMMERSIA_WORKFLOW_SIMULATOR_UDID` runs the populated Journal harness in [`Probes/PopulatedJournalHarness`](Probes/PopulatedJournalHarness/README.md).
 
 Use simulators you own for the run, never a physical-device ID.
+Validation boots them, and shuts down each one it booted after its last test ([`Scripts/simulators.sh`](Scripts/simulators.sh)).
+For one test command, `sh Scripts/with-simulator.sh <udid> <command>` does the same.
 For dark-mode coverage beyond the audits, and for small-screen checks on an iPhone SE (3rd generation) simulator, see the notes in [`AGENTS.md`](AGENTS.md) and [`Evidence/NativeApp/visual-sweep-048.md`](Evidence/NativeApp/visual-sweep-048.md).
 A single package can be tested on its own, for example `swift test --package-path Packages/FilmRuntime`.
 
