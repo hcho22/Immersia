@@ -165,10 +165,14 @@ extension XCTestCase {
     /// touch of a launch.
     @nonobjc func scrollUp(_ app: XCUIApplication, by distance: CGFloat = 300, holding hold: TimeInterval = 0.3,
                            until done: () -> Bool) {
+        // Where a drag starts is worked out once, before the first: asking for the window and the keyboard before each drag
+        // took 2.2 minutes of one CI part (Evidence/NativeApp/screen-test-pauses-118.md), and no drag raises a keyboard.
+        var origin: XCUICoordinate?
         for _ in 0..<16 {
             if done() { return }
-            let height = app.frame.height
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: min(0.7, (wholeBottom(app) - 24) / height)))
+            let start = origin ?? app.coordinate(withNormalizedOffset: CGVector(
+                dx: 0.02, dy: min(0.7, (wholeBottom(app) - 24) / app.frame.height)))
+            origin = start
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
                         withVelocity: .slow, thenHoldForDuration: hold)
         }
@@ -199,9 +203,12 @@ extension XCTestCase {
     /// A heading that stops at the screen's bottom edge is half hidden by the home indicator's edge effect, which the
     /// contrast audit flags in dark; a full-size drag past it would instead push the Camera's description rows under the
     /// navigation bar, where the audit flags them too.
-    func scrollUpUntilWhole(_ app: XCUIApplication, _ element: XCUIElement) {
+    /// It returns the bottom edge it cleared.
+    @discardableResult func scrollUpUntilWhole(_ app: XCUIApplication, _ element: XCUIElement) -> CGFloat {
         scrollUp(app, until: element)
-        scrollUp(app, by: 100) { element.frame.maxY <= wholeBottom(app) }
+        let bottom = wholeBottom(app)
+        scrollUp(app, by: 100) { element.frame.maxY <= bottom }
+        return bottom
     }
 
     /// Taps `element` once the whole of it is on screen, above the home indicator and any keyboard. `isHittable` holds
@@ -209,8 +216,8 @@ extension XCTestCase {
     /// the 16mm row at y 865.7 of 874, the top 17 points of a 168-point row, inside the home indicator's area, and the
     /// tap did nothing (Evidence/NativeApp/main-ci-flakes-066.md).
     func tapWhole(_ app: XCUIApplication, _ element: XCUIElement) {
-        scrollUpUntilWhole(app, element)
-        XCTAssertLessThanOrEqual(element.frame.maxY, wholeBottom(app), "\(element) is whole on screen before the tap")
+        let bottom = scrollUpUntilWhole(app, element)
+        XCTAssertLessThanOrEqual(element.frame.maxY, bottom, "\(element) is whole on screen before the tap")
         element.tap()
     }
 
