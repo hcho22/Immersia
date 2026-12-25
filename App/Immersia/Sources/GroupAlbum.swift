@@ -73,8 +73,10 @@ struct GroupAlbumSection: View {
     private func load() async {
         guard let groupFilms else { return }
         do {
-            let pictures = self.pictures ?? AlbumPictures(eventID: eventID, copies: groupFilms.albumCopies) { [eventID] in
-                try await groupFilms.album(eventID)
+            let pictures = self.pictures ?? AlbumPictures(eventID: eventID, copies: groupFilms.albumCopies) { [eventID] next, limit in
+                try await groupFilms.albumPage(eventID, after: next, limit: limit)
+            } askForAddresses: { [eventID] pictureIDs in
+                try await groupFilms.pictureAddresses(eventID, pictureIDs)
             }
             try await pictures.load()
             if groupFilms.place(eventID)?.revealSeen == false {
@@ -98,29 +100,44 @@ struct GroupAlbumSection: View {
 
     private func grid(_ album: Album) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 6)], spacing: 6) {
-            ForEach(album.entries) { entry in
-                switch entry {
-                case .picture(let picture):
-                    Button { opened = picture } label: {
-                        AlbumImage(pictures: pictures, pictureID: picture.pictureId, covering: Self.widestCell) { image in
-                            image.resizable().scaledToFill()
-                        } placeholder: {
-                            Orbit.surface
-                        }
-                        .frame(minWidth: 0, maxWidth: .infinity).aspectRatio(1, contentMode: .fill).clipped()
-                        .overlay(alignment: .bottomLeading) { number(picture.number) }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Picture \(picture.number), by \(picture.shooterName)")
-                    .accessibilityIdentifier("group-album-picture")
-                case .gap(let number):
-                    RoundedRectangle(cornerRadius: 3).strokeBorder(Orbit.hairline)
-                        .aspectRatio(1, contentMode: .fit)
-                        .overlay { self.number(number) }
-                        .accessibilityLabel("Picture \(number), removed")
-                        .accessibilityIdentifier("group-album-gap")
-                }
+            ForEach(1..<album.places + 1, id: \.self) { number in
+                cell(number, number <= album.entries.count ? album.entries[number - 1] : nil)
+                    // About a screen and a half ahead, so a page is here before the person scrolls to it.
+                    .task { await pictures?.reach(number + 30) }
             }
+        }
+    }
+
+    /// An entry of the album, or its place until its page has been read.
+    @ViewBuilder private func cell(_ number: Int, _ entry: AlbumEntry?) -> some View {
+        switch entry {
+        case .picture(let picture):
+            Button { opened = picture } label: {
+                AlbumImage(pictures: pictures, pictureID: picture.pictureId, covering: Self.widestCell) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Orbit.surface
+                }
+                // A late picture moves the ones after it on by a number, and none may show under another's meanwhile.
+                .id(picture.pictureId)
+                .frame(minWidth: 0, maxWidth: .infinity).aspectRatio(1, contentMode: .fill).clipped()
+                .overlay(alignment: .bottomLeading) { self.number(number) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Picture \(number), by \(picture.shooterName)")
+            .accessibilityIdentifier("group-album-picture")
+        case .gap:
+            RoundedRectangle(cornerRadius: 3).strokeBorder(Orbit.hairline)
+                .aspectRatio(1, contentMode: .fit)
+                .overlay { self.number(number) }
+                .accessibilityLabel("Picture \(number), removed")
+                .accessibilityIdentifier("group-album-gap")
+        case nil:
+            Orbit.surface
+                .aspectRatio(1, contentMode: .fit)
+                .overlay(alignment: .bottomLeading) { self.number(number) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Picture \(number), loading")
         }
     }
 
@@ -130,21 +147,20 @@ struct GroupAlbumSection: View {
 
     @ViewBuilder private func saveAll(_ album: Album) -> some View {
         #if APPCLIP
-        if album.entries.contains(where: { if case .picture = $0 { true } else { false } }) {
+        if album.pictures() > 0 {
             let onTheWeb = groupFilms?.place(eventID)?.summary.isOnTheWeb == true
             OrbitNote(.info, onTheWeb ? GroupFilmsCopy.miniAppSaveAllOnTheWeb : GroupFilmsCopy.miniAppSaveAll,
                       identifier: "group-save-in-app")
         }
         #else
-        let pictures = album.entries.compactMap { if case .picture(let picture) = $0 { picture } else { nil } }
-        let saved = groupFilms?.place(eventID)?.savedPictures ?? []
-        let left = pictures.filter { !saved.contains($0.pictureId) }.count
+        let count = album.pictures()
+        let left = album.pictures(notAmong: groupFilms?.place(eventID)?.savedPictures ?? [])
         if let saving {
-            ProgressView(value: Double(saving), total: Double(max(pictures.count, 1))) {
-                Text("Saving \(saving) of \(pictures.count)").orbitFont(.footnote)
+            ProgressView(value: Double(saving), total: Double(max(count, 1))) {
+                Text("Saving \(saving) of \(count)").orbitFont(.footnote)
             }
-        } else if !pictures.isEmpty {
-            Button(left == pictures.count ? "Save the Whole Album" : left == 0 ? "All Saved to Photos" : "Save the Remaining \(left)") {
+        } else if count > 0 {
+            Button(left == count ? "Save the Whole Album" : left == 0 ? "All Saved to Photos" : "Save the Remaining \(left)") {
                 if SavedCopiesNote.shown { perform(.all) } else { notingBeforeSavingAll = true }
             }
             .buttonStyle(OrbitPillStyle(kind: .outline, minHeight: 48, fullWidth: true))
@@ -171,19 +187,10 @@ struct GroupAlbumSection: View {
         }
     }
 
-    /// The picture with read addresses that have not run out: its own, or fresh ones from the server, which also says
-    /// whether the person may still see it.
-    private func current(_ picture: AlbumPicture) async -> AlbumPicture? {
-        if picture.addressesExpireAt > .now.addingTimeInterval(10) { return picture }
-        guard let fresh = try? await pictures?.load() else { return nil }
-        for case .picture(let candidate) in fresh.entries where candidate.pictureId == picture.pictureId { return candidate }
-        return nil
-    }
-
     /// The full picture as uploaded, checked against the checksum the album gave.
     private func download(_ picture: AlbumPicture) async -> Data? {
         guard let groupFilms else { return nil }
-        guard let picture = await current(picture),
+        guard let picture = try? await pictures?.current(picture.pictureId),
               let (data, response) = try? await URLSession.shared.data(from: picture.url) else {
             groupFilms.notice = "Saving stopped. Check the connection, then try again."
             return nil
@@ -220,25 +227,20 @@ struct GroupAlbumSection: View {
         return true
     }
     #else
-    /// Saves every picture visible now that is not saved yet, resuming where an interrupted save stopped, and fetching
-    /// fresh addresses as they run out.
+    /// Saves every picture visible now that is not saved yet, resuming where an interrupted save stopped.
     private func saveWholeAlbum() async {
-        guard let groupFilms else { return }
-        var album = self.album
+        guard let groupFilms, let pictures else { return }
         var done = 0
         saving = 0
         defer { saving = nil }
-        while true {
-            if album == nil || album!.entries.contains(where: { if case .picture(let p) = $0 { p.addressesExpireAt < .now.addingTimeInterval(10) } else { false } }) {
-                album = try? await groupFilms.album(eventID)
+        do {
+            while let picture = try await pictures.next(notAmong: groupFilms.place(eventID)?.savedPictures ?? []) {
+                guard await save([picture]) else { break }
+                done += 1
+                saving = done
             }
-            guard let current = album else { break }
-            let saved = groupFilms.place(eventID)?.savedPictures ?? []
-            let next = current.entries.compactMap { if case .picture(let p) = $0, !saved.contains(p.pictureId) { p } else { nil } }
-            guard let picture = next.first else { break }
-            guard await save([picture]) else { break }
-            done += 1
-            saving = done
+        } catch {
+            groupFilms.notice = "Saving stopped. Check the connection, then save the rest."
         }
         groupFilms.notice = done > 0 ? "\(done) \(done == 1 ? "picture" : "pictures") saved to Photos." : groupFilms.notice
     }

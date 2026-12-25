@@ -136,15 +136,15 @@ final class DebugEventBackend: @unchecked Sendable {
     }
 
     /// A revealed event with pictures this iPhone's guest and others took, and a removed one's gap.
-    func seedRevealedEvent(guest: GuestIdentity) -> EventSummary {
+    func seedRevealedEvent(guest: GuestIdentity, pictures: Int = 4) -> EventSummary {
         let now = Self.now
         var event = Event(id: "event-revealed", title: "Sam's Birthday", hostName: "Sam", camera: "disposable", exposures: 27,
                           rollsSetAside: 3, rollsTaken: 3, createdAt: now - 3 * 86_400_000, endsAt: now - 86_400_000,
                           revealDelayMs: 0, revealsAt: now - 86_400_000, code: "RevealedEventCodeTests", revealed: true)
         let names = ["Sam", "Jo", "Lee", "Jo"]
         var entries: [JSONValue] = []
-        for (index, name) in names.enumerated() {
-            let number = index + 1
+        for number in 1...pictures {
+            let name = names[(number - 1) % names.count]
             if number == 3 {
                 entries.append(["number": 3, "removed": true])
                 continue
@@ -153,7 +153,7 @@ final class DebugEventBackend: @unchecked Sendable {
             entries.append([
                 "number": .number(Double(number)), "removed": false, "pictureId": .string("picture-\(number)"),
                 "exposureNumber": .number(Double(number)), "shooterName": .string(name),
-                "captureTime": .number(event.endsAt - Double(10 - number) * 60_000), "contentType": "image/jpeg",
+                "captureTime": .number(event.endsAt - Double(pictures + 6 - number) * 60_000), "contentType": "image/jpeg",
                 "size": 1, "sha256": "x", "url": .string(url.absoluteString), "viewUrl": .string(url.absoluteString),
                 "expiresAt": .number(now + 3_600_000), "mine": .bool(name == "Jo"),
             ])
@@ -351,10 +351,18 @@ final class DebugEventBackend: @unchecked Sendable {
                 return ["status": "stored"]
             case "pictures:confirmUpload":
                 return ["status": "stored"]
-            case "reads:album":
+            case "reads:albumPage", "reads:pictureAddresses":
                 guard let event = state.events[args["eventId"]?.string ?? ""] else { throw .refused(.eventGone) }
                 guard event.revealed else { throw .refused(.sealed) }
-                return ["camera": .string(event.camera), "isHost": false, "entries": .array(event.album)]
+                if path == "reads:pictureAddresses" {
+                    let asked = args["pictureIds"]?.array ?? []
+                    return .array(event.album.filter { $0["pictureId"].map(asked.contains) ?? false })
+                }
+                let read = Int(args["after"]?["number"]?.number ?? 0)
+                let page = event.album.dropFirst(read).prefix(Int(args["limit"]?.number ?? 60)), end = read + page.count
+                return ["camera": .string(event.camera), "isHost": false, "entries": .array(Array(page)),
+                        "next": end < event.album.count ? ["number": .number(Double(end))] : .null,
+                        "length": .number(Double(event.album.count)), "gone": []]
             case "identities:claim":
                 return ["moved": [], "kept": []]
             case "identities:deleteGuestIdentity":

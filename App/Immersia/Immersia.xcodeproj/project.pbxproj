@@ -169,6 +169,7 @@
 		AB97175DEB51C2F9C4EFE94E /* EventShooting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F236893BE02A1C6C37E7450 /* EventShooting.swift */; };
 		ACA7A8429DF88CDBC95D12B3 /* PhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8552F827D5D76B3B2FDBF1ED /* PhotoView.swift */; };
 		AD06EF6BA2ED7D126C06B4F1 /* MiniAppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAE9F8A166C12C7038E60F4 /* MiniAppUITests.swift */; };
+		AF1E669DE278B56F50F584FC /* AlbumPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 555ECC1AF0F9791CF057526C /* AlbumPageTests.swift */; };
 		AFA355F43BEC0F7791F37CDB /* TestingUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 293210F800316100C5D348BE /* TestingUnlock.swift */; };
 		B006AC6CD4FB303612E1F264 /* RollShopStoreKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F385DC8910EBC51337FF3479 /* RollShopStoreKitTests.swift */; };
 		B00F4E9906EA6F3CB5A5AB62 /* CaptureControllerIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05D480BC6622514495D0C08 /* CaptureControllerIntegrationTests.swift */; };
@@ -349,6 +350,7 @@
 		44B1D468A9A0C38760CD0514 /* FilmRuntime */ = {isa = PBXFileReference; lastKnownFileType = folder; name = FilmRuntime; path = ../../Packages/FilmRuntime; sourceTree = SOURCE_ROOT; };
 		488826CF57BCDD5004FBCAB1 /* Manrope-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Manrope-ExtraBold.ttf"; sourceTree = "<group>"; };
 		4D950BCFF4BD4833C2BDB15F /* introduction-6x6-color.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "introduction-6x6-color.jpg"; sourceTree = "<group>"; };
+		555ECC1AF0F9791CF057526C /* AlbumPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumPageTests.swift; sourceTree = "<group>"; };
 		56B610A3D9133E85B1062C80 /* CameraSamplesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSamplesView.swift; sourceTree = "<group>"; };
 		56C2A235F2A8E1A61EE98B7F /* SoundtrackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundtrackView.swift; sourceTree = "<group>"; };
 		572FAE08B216159A30FF47CD /* PrintZoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintZoomTests.swift; sourceTree = "<group>"; };
@@ -549,6 +551,7 @@
 			isa = PBXGroup;
 			children = (
 				BA75A1FA299BE5140F0D46A6 /* AlbumCopiesOnThePhoneTests.swift */,
+				555ECC1AF0F9791CF057526C /* AlbumPageTests.swift */,
 				67D90B2F46A58FDEA06A5F1D /* CameraDrawingTests.swift */,
 				A05D480BC6622514495D0C08 /* CaptureControllerIntegrationTests.swift */,
 				7826532AF500E9DB6D0C5391 /* CaptureSidewaysTests.swift */,
@@ -1271,6 +1274,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				23B4AACB35FAFFF829C099EC /* AlbumCopiesOnThePhoneTests.swift in Sources */,
+				AF1E669DE278B56F50F584FC /* AlbumPageTests.swift in Sources */,
 				9CEFED9774704EBAD43C92CB /* CameraDrawingTests.swift in Sources */,
 				B00F4E9906EA6F3CB5A5AB62 /* CaptureControllerIntegrationTests.swift in Sources */,
 				E686332CC4104A3BA92A3402 /* CaptureSidewaysTests.swift in Sources */,

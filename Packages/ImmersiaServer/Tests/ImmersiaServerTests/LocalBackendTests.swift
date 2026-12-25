@@ -89,11 +89,20 @@ final class LocalBackendTests: XCTestCase {
         XCTAssertEqual(outcome, .stored)
         let mine = try await guests.memberView(eventID: stand.eventID, as: .guest(identity))
         XCTAssertEqual(mine.storedExposures, [1])
-        do {
-            _ = try await guests.album(eventID: stand.eventID, as: .guest(identity))
-            XCTFail("A sealed album was given to a guest")
-        } catch {
-            XCTAssertEqual(error, .refused(.sealed))
+        // Only a server that has a function and takes these arguments refuses by its rule.
+        let next: JSONValue = ["captureTime": 1, "createdAt": 1, "number": 1]
+        let asks: [() async throws -> Void] = [
+            { _ = try await guests.albumPage(eventID: stand.eventID, after: nil, limit: 60, as: .guest(identity)) },
+            { _ = try await guests.albumPage(eventID: stand.eventID, after: next, limit: 60, as: .guest(identity)) },
+            { _ = try await guests.pictureAddresses(eventID: stand.eventID, pictureIDs: [], as: .guest(identity)) },
+        ]
+        for (index, ask) in asks.enumerated() {
+            do {
+                try await ask()
+                XCTFail("A sealed album was given to a guest (\(index))")
+            } catch {
+                XCTAssertEqual(error as? ServerError, .refused(.sealed), "\(index)")
+            }
         }
     }
 }

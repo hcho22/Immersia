@@ -17,7 +17,7 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         let whileTheAlbumIsAsked = Mutex<(@Sendable () async -> Void)?>(nil)
         init(_ server: DebugHostingServer) { self.server = server }
         func call(_ kind: FunctionKind, _ path: String, _ args: [String: JSONValue]) async throws(ServerError) -> JSONValue {
-            if path == "reads:album", let work = whileTheAlbumIsAsked.withLock({ $0 }) { await work() }
+            if path == "reads:albumPage", let work = whileTheAlbumIsAsked.withLock({ $0 }) { await work() }
             if let answer = changed.withLock({ $0[path] }) { return try answer.get() }
             return try await server.call(kind, path, args)
         }
@@ -68,8 +68,13 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
     }
 
     private func showAlbum() async throws {
-        let album = AlbumPictures(eventID: event, copies: groupFilms.albumCopies) { [groupFilms, event] in try await groupFilms!.album(event) }
-        for case .picture(let picture) in try await album.load().entries {
+        let album = AlbumPictures(eventID: event, copies: groupFilms.albumCopies) { [groupFilms, event] in
+            try await groupFilms!.albumPage(event, after: $0, limit: $1)
+        } askForAddresses: { [groupFilms, event] in
+            try await groupFilms!.pictureAddresses(event, $0)
+        }
+        try await album.load()
+        for case .picture(let picture) in album.album?.entries ?? [] {
             let image = await album.image(of: picture.pictureId)
             XCTAssertNotNil(image)
         }
@@ -151,9 +156,25 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
 
     func testTheyGoWhenTheServerRefusesTheAlbum() async throws {
         try await openAlbum()
-        server.changed.withLock { $0["reads:album"] = .failure(.refused(.notAMember)) }
+        server.changed.withLock { $0["reads:albumPage"] = .failure(.refused(.notAMember)) }
         do {
-            _ = try await groupFilms.album(event)
+            _ = try await groupFilms.albumPage(event, after: nil, limit: 60)
+            XCTFail("the refusal reaches the page")
+        } catch {
+            XCTAssertEqual(error as? ServerError, .refused(.notAMember))
+        }
+        try await assertCopiesGo()
+    }
+
+    /// New addresses are asked for without the album, so their answers take the copies too (V2-FR-53).
+    func testTheyGoWhenTheServerGivesNoNewAddresses() async throws {
+        try await openAlbum()
+        server.changed.withLock { $0["reads:pictureAddresses"] = .success([]) }
+        _ = try await groupFilms.pictureAddresses(event, ["picture-2"])
+        XCTAssertEqual(kept, ["picture-1", "picture-4"], "a picture removed since")
+        server.changed.withLock { $0["reads:pictureAddresses"] = .failure(.refused(.notAMember)) }
+        do {
+            _ = try await groupFilms.pictureAddresses(event, ["picture-1"])
             XCTFail("the refusal reaches the page")
         } catch {
             XCTAssertEqual(error as? ServerError, .refused(.notAMember))

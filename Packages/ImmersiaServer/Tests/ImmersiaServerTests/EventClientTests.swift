@@ -122,12 +122,30 @@ final class EventServerTests: XCTestCase {
                  "expiresAt": 9_000, "mine": true],
             ]]
         }
-        let album = try await EventServer(functions: functions).album(eventID: "e1", as: .account)
+        let album = try await EventServer(functions: functions).albumPage(eventID: "e1", after: nil, limit: 60, as: .account)
         XCTAssertEqual(album.entries.map(\.number), [1, 2])
         guard case .gap = album.entries[0], case .picture(let picture) = album.entries[1] else { return XCTFail("Wrong entries") }
         XCTAssertEqual(picture.shooterName, "Jo")
         XCTAssertTrue(picture.mine)
         XCTAssertEqual(picture.capturedAt, Date(timeIntervalSince1970: 5))
+    }
+
+    /// The app and the server ship at different times, so the app opens an album on a server from before the pages. Nothing
+    /// else asks for the whole album: not a refusal, not a connection that failed, not a page after the first.
+    func testOnlyAFirstPageTheServerFailsIsAskedForAsTheWholeAlbum() async throws {
+        func asked(_ failure: ServerError, after next: JSONValue?) async -> [String] {
+            let functions = FakeFunctions { _, _, _ throws(ServerError) in throw failure }
+            _ = try? await EventServer(functions: functions).albumPage(eventID: "e1", after: next, limit: 60, as: .account)
+            return functions.calls.map(\.path)
+        }
+        let failed = await asked(.failed("[Request ID: 1] Server Error"), after: nil)
+        XCTAssertEqual(failed, ["reads:albumPage", "reads:album"])
+        for failure in [ServerError.refused(.sealed), .unreachable] {
+            let paths = await asked(failure, after: nil)
+            XCTAssertEqual(paths, ["reads:albumPage"])
+        }
+        let later = await asked(.failed("[Request ID: 1] Server Error"), after: ["number": 60])
+        XCTAssertEqual(later, ["reads:albumPage"])
     }
 
     func testEveryNewRefusalCodeIsNamed() {
