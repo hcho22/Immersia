@@ -85,14 +85,18 @@ if runs packages; then
     sh Scripts/verify-requirement-map.sh
     sh Scripts/verify-product-name.sh
     sh Scripts/verify-web.sh
+    # One build folder for all of them, so a package that others use is compiled once, and Swift's optimizer on, as in
+    # the app that ships: the render tests spend most of an unoptimized run in the tests' own loops over pixels. The
+    # assertions an optimized build leaves out are kept (Evidence/NativeApp/shared-package-build-112.md).
+    set -- --scratch-path DerivedData/Packages -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug
     for package in $mac_packages; do
-        swift test --package-path "Packages/$package"
+        swift test --package-path "Packages/$package" "$@"
     done
     for probe in $mac_probes; do
-        swift test --package-path "Probes/$probe"
+        swift test --package-path "Probes/$probe" "$@"
     done
     for probe in $built_probes; do
-        swift build --package-path "Probes/$probe"
+        swift build --package-path "Probes/$probe" "$@"
     done
     sh Scripts/verify-document-package.sh
     # The v2 backend's tests run against local stand-ins only (MinIO for R2, doubles for Clerk and Apple's push
