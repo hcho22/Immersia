@@ -545,12 +545,14 @@ final class ContentSizeTests: ScreenTestCase {
                        "\(title) \(category) reads whole in its bar")
     }
 
-    /// Whether text read back from the screen is `words` drawn whole: as many words, the last one entire and no ellipsis.
-    /// Vision can misread a small digit (CI read the dial's "27 exposures" at XS as "21 exposures"), which says nothing
-    /// about whether the line was cut short, so the digits are not compared.
+    /// Whether text read back from the screen is `words` drawn whole: every letter after the number, the number's place
+    /// taken, and no ellipsis. Vision can misread a small digit (CI read the dial's "27 exposures" at XS as "21
+    /// exposures") and lose the narrow space between two words (CI read "2:47 of film" as "2:47 offilm"; the same picture
+    /// reads either way with a few pixels more around it), and neither says the line was cut short, so digits and spaces
+    /// are not compared.
     private func readsWhole(_ read: String, _ words: String) -> Bool {
-        let shown = read.split(separator: " "), expected = words.split(separator: " ")
-        return !read.contains("…") && !read.contains("...") && shown.count == expected.count && shown.last == expected.last
+        let shown = read.filter { $0 != " " }, letters = words.split(separator: " ").dropFirst().joined()
+        return !read.contains("…") && !read.contains("...") && shown.count > letters.count && shown.hasSuffix(letters)
     }
 
     /// The text Vision reads in an area of a screenshot, its lines joined by spaces.
