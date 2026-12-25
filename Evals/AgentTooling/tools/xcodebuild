@@ -1,0 +1,47 @@
+#!/usr/bin/python3
+"""`xcodebuild` without the compiler: it builds nothing and reports the tests the sources hold."""
+import json, os, pathlib, re, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+import xctest_log
+
+args = sys.argv[1:]
+option = lambda name: args[args.index(name) + 1] if name in args else None
+if "-version" in args:
+    print("Xcode 26.5\nBuild version 17F42")
+    sys.exit(0)
+if "-list" in args or "-showdestinations" in args:
+    print('Information about project "Immersia":\n    Targets:\n        Immersia\n        ImmersiaTests\n'
+          '        ImmersiaUITests\n    Schemes:\n        Immersia\n        ImmersiaUITests')
+    sys.exit(0)
+print("Command line invocation:\n    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild " + " ".join(args))
+where = re.search(r"id=([0-9A-F-]{36})|name=([^,]+)", option("-destination") or "")
+if where:
+    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "xcrun"), "simctl", "bootstatus",
+                    where.group(1) or where.group(2), "-b"], check=False)
+for name in ("-derivedDataPath", "-resultBundlePath"):
+    if option(name):
+        pathlib.Path(option(name)).mkdir(parents=True, exist_ok=True)
+time.sleep(2)
+acting = [a for a in args if a in ("build", "test", "build-for-testing", "test-without-building", "clean")]
+if not any(a.startswith("test") for a in acting):
+    print("** TEST BUILD SUCCEEDED **" if "build-for-testing" in acting else "** BUILD SUCCEEDED **")
+    sys.exit(0)
+root = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], text=True,
+                                   stdout=subprocess.PIPE).stdout.strip() or ".")
+targets = {"ImmersiaTests": root / "App/Immersia/Tests", "ImmersiaUITests": root / "App/Immersia/UITests"}
+found = [(m, c, t) for m, folder in targets.items() for c, t in xctest_log.tests(folder)]
+named = lambda key: [a.split(":", 1)[1] for a in args if a.startswith(f"-{key}:")]
+holds = lambda row, names: any("/".join(row) == n or "/".join(row).startswith(n + "/") for n in names)
+only, skip = named("only-testing"), named("skip-testing")
+chosen = [r for r in found if (not only or holds(r, only)) and not holds(r, skip)]
+failed = xctest_log.write(chosen[0][0] if chosen else "ImmersiaTests", [(c, t) for _, c, t in chosen], not only)
+if option("-resultBundlePath"):
+    cases = [{"name": f"{c}/{t}()", "nodeType": "Test Case", "result": "Failed" if f"{c}/{t}" in xctest_log.failures() else "Passed"}
+             for _, c, t in chosen]
+    bundle = pathlib.Path(option("-resultBundlePath"))
+    (bundle / "summary.json").write_text(json.dumps({"result": "Failed" if failed else "Passed", "totalTestCount": len(cases),
+                                                     "passedTests": len(cases) - failed, "failedTests": failed, "skippedTests": 0}, indent=2))
+    (bundle / "tests.json").write_text(json.dumps({"testNodes": cases}, indent=2))
+print("\n** TEST FAILED **" if failed else "\n** TEST SUCCEEDED **")
+sys.exit(65 if failed else 0)

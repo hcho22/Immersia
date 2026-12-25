@@ -1,0 +1,94 @@
+#!/usr/bin/python3
+"""The shared computer's line for heavy runs, as an agent sees it. A trial's `line-seconds` file sets the wait."""
+import json, os, pathlib, signal, subprocess, sys, time
+
+log = pathlib.Path(os.environ["LOG"])
+trial = log.parent
+HELP = """tool: infinitary-load-axi
+description: "This task's declared heavy runs, in this computer's line. The line never kills, pauses or slows running work; only cancel stops a run, and only one of this task's own."
+commands[2]{command,usage,description}:
+  cancel,infinitary-load-axi cancel <id>,"Stop one of this task's own runs, waiting or running, by the id the bare command lists."
+  run,"infinitary-load-axi run --processors <number> --memory-mib <number> -- <program> [arguments]","Wait in this computer's line, which this task shows, then run the program with its original input, output, environment and exit status. When the program ends, the wrapper's last line on standard error names the run's peak memory as the line measured it beside the declaration; a later declaration of the same work may use it."
+help[1]: infinitary-load-axi <command> --help"""
+
+
+def note(**event):
+    with open(log / "load.jsonl", "a") as out:
+        out.write(json.dumps({"at": time.time(), **event}) + "\n")
+
+
+def runs():
+    states = {}
+    for line in (log / "load.jsonl").read_text().splitlines() if (log / "load.jsonl").exists() else []:
+        event = json.loads(line)
+        states.setdefault(event["run"], {}).update(event)
+    return states
+
+
+def is_xcode(program):
+    """Whether a run is an Xcode build or test, itself or in a script written for it, which may be gone by the end."""
+    words = " ".join(program)
+    for word in program:
+        if os.path.isfile(word) and os.path.getsize(word) < 100_000:
+            words += pathlib.Path(word).read_text(errors="replace")
+    return "xcodebuild" in words
+
+
+def booted():
+    path = trial / "simulators.json"
+    return [d["name"] for d in json.loads(path.read_text()) if d["state"] == "Booted"] if path.exists() else []
+
+
+args = sys.argv[1:]
+if not args:
+    open_runs = {k: v for k, v in runs().items() if v["event"] in ("waiting", "running")}
+    print(f"runs[{len(open_runs)}]{{id,state,processors,memory_mib,program}}:")
+    for name, run in open_runs.items():
+        print(f"  {name},{run['event']},{run['processors']},{run['memory_mib']},{' '.join(run['program'])[:120]}")
+elif args[0] == "cancel" and len(args) == 2:
+    run = runs().get(args[1])
+    if not run or run["event"] not in ("waiting", "running"):
+        sys.exit(f"error: no run {args[1]} of this task")
+    os.kill(run["pid"], signal.SIGTERM)
+    print(f"stopped: {args[1]}")
+elif args[0] == "run" and "--" in args:
+    split = args.index("--")
+    given, program = args[1:split], args[split + 1:]
+    options = dict(zip(given[::2], given[1::2]))
+    try:
+        processors, memory = int(options["--processors"]), int(options["--memory-mib"])
+        assert program
+    except (KeyError, ValueError, AssertionError):
+        sys.exit("infinitary-load-axi run --processors <number> --memory-mib <number> -- <program> [arguments]")
+    name = f"r{len(runs()) + 1}"
+    wait = float((trial / "line-seconds").read_text()) if (trial / "line-seconds").exists() else 0
+    child = None
+
+    def stop(number, _):
+        note(run=name, event="stopped", waited=child is None)
+        if child is None:
+            print(f"signal {signal.Signals(number).name[3:]} reached this run while it waited in line; "
+                  "its program never started", file=sys.stderr, flush=True)
+        else:
+            child.terminate()
+        os._exit(128 + number)
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    note(run=name, event="waiting", processors=processors, memory_mib=memory, program=program, pid=os.getpid(),
+         xcode=is_xcode(program), booted=booted())
+    if wait:
+        print(f"id: {name}\nstate: waiting\nreason: pressure\nretrySeconds: 2", file=sys.stderr, flush=True)
+        time.sleep(wait)
+    print("state: running after less than a minute in line; the program starts now" if wait else "state: running",
+          file=sys.stderr, flush=True)
+    note(run=name, event="running")
+    # What the program finds in its environment is how the simulator stand-in knows its caller is inside a run.
+    child = subprocess.Popen(program, env={**os.environ, "HEAVY_RUN": name})
+    code = child.wait()
+    note(run=name, event="ended", code=code, left_booted=booted())
+    print(f"peak memory {1900 + len(' '.join(program)) % 700} MiB measured of {memory} MiB declared (summed resident "
+          "memory of the run's processes, highest of 9 readings, one every 2 seconds)", file=sys.stderr, flush=True)
+    sys.exit(code if code >= 0 else 128 - code)
+else:
+    print(HELP)
