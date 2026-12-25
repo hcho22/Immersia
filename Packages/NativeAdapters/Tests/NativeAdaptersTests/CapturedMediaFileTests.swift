@@ -24,7 +24,7 @@ final class CapturedMediaFileTests: XCTestCase {
         try soundFiles.prepare(PendingCaptureRecord(id: soundID, mediaKind: .movie,
             orientation: .portrait, remainingFrames: 6_000, allowsAudio: true))
         try FileManager.default.copyItem(at: captured, to: soundFiles.movieDestination(id: soundID))
-        let recovered = try await soundFiles.recoveryEvents()
+        let recovered = try await Self.recover(soundFiles)
         XCTAssertEqual(recovered.count, 1,
                        "A new sound-capable Film recovers its one captured sound track")
 
@@ -34,7 +34,7 @@ final class CapturedMediaFileTests: XCTestCase {
             orientation: .portrait, remainingFrames: 6_000, allowsAudio: false))
         try FileManager.default.copyItem(at: captured, to: silentFiles.movieDestination(id: silentID))
         do {
-            _ = try await silentFiles.recoveryEvents()
+            _ = try await Self.recover(silentFiles)
             XCTFail("An earlier Film's staging record must refuse newly added sound")
         } catch { }
         XCTAssertEqual(try silentFiles.pendingRecords().map(\.id), [silentID], "Rejected media remains pending")
@@ -56,20 +56,28 @@ final class CapturedMediaFileTests: XCTestCase {
         try FileManager.default.copyItem(at: root.appendingPathComponent(manifest.movie.relativePath), to: files.movieDestination(id: movieID))
         try files.prepare(PendingCaptureRecord(id: unusedID, mediaKind: .photo, createdAt: date.addingTimeInterval(2)))
         let reopened = try CapturedMediaFiles(directory: staging)
-        let recovered = try await reopened.recoveryEvents()
+        do {
+            try await reopened.recover { _ in throw CocoaError(.fileWriteOutOfSpace) }
+            XCTFail("A capture nobody saved was acknowledged")
+        } catch { XCTAssertEqual((error as? CocoaError)?.code, .fileWriteOutOfSpace) }
+        XCTAssertEqual(try reopened.pendingRecords().map(\.id), [photoID, movieID, unusedID])
+        XCTAssertEqual(try CapturedMediaFiles.metadata(for: photo)?.createdAt, date)
+        XCTAssertEqual(try Data(contentsOf: photo), data)
+
+        var recovered: [CaptureSaveEvent] = []
+        try await reopened.recover { event in
+            recovered.append(event)
+            guard case let .movieClipSaved(url, _, _, sha256) = event else { return }
+            XCTAssertEqual(sha256, Self.sha256(try Data(contentsOf: url)))
+        }
         XCTAssertEqual(recovered.count, 2)
         XCTAssertEqual(recovered.first, .photoSaved(photo, sha256: Self.sha256(data)))
-        if case let .movieClipSaved(url, seconds, orientation, sha256) = recovered.last {
+        if case let .movieClipSaved(_, seconds, orientation, _) = recovered.last {
             XCTAssertEqual(seconds, manifest.movie.durationSeconds)
             XCTAssertEqual(orientation, .portrait)
-            XCTAssertEqual(sha256, Self.sha256(try Data(contentsOf: url)))
         } else { XCTFail("Expected recovered Movie") }
-        XCTAssertEqual(try CapturedMediaFiles.metadata(for: photo)?.createdAt, date)
-        XCTAssertEqual(try reopened.pendingRecords().count, 2)
-        XCTAssertEqual(try Data(contentsOf: photo), data)
-        for event in recovered { try reopened.removeCommittedFile(for: event) }
-        XCTAssertTrue(try reopened.pendingRecords().isEmpty)
-        let retry = try await reopened.recoveryEvents()
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: staging.path).isEmpty)
+        let retry = try await Self.recover(reopened)
         XCTAssertTrue(retry.isEmpty)
     }
 
@@ -81,7 +89,7 @@ final class CapturedMediaFileTests: XCTestCase {
         try files.prepare(PendingCaptureRecord(id: id, mediaKind: .movie, orientation: .landscape, remainingFrames: 6_000))
         let data = Data("unfinished movie".utf8)
         try data.write(to: files.movieDestination(id: id))
-        do { _ = try await files.recoveryEvents(); XCTFail("Must not acknowledge undecodable media") }
+        do { _ = try await Self.recover(files); XCTFail("Must not acknowledge undecodable media") }
         catch { }
         XCTAssertEqual(try files.pendingRecords().count, 1)
         XCTAssertEqual(try Data(contentsOf: files.movieDestination(id: id)), data)
@@ -118,10 +126,9 @@ final class CapturedMediaFileTests: XCTestCase {
         let photo = try files.savePhoto(data, id: saved)
         XCTAssertEqual(try Data(contentsOf: photo), data)
 
-        let recovered = try await files.recoveryEvents()
+        let recovered = try await Self.recover(files)
         XCTAssertEqual(recovered, [.photoSaved(photo, sha256: Self.sha256(data))])
-        XCTAssertFalse(FileManager.default.fileExists(atPath: partial.path))
-        XCTAssertEqual(try files.pendingRecords().map(\.id), [saved])
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("staging").path).isEmpty)
     }
 
     func testMalformedPhotoCannotBecomeASavedCapture() throws {
@@ -132,8 +139,8 @@ final class CapturedMediaFileTests: XCTestCase {
         XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
     }
 
-    /// The save is checked once, here, so what the save's own check refused is refused before it is staged
-    /// (`Evidence/NativeApp/capture-save-once-125.md`).
+    /// What says of itself that it is not one whole picture is refused while the camera still has the capture
+    /// (`Evidence/NativeApp/shutter-ready-126.md`).
     func testAPhotoFileHoldingTwoPicturesIsNeverStaged() async throws {
         let root = makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -147,7 +154,7 @@ final class CapturedMediaFileTests: XCTestCase {
         XCTAssertTrue(CGImageDestinationFinalize(destination))
         let staging = root.appendingPathComponent("staging")
         let files = try CapturedMediaFiles(directory: staging)
-        XCTAssertThrowsError(try files.photoSavedEvent(two as Data, id: UUID())) {
+        XCTAssertThrowsError(try files.savePhoto(two as Data, id: UUID())) {
             XCTAssertEqual($0 as? NativeCaptureError, .invalidMedia)
         }
         XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: staging.path).isEmpty)
@@ -161,9 +168,10 @@ final class CapturedMediaFileTests: XCTestCase {
         let manifest = try await fixtures(at: root)
         let files = try CapturedMediaFiles(directory: root.appendingPathComponent("staging"))
         let data = try Data(contentsOf: root.appendingPathComponent(manifest.photo.relativePath))
-        guard case let .photoSaved(photo, photoSHA256) = try files.photoSavedEvent(data, id: UUID()) else {
-            return XCTFail("Expected a saved photo")
-        }
+        let staged = PendingCaptureRecord(id: UUID(), mediaKind: .photo)
+        _ = try files.savePhoto(data, id: staged.id)
+        let photoEvent = try await files.savedEvent(for: staged)
+        guard case let .photoSaved(photo, photoSHA256) = photoEvent else { return XCTFail("Expected a saved photo") }
         XCTAssertEqual(try Data(contentsOf: photo), data)
         XCTAssertEqual(photoSHA256, Self.sha256(data))
         let id = UUID()
@@ -196,7 +204,7 @@ final class CapturedMediaFileTests: XCTestCase {
         try FileManager.default.removeItem(at: root)
 
         XCTAssertTrue(try files.pendingRecords().isEmpty)
-        let recovery = try await files.recoveryEvents()
+        let recovery = try await Self.recover(files)
         XCTAssertTrue(recovery.isEmpty)
         try files.removeUncommitted(id: UUID())
         try files.removeCommittedFile(for: .photoSaved(root.appendingPathComponent("missing.photo")))
@@ -228,7 +236,7 @@ final class CapturedMediaFileTests: XCTestCase {
         XCTAssertThrowsError(try files.pendingRecords()) {
             XCTAssertEqual(($0 as? CocoaError)?.code, .fileReadNoPermission)
         }
-        do { _ = try await files.recoveryEvents(); XCTFail("Uninspectable staging must not recover as empty") }
+        do { _ = try await Self.recover(files); XCTFail("Uninspectable staging must not recover as empty") }
         catch { XCTAssertEqual((error as? CocoaError)?.code, .fileReadNoPermission) }
         XCTAssertThrowsError(try files.removeUncommitted(id: id)) {
             XCTAssertEqual(($0 as? CocoaError)?.code, .fileWriteNoPermission)
@@ -364,6 +372,13 @@ final class CapturedMediaFileTests: XCTestCase {
             XCTFail("Incomplete file must not become a save event")
         } catch { }
         XCTAssertEqual(try Data(contentsOf: url), partial)
+    }
+
+    /// What recovery hands to a save that takes everything.
+    private static func recover(_ files: CapturedMediaFiles) async throws -> [CaptureSaveEvent] {
+        var events: [CaptureSaveEvent] = []
+        try await files.recover { events.append($0) }
+        return events
     }
 
     /// Writes `videoURL`'s picture with `audioURL`'s sound to `destination`, the sound as long as the picture plus

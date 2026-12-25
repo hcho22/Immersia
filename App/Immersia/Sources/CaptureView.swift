@@ -201,11 +201,13 @@ struct CaptureView: View {
             // its unbounded text width.
             doneRow(capture).dynamicTypeSize(...DynamicTypeSize.large)
             Spacer(minLength: 0)
-            if let film = model.film(filmID) {
+            if let stored = model.film(filmID) {
+                let film = capture.counted(stored)
+                let finishingSave = capture.isFinishingSave(of: stored, pending: model.hasPendingSave(filmID))
                 TimelineView(.periodic(from: .now, by: 0.1)) { context in
                     let elapsed = capture.recordingStarted.map { context.date.timeIntervalSince($0) } ?? 0
                     let status = CaptureHeaderStatus.make(for: film,
-                                                          finishingSave: model.hasPendingSave(filmID),
+                                                          finishingSave: finishingSave,
                                                           recordedFor: elapsed, event: eventShooting,
                                                           now: context.date)
                     CaptureHeaderLabel(film: film, status: status, progress: film.progress(recordedFor: elapsed),
@@ -730,7 +732,7 @@ struct CaptureView: View {
                     Color.clear.frame(width: 76, height: 76)
                 }
                 .buttonStyle(ShutterStyle(recording: capture.phase == .recordingMovie))
-                .disabled(capture.busy || (capture.phase != .idle && capture.phase != .recordingMovie) || model.busyFilms.contains(filmID))
+                .disabled(!capture.offersShutter(for: film) || model.busyFilms.contains(filmID))
                 .accessibilityLabel(capture.phase == .recordingMovie ? "Stop recording" : film.camera.medium == .movie ? "Record clip" : "Take photo")
                 .accessibilityIdentifier("capture-shutter")
                 #if DEBUG

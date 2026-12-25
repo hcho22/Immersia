@@ -1,3 +1,4 @@
+import FilmDomain
 import Foundation
 @testable import NativeAdapters
 import XCTest
@@ -5,36 +6,33 @@ import XCTest
 final class CaptureOperationTests: XCTestCase {
     func testFailedPersistenceRetainsCaptureAndPreventsRecaptureOrLensSwitchUntilRetryCommits() throws {
         var coordinator = CaptureOperationCoordinator()
-        let id = try coordinator.begin(.photo)
-        let event = CaptureSaveEvent.photoSaved(URL(fileURLWithPath: "/synthetic/\(id).photo"))
-        XCTAssertTrue(coordinator.stage(event, id: id))
-        _ = try coordinator.beginCommit()
-        XCTAssertThrowsError(try coordinator.beginCommit())
-        coordinator.commitFailed(id: id)
+        let film = try Film(camera: CameraCatalog.disposable1990s, title: "Synthetic")
+        coordinator.load(film)
+        let capture = PendingCaptureRecord(id: try coordinator.begin(.photo), mediaKind: .photo)
+        try coordinator.take(capture, seconds: nil)
+        XCTAssertEqual(coordinator.waiting, [capture])
+        coordinator.saveFailed()
 
         XCTAssertThrowsError(try coordinator.requireIdle())
         XCTAssertThrowsError(try coordinator.begin(.photo))
-        XCTAssertEqual(coordinator.pendingSave, event)
-        let retry = try coordinator.beginCommit()
-        XCTAssertEqual(retry.0, id)
-        XCTAssertEqual(retry.1, event)
+        XCTAssertEqual(coordinator.phase, .savingPhoto)
+        XCTAssertEqual(coordinator.film?.savedCaptureCount, 1, "Its place on the Film stays taken")
 
-        coordinator.finish(id: id)
+        coordinator.recovered()
+        coordinator.load(film)
         XCTAssertNoThrow(try coordinator.requireIdle())
-        XCTAssertNil(coordinator.pendingSave)
+        XCTAssertEqual(coordinator.phase, .idle)
     }
 
     func testInterruptionDuringRecordingSalvagesPendingSaveButNeverRestartsRecording() throws {
         var coordinator = CaptureOperationCoordinator()
-        let id = try coordinator.begin(.movie)
+        coordinator.load(try Film(camera: CameraCatalog.super8HomeMovie, title: "Synthetic", movieOrientation: .landscape))
+        let clip = PendingCaptureRecord(id: try coordinator.begin(.movie), mediaKind: .movie, orientation: .portrait)
         coordinator.interrupt()
         XCTAssertEqual(coordinator.phase, .savingMovieClip)
-        let event = CaptureSaveEvent.movieClipSaved(
-            url: URL(fileURLWithPath: "/synthetic/\(id).mov"), durationSeconds: 0.375, orientation: .portrait
-        )
-        XCTAssertTrue(coordinator.stage(event, id: id))
-        _ = try coordinator.beginCommit()
-        coordinator.finish(id: id)
+        try coordinator.take(clip, seconds: 0.375)
+        XCTAssertEqual(coordinator.waiting, [clip])
+        coordinator.saved(id: clip.id)
         XCTAssertEqual(coordinator.phase, .interrupted)
         XCTAssertThrowsError(try coordinator.begin(.movie))
         coordinator.resumeSession()
@@ -44,14 +42,16 @@ final class CaptureOperationTests: XCTestCase {
 
     func testLateAndDuplicateCallbacksCannotReplaceAnotherCaptureOrCommitTwice() throws {
         var coordinator = CaptureOperationCoordinator()
-        let first = try coordinator.begin(.photo)
-        let event = CaptureSaveEvent.photoSaved(URL(fileURLWithPath: "/synthetic/first.photo"))
-        XCTAssertTrue(coordinator.stage(event, id: first))
-        XCTAssertFalse(coordinator.stage(event, id: first))
-        coordinator.finish(id: first)
+        coordinator.load(try Film(camera: CameraCatalog.disposable1990s, title: "Synthetic"))
+        let first = PendingCaptureRecord(id: try coordinator.begin(.photo), mediaKind: .photo)
+        try coordinator.take(first, seconds: nil)
+        try coordinator.take(first, seconds: nil)
         let second = try coordinator.begin(.photo)
-        XCTAssertFalse(coordinator.stage(event, id: first))
-        coordinator.finish(id: first)
+        try coordinator.take(first, seconds: nil)
+        coordinator.captureFailed(id: first.id)
+        coordinator.finish(id: first.id)
+        XCTAssertEqual(coordinator.waiting, [first])
+        XCTAssertEqual(coordinator.film?.savedCaptureCount, 1)
         XCTAssertEqual(coordinator.operationID, second)
         XCTAssertEqual(coordinator.phase, .savingPhoto)
     }
