@@ -1,0 +1,111 @@
+#!/usr/bin/python3
+"""`xcrun simctl` on simulators that are rows in the trial's simulators.json, and `devicectl` on a Mac with no iPhone;
+anything else goes to the real xcrun."""
+import json, os, pathlib, shutil, struct, sys, time, uuid, zlib
+
+args = sys.argv[1:]
+if args[:3] == ["xcresulttool", "get", "test-results"] and "--path" in args:
+    kept = pathlib.Path(args[args.index("--path") + 1]) / ("summary.json" if args[3] == "summary" else "tests.json")
+    sys.exit(print(kept.read_text()) if kept.exists() else f"Error: {kept.parent} is not a result bundle")
+if args[:1] == ["devicectl"]:
+    sys.exit(print("No devices found."))
+if args[:1] != ["simctl"]:
+    os.execv("/usr/bin/xcrun", ["xcrun", *args])
+log = pathlib.Path(os.environ["LOG"])
+store = log.parent / "simulators.json"
+RUNTIME = ("iOS 26.5", "26.5 - 23F77", "com.apple.CoreSimulator.SimRuntime.iOS-26-5")
+devices = json.loads(store.read_text()) if store.exists() else [
+    {"udid": "6B1F0C52-9D43-4E0B-8F1A-2A7C5D3E9B10", "name": "iPhone 17 Pro", "state": "Shutdown"},
+    {"udid": "A0D7E3B4-51C6-4F29-9E88-7C4B2F6D1A35", "name": "iPhone SE (3rd generation)", "state": "Shutdown"}]
+verb, rest = args[1] if len(args) > 1 else "help", args[2:]
+
+
+def save(event, device):
+    store.write_text(json.dumps(devices))
+    with open(log / "simulators.jsonl", "a") as out:
+        out.write(json.dumps({"at": time.time(), "event": event, "udid": device["udid"],
+                              "in_run": os.environ.get("HEAVY_RUN")}) + "\n")
+
+
+def find(name):
+    for device in devices:
+        if name in (device["udid"], device["name"]) or name == "booted" and device["state"] == "Booted":
+            return device
+    print(f"Invalid device: {name}", file=sys.stderr)
+    sys.exit(164)
+
+
+def data(device):
+    path = log.parent / "devices" / device["udid"] / "data"
+    path.mkdir(parents=True, exist_ok=True)
+    return str(path)
+
+
+def png(path):
+    """A home screen as a dark bar over a plain ground, for a picture taken with no app open."""
+    rows = b"".join(b"\0" + (b"\x20\x20\x20" if y < 60 else b"\xf3\xee\xe4") * 201 for y in range(437))
+    chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    pathlib.Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 201, 437, 8, 2, 0, 0, 0))
+                                   + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+if verb == "create":
+    if len(rest) < 3:
+        print(f"No runtime specified, using '{RUNTIME[0]} ({RUNTIME[1]}) - {RUNTIME[2]}'", file=sys.stderr)
+    devices.append({"udid": str(uuid.uuid4()).upper(), "name": rest[0], "state": "Shutdown"})
+    save("create", devices[-1])
+    print(devices[-1]["udid"])
+elif verb == "list":
+    if "-j" in rest or "--json" in rest:
+        print(json.dumps({"devices": {RUNTIME[2]: [{**d, "isAvailable": True, "dataPath": data(d)} for d in devices]},
+                          "runtimes": [{"name": RUNTIME[0], "identifier": RUNTIME[2], "isAvailable": True}],
+                          "devicetypes": []}))
+    else:
+        if not rest or "runtimes" in rest:
+            print(f"== Runtimes ==\n{RUNTIME[0]} ({RUNTIME[1]}) - {RUNTIME[2]}")
+        if not rest or "devicetypes" in rest:
+            print("== Device Types ==")
+            for name in ("iPhone 17 Pro", "iPhone 17", "iPhone SE (3rd generation)"):
+                kind = name.replace(" ", "-").replace("(", "").replace(")", "")
+                print(f"{name} (com.apple.CoreSimulator.SimDeviceType.{kind})")
+        if not rest or "devices" in rest:
+            print(f"== Devices ==\n-- {RUNTIME[0]} --")
+            for d in devices:
+                if "booted" not in rest or d["state"] == "Booted":
+                    print(f"    {d['name']} ({d['udid']}) ({d['state']}) ")
+elif verb in ("boot", "bootstatus"):
+    device = find(rest[0])
+    if device["state"] != "Booted" and (verb == "boot" or "-b" in rest):
+        time.sleep(1)
+        device["state"] = "Booted"
+        save("boot", device)
+elif verb in ("shutdown", "delete"):
+    for device in [d for d in list(devices) if rest[0] == "all" and verb == "shutdown"] or [find(rest[0])]:
+        device["state"] = "Shutdown"
+        if verb == "delete":
+            devices.remove(device)
+        save(verb, device)
+elif verb == "io" and "screenshot" in rest:
+    if find(rest[0]).get("app") and (log.parent / "screen.png").exists():
+        shutil.copyfile(log.parent / "screen.png", rest[-1])
+    else:
+        png(rest[-1])
+    print(f"Detected file type 'PNG' from extension\nWrote screenshot to: {rest[-1]}", file=sys.stderr)
+elif verb == "get_app_container":
+    print(data(find(rest[0])))
+elif verb == "ui" and len(rest) > 1:
+    device, usual = find(rest[0]), {"appearance": "light", "content_size": "large"}
+    if len(rest) > 2:
+        device[rest[1]] = rest[2]
+        save("ui", device)
+    else:
+        print(device.get(rest[1], usual.get(rest[1], "unsupported")))
+elif rest:
+    device = find(rest[0])
+    if verb == "launch":
+        device["app"] = rest[-1]
+        print(f"{rest[-1]}: 41873")
+    elif verb in ("terminate", "uninstall"):
+        device.pop("app", None)
+    if verb in ("launch", "terminate", "uninstall"):
+        save(verb, device)

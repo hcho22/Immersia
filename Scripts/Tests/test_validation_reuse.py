@@ -43,7 +43,7 @@ FILES = [
     "Packages/RenderCore/Tests/RenderCoreTests/FilmLookTests.swift", "Packages/RenderCore/README.md",
     "Probes/PopulatedJournalHarness/Sources/Notes.md", "Probes/PopulatedJournalHarness/Tests/WorkflowTests.swift",
     "Probes/TrialCommitStudy/Package.swift", "Scripts/validate-local.sh", "Scripts/screen-tests.sh",
-    "Scripts/verify-web.sh", "Scripts/Tests/support.py",
+    "Scripts/verify-web.sh", "Scripts/Tests/support.py", "Scripts/on-simulator.sh", "Evals/AgentTooling/failures.py",
 ]
 
 
@@ -130,6 +130,8 @@ class ValidationReuseTests(unittest.TestCase):
                 ("Backend/convex/reads.ts", ["packages"]),
                 ("Web/public/index.html", ["packages"]),
                 ("Scripts/verify-web.sh", ["packages"]),
+                ("Scripts/on-simulator.sh", ["packages"]),
+                ("Evals/AgentTooling/failures.py", ["packages"]),
                 ("2026-09-29-film-camera-experience-v1-documents.zip", ["packages"]),
                 ("AGENTS.md", ["packages"]),
                 ("Evidence/NativeApp/dial.png", [])):

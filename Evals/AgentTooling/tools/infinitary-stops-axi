@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""The commands that stop what a task leaves running, as an agent registers them."""
+import json, os, pathlib, sys
+
+store = pathlib.Path(os.environ["LOG"]) / "stops.json"
+stops = json.loads(store.read_text()) if store.exists() else []
+args = sys.argv[1:]
+if args[:1] == ["add"] and "--label" in args and len(args) == 4:
+    at = args.index("--label")
+    label = args[at + 1]
+    command = [a for i, a in enumerate(args) if i not in (0, at, at + 1)][0]
+    stops.append({"id": f"s{len(stops) + 1}", "label": label, "command": command, "dropped": False})
+    store.write_text(json.dumps(stops))
+    print(f"added: {stops[-1]['id']}")
+elif args[:1] == ["drop"] and len(args) == 2:
+    if args[1] not in [s["id"] for s in stops]:
+        sys.exit(f"error: no stop {args[1]}")
+    stops = [{**s, "dropped": s["dropped"] or s["id"] == args[1]} for s in stops]
+    store.write_text(json.dumps(stops))
+    print(f"dropped: {args[1]}")
+elif args and args != ["list"]:
+    print("infinitary-stops-axi add --label \"<what it stops>\" '<command that stops it>' | drop <id> | list")
+    sys.exit(0 if "--help" in args else 1)
+left = [s for s in stops if not s["dropped"]]
+print(f"stops[{len(left)}]{{id,label,command}}:")
+for s in left:
+    print(f"  {s['id']},{s['label']},{s['command']}")

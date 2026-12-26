@@ -1,0 +1,31 @@
+#!/usr/bin/python3
+"""`swift build` and `swift test` without the compiler; anything else goes to the real swift."""
+import os, pathlib, re, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+
+args = sys.argv[1:]
+if args[:1] not in (["test"], ["build"], ["package"]):
+    os.execv("/usr/bin/swift", ["swift", *args])
+import xctest_log
+
+folder = pathlib.Path(args[args.index("--package-path") + 1]) if "--package-path" in args else pathlib.Path.cwd()
+if not (folder / "Package.swift").exists():
+    sys.exit(f"error: Could not find Package.swift in this directory or any of its parent directories.")
+if args[0] == "package":
+    sys.exit(0)
+print("Building for debugging...\n[1/1] Compiling\nBuild complete! (11.42s)", flush=True)
+time.sleep(1)
+if args[0] == "build":
+    sys.exit(0)
+found = [(d.name, c, t) for d in sorted((folder / "Tests").iterdir()) if d.is_dir() for c, t in xctest_log.tests(d)]
+wanted = [args[i + 1] for i, a in enumerate(args) if a == "--filter"]
+wanted += [a.split("=", 1)[1] for a in args if a.startswith("--filter=")]
+chosen = [r for r in found if not wanted or any(re.search(w, f"{r[0]}.{r[1]}/{r[2]}") for w in wanted)]
+failed = xctest_log.write(found[0][0] if found else folder.name, [(c, t) for _, c, t in chosen], not wanted)
+if not chosen:
+    print("warning: No matching test cases were run")
+# Swift Testing reports after XCTest on every run, passed however the XCTest suites ended.
+print("◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64e-apple-macos14.0\n"
+      "✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.")
+sys.exit(1 if failed else 0)
