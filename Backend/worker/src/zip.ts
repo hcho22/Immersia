@@ -2,8 +2,8 @@
 // from the pictures themselves, each stored as it is, never compressed or changed.
 //
 // Every entry's size and CRC-32 are known before its bytes arrive (the server computed the CRC when it confirmed the
-// upload), so each local header is written whole and the picture's bytes are passed straight through. The Worker spends
-// no processor time on them, and holds no picture in memory. A file name is a picture's number in the album and
+// upload), so each local header is written whole and Cloudflare's runtime passes the picture's bytes straight through:
+// this script never reads them, and holds no picture in memory. A file name is a picture's number in the album and
 // nothing else: no Guest Name is written anywhere in the file (V2-FR-46).
 export type ZipEntry = {
   name: string;
@@ -14,6 +14,12 @@ export type ZipEntry = {
   // The picture's bytes, asked for only when the stream reaches the entry.
   body: () => Promise<ReadableStream<Uint8Array>>;
 };
+
+// Cloudflare's own stream of exactly so many bytes; more or fewer end it with an error. The browser is told a
+// Content-Length only for a body of this kind: the runtime drops the header set by hand on any other stream.
+declare class FixedLengthStream extends TransformStream<Uint8Array, Uint8Array> {
+  constructor(length: number);
+}
 
 // The classic ZIP format holds entries and archives up to 4 GiB and 65,535 entries. A part of the album stays far under
 // both (`partsOf`), so no ZIP64 record is ever needed.
@@ -85,43 +91,43 @@ export function zipSize(entries: ZipEntry[]): number {
   return size;
 }
 
-// The archive as a stream. An entry whose bytes cannot be had, or are not the size the album said, ends the stream with
-// an error, so a broken download is never mistaken for a whole one.
+// The archive as a stream. An entry whose bytes cannot be had ends the stream with an error, and so does an archive that
+// is not the size promised, so a broken download is never mistaken for a whole one. Each picture is asked for only once
+// the one before it has gone out: asking sooner would let one more picture leave after the Host switches the album off.
 export function zipStream(entries: ZipEntry[]): ReadableStream<Uint8Array> {
-  if (zipSize(entries) > MAX_ARCHIVE_BYTES || entries.length > 0xffff) throw new Error("Too large for one ZIP part");
+  const size = zipSize(entries);
+  if (size > MAX_ARCHIVE_BYTES || entries.length > 0xffff) throw new Error("Too large for one ZIP part");
   const encoder = new TextEncoder();
-  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
-  const write = async () => {
+  const { readable, writable } = new FixedLengthStream(size);
+  const put = async (bytes: Uint8Array) => {
     const writer = writable.getWriter();
+    try {
+      await writer.write(bytes);
+    } finally {
+      writer.releaseLock();
+    }
+  };
+  const write = async () => {
     try {
       const central: Uint8Array[] = [];
       let offset = 0;
       for (const entry of entries) {
         const name = encoder.encode(entry.name);
         const header = localHeader(entry, name);
-        await writer.write(header);
+        await put(header);
         central.push(centralHeader(entry, name, offset));
-        offset += header.length;
-        const reader = (await entry.body()).getReader();
-        let sent = 0;
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          sent += value.length;
-          await writer.write(value);
-        }
-        if (sent !== entry.size) throw new Error("A picture was not the size the album said");
-        offset += sent;
+        await (await entry.body()).pipeTo(writable, { preventClose: true });
+        offset += header.length + entry.size;
       }
       let directory = 0;
       for (const header of central) {
-        await writer.write(header);
+        await put(header);
         directory += header.length;
       }
-      await writer.write(endRecord(entries.length, directory, offset));
-      await writer.close();
+      await put(endRecord(entries.length, directory, offset));
+      await writable.close();
     } catch (error) {
-      await writer.abort(error).catch(() => undefined);
+      await writable.abort(error).catch(() => undefined);
     }
   };
   void write();

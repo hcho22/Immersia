@@ -4,6 +4,25 @@
 import { createWorker, type Env } from "../../worker/src/index";
 import type { Backend } from "./convex";
 
+// Cloudflare's FixedLengthStream, which Node lacks: exactly so many bytes, or an error. What only the real one does, the
+// Content-Length a browser gets and how a broken download ends, is held in local-backend/stage3.test.ts.
+class FixedLengthStream extends TransformStream<Uint8Array, Uint8Array> {
+  constructor(length: number) {
+    let left = length;
+    super({
+      transform(chunk, controller) {
+        left -= chunk.length;
+        if (left < 0) throw new TypeError("More bytes than the stream's length");
+        controller.enqueue(chunk);
+      },
+      flush() {
+        if (left > 0) throw new TypeError("Fewer bytes than the stream's length");
+      },
+    });
+  }
+}
+Object.assign(globalThis, { FixedLengthStream });
+
 export const CONVEX_SITE = "https://deployment.convex.site";
 export const JOIN_HOST = "https://join.immersia.test";
 

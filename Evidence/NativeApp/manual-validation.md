@@ -4428,13 +4428,13 @@ An iPhone that cannot open the mini-app is left with no way to join, or the page
 1. Run an event of three guests to its reveal with at least 12 pictures; let one guest withdraw before the reveal and the Host remove one picture after it.
 2. Before the reveal, and after it with the switch off, open the link on the Android phone and the computer.
 3. On HC_iPhone13 switch **Share the album on the web** on, and read what the switch says.
-4. Open the link in current Safari, Chrome and Firefox on an iPhone, the Android phone and the computer; open a picture, save it, and download the album.
+4. Open the link in current Safari, Chrome and Firefox on an iPhone, the Android phone and the computer; open a picture, save it, and download the album, watching the browser's progress; then read those downloads' CPU time on the Worker's page in Cloudflare's dashboard.
 5. With a picture open on the computer, copy the picture's address from the browser; switch the album off on HC_iPhone13; within a minute, reload the page, the picture, the copied address and the download.
 6. Switch it on again, remove a guest on HC_iPhone13, and reload.
 7. Delete the event and reload.
 
 **Expect.**
-Before the reveal and with the switch off, the page shows the event's title and no picture, and says the pictures are not shared on the web; the switch says anyone with the link can see and save the pictures while it is on; switched on, the page shows every picture in the order taken with numbered gaps for the withdrawn and removed ones, each picture's details give its Guest Name, when it was taken and the Camera, a saved picture is the file as uploaded with no name in its pixels or its metadata, and the downloaded album unzips to every picture; switched off, the page, every picture, the copied address and the download give nothing within a minute; a removed guest's pictures become gaps; a deleted event says it is no longer available.
+Before the reveal and with the switch off, the page shows the event's title and no picture, and says the pictures are not shared on the web; the switch says anyone with the link can see and save the pictures while it is on; switched on, the page shows every picture in the order taken with numbered gaps for the withdrawn and removed ones, each picture's details give its Guest Name, when it was taken and the Camera, a saved picture is the file as uploaded with no name in its pixels or its metadata, and the downloaded album unzips to every picture; the browser shows how much of the album is still to come, and a download's CPU time stays under the plan's limit, 10 ms on the free plan ([146](web-album-download-146.md)); switched off, the page, every picture, the copied address and the download give nothing within a minute; a removed guest's pictures become gaps; a deleted event says it is no longer available.
 
 **It fails if.**
 A picture loads before the reveal or with the switch off, from the page or from any address, or a withdrawn or removed picture shows.
