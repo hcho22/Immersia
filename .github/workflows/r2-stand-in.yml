@@ -1,0 +1,52 @@
+name: R2 stand-in
+# Keeps main's build of MinIO, the R2 stand-in of the backend's tests (Scripts/install-r2-stand-in.sh), in GitHub's
+# cache, where the packages part of Native validation fetches it. A pull request can read main's copy and can only write
+# its own, and a merge whose pull request passed the packages part runs no packages part on main
+# (Scripts/validation-reuse.py), so nothing else would make main's copy again once its script changed or GitHub dropped
+# it after seven days without use (Evidence/NativeApp/job-setup-111.md).
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: r2-stand-in
+  cancel-in-progress: false
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      key: ${{ steps.name.outputs.key }}
+      found: ${{ steps.look.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts
+      # The key and the path are the packages part's own, for the Mac that part runs on.
+      - id: name
+        run: echo "key=r2-stand-in-macOS-ARM64-${{ hashFiles('Scripts/install-r2-stand-in.sh') }}" >> "$GITHUB_OUTPUT"
+      - id: look
+        uses: actions/cache/restore@v6
+        with:
+          path: DerivedData/r2-stand-in
+          key: ${{ steps.name.outputs.key }}
+          lookup-only: true
+  build:
+    needs: look
+    if: needs.look.outputs.found != 'true'
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          cache: false
+      - run: sh Scripts/install-r2-stand-in.sh DerivedData/r2-stand-in
+      - uses: actions/cache/save@v6
+        with:
+          path: DerivedData/r2-stand-in
+          key: ${{ needs.look.outputs.key }}

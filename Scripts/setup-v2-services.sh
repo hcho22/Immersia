@@ -88,11 +88,18 @@ confirm() {
   [[ "$reply" =~ ^[Yy] ]]
 }
 
-# _existing KEY: current value of KEY in ENV_FILE, if any.
+# _existing KEY: current value of KEY in ENV_FILE, if any. Read in this shell: a run asks for a saved value hundreds of
+# times, and starting grep and tail for each took a third of its tests' processor time
+# (Evidence/NativeApp/setup-wizard-tests-115.md).
 _existing() {
   [[ -f "$ENV_FILE" ]] || return 1
-  local line; line=$(grep -E "^${1}=" "$ENV_FILE" | tail -n1) || return 1
-  printf '%s' "${line#*=}"
+  local line value="" missing=1
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" == "$1="* ]] || continue
+    value="${line#*=}" missing=0
+  done < "$ENV_FILE"
+  printf '%s' "$value"
+  return "$missing"
 }
 
 # ask KEY "Prompt" reads a value into $KEY. Offers the existing .env value as
