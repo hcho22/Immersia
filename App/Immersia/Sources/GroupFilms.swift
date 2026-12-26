@@ -144,6 +144,9 @@ final class GroupFilms {
         hosting.accountDeleted = { [weak self] in self?.accountDeleted() }
         hosting.accountChanged = { [weak self] in self?.keepAlbumCopies() }
         keepAlbumCopies()
+        // The version before `AlbumCopies` showed albums through the system's web cache, where their pictures stayed when
+        // their event left. Nothing puts one there now. Emptying it takes several milliseconds, too long for a launch.
+        Task.detached(priority: .utility) { URLCache.shared.removeAllCachedResponses() }
         recovering = Task { [rolls] in await rolls.recoverAtLaunch() }
     }
 

@@ -67,6 +67,9 @@ public final class AlbumPictures {
         passing.totalCostLimit = 64 << 20
     }
 
+    /// A picture of an album as uploaded, for saving to Photos, with nothing of it left in a web cache.
+    public static func upload(at url: URL) async throws -> (Data, URLResponse) { try await downloads.data(from: url) }
+
     /// Asks the server for the album and shows what it answers.
     @discardableResult
     public func load() async throws -> Album {

@@ -216,6 +216,18 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         }
     }
 
+    /// The version before kept them in the system's web cache, which nothing emptied when their event left.
+    func testALaunchDeletesWhatTheVersionBeforeKeptInTheWebCache() async throws {
+        try await openAlbum()
+        let request = URLRequest(url: try XCTUnwrap(URL(string: "https://bucket.example/picture-1")))
+        let response = try XCTUnwrap(HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Cache-Control": "max-age=60"]))
+        URLCache.shared.storeCachedResponse(CachedURLResponse(response: response, data: Data(repeating: 1, count: 400_000)), for: request)
+        XCTAssertNotNil(URLCache.shared.cachedResponse(for: request))
+        try launch()
+        for _ in 0..<1_000 where URLCache.shared.cachedResponse(for: request) != nil { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertNil(URLCache.shared.cachedResponse(for: request))
+    }
+
     func testAVersionWithNoServerDeletesThem() throws {
         let copies = URL.cachesDirectory.appending(path: "AlbumCopies", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: copies.appending(path: event), withIntermediateDirectories: true)

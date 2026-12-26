@@ -184,7 +184,7 @@ struct GroupAlbumSection: View {
     private func download(_ picture: AlbumPicture) async -> Data? {
         guard let groupFilms else { return nil }
         guard let picture = await current(picture),
-              let (data, response) = try? await URLSession.shared.data(from: picture.url) else {
+              let (data, response) = try? await AlbumPictures.upload(at: picture.url) else {
             groupFilms.notice = "Saving stopped. Check the connection, then try again."
             return nil
         }
