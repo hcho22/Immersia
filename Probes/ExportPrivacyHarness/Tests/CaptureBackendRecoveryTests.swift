@@ -37,8 +37,10 @@ final class CaptureBackendRecoveryTests: XCTestCase {
         let photo = try await fixturePhoto(at: root)
         let staging = root.appendingPathComponent("Staging")
         let files = try CapturedMediaFiles(directory: staging)
-        let saved = try files.photoSavedEvent(Data(contentsOf: photo), id: UUID())
-        guard case let .photoSaved(savedPhoto, _) = saved else { return XCTFail("Expected a saved photo") }
+        let savedPhoto = try files.savePhoto(Data(contentsOf: photo), id: UUID())
+        let record = try XCTUnwrap(files.pendingRecords().first)
+        let staged = try await files.savedEvent(for: record)
+        let saved = try XCTUnwrap(staged)
         let committer = RecordingCaptureCommitter(holdCommits: true)
         let backend = try AVFoundationCaptureBackend(stagingDirectory: staging, committer: committer)
         let cancelState = CompletionState()
@@ -69,8 +71,7 @@ final class CaptureBackendRecoveryTests: XCTestCase {
         XCTAssertEqual(events, [saved])
         XCTAssertTrue(try files.pendingRecords().isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: savedPhoto.path))
-        let retryEvents = try await CapturedMediaFiles(directory: staging).recoveryEvents()
-        XCTAssertTrue(retryEvents.isEmpty)
+        try await CapturedMediaFiles(directory: staging).recover { _ in XCTFail("Nothing is left to save") }
     }
 
     private func temporaryRoot() -> URL {

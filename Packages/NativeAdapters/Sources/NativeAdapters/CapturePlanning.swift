@@ -251,6 +251,8 @@ public enum NativeCaptureInterruptionReason: Equatable, Sendable {
 }
 
 public enum CaptureSaveEvent: Equatable, Sendable {
+    /// A capture is on disk beside its recovery record and waits to be saved. It is not saved yet.
+    case captureTaken
     /// `sha256` is the hash of the bytes that passed the complete check (`CapturedMediaFiles`), which every later copy is
     /// proved by. An event without one says nobody has checked the file, so its receiver does.
     case photoSaved(URL, sha256: String? = nil)

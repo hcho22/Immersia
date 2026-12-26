@@ -24,12 +24,9 @@ import ProductionReceiptHarness
         try files.prepare(PendingCaptureRecord(id: id, mediaKind: camera.medium == .photo ? .photo : .movie,
             createdAt: Date(timeIntervalSince1970: 1_790_870_000),
             orientation: camera.medium == .movie ? .landscape : nil, remainingFrames: film.remainingMovieFrames))
-        let event: CaptureSaveEvent
-        if camera.medium == .photo { event = try files.photoSavedEvent(Data(contentsOf: source), id: id) }
-        else {
-            try FileManager.default.copyItem(at: source, to: files.movieDestination(id: id))
-            event = try await files.movieSavedEvent(id: id, orientation: .landscape, remainingFrames: film.remainingMovieFrames!)
-        }
+        if camera.medium == .photo { _ = try files.savePhoto(Data(contentsOf: source), id: id) }
+        else { try FileManager.default.copyItem(at: source, to: files.movieDestination(id: id)) }
+        guard let record = try files.pendingRecords().first, let event = try await files.savedEvent(for: record) else { _exit(66) }
         let receiver = try await owner.receiver(filmID: film.id)
         try await receiver.commit(event)
         _exit(65)

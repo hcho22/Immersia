@@ -27,13 +27,14 @@ final class TrialIntegrationTests: XCTestCase {
                 let own = try await coordinator.start(camera: CameraCatalog.instant1970s, title: "Destination's own Trial")
                 let repository = try FilmRepository(rootURL: destinationRoot)
                 let staging = try CapturedMediaFiles(directory: repository.captureStagingDirectory(filmID: prepared.film.id))
-                let events = try await staging.recoveryEvents()
-                XCTAssertEqual(events.count, 1)
-                let event = try XCTUnwrap(events.first)
                 let receiver = try await coordinator.receiver(filmID: prepared.film.id)
-                try await receiver.commit(event)
-                try await receiver.commit(event)
-                try staging.removeCommittedFile(for: event)
+                var recovered = 0
+                try await staging.recover { event in
+                    try await receiver.commit(event)
+                    try await receiver.commit(event)
+                    recovered += 1
+                }
+                XCTAssertEqual(recovered, 1)
                 let restored = try repository.film(id: prepared.film.id)
                 XCTAssertEqual(restored.savedCaptureCount, 1)
                 XCTAssertEqual(restored.captures.first?.savedAt, prepared.date)

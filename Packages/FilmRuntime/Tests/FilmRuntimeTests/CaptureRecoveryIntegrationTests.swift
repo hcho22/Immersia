@@ -25,7 +25,7 @@ final class CaptureRecoveryIntegrationTests: XCTestCase {
         try await receiver.commit(.photoSaved(photo))
         // Simulate termination after DB commit, before the native staging acknowledgement.
         let reopened = try await TrialCoordinator(root: root, store: store).receiver(filmID: film.id)
-        for event in try await CapturedMediaFiles(directory: staging).recoveryEvents() { try await reopened.commit(event) }
+        try await CapturedMediaFiles(directory: staging).recover { try await reopened.commit($0) }
         XCTAssertEqual(try repository.film(id: film.id).savedCaptureCount, 1)
         XCTAssertEqual(try repository.film(id: film.id).captures.first?.savedAt, date)
         let processor = try FilmProcessor(root: root)

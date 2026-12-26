@@ -131,10 +131,7 @@ public actor TrialCoordinator {
             try await projectPending(filmID: film.id)
             guard recoverNativeStaging else { continue }
             let files = try CapturedMediaFiles(directory: repository.captureStagingDirectory(filmID: film.id))
-            for event in try await files.recoveryEvents() {
-                try await commitLocked(filmID: film.id, event: event)
-                try files.removeCommittedFile(for: event)
-            }
+            try await files.recover { try await commitLocked(filmID: film.id, event: $0) }
         }
     }
 

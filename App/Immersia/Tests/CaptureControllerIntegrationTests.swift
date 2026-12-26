@@ -107,6 +107,38 @@ final class CaptureControllerIntegrationTests: XCTestCase {
         XCTAssertFalse(model.capture.offersResume(for: complete, showingError: true), "Pack complete")
     }
 
+    /// The shooting screen while captures wait behind the shutter to be saved: it never offers an exposure the Film does
+    /// not have, and says a save is finishing only where the person waits for one
+    /// (`Evidence/NativeApp/shutter-ready-126.md`).
+    func testTheShootingScreenCountsTheCapturesWaitingToBeSaved() async throws {
+        let (root, _, model) = try await makeModel()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let film = try model.repository.createFilm(camera: CameraCatalog.instant1970s, title: "Synthetic pack", access: .subscription)
+        for _ in 0..<8 { try model.repository.savePhotoCapture(filmID: film.id, sourceData: syntheticPhoto()) }
+        let stored = try model.repository.film(id: film.id)
+        var taken = stored
+        let capture = model.capture
+
+        _ = try taken.recordSavedPhoto()
+        capture.setForTesting(phase: .idle, taken: taken)
+        XCTAssertEqual(capture.counted(stored).remainingExposures, 1)
+        XCTAssertTrue(capture.offersShutter(for: stored))
+        XCTAssertFalse(capture.isFinishingSave(of: stored, pending: true), "The shutter is free, so nothing is waited for")
+
+        _ = try taken.recordSavedPhoto()
+        capture.setForTesting(phase: .idle, taken: taken)
+        XCTAssertFalse(capture.offersShutter(for: stored), "The last exposure is taken")
+        XCTAssertTrue(capture.isFinishingSave(of: stored, pending: true), "Until it is saved the pack is not complete")
+
+        capture.setForTesting(phase: .savingPhoto)
+        XCTAssertFalse(capture.offersShutter(for: stored))
+        XCTAssertTrue(capture.isFinishingSave(of: stored, pending: true), "The shutter waits for this save")
+
+        let other = try model.repository.createFilm(camera: CameraCatalog.instant1970s, title: "Another pack", access: .subscription)
+        capture.setForTesting(phase: .idle, taken: taken)
+        XCTAssertEqual(capture.counted(other).remainingExposures, 10, "Another Film's captures")
+    }
+
     func testInactiveSceneDuringAnInstantPrintKeepsTheRestartButPausesACameraThatIsStarting() async throws {
         let (root, calls, model) = try await makeModel()
         defer { try? FileManager.default.removeItem(at: root) }

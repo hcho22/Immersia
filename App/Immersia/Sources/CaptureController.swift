@@ -19,6 +19,8 @@ final class CaptureController {
         didSet { if position != oldValue { flash = false } }
     }
     private(set) var phase = CapturePhase.interrupted
+    /// The open Film as the captures taken leave it, set in the same turn as `phase`: the store has only the saved ones.
+    private var takenFilm: Film?
     private(set) var busy = false
     private(set) var controls = NativeCameraControls()
     /// The Zoom Steps the iPhone's rear camera offers, read from its camera list as the shooting screen appears, before
@@ -72,6 +74,26 @@ final class CaptureController {
     /// The Disposable's viewfinder advises flash in low light, only when flash is available and still off:
     /// a cue for a control the active lens lacks would advise something it cannot do.
     var showsLowLightCue: Bool { isLowLight && controls.flash && !flash }
+
+    /// `film` with the captures of it still waiting to be saved counted, for everything the shooting screen says is left.
+    /// "Saved", Development and the Journal go by the store.
+    func counted(_ film: Film) -> Film {
+        guard let takenFilm, takenFilm.id == film.id, takenFilm.savedCaptureCount > film.savedCaptureCount else { return film }
+        return takenFilm
+    }
+
+    /// Whether the shutter can take a capture of `film`, or end the clip it records: nothing is taken past the captures
+    /// still waiting to be saved.
+    func offersShutter(for film: Film) -> Bool {
+        !busy && (phase == .recordingMovie || (phase == .idle && counted(film).completionState == .open))
+    }
+
+    /// Whether the shooting screen says a save of `film` is finishing. Captures waiting behind a free shutter are counted
+    /// already and say nothing; it shows only while the shutter waits for a save, or the Film's last capture does.
+    /// - Parameter pending: whether the Film has a capture on disk that is not saved.
+    func isFinishingSave(of film: Film, pending: Bool) -> Bool {
+        counted(film).completionState != film.completionState || (pending && phase != .idle && phase != .recordingMovie)
+    }
 
     /// Whether an exposure of `film` fires the iPhone's flash: only where its Camera offers flash, the running lens has
     /// one and the person turned it on.
@@ -146,16 +168,23 @@ final class CaptureController {
                 for await event in next.events {
                     guard !Task.isCancelled, let self, let model else { return }
                     await updatePhase(next)
+                    switch event {
+                    // In the turn that counts the clip on the Film, so its time never shows twice. The next clip can be
+                    // recording already.
+                    case .captureTaken where phase != .recordingMovie, .saveFailed where phase != .recordingMovie:
+                        recordingStarted = nil
+                    default: break
+                    }
                     // A clip's end can bring in another camera (`CaptureZoom`), which has controls of its own. A pause
                     // keeps the controls as they are, so the flash set for an Instant lasts across its print.
                     switch event {
-                    case .movieClipSaved, .saveFailed: controls = await next.controls()
+                    case .captureTaken, .movieClipSaved, .saveFailed: controls = await next.controls()
                     default: break
                     }
                     guard !Task.isCancelled else { return }
                     switch event {
+                    case .captureTaken: break
                     case .photoSaved, .movieClipSaved:
-                        recordingStarted = nil
                         message = "Saved"
                         savedCount += 1
                         model.refresh()
@@ -169,7 +198,6 @@ final class CaptureController {
                         }
                     case .saveFailed:
                         resumesAfterReveal = false
-                        recordingStarted = nil
                         message = "Capture could not finish saving. Retry before taking another capture."
                         model.refresh()
                     case .interrupted(let reason):
@@ -184,18 +212,15 @@ final class CaptureController {
             }
         }
         guard let backend else { throw NativeCaptureError.notRunning }
-        let currentPhase = await backend.phase
-        if currentPhase == .savingPhoto || currentPhase == .savingMovieClip {
-            try await backend.retryPendingSave()
-        }
         try await backend.recoverPendingCaptures()
         try await model.trial.reconcile(filmID: film.id)
         model.refresh()
-        guard model.film(film.id)?.completionState == .open, request == sessionRequest else { return }
+        await updatePhase(backend)
+        guard let stored = model.film(film.id), counted(stored).completionState == .open, request == sessionRequest else { return }
         let capabilities = AVFoundationCaptureDeviceDiscoverer().capabilities()
         if !capabilities.isAvailable(position) { position = .rear }
         let plan = Self.sessionPlan(for: film, position: position, focus: focus, capabilities: capabilities)
-        try await backend.start(plan: plan)
+        try await backend.start(plan: plan, film: stored)
         // A close requested during start stops the session after it on the backend's executor.
         guard request == sessionRequest else { return }
         watchSceneLight(behavior: plan.behavior)
@@ -226,7 +251,7 @@ final class CaptureController {
             if film.camera.recordsLiveSound == true {
                 microphoneUnavailable = authorizer.microphoneAuthorizationStatus() != .authorized
             }
-            try await backend.startMovie(orientation: orientation, remainingFrames: film.remainingMovieFrames ?? 0)
+            try await backend.startMovie(orientation: orientation)
             recordingStarted = Date()
         }
         await updatePhase(backend)
@@ -368,9 +393,10 @@ final class CaptureController {
     }
 
     /// Whether the capture screen offers Resume Camera: only while the Film is open, and then when the camera stopped
-    /// for anything but an Instant print, the screen shows an error or a save needs a retry.
+    /// for anything but an Instant print, the screen shows an error or a save needs a retry. A save can fail while the
+    /// next clip records, which ends first.
     func offersResume(for film: Film, showingError: Bool) -> Bool {
-        film.completionState == .open
+        film.completionState == .open && phase != .recordingMovie
             && ((phase == .interrupted && !resumesAfterReveal) || showingError || message?.contains("Retry") == true)
     }
 
@@ -411,6 +437,7 @@ final class CaptureController {
         backend = nil
         self.filmID = nil
         phase = .interrupted
+        takenFilm = nil
         message = nil
         microphoneUnavailable = false
         recordingStarted = nil
@@ -433,7 +460,9 @@ final class CaptureController {
     }
 
     private func updatePhase(_ backend: AVFoundationCaptureBackend?) async {
-        phase = await backend?.phase ?? .interrupted
+        let progress = await backend?.progress()
+        phase = progress?.phase ?? .interrupted
+        takenFilm = progress?.film
         updateOrientation()
         if phase == .interrupted { zoomRequest.drop() } else { zoomRequest.askAgain() }
     }
@@ -507,8 +536,11 @@ extension CaptureController {
         updateOrientation()
     }
 
-    /// Hosted tests have no backend, so they set the phase it would report.
-    func setForTesting(phase: CapturePhase) { self.phase = phase }
+    /// Hosted tests have no camera, so they set the phase a backend would report and the Film with every capture taken.
+    func setForTesting(phase: CapturePhase, taken: Film? = nil) {
+        self.phase = phase
+        takenFilm = taken
+    }
 
     /// Hosted tests have no camera, so they set what a running lens would report.
     func setForTesting(controls: NativeCameraControls, sceneEV100: Double? = nil) {
