@@ -692,51 +692,6 @@ final class JournalIntegrationTests: XCTestCase {
         guard case .consumed = try await model.trial.state() else { return XCTFail("Delete cannot refund") }
     }
 
-    func testWholeFilmDeletionCanRemoveUnresolvedSaveWithoutReadingUnavailableKeychain() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalUnknownDelete-\(UUID())")
-        defer { try? FileManager.default.removeItem(at: root) }
-        let calls = JournalReceiptCalls()
-        let store = KeychainDeviceTrialStore(calls: calls)
-        let model = try JournalModel(root: root, trialStore: store)
-        await model.recoverAtLaunch()
-        let film = try await model.trial.start(camera: CameraCatalog.instant1970s, title: "Unknown first save")
-        let files = try CapturedMediaFiles(directory: model.repository.captureStagingDirectory(filmID: film.id))
-        let source = try files.savePhoto(syntheticPhoto(), id: UUID())
-        calls.hideReadAfterUpdate = true
-        let receiver = try await model.trial.receiver(filmID: film.id)
-        do { try await receiver.commit(.photoSaved(source)); XCTFail("Readback unavailable") } catch { }
-        model.refresh()
-        XCTAssertTrue(model.hasPendingSave(film.id))
-        try await model.remove(film.id)
-        XCTAssertNil(model.film(film.id))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Staging/\(film.id)").path))
-        calls.makeReadable()
-        guard case .consumed = try await model.trial.state() else { return XCTFail("Unknown committed outcome cannot refund") }
-    }
-
-    func testFilmDeletedBetweenListingAndPendingSaveCheckLeavesTheJournalWithoutAnAlert() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalConcurrentDelete-\(UUID())")
-        defer { try? FileManager.default.removeItem(at: root) }
-        let model = try JournalModel(root: root)
-        let kept = try model.repository.createFilm(camera: CameraCatalog.disposable1990s,
-                                                   title: "Synthetic kept roll", access: .subscription)
-        let deleted = try model.repository.createFilm(camera: CameraCatalog.mediumFormat6x6,
-                                                      title: "Synthetic deleted roll", filmStock: .color, access: .subscription)
-        let files = try CapturedMediaFiles(directory: model.repository.captureStagingDirectory(filmID: kept.id))
-        _ = try files.savePhoto(syntheticPhoto(), id: UUID())
-        // Another owner deletes a Film once the Journal has listed it, before its pending-save check.
-        withObservationTracking { _ = model.films } onChange: {
-            do { try FilmRepository(rootURL: root).deleteFilm(filmID: deleted.id) }
-            catch { XCTFail("Concurrent deletion failed: \(error)") }
-        }
-        model.refresh()
-        XCTAssertEqual(try model.repository.allFilms().map(\.id), [kept.id])
-        XCTAssertNil(model.alert, model.alert?.message ?? "")
-        XCTAssertEqual(model.films.map(\.id), [kept.id])
-        XCTAssertEqual(model.pendingFilms, [kept.id])
-        XCTAssertTrue(model.hasPendingSave(kept.id))
-    }
-
     /// What a crash leaves in Media goes behind the Journal at launch, and nothing a Film names goes with it
     /// (`Evidence/NativeApp/journal-store-reads-122.md`).
     func testLaunchRemovesACrashLeftoverBehindTheJournalAndKeepsEverySavedCapture() async throws {
@@ -794,6 +749,51 @@ final class JournalIntegrationTests: XCTestCase {
         model.refresh()
         XCTAssertNotNil(model.alert)
         XCTAssertEqual(model.pendingFilms, Set(films.map(\.id)))
+    }
+
+    func testWholeFilmDeletionCanRemoveUnresolvedSaveWithoutReadingUnavailableKeychain() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalUnknownDelete-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let calls = JournalReceiptCalls()
+        let store = KeychainDeviceTrialStore(calls: calls)
+        let model = try JournalModel(root: root, trialStore: store)
+        await model.recoverAtLaunch()
+        let film = try await model.trial.start(camera: CameraCatalog.instant1970s, title: "Unknown first save")
+        let files = try CapturedMediaFiles(directory: model.repository.captureStagingDirectory(filmID: film.id))
+        let source = try files.savePhoto(syntheticPhoto(), id: UUID())
+        calls.hideReadAfterUpdate = true
+        let receiver = try await model.trial.receiver(filmID: film.id)
+        do { try await receiver.commit(.photoSaved(source)); XCTFail("Readback unavailable") } catch { }
+        model.refresh()
+        XCTAssertTrue(model.hasPendingSave(film.id))
+        try await model.remove(film.id)
+        XCTAssertNil(model.film(film.id))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Staging/\(film.id)").path))
+        calls.makeReadable()
+        guard case .consumed = try await model.trial.state() else { return XCTFail("Unknown committed outcome cannot refund") }
+    }
+
+    func testFilmDeletedBetweenListingAndPendingSaveCheckLeavesTheJournalWithoutAnAlert() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalConcurrentDelete-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try JournalModel(root: root)
+        let kept = try model.repository.createFilm(camera: CameraCatalog.disposable1990s,
+                                                   title: "Synthetic kept roll", access: .subscription)
+        let deleted = try model.repository.createFilm(camera: CameraCatalog.mediumFormat6x6,
+                                                      title: "Synthetic deleted roll", filmStock: .color, access: .subscription)
+        let files = try CapturedMediaFiles(directory: model.repository.captureStagingDirectory(filmID: kept.id))
+        _ = try files.savePhoto(syntheticPhoto(), id: UUID())
+        // Another owner deletes a Film once the Journal has listed it, before its pending-save check.
+        withObservationTracking { _ = model.films } onChange: {
+            do { try FilmRepository(rootURL: root).deleteFilm(filmID: deleted.id) }
+            catch { XCTFail("Concurrent deletion failed: \(error)") }
+        }
+        model.refresh()
+        XCTAssertEqual(try model.repository.allFilms().map(\.id), [kept.id])
+        XCTAssertNil(model.alert, model.alert?.message ?? "")
+        XCTAssertEqual(model.films.map(\.id), [kept.id])
+        XCTAssertEqual(model.pendingFilms, [kept.id])
+        XCTAssertTrue(model.hasPendingSave(kept.id))
     }
 }
 
