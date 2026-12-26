@@ -29,7 +29,7 @@ final class ExportProofTests: XCTestCase {
         let movie = try repository.revealedAsset(filmID: film.id, sequenceNumber: 0, kind: .movie).url
         let original = try repository.revealedAsset(filmID: film.id, sequenceNumber: 1, kind: .source).url
         let stored = [try Data(contentsOf: movie), try Data(contentsOf: original)]
-        let reads = try MediaReads()
+        let reads = try ReadersStarted()
         defer { reads.stop() }
         let photos = Photos(reads: reads)
         try await save(film, to: photos)
@@ -129,9 +129,9 @@ private struct Allowed: PhotoLibraryAuthorizing {
 /// Stands in for Photos: keeps the bytes it is handed and how many media reads its export had begun by then.
 private actor Photos: PhotoLibraryWriting {
     private(set) var saved: [(bytes: Data, readsBefore: Int)] = []
-    private let reads: MediaReads?
+    private let reads: ReadersStarted?
 
-    init(reads: MediaReads? = nil) { self.reads = reads }
+    init(reads: ReadersStarted? = nil) { self.reads = reads }
 
     func write(_ request: PhotoExportRequest) async throws -> PhotoExportReceipt {
         saved.append((try Data(contentsOf: request.fileURL), reads?.take() ?? 0))
@@ -140,7 +140,7 @@ private actor Photos: PhotoLibraryWriting {
 }
 
 /// Counts every `AVAssetReader` started, at AVFoundation itself, so a decode is seen whichever code asks for it.
-private final class MediaReads: Sendable {
+private final class ReadersStarted: Sendable {
     private let count = Mutex(0)
     private nonisolated(unsafe) let method: Method
     private nonisolated(unsafe) let original: IMP
