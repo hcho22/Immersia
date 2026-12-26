@@ -1,4 +1,5 @@
 import ImageIO
+import RenderCore
 import SwiftUI
 import UIKit
 
@@ -270,7 +271,15 @@ final class ZoomedPicture {
     /// Counts the prints shown, so a sharper picture decoded for an earlier one is never shown, and a view can show each
     /// new print whole.
     private(set) var generation = 0
-    @ObservationIgnored private var data: Data?
+    /// What tells the print shown from another: its bytes, or in the Darkroom, which shows a print before making it, the
+    /// recipe it is made by.
+    private enum Print: Equatable {
+        case data(Data)
+        case recipe(DarkroomRecipe)
+    }
+    @ObservationIgnored private var print: Print?
+    /// Gives the print's bytes for the sharper picture.
+    @ObservationIgnored private var data: (@Sendable () async throws -> Data)?
     @ObservationIgnored private var screen: UIImage?
     @ObservationIgnored private var sharp = false
     @ObservationIgnored private var detailTask: Task<Void, Never>?
@@ -278,10 +287,24 @@ final class ZoomedPicture {
     /// Shows a newly made or loaded print: its screen-sized picture, then a sharper one if the zoom needs it. The same
     /// print again, its bytes unchanged, keeps the picture shown, sharp or not.
     func show(_ data: Data, image: UIImage, printSize: CGSize, reading: PrintZoomReading) {
-        guard data != self.data else { return }
+        show(.data(data), image: image, printSize: printSize, reading: reading) { data }
+    }
+
+    /// Shows the Darkroom's preview of the print `recipe` makes. `print` makes the print itself, only once the zoom needs
+    /// the sharper picture; where it cannot be made the preview stays.
+    func show(_ preview: PrintPreview, of recipe: DarkroomRecipe, reading: PrintZoomReading,
+              print: @escaping @Sendable () async throws -> Data) {
+        show(.recipe(recipe), image: UIImage(cgImage: preview.image), printSize: preview.printSize, reading: reading,
+             data: print)
+    }
+
+    private func show(_ print: Print, image: UIImage, printSize: CGSize, reading: PrintZoomReading,
+                      data: @escaping @Sendable () async throws -> Data) {
+        guard print != self.print else { return }
         detailTask?.cancel()
         detailTask = nil
         generation += 1
+        self.print = print
         self.data = data
         self.printSize = printSize
         screen = image
@@ -294,6 +317,7 @@ final class ZoomedPicture {
         detailTask?.cancel()
         detailTask = nil
         generation += 1
+        print = nil
         data = nil
         screen = nil
         shown = nil
@@ -318,6 +342,7 @@ final class ZoomedPicture {
         guard !sharp, detailTask == nil else { return }
         let made = generation
         detailTask = Task { [weak self] in
+            guard let data = try? await data(), !Task.isCancelled else { return }
             let detail = await Task.detached(priority: .userInitiated) { DisplayPhoto.image(data, maximumPixels: full) }.value
             guard let self, !Task.isCancelled, self.generation == made, let detail else { return }
             self.shown = detail

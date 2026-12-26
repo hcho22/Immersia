@@ -63,6 +63,18 @@ public actor FilmProcessor {
     private final class Suspension {
         var requested = false
     }
+    /// What the open Darkroom keeps of its photo, private copies held in memory only: let go as it closes, and as the
+    /// photo is discarded or its Film deleted.
+    private struct OpenDarkroom {
+        let filmID: UUID
+        let sequence: Int
+        var photo: DarkroomPhoto
+        /// The last print made for it. The original is the master as it is stored, so it is never one.
+        var print: (recipe: DarkroomRecipe, data: Data)?
+
+        func isOn(_ filmID: UUID, _ sequence: Int) -> Bool { self.filmID == filmID && self.sequence == sequence }
+    }
+    private var darkroom: OpenDarkroom?
     private var jobs: [UUID: Job] = [:]
     private var removing: Set<UUID> = []
     /// Whether the app is away from the screen, from `appLeftTheScreen` until `appReturnedToTheScreen`.
@@ -125,6 +137,7 @@ public actor FilmProcessor {
         defer { removing.remove(filmID) }
         if let job = jobs[filmID] { job.task.cancel(); _ = await job.task.result }
         jobs[filmID] = nil
+        if darkroom?.isOn(filmID, sequence) == true { darkroom = nil }
         let film = try repository.discardRevealedCapture(filmID: filmID, sequenceNumber: sequence)
         try removeWork(filmID: filmID)
         if film.canPlaybackDevelopedMovie {
@@ -139,6 +152,7 @@ public actor FilmProcessor {
         defer { removing.remove(filmID) }
         if let job = jobs[filmID] { job.task.cancel(); _ = await job.task.result }
         jobs[filmID] = nil
+        if darkroom?.filmID == filmID { darkroom = nil }
         try repository.deleteFilm(filmID: filmID)
         try removeWork(filmID: filmID)
     }
@@ -147,12 +161,52 @@ public actor FilmProcessor {
         let film = try repository.film(id: filmID)
         let master = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)
         let selected = try recipe ?? repository.darkroomRecipe(filmID: filmID, sequence: sequence)
+        if let darkroom, darkroom.isOn(filmID, sequence), let print = darkroom.print, print.recipe == selected {
+            return print.data
+        }
         return try NativePhotoRenderer.print(master: Data(contentsOf: master.url), recipe: selected, camera: film.camera,
             process: repository.photoPrintProcess(filmID: filmID))
     }
 
+    /// The print `recipe` makes, for the Darkroom's screen: at most `maximumPixels` on its longer side, and drawn without
+    /// making the print. The first one opens the Darkroom on this photo, which is kept decoded until `closeDarkroom`.
+    public func preview(filmID: UUID, sequence: Int, recipe: DarkroomRecipe, maximumPixels: Int) throws -> PrintPreview {
+        // A change made since, or the Darkroom's closing, cancels this one while it waits its turn here.
+        try Task.checkCancellation()
+        let film = try repository.film(id: filmID)
+        let master = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)
+        let process = try repository.photoPrintProcess(filmID: filmID)
+        var open = if let darkroom, darkroom.isOn(filmID, sequence) { darkroom } else {
+            OpenDarkroom(filmID: filmID, sequence: sequence, photo: try DarkroomPhoto(master: master.url))
+        }
+        // Taken out while it draws, so that a photo it lets go of is not kept here.
+        darkroom = nil
+        defer { darkroom = open }
+        return try open.photo.preview(recipe, camera: film.camera, process: process, maximumPixels: maximumPixels)
+    }
+
+    /// The print itself for the open Darkroom, where a closer look needs more of it than the preview shows.
+    public func darkroomPrint(filmID: UUID, sequence: Int, recipe: DarkroomRecipe) throws -> Data {
+        try Task.checkCancellation()
+        return try keptPrint(filmID: filmID, sequence: sequence, recipe: recipe)
+    }
+
+    /// Lets go of the open Darkroom's photo and print. A Darkroom still open, as after a memory warning, decodes the photo
+    /// again for its next preview.
+    public func closeDarkroom() { darkroom = nil }
+
+    /// Makes the print, and keeps it while the Darkroom is open on its photo, so that a Save, and the photo view after
+    /// it, do not make the same print again.
+    private func keptPrint(filmID: UUID, sequence: Int, recipe: DarkroomRecipe) throws -> Data {
+        let data = try photo(filmID: filmID, sequence: sequence, recipe: recipe)
+        if recipe != .original, darkroom?.isOn(filmID, sequence) == true { darkroom?.print = (recipe, data) }
+        return data
+    }
+
     public func saveRecipe(filmID: UUID, sequence: Int, recipe: DarkroomRecipe) throws -> Data {
-        let rendered = try photo(filmID: filmID, sequence: sequence, recipe: recipe)
+        // A print takes far more memory than a preview, and a saved Darkroom closes: its photo goes before the print is made.
+        darkroom?.photo.letGo()
+        let rendered = try keptPrint(filmID: filmID, sequence: sequence, recipe: recipe)
         try repository.saveDarkroomRecipe(filmID: filmID, sequence: sequence, recipe: recipe)
         return rendered
     }
