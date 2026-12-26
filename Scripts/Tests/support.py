@@ -11,7 +11,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 FIXTURES = os.path.join(ROOT, "Scripts", "Tests", "Fixtures")
 
 # Stands in for `xcrun xcresulttool get test-results ...` and `export diagnostics ...`, `xcrun simctl spawn <udid>
-# log show ...` and `log show --archive ...`, answering from one fixture directory, and for the other
+# log show ...` and `log show --archive ...`, answering from one fixture directory, for `xcrun simctl list devices`,
+# naming the simulators of STUB_SHUTDOWN as shut down and those of STUB_BOOTED as booted, and for the other
 # `xcrun simctl` calls validation makes, which it only records.
 TOOL = "#!" + sys.executable + r'''
 import json, os, sys
@@ -47,6 +48,11 @@ elif "show" in arguments:
     sys.stdout.write(open(os.path.join(fixture, "simulator-log.ndjson")).read())
 elif arguments[:2] == ["simctl", "ui"] and len(arguments) == 4:
     print({"appearance": "light", "content_size": "medium"}[arguments[3]])
+elif arguments[:3] == ["simctl", "list", "devices"]:
+    print("== Devices ==\n-- iOS 26.5 --")
+    for state in ("Shutdown", "Booted"):
+        for udid in os.environ.get("STUB_" + state.upper(), "").split():
+            print("    iPhone 17 Pro (%s) (%s) " % (udid, state))
 elif arguments[0] != "simctl":
     sys.exit("unexpected tool call: " + " ".join(arguments))
 '''
