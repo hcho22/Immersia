@@ -6,9 +6,10 @@ import Observation
 /// The Event Album on one open page and its pictures (v2 PRD V2-FR-45): each from its copy kept on this iPhone, or else
 /// downloaded from its read address.
 ///
-/// A picture comes on the screen, from its copy too, only when an album reply less than a minute old lists it, so a kept
-/// copy never brings back one that was removed (V2-FR-51, V2-FR-53). A page left open asks for the album again as soon
-/// as a picture has to be drawn, once for all that wait.
+/// A picture first comes on the screen, from its copy too, only when an album reply less than a minute old lists it, so a
+/// kept copy never brings back one that was removed (V2-FR-51, V2-FR-53). A page left open asks for the album again as
+/// soon as a picture has to be drawn, once for all that wait. A picture this page has shown is there again at once, and
+/// becomes a gap when that reply no longer lists it, or the server no longer answers this person.
 @MainActor @Observable
 public final class AlbumPictures {
     /// The newest album the server gave; nil before the first.
@@ -33,6 +34,10 @@ public final class AlbumPictures {
     @ObservationIgnored private let line = DownloadLine(places: 24)
     /// The pictures decoded for the grid: about two screens of them.
     @ObservationIgnored private let decoded = NSCache<NSString, CGImage>()
+    /// The pictures that have come on the screen since the page was opened.
+    @ObservationIgnored private var shown: Set<String> = []
+    /// The viewing copies this iPhone may not keep, or had no room for, while the page is open: about six screens of them.
+    @ObservationIgnored private let passing = NSCache<NSString, NSData>()
 
     /// The server signs an address for 60 seconds (`READ_ADDRESS_SECONDS`) after it was asked. Counting from the asking,
     /// with 5 seconds left to begin a download, needs no clock but this iPhone's own, which may be set wrong.
@@ -59,6 +64,7 @@ public final class AlbumPictures {
         self.now = now
         self.ask = ask
         decoded.totalCostLimit = 48 << 20
+        passing.totalCostLimit = 64 << 20
     }
 
     /// Asks the server for the album and shows what it answers.
@@ -81,13 +87,19 @@ public final class AlbumPictures {
     /// tries again for as long as the connection fails and its view is on the screen, and is nil when that view leaves or
     /// the server no longer gives the picture.
     public func image(of pictureID: String, covering side: Int? = nil) async -> CGImage? {
+        if !isFresh, shown.contains(pictureID), listed[pictureID] != nil, let image = await kept(pictureID, covering: side) {
+            Task { try? await address(of: pictureID) }
+            return image
+        }
         while !Task.isCancelled {
             do {
                 guard try await address(of: pictureID) != nil else { return nil }
                 if let image = await kept(pictureID, covering: side) { return image }
                 guard let copy = try await download(pictureID, inLine: side != nil) else { return nil }
                 guard let image = await Self.decode(covering: side, { copy.data }) else { return nil }
-                if copy.isWhole { await copies.keep(copy.data, of: pictureID, eventID: eventID) }
+                if copy.isWhole, await !copies.keep(copy.data, of: pictureID, eventID: eventID) {
+                    passing.setObject(copy.data as NSData, forKey: pictureID as NSString, cost: copy.data.count)
+                }
                 hold(image, of: pictureID, covering: side)
                 return image
             } catch {
@@ -98,14 +110,18 @@ public final class AlbumPictures {
     }
 
     private func kept(_ pictureID: String, covering side: Int?) async -> CGImage? {
-        if side != nil, let image = decoded.object(forKey: pictureID as NSString) { return image }
-        let copies = copies, eventID = eventID
-        guard let image = await Self.decode(covering: side, { copies.copy(of: pictureID, eventID: eventID) }) else { return nil }
+        if side != nil, let image = decoded.object(forKey: pictureID as NSString) {
+            shown.insert(pictureID)
+            return image
+        }
+        let copies = copies, eventID = eventID, passing = passing.object(forKey: pictureID as NSString) as Data?
+        guard let image = await Self.decode(covering: side, { passing ?? copies.copy(of: pictureID, eventID: eventID) }) else { return nil }
         hold(image, of: pictureID, covering: side)
         return image
     }
 
     private func hold(_ image: CGImage, of pictureID: String, covering side: Int?) {
+        shown.insert(pictureID)
         guard side != nil else { return }
         decoded.setObject(image, forKey: pictureID as NSString, cost: image.bytesPerRow * image.height)
     }
@@ -141,6 +157,7 @@ public final class AlbumPictures {
 
     /// The picture's address in a fresh reply, asked for first where the newest has run out or its address was refused;
     /// nil when there is none. Throws when the server could not be reached.
+    @discardableResult
     private func address(of pictureID: String, after refused: URL? = nil) async throws -> URL? {
         if !isFresh || (refused != nil && listed[pictureID]?.viewUrl == refused), !arrivedTooLate {
             let refresh = refreshing ?? Task {
@@ -153,6 +170,8 @@ public final class AlbumPictures {
             } catch ServerError.unreachable {
                 throw ServerError.unreachable
             } catch {
+                // The server no longer gives this person the album, so what the page has shown does not come back either.
+                shown = []
                 return nil
             }
         }

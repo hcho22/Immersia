@@ -19,6 +19,8 @@ final class AlbumPicturesTests: XCTestCase {
     private var removed: Set<String> = []
     /// How long an album reply takes on this connection.
     private var replyTakes = Duration.zero
+    /// What the server answers instead of the album.
+    private var noAlbum: ServerError?
 
     override func setUp() async throws {
         root = FileManager.default.temporaryDirectory.appending(path: "album-copies-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -42,6 +44,7 @@ final class AlbumPicturesTests: XCTestCase {
             let asked = clock
             clock += replyTakes
             albumsAsked += 1
+            if let noAlbum { throw noAlbum }
             let album = try albumReply((1...pictures).map { "p\($0)" }.filter { !removed.contains($0) }, signature: albumsAsked)
             await copies.list(album, eventID: event, asked: asked)
             return album
@@ -50,10 +53,10 @@ final class AlbumPicturesTests: XCTestCase {
         return page
     }
 
-    /// The pictures as the grid's cells ask for them, all at once; how many came. The
+    /// The pictures as the grid's cells ask for them, all at once, or as one opened full screen does; how many came. The
     /// cells leave the screen after ten seconds, so a picture that never comes is counted as missing.
-    private func cells(_ numbers: ClosedRange<Int>, of page: AlbumPictures) async -> Int {
-        let tasks = numbers.map { number in Task { await page.image(of: "p\(number)", covering: 423) != nil } }
+    private func cells(_ numbers: ClosedRange<Int>, of page: AlbumPictures, covering side: Int? = 423) async -> Int {
+        let tasks = numbers.map { number in Task { await page.image(of: "p\(number)", covering: side) != nil } }
         let leave = Task {
             try await Task.sleep(for: .seconds(10))
             for task in tasks { task.cancel() }
@@ -109,6 +112,46 @@ final class AlbumPicturesTests: XCTestCase {
         XCTAssertEqual(albumsAsked, 3)
         XCTAssertNil(kept("p3"))
         XCTAssertEqual(PictureBucket.asked.count, 4, "the others are read from their copies")
+    }
+
+    /// Before the copies were kept, a picture scrolled back to was still in the web cache, with a connection or without.
+    func testAPictureThePageHasShownIsBackAtOnceHoweverOldTheReply() async throws {
+        let page = try await page(of: 50)
+        let first = await cells(1...8, of: page)
+        XCTAssertEqual(first, 8)
+        clock += .seconds(65)
+        noAlbum = .unreachable
+        let again = await cells(1...8, of: page), whole = await cells(1...8, of: page, covering: nil)
+        XCTAssertEqual([again, whole], [8, 8])
+        XCTAssertEqual(PictureBucket.asked.count, 8)
+    }
+
+    /// V2-FR-51: it leaves with the reply that showing it asks for.
+    func testAPictureThePageHasShownIsGoneOnceAReplyNoLongerListsIt() async throws {
+        let page = try await page(of: 4)
+        _ = await cells(1...4, of: page)
+        removed = ["p3"]
+        clock += .seconds(65)
+        _ = await cells(1...4, of: page)
+        for _ in 0..<2_000 where page.album?.entries.count == 4 { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(albumsAsked, 2)
+        let came = await cells(1...4, of: page), removedOne = await page.image(of: "p3")
+        XCTAssertEqual(came, 3)
+        XCTAssertNil(removedOne)
+        XCTAssertNil(kept("p3"))
+    }
+
+    /// V2-FR-53: the Host removed this person while the page was open.
+    func testNothingThePageHasShownComesBackOnceTheServerRefusesTheAlbum() async throws {
+        let page = try await page(of: 5)
+        let shown = await cells(1...4, of: page)
+        XCTAssertEqual(shown, 4)
+        noAlbum = .refused(.notAMember)
+        clock += .seconds(65)
+        // One not shown yet waits for what the server answers.
+        let unseen = await page.image(of: "p5", covering: 423), came = await cells(1...4, of: page)
+        XCTAssertNil(unseen)
+        XCTAssertEqual(came, 0)
     }
 
     func testAnAddressTheBucketRefusesIsAskedForOnceMore() async throws {
@@ -217,6 +260,15 @@ final class AlbumPicturesTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appending(path: event).path))
     }
 
+    /// Whoever left the event sees its album still (V2-FR-56), and the web cache used to give each picture back.
+    func testAnAlbumThisIPhoneMayNotKeepIsDownloadedOnceWhileItsPageIsOpen() async throws {
+        await copies.keepOnly(eventIDs: []).value
+        let page = try await page(of: 50)
+        let came = await cells(1...8, of: page), whole = await cells(1...8, of: page, covering: nil)
+        XCTAssertEqual([came, whole], [8, 8])
+        XCTAssertEqual(PictureBucket.asked.count, 8)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
+    }
 }
 
 /// What this iPhone may keep of other people's pictures (v2 PRD V2-FR-45, V2-FR-51 to V2-FR-57): only what the newest
