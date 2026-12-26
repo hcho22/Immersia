@@ -783,6 +783,26 @@ final class GroupFilmsRefreshTests: XCTestCase {
         XCTAssertEqual(server.asked.count, 12)
     }
 
+    /// One failed request for a sign-in token fails every question waiting for it, and says nothing of the server.
+    func testPlacesStaySideBySideWhereASignInTokenCouldNotBeHad() async throws {
+        try place(7, withRolls: false)
+        await groupFilms.refresh()
+        server.hold { _ in true }
+        let five = server.waits(for: 10)
+        let pass = Task { await groupFilms.refresh() }
+        await fulfillment(of: [five], timeout: 30)
+        server.letGo(failing: .refused(.unauthenticated))
+        let rest = server.waits(for: 4)
+        await fulfillment(of: [rest], timeout: 30)
+        XCTAssertEqual(server.waiting, questions(6...7), "Those not asked about yet")
+        server.letGo()
+        let again = server.waits(for: 10)
+        await fulfillment(of: [again], timeout: 30)
+        XCTAssertEqual(server.waiting, questions(1...5), "Then those without an answer")
+        server.letGo()
+        await pass.value
+    }
+
     /// A pass gives up on a silent network no later than one place after another did: what is asked together is one wait,
     /// and every place after it asks one question. Then each asks one once more, with the pictures under way. The silence
     /// starts with a return, or after the first answers of the first check, when only the session of a place that owes a

@@ -568,9 +568,15 @@ final class GroupFilms {
     private final class Pass {
         /// The places the server did not answer for.
         var unanswered: Set<String> = []
+        /// Places are asked about one at a time from now on: the connection dropped, or the server has too much to do.
+        var inTurn = false
 
         func ended(_ eventID: String, unanswered error: ServerError?) {
-            if error != nil { unanswered.insert(eventID) }
+            guard let error else { return }
+            unanswered.insert(eventID)
+            // The one refusal that is no answer is for want of a sign-in token, which says nothing of server or connection.
+            if case .refused = error { return }
+            inTurn = true
         }
     }
 
@@ -588,7 +594,7 @@ final class GroupFilms {
         startUploads()
         // A place the server did not answer for is asked about once more, but only now: no picture waits for it, and so none
         // waits longer than when each place was asked about once, one after another, whatever fails and however late.
-        await syncInTurn(places.map(\.eventID).filter(pass.unanswered.contains), in: pass)
+        await sync(places.map(\.eventID).filter(pass.unanswered.contains), in: pass)
     }
 
     /// Syncs places side by side, five at a time: with two questions each that is 10 of the 16 queries Convex's smallest
@@ -598,7 +604,7 @@ final class GroupFilms {
         var left = eventIDs[...]
         await withTaskGroup(of: Void.self) { group in
             var underWay = 0
-            while self.pass === pass, pass.unanswered.isEmpty, let eventID = left.first {
+            while self.pass === pass, !pass.inTurn, let eventID = left.first {
                 guard underWay < 5 else {
                     await group.next()
                     underWay -= 1
