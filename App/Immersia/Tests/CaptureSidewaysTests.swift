@@ -924,18 +924,21 @@ final class CaptureSidewaysTests: XCTestCase {
         screen.initialSlider = slider
         screen.opensZoomDial = opensZoomDial
         screen.probe = probe
-        let root = screen.environment(model).dynamicTypeSize(textSize)
+        // The Zoom Dial fades in, which its place does not show, so nothing animates here.
+        let root = screen.environment(model).dynamicTypeSize(textSize).transaction { $0.disablesAnimations = true }
         window.rootViewController = UIHostingController(
             rootView: size.map { AnyView(root.frame(width: $0.width, height: $0.height)) } ?? AnyView(root))
         window.makeKeyAndVisible()
         // Closing the last screen pauses its camera and clears the reading, so set what a lens would report once the
         // screen has settled.
-        try await Task.sleep(for: .seconds(1))
+        try await waitUntilStill("The \(film.camera.id) shooting screen",
+                                 ready: { model.capture.shootingSessionActive && probe.viewfinder != .zero
+                                     && scene.effectiveGeometry.interfaceOrientation == .portrait }, reading: probe.places)
         model.capture.setForTesting(controls: controls, sceneEV100: sceneEV100 ?? FixedExposure.referenceEV100)
         model.capture.setForTesting(rearZoomSteps: lenses?.zoomSteps ?? [])
         model.capture.setForTesting(phase: .idle)
         model.capture.message = message
-        try await Task.sleep(for: .milliseconds(500))
+        try await waitUntilStill("The \(film.camera.id) shooting screen with a lens running", reading: probe.places)
         let screenshot = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
@@ -945,7 +948,8 @@ final class CaptureSidewaysTests: XCTestCase {
         window.isHidden = true
         window.rootViewController = nil
         // SwiftUI reports the screen gone a moment later, and the next screen's hold must not be what it turns to.
-        try await Task.sleep(for: .milliseconds(500))
+        try await waitUntilStill("The closed shooting screen", ready: { !model.capture.shootingSessionActive },
+                                 reading: { scene.effectiveGeometry.interfaceOrientation })
         return (probe, screenshot)
     }
 
@@ -955,6 +959,13 @@ final class CaptureSidewaysTests: XCTestCase {
                                      cameraAuthorizer: SyntheticCamera(granted: true))
         await model.recoverAtLaunch()
         return (root, model)
+    }
+}
+
+private extension CaptureLayoutProbe {
+    /// Where every part of the shooting screen is, to compare one frame with the next.
+    func places() -> [CGRect?] {
+        [room, viewfinder, strip, zoomSteps, zoomDial, slider, focusSwitch, shutter, shutterBar]
     }
 }
 

@@ -17,6 +17,11 @@ final class RollShopStoreKitTests: XCTestCase {
     private let small = "test.immersia.rolls.small"
     private let large = "test.immersia.rolls.large"
 
+    override class func setUp() {
+        super.setUp()
+        waitForANewSimulatorsTrustData()
+    }
+
     private func session() async throws -> SKTestSession {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "LocalRolls", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: url)
