@@ -19,6 +19,19 @@ final class FakeFunctions: ServerFunctions, @unchecked Sendable {
     }
 }
 
+/// Guest sessions that count how many starts are on their way at once.
+private final class CountedSessions: ServerFunctions {
+    let counts = Mutex((started: 0, now: 0, most: 0))
+
+    func call(_ kind: FunctionKind, _ path: String, _ args: [String: JSONValue]) async throws(ServerError) -> JSONValue {
+        let number = counts.withLock { $0.started += 1; $0.now += 1; $0.most = max($0.most, $0.now); return $0.started }
+        // Long enough for every other caller to ask meanwhile.
+        try? await Task.sleep(for: .milliseconds(50))
+        counts.withLock { $0.now -= 1 }
+        return ["token": .string("token-\(number)"), "expiresAt": .number(Date.now.addingTimeInterval(3_600).timeIntervalSince1970 * 1000)]
+    }
+}
+
 private let summary: JSONValue = [
     "eventId": "e1", "title": "Ana & Leo", "hostName": "Maya", "hostLeft": false, "camera": "6x6", "filmStock": "blackAndWhite",
     "exposuresPerRoll": 12, "phase": "open", "startsAt": .null, "opensAt": 1_000, "endsAt": 86_401_000, "revealDelayMs": 3_600_000,
@@ -97,6 +110,34 @@ final class EventServerTests: XCTestCase {
         // The fresh token is kept for the next call.
         try await server.leave(eventID: "e1", as: .guest(GuestIdentity(publicId: "p", secret: "s")))
         XCTAssertEqual(functions.calls.count, 5)
+    }
+
+    /// Coming back to the app asks about every Group Film and sends pictures side by side (the owner's ask of 2026-12-24:
+    /// find where the app makes a person wait). Convex refused some of eight sessions started at once for one guest, so
+    /// they start one at a time, and calls for the same event share one.
+    func testGuestSessionsStartOneAtATimeAndCallsForAnEventShareOne() async throws {
+        let functions = CountedSessions()
+        let sessions = GuestSessions(functions: functions)
+        let guest = GuestIdentity(publicId: "p", secret: "s")
+        try await withThrowingTaskGroup(of: String.self) { group in
+            for number in 0..<8 { group.addTask { try await sessions.token(eventID: "e\(number % 4)", identity: guest) } }
+            for try await _ in group {}
+        }
+        XCTAssertEqual(functions.counts.withLock { $0.started }, 4)
+        XCTAssertEqual(functions.counts.withLock { $0.most }, 1)
+    }
+
+    /// Two calls refused with the same token, side by side, start one new session between them.
+    func testATokenRefusedTwiceIsReplacedOnce() async throws {
+        let functions = CountedSessions()
+        let sessions = GuestSessions(functions: functions)
+        let guest = GuestIdentity(publicId: "p", secret: "s")
+        let refused = try await sessions.token(eventID: "e1", identity: guest)
+        await sessions.forget(refused, eventID: "e1")
+        let fresh = try await sessions.token(eventID: "e1", identity: guest)
+        await sessions.forget(refused, eventID: "e1")
+        let kept = try await sessions.token(eventID: "e1", identity: guest)
+        XCTAssertEqual([refused, fresh, kept], ["token-1", "token-2", "token-2"])
     }
 
     func testJoiningKeepsTheGuestTokenItWasGiven() async throws {

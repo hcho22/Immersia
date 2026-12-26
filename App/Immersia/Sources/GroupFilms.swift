@@ -112,6 +112,8 @@ final class GroupFilms {
     private var pathMonitor: NWPathMonitor?
     private var timer: Task<Void, Never>?
     private var active = true
+    /// The pass over every place that is running (`refresh`), so a second one is not started beside it.
+    private var refreshing: UUID?
     /// The Load Film request id, kept until it succeeds so a retried Load Film makes one event (V2-FR-81).
     private var loadRequestID: String?
     /// The event each opened link named, so joining through it acts as the person who already holds a place there.
@@ -237,8 +239,10 @@ final class GroupFilms {
         }
     }
 
-    func refreshHostView(_ eventID: String) async {
-        guard place(eventID)?.isHost == true else { return }
+    /// Asks for the Host's view of an event they host; false where the server did not answer.
+    @discardableResult
+    func refreshHostView(_ eventID: String) async -> Bool {
+        guard place(eventID)?.isHost == true else { return true }
         do {
             let view = try await server.hostView(eventID: eventID)
             hostViews[eventID] = view
@@ -249,7 +253,10 @@ final class GroupFilms {
             }
         } catch .refused(.notTheHost) {
             update(eventID) { $0.isHost = false }
-        } catch {}
+        } catch {
+            return false
+        }
+        return true
     }
 
     /// The Host takes one Roll from their own event, like any guest (V2-FR-25).
@@ -494,7 +501,10 @@ final class GroupFilms {
                 notice = "Your Account already had a place in \(keptPlaces == 1 ? "one of these Group Films" : "some of these Group Films"), so both places stay as they were, each with its own Roll."
             }
         }
-        if done { await refresh() }
+        guard done else { return }
+        // A pass that is running asked before the places moved, so a new one takes over from it.
+        refreshing = nil
+        await refresh()
     }
 
     /// Delete Guest Identity (V2-FR-57): every picture of the phone's guest identity goes from every event it joined, its
@@ -523,18 +533,42 @@ final class GroupFilms {
     /// Learns what changed while the phone was away, for every place: a moved End Time, the reveal, a removal or a
     /// deleted event (V2-FR-31, V2-FR-53, V2-FR-55), and sends what it owes the server.
     func refresh() async {
+        guard refreshing == nil else { return }
+        let pass = UUID()
+        refreshing = pass
+        defer { if refreshing == pass { refreshing = nil } }
         await recovering?.value
-        for place in places {
-            guard place.asGuest || hosting.isSignedIn else { continue }
-            await sync(place.eventID)
-        }
-        if hosting.isSignedIn { await adoptAccountPlaces() }
+        // Neither waits for the places: the server itself refuses a picture that may no longer be sent (`refused`).
         startDevelopment()
         startUploads()
+        // One dropped connection cuts off up to eight places at once, so those it did not reach are asked about once more.
+        await sync(sync(visiblePlaces.map(\.eventID), in: pass), in: pass)
+        if refreshing == pass, hosting.isSignedIn { await adoptAccountPlaces(in: pass) }
+    }
+
+    /// Syncs places side by side, up to eight at a time: two questions each, which together stay within the 16 queries
+    /// Convex's smallest deployment runs at once. A pass another has taken over from asks about no further place.
+    /// Returns the places the server did not answer for.
+    @discardableResult
+    private func sync(_ eventIDs: [String], in pass: UUID) async -> [String] {
+        var left = eventIDs[...]
+        var unanswered: [String] = []
+        await withTaskGroup(of: String?.self) { group in
+            @MainActor func syncNext() {
+                guard refreshing == pass, let eventID = left.popFirst() else { return }
+                group.addTask { await self.sync(eventID) ? nil : eventID }
+            }
+            for _ in 0..<8 { syncNext() }
+            while let done = await group.next() {
+                if let done { unanswered.append(done) }
+                syncNext()
+            }
+        }
+        return unanswered
     }
 
     /// Brings in the events the signed-in Account hosts or joined on another iPhone (V2-FR-04, V2-FR-61).
-    private func adoptAccountPlaces() async {
+    private func adoptAccountPlaces(in pass: UUID) async {
         if let hosted = try? await server.hostedEvents() {
             for summary in hosted where place(summary.eventId) == nil {
                 places.append(LocalPlace(eventID: summary.eventId, summary: summary, isHost: true, asGuest: false, place: .none))
@@ -552,44 +586,56 @@ final class GroupFilms {
             }
         }
         save()
-        for place in places where !place.asGuest && place.place != .none && place.rollFilmID == nil {
-            await sync(place.eventID)
-        }
+        await sync(places.filter { !$0.asGuest && $0.place != .none && $0.rollFilmID == nil }.map(\.eventID), in: pass)
     }
 
-    func sync(_ eventID: String) async {
-        guard let place = place(eventID), let caller = try? caller(for: place) else { return }
+    /// Syncs one place; false where the server did not answer, and nothing or only a part of its news was learned.
+    @discardableResult
+    func sync(_ eventID: String) async -> Bool {
+        guard let place = place(eventID), let caller = try? caller(for: place) else { return true }
+        // The member's view is asked for beside the standing, which saves a round trip, but the standing is acted on
+        // first, and returning before the view is used cancels it. It is asked for afterwards where a withdrawal is still
+        // to be told, or a guest session to be started, which only a guest who still has a place gets.
+        let server = server
+        let together = if (place.place == .joined || place.place == .left) && place.pendingWithdrawal == nil {
+            await server.canAskAsMember(eventID: eventID, as: caller)
+        } else { false }
+        async let early = together ? try? server.memberView(eventID: eventID, as: caller) : nil
         let standing: EventStanding
         do {
             standing = try await server.standing(eventID: eventID, as: caller)
         } catch {
-            return
+            return false
         }
+        // Gone from this phone while the answer was on its way: there is nothing left to act on.
+        guard self.place(eventID) != nil else { return true }
         switch standing.event {
         case .deleted:
             await end(place, message: "\(place.summary.title) was deleted by its Host. Its pictures are gone for everyone.")
-            return
+            return true
         case .gone:
             await end(place, message: "The album of \(place.summary.title) has ended.")
-            return
+            return true
         default:
             break
         }
         if standing.place == .removed {
             await retireLocally(place, throughExposure: .max)
             update(eventID) { $0.place = .removed }
-            return
+            return true
         }
         if place.pendingWithdrawal != nil { await sendPendingWithdrawal(eventID) }
-        if place.isHost { await refreshHostView(eventID) }
+        let hostAnswered = place.isHost ? await refreshHostView(eventID) : true
         guard standing.place == .joined || standing.place == .left else {
             if !place.isHost, standing.place == .none, !place.asGuest {
                 places.removeAll { $0.eventID == eventID }
                 save()
             }
-            return
+            return hostAnswered
         }
-        guard let view = try? await server.memberView(eventID: eventID, as: caller) else { return }
+        let answer = if together { await early } else { try? await server.memberView(eventID: eventID, as: caller) }
+        guard let view = answer else { return false }
+        guard self.place(eventID) != nil else { return true }
         update(eventID) {
             $0.summary = view.event
             $0.place = view.status
@@ -612,6 +658,7 @@ final class GroupFilms {
             }
             if view.event.phase == .revealed { retireRevealedInstantPrints(film: film, eventID: eventID) }
         }
+        return hostAnswered
     }
 
     /// At the reveal the shooter's own Instant prints leave the phone, once each has reached the server, and the shooter
@@ -638,6 +685,8 @@ final class GroupFilms {
                 try? rolls.repository.retireEventCapture(filmID: filmID, sequenceNumber: capture.sequenceNumber)
             }
         }
+        // Once more, for a picture whose Development ended before its capture was retired.
+        _ = try? await queue.removeAll(eventID: place.eventID, throughExposure: throughExposure)
         rolls.refresh()
         await countWaiting()
     }
@@ -654,6 +703,8 @@ final class GroupFilms {
         if let filmID = place.rollFilmID, rolls.film(filmID) != nil {
             try? await rolls.trial.deleteFilm(filmID: filmID, processor: rolls.processor)
         }
+        // Once more, for a picture whose Development ended before the Film went.
+        _ = try? await queue.removeAll(eventID: eventID)
         places.removeAll { $0.eventID == eventID }
         hostViews[eventID] = nil
         save()
@@ -700,6 +751,12 @@ final class GroupFilms {
                 case .success(let (developed, view)):
                     try? await queue.enqueue(eventID: place.eventID, exposureNumber: sequence, captureTime: capture.savedAt,
                                              developed: developed, view: view)
+                    // Withdrawn, removed or deleted while it developed: its original has gone, and so must this.
+                    if (try? rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: sequence, kind: .source)) == nil {
+                        for picture in await queue.pending(eventID: place.eventID) where picture.exposureNumber == sequence {
+                            try? await queue.remove(picture)
+                        }
+                    }
                 case .failure:
                     developmentFailures[key, default: 0] += 1
                     if developmentFailures[key] == 3 {
@@ -773,6 +830,8 @@ final class GroupFilms {
     /// The app came to the screen: Development resumes, the queue runs, and it runs again whenever the network returns
     /// and every half minute while pictures wait.
     func becameActive() {
+        // Back from off the screen, everything is asked anew; an answer still on its way from before may never come.
+        if !active { refreshing = nil }
         active = true
         Task { await refresh() }
         if pathMonitor == nil {
@@ -889,7 +948,7 @@ private struct QueueSender: QueuedPictureSending {
                                                          fileURL: file, viewFileURL: view, guestToken: token))
         } catch .server(.refused(.guestTokenRefused)) where token != nil {
             // The token ran out or the place changed: one fresh token, then the server's word stands.
-            await owner.server.sessions.forget(eventID: picture.eventID)
+            if let token { await owner.server.sessions.forget(token, eventID: picture.eventID) }
             let fresh = try await owner.sendingCaller(picture.eventID)
             return try await uploader.send(PictureToSend(eventID: picture.eventID, exposureNumber: picture.exposureNumber,
                                                          captureTime: picture.captureTime, contentType: picture.contentType,
