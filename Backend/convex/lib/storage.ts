@@ -22,8 +22,9 @@ export type StorageConfig = {
 export const UPLOAD_ADDRESS_SECONDS = 300;
 // A read address lasts one minute: the app asks for addresses just before it downloads.
 export const READ_ADDRESS_SECONDS = 60;
-// The largest developed picture the server accepts. A 12-megapixel JPEG is far smaller; confirming reads the
-// object whole inside an action, whose memory is bounded.
+// The largest developed picture the server accepts, and the largest viewing copy. A 12-megapixel JPEG is far smaller.
+// Confirming holds both whole at once inside an action, whose 64 MiB two files of this size fit; measure two of the
+// new size together before raising it.
 export const MAX_PICTURE_BYTES = 25 * 1024 * 1024;
 export const PICTURE_CONTENT_TYPES = ["image/jpeg", "image/heic"] as const;
 // The viewing copy the phone makes beside each picture is always a JPEG (section 9.4).
