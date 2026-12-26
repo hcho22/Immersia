@@ -73,4 +73,101 @@ final class CaptureRecoveryIntegrationTests: XCTestCase {
         XCTAssertTrue(try files.pendingRecords().isEmpty)
         XCTAssertFalse(try repository.hasPendingCapture(filmID: film.id))
     }
+
+    /// The camera's check is the only one a save makes (`Evidence/NativeApp/capture-save-once-125.md`). Bytes no decoder
+    /// reads show it: with the hash of a check they are saved as they are, and without one the save checks them itself.
+    func testASaveDecodesOnlyACaptureNobodyHasChecked() async throws {
+        for camera in [CameraCatalog.disposable1990s, CameraCatalog.super8HomeMovie] {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("CaptureRecoveryTests-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let staged = try await stage(Self.checked, camera: camera, root: root)
+            do {
+                try await staged.receiver.commit(staged.event(nil))
+                XCTFail("A capture nobody checked was saved unread")
+            } catch { }
+            XCTAssertEqual(try staged.repository.film(id: staged.film.id).savedCaptureCount, 0)
+            XCTAssertFalse(try XCTUnwrap(staged.store.read()).isConsumed)
+
+            try await staged.receiver.commit(staged.event(Self.checkedSHA256))
+            try assertSaved(staged)
+        }
+    }
+
+    /// A capture replaced between its check and its save is refused, keeps the Trial unused and waits for its retry.
+    func testACaptureReplacedAfterItsCheckIsRefused() async throws {
+        for camera in [CameraCatalog.disposable1990s, CameraCatalog.super8HomeMovie] {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("CaptureRecoveryTests-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let staged = try await stage(Data("another file in its place".utf8), camera: camera, root: root)
+            do {
+                try await staged.receiver.commit(staged.event(Self.checkedSHA256))
+                XCTFail("A capture replaced after its check was saved")
+            } catch { XCTAssertEqual(error as? PersistenceError, .mediaChangedDuringVerification) }
+            XCTAssertEqual(try staged.repository.film(id: staged.film.id).savedCaptureCount, 0)
+            XCTAssertFalse(try XCTUnwrap(staged.store.read()).isConsumed)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: staged.commits.path), [])
+            XCTAssertTrue(FileManager.default.fileExists(atPath: staged.source.path))
+
+            try Self.checked.write(to: staged.source)
+            try await staged.receiver.commit(staged.event(Self.checkedSHA256))
+            try assertSaved(staged)
+        }
+    }
+
+    /// A save that stopped while it copied leaves part of a copy and no record of it. The retry replaces that copy.
+    func testACopyLeftByAStoppedSaveIsReplaced() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("CaptureRecoveryTests-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let staged = try await stage(Self.checked, camera: CameraCatalog.disposable1990s, root: root)
+        try FileManager.default.createDirectory(at: staged.commits, withIntermediateDirectories: true)
+        try Self.checked.prefix(5).write(to: staged.commits.appendingPathComponent(staged.source.lastPathComponent))
+        try await staged.receiver.commit(staged.event(Self.checkedSHA256))
+        try assertSaved(staged)
+    }
+
+    private static let checked = Data("bytes no decoder reads".utf8)
+    private static let checkedSHA256 = "325e19a6a91e8ae118c68d90c245018d2066b076efef19f9490f15b0eaacb30d"
+
+    private struct Staged {
+        let repository: FilmRepository
+        let film: Film
+        let store: MemoryDeviceStore
+        let receiver: TrialCaptureReceiver
+        let source: URL
+        var commits: URL { source.deletingLastPathComponent().appendingPathComponent("Commit") }
+
+        func event(_ sha256: String?) -> CaptureSaveEvent {
+            film.camera.medium == .photo ? .photoSaved(source, sha256: sha256)
+                : .movieClipSaved(url: source, durationSeconds: 1, orientation: .landscape, sha256: sha256)
+        }
+    }
+
+    /// `bytes` where the camera leaves the first capture of a new Trial Film.
+    private func stage(_ bytes: Data, camera: CameraPackage, root: URL) async throws -> Staged {
+        let store = MemoryDeviceStore()
+        let trial = try TrialCoordinator(root: root, store: store)
+        let film = try await trial.start(camera: camera, title: "Synthetic",
+                                         orientation: camera.medium == .movie ? .landscape : nil)
+        let repository = try FilmRepository(rootURL: root)
+        let staging = try repository.captureStagingDirectory(filmID: film.id)
+        let files = try CapturedMediaFiles(directory: staging)
+        let id = UUID()
+        try files.prepare(PendingCaptureRecord(id: id, mediaKind: camera.medium == .photo ? .photo : .movie,
+            orientation: camera.medium == .movie ? .landscape : nil, remainingFrames: film.remainingMovieFrames))
+        let source = camera.medium == .photo ? staging.appendingPathComponent("\(id.uuidString).photo")
+            : files.movieDestination(id: id)
+        try bytes.write(to: source)
+        return Staged(repository: repository, film: film, store: store,
+                      receiver: try await trial.receiver(filmID: film.id), source: source)
+    }
+
+    private func assertSaved(_ staged: Staged, file: StaticString = #filePath, line: UInt = #line) throws {
+        let film = try staged.repository.film(id: staged.film.id)
+        XCTAssertEqual(film.savedCaptureCount, 1, file: file, line: line)
+        let saved = try XCTUnwrap(staged.repository.mediaAsset(filmID: film.id, sequenceNumber: 1, kind: .source),
+                                  file: file, line: line)
+        XCTAssertEqual(try Data(contentsOf: saved.url), Self.checked, file: file, line: line)
+        XCTAssertEqual(try staged.store.read()?.consumedFilmID, film.id, file: file, line: line)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: staged.commits.path), [], file: file, line: line)
+    }
 }

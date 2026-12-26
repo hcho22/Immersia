@@ -146,24 +146,26 @@ public actor TrialCoordinator {
     private func commitLocked(filmID: UUID, event: CaptureSaveEvent) async throws {
         let source: URL
         let kind: CaptureKind
+        let checkedSHA256: String?
         switch event {
-        case let .photoSaved(url): source = url; kind = .photo
-        case let .movieClipSaved(url, seconds, orientation):
-            source = url; kind = .movieClip(seconds: seconds, orientation: orientation)
+        case let .photoSaved(url, sha256): source = url; kind = .photo; checkedSHA256 = sha256
+        case let .movieClipSaved(url, seconds, orientation, sha256):
+            source = url; kind = .movieClip(seconds: seconds, orientation: orientation); checkedSHA256 = sha256
         default: return
         }
         let film = try repository.film(id: filmID)
         if let existing = try repository.captureReceipt(filmID: filmID, captureID: source.lastPathComponent) {
             guard existing.kind == kind else { throw PersistenceError.conflictingCaptureReceipt }
             if try FileManager.default.itemExists(at: source) {
-                guard try CaptureCommitJournal.hash(Data(contentsOf: source)) == existing.sourceSHA256 else {
+                guard try Checksum.sha256Hex(contentsOf: source) == existing.sourceSHA256 else {
                     throw PersistenceError.conflictingCaptureReceipt
                 }
             }
             return
         }
         let operation = try await journal.prepare(film: film, access: repository.filmAccess(filmID: filmID),
-            source: source, kind: kind, savedAt: CapturedMediaFiles.metadata(for: source)?.createdAt ?? Date())
+            source: source, kind: kind, savedAt: CapturedMediaFiles.metadata(for: source)?.createdAt ?? Date(),
+            checkedSHA256: checkedSHA256)
         try await checkpoint(.prepared)
         try await project(operation)
     }
@@ -181,7 +183,7 @@ public actor TrialCoordinator {
             return
         }
         guard film.savedCaptureCount + 1 == operation.expectedSequence else { throw PersistenceError.conflictingCaptureReceipt }
-        let bytes = try await journal.verifiedBytes(operation)
+        let copy = try journal.provedCopy(operation)
         if operation.expectedSequence == 1, case let .trial(origin) = operation.access {
             let record = try store.ensureDeviceRecord()
             // Existing Film rights include older same-iPhone empty-Film backups.
@@ -192,12 +194,12 @@ public actor TrialCoordinator {
         try await checkpoint(.receiptResolved)
         switch operation.kind {
         case .photo:
-            try repository.savePhotoCapture(filmID: film.id, sourceData: bytes, captureID: operation.captureID,
-                savedAt: operation.savedAt, failureInjection: projectionFailure)
+            try repository.savePhotoCapture(filmID: film.id, sourceFile: copy, sha256: operation.sourceSHA256,
+                captureID: operation.captureID, savedAt: operation.savedAt, failureInjection: projectionFailure)
         case let .movieClip(seconds, orientation):
-            try repository.saveMovieClip(filmID: film.id, sourceData: bytes, durationSeconds: seconds,
-                orientation: orientation, captureID: operation.captureID, savedAt: operation.savedAt,
-                failureInjection: projectionFailure)
+            try repository.saveMovieClip(filmID: film.id, sourceFile: copy, sha256: operation.sourceSHA256,
+                durationSeconds: seconds, orientation: orientation, captureID: operation.captureID,
+                savedAt: operation.savedAt, failureInjection: projectionFailure)
         }
         try await checkpoint(.projected)
         try repository.finishTrialConsumption(filmID: film.id)
