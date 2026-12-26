@@ -13,13 +13,16 @@ Cloudflare serves it as a Worker with static assets and no code of its own (`wra
 - `public/fonts/`: Manrope, made from the app's own font files (`App/Immersia/Sources/Resources/Fonts/`) as WOFF2, with its SIL Open Font License in `OFL.txt`.
 - `public/pictures/`: the introduction's practice picture as each Camera develops it, from `App/Immersia/Sources/Resources/Introduction/`, as WebP; `LICENSE.txt` gives its CC0 source.
   The app icon is `AppIcon.png` from the app's asset catalog, made smaller.
-- `public/_headers`: a Content-Security-Policy that lets the page load only its own files, no referrer, and `no-transform`, which keeps Cloudflare from adding its analytics script.
+- `public/_headers`: a Content-Security-Policy that lets the page load only its own files, no referrer, and `no-transform`, which keeps Cloudflare from adding its analytics script to the page.
+  It also keeps Cloudflare from compressing, so `styles.css` and `main.js` go without it.
+- Seven of the nine pictures below the first screen are `loading="lazy"`, so a first visit sends about half the page.
+  The other two are the 16mm's in color, which the scroll story also shows: made lazy, it was sent again on later visits in Safari's engine ([record 142](../Evidence/NativeApp/site-first-visit-142.md)).
 - The three places for a download link (the top bar, the first screen and the end) say "Coming soon to the App Store" and link nowhere until the App Store page exists ("When the App Store page exists" below).
 - `public/404.html`: the page for an address the site does not have.
 
 The page shows no price, no maker or film name, and nothing Immersia v1 does not do (no Group Films).
 It sets no cookie, runs no analytics and asks nothing of any other site.
-`sh Scripts/verify-web.sh` checks those rules and runs in validation's packages part.
+`sh Scripts/verify-web.sh` checks those rules and runs in validation's documents part.
 
 ## Changing it
 
@@ -41,6 +44,15 @@ sh Scripts/verify-web.sh --deploy && (cd Web && npx wrangler deploy)
 
 `wrangler` is not a dependency of the repository.
 The first deploy also makes the address's DNS record and certificate, so it can take a few minutes to answer.
+
+Only the live site shows what Cloudflare does to the files, so look once it is up:
+
+```sh
+curl -s -o /dev/null -D - -H 'Accept-Encoding: br' https://immersiacamera.app/styles.css | grep -i content-encoding
+curl -s -H 'User-Agent: Mozilla/5.0' https://immersiacamera.app/ | cmp - Web/public/index.html
+```
+
+The first answers `content-encoding: br`, and the second nothing: Cloudflare compresses the style and has added no script to the page.
 
 ## When the App Store page exists
 

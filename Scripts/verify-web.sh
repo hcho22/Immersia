@@ -3,6 +3,8 @@
 # internal, ADR 0015), shows no price while the price decision (DEC-02) is open, and asks nothing of any other site:
 # no file loaded from another address, no script that sends or stores anything, no cookie, and the
 # Content-Security-Policy in Web/public/_headers that tells the browser so. Links a reader follows are not requests.
+# It also keeps a visit small: pictures below the first screen wait for the reader, and Cloudflare may compress
+# the style and the script (Evidence/NativeApp/site-first-visit-142.md).
 # With --deploy it also refuses a download link that would not open the app's App Store page: the page either says
 # "Coming soon to the App Store" and links nowhere, or links to /app, which Web/public/_redirects sends to that page
 # (Web/README.md).
@@ -53,6 +55,22 @@ fi
 if ! sed -n '/^\/\*[[:space:]]*$/,/^\/[^*]/p' "$headers" 2>/dev/null | grep -qiE '^[[:space:]]+Cache-Control:.*\bno-transform\b'; then
     fail "$headers must send Cache-Control: no-transform for /*, so Cloudflare adds no analytics script to the page"
 fi
+# The style and the script take that rule's Cache-Control too, joined to their own, unless their rule removes it first.
+for file in /styles.css /main.js; do
+    awk -v file="$file" '
+        /^\// { mine = ($1 == file) }
+        mine && $1 == "!" && tolower($2) == "cache-control" { removed = 1 }
+        mine && tolower($1) == "cache-control:" { own = removed && tolower($0) !~ /no-transform/ }
+        END { exit !own }' "$headers" 2>/dev/null ||
+        fail "$headers must remove Cache-Control for $file and set it again without no-transform, or Cloudflare sends it uncompressed"
+done
+# The first screen's own picture is a background in styles.css, so every introduction picture in an <img> is below it.
+# The 16mm's in color loads at once all the same: the scroll story shows it too, and Safari's engine can send a picture
+# again on later visits when one use of it is lazy and another is not.
+found=$(search_pages -o '<img\b[^>]*/pictures/introduction-[^>]*>' | awk '
+    { lazy = tolower($0) ~ /[ \t]loading[ \t]*=[ \t]*["'"'"']?lazy/; story = /introduction-16mm-color\./ }
+    lazy == story')
+[ -z "$found" ] || fail "a picture below the first screen needs loading=\"lazy\", all but the 16mm's in color, which must not have it:" "$found"
 # A <script> without src= holds its code inline, whether or not that code starts on the tag's line.
 found=$(search_pages '<style\b|[[:space:]]style[[:space:]]*=|[[:space:]]on[a-z]+[[:space:]]*='; search_pages '<script\b' | grep -viE '<script\b[^>]*[[:space:]]src[[:space:]]*=' || true)
 [ -z "$found" ] || fail "the site has inline script, style or handlers, which its Content-Security-Policy blocks:" "$found"

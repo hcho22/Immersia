@@ -99,6 +99,40 @@ class VerifyWebTests(unittest.TestCase):
         self.edit("Web/public/_headers", "immutable", "immutable, no-transform")
         self.assertFails("so Cloudflare adds no analytics script")
 
+    # Found on the live site, 2026-12-26: a first visit sent 1.0 MB, half of it pictures nobody had scrolled to, and the
+    # style and the script uncompressed (Evidence/NativeApp/site-first-visit-142.md).
+    def test_a_picture_below_the_first_screen_must_wait_for_the_reader(self):
+        page = self.root / "Web/public/index.html"
+        built = page.read_text()
+        waiting = [match.start() for match in re.finditer(r'<img loading="lazy" ', built)]
+        self.assertTrue(waiting)
+        for start in waiting:
+            with self.subTest(built[start:start + 90]):
+                page.write_text(built[:start] + built[start:].replace('loading="lazy" ', "", 1))
+                self.assertFails('needs loading="lazy"')
+
+    # Found while measuring it, 2026-12-26: with this picture lazy too, a return visit in Safari's engine sent it again.
+    def test_the_picture_the_story_also_shows_must_load_at_once(self):
+        page = self.root / "Web/public/index.html"
+        built = page.read_text()
+        pictures = [match.start() for match in re.finditer(r'<img [^>]*introduction-16mm-color\.', built)]
+        self.assertTrue(pictures)
+        for start in pictures:
+            with self.subTest(built[start:start + 90]):
+                page.write_text(built[:start] + built[start:].replace("<img ", '<img loading="lazy" ', 1))
+                self.assertFails("all but the 16mm's in color, which must not have it")
+
+    def test_cloudflare_must_be_free_to_compress_the_style_and_the_script(self):
+        headers = self.root / "Web/public/_headers"
+        built = headers.read_text()
+        for file in ("/styles.css", "/main.js"):
+            rule = f"\n{file}\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate\n"
+            self.assertIn(rule, built)
+            for fault in ("", rule.replace("  ! Cache-Control\n", ""), rule.replace("revalidate", "revalidate, no-transform")):
+                with self.subTest(file=file, rule=fault):
+                    headers.write_text(built.replace(rule, fault))
+                    self.assertFails(f"must remove Cache-Control for {file} and set it again without no-transform")
+
     def test_inline_style_fails_because_the_policy_blocks_it(self):
         self.edit("Web/public/index.html", '<h1>', '<h1 style="color: red">')
         self.assertFails("inline script, style or handlers")
