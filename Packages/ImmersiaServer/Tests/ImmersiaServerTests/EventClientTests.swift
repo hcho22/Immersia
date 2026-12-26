@@ -32,6 +32,22 @@ private final class CountedSessions: ServerFunctions {
     }
 }
 
+/// Guest sessions of which the one for the event "slow" waits until the test lets it go.
+private final class OneSlowSession: ServerFunctions {
+    let asked = Mutex<[String]>([])
+    private let answers: AsyncStream<Void>
+    let answer: AsyncStream<Void>.Continuation
+
+    init() { (answers, answer) = AsyncStream.makeStream() }
+
+    func call(_ kind: FunctionKind, _ path: String, _ args: [String: JSONValue]) async throws(ServerError) -> JSONValue {
+        let eventID = args["eventId"]?.string ?? ""
+        asked.withLock { $0.append(eventID) }
+        if eventID == "slow" { for await _ in answers {} }
+        return ["token": "token", "expiresAt": .number(Date.now.addingTimeInterval(3_600).timeIntervalSince1970 * 1000)]
+    }
+}
+
 private let summary: JSONValue = [
     "eventId": "e1", "title": "Ana & Leo", "hostName": "Maya", "hostLeft": false, "camera": "6x6", "filmStock": "blackAndWhite",
     "exposuresPerRoll": 12, "phase": "open", "startsAt": .null, "opensAt": 1_000, "endsAt": 86_401_000, "revealDelayMs": 3_600_000,
@@ -112,19 +128,40 @@ final class EventServerTests: XCTestCase {
         XCTAssertEqual(functions.calls.count, 5)
     }
 
-    /// Coming back to the app asks about every Group Film and sends pictures side by side (the owner's ask of 2026-12-24:
-    /// find where the app makes a person wait). Convex refused some of eight sessions started at once for one guest, so
-    /// they start one at a time, and calls for the same event share one.
-    func testGuestSessionsStartOneAtATimeAndCallsForAnEventShareOne() async throws {
+    /// Coming back to the app asks about Group Films side by side (the owner's ask of 2026-12-24: find where the app makes a
+    /// person wait). Convex refused some of eight sessions started at once for one guest, so in a line they start one at a
+    /// time, and calls for the same event share one.
+    func testGuestSessionsInALineStartOneAtATimeAndCallsForAnEventShareOne() async throws {
         let functions = CountedSessions()
-        let sessions = GuestSessions(functions: functions)
+        let sessions = GuestSessions(functions: functions), line = SessionLine()
         let guest = GuestIdentity(publicId: "p", secret: "s")
         try await withThrowingTaskGroup(of: String.self) { group in
-            for number in 0..<8 { group.addTask { try await sessions.token(eventID: "e\(number % 4)", identity: guest) } }
+            for number in 0..<8 { group.addTask { try await sessions.token(eventID: "e\(number % 4)", identity: guest, in: line) } }
             for try await _ in group {}
         }
         XCTAssertEqual(functions.counts.withLock { $0.started }, 4)
         XCTAssertEqual(functions.counts.withLock { $0.most }, 1)
+    }
+
+    /// A person who opens an event right after a launch waits for its own session only, never for those of their other
+    /// events, one of which may never be answered (the owner's ask of 2026-12-25: as little risk as possible).
+    func testAnEventsPageNeverWaitsBehindTheLine() async throws {
+        let functions = OneSlowSession()
+        let server = EventServer(functions: functions), pass = server.startingSessionsInTurn()
+        let guest = EventCaller.guest(GuestIdentity(publicId: "p", secret: "s"))
+        let slow = Task { try await pass.guestToken(eventID: "slow", as: guest) }
+        while functions.asked.withLock({ $0.isEmpty }) { await Task.yield() }
+        let behind = Task { try await pass.guestToken(eventID: "behind", as: guest) }
+        let opened = XCTestExpectation(description: "The page has its session")
+        Task {
+            _ = try await server.guestToken(eventID: "page", as: guest)
+            opened.fulfill()
+        }
+        await fulfillment(of: [opened], timeout: 10)
+        XCTAssertEqual(functions.asked.withLock { $0 }, ["slow", "page"])
+        functions.answer.finish()
+        _ = try await (slow.value, behind.value)
+        XCTAssertEqual(functions.asked.withLock { $0 }, ["slow", "page", "behind"])
     }
 
     /// Two calls refused with the same token, side by side, start one new session between them.
