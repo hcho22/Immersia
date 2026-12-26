@@ -109,9 +109,6 @@ final class ContentSizeTests: ScreenTestCase {
         Target(name: "Movie Orientation", type: .staticText, label: "Movie Orientation"),
         Target(name: "Portrait", type: .button, label: "Portrait"),
         Target(name: "Landscape", type: .button, label: "Landscape"),
-    ]
-
-    private static let superEightTitleAndLoad: [Target] = [
         Target(name: "Film title", type: .staticText, identifier: "film-title-heading"),
         // The field's frame is at least 44 points tall, centered on its text, so at the smaller sizes it reaches over
         // the heading's line box (Evidence/NativeApp/title-field-hit-area-056.md).
@@ -121,12 +118,6 @@ final class ContentSizeTests: ScreenTestCase {
         Target(name: "Subscription", type: .button, label: "Subscription"),
         Target(name: "Load Film", type: .button, identifier: "load-film", tinted: true),
     ]
-
-    /// At accessibility XXXL on the SE, the Super 8 form is too tall to measure all its title, access and action rows
-    /// in one three-minute screen test. Keep the same measurement for every row, split into the three visible groups.
-    private static let superEightTitle: [Target] = Array(superEightTitleAndLoad.prefix(2))
-    private static let superEightAccess: [Target] = Array(superEightTitleAndLoad[2..<4])
-    private static let superEightActions: [Target] = Array(superEightTitleAndLoad.suffix(2))
 
     private static let sixteenMillimeter: [Target] = [
         Target(name: "16mm Capacity", type: .staticText, label: "Capacity, 2 minutes 47 seconds of film"),
@@ -183,10 +174,9 @@ final class ContentSizeTests: ScreenTestCase {
         Target(name: "Camera line", type: .staticText, identifier: "camera-line"),
     ]
 
-    /// Settings as a Debug build shows it with the testing unlock off, including the testing section, in two halves:
-    /// at the largest sizes the whole screen takes longer to scroll through than one test may run. The top half is the
-    /// testing switches and Privacy (A04); the bottom half is the Films rows, opened to their full words, and the
-    /// version.
+    /// Settings as a Debug build shows it with the testing unlock off, including the testing section, in two halves, one
+    /// measured on the way down and one on the way back up. The top half is the testing switches and Privacy (A04); the
+    /// bottom half is the Films rows, opened to their full words, and the version.
     private static let settingsTop: [Target] = [
         Target(name: "Debug testing header", type: .staticText, label: "Debug testing", header: true),
         Target(name: "Testing unlock", type: .staticText, label: "Testing unlock - Debug build"),
@@ -229,117 +219,61 @@ final class ContentSizeTests: ScreenTestCase {
     /// `XCUIDevice.shared.appearance` from the test did not change the app's rendering on iOS 26.5.
     private static var appearance: String { XCUIDevice.shared.appearance == .dark ? "dark" : "light" }
 
-    func testSuperEightLoadScreenInfoTextAtExtraSmall() throws { check("XS") }
-    func testSuperEightLoadScreenInfoTextAtSmall() throws { check("S") }
-    func testSuperEightLoadScreenInfoTextAtMedium() throws { check("M") }
-    func testSuperEightLoadScreenInfoTextAtLarge() throws { check("L") }
-    func testSuperEightLoadScreenInfoTextAtExtraLarge() throws { check("XL") }
-    func testSuperEightLoadScreenInfoTextAtExtraExtraLarge() throws { check("XXL") }
-    func testSuperEightLoadScreenInfoTextAtExtraExtraExtraLarge() throws { check("XXXL") }
-    func testSuperEightLoadScreenInfoTextAtAccessibilityMedium() throws { check("AccessibilityM") }
-    func testSuperEightLoadScreenInfoTextAtAccessibilityLarge() throws { check("AccessibilityL") }
-    func testSuperEightLoadScreenInfoTextAtAccessibilityExtraLarge() throws { check("AccessibilityXL") }
-    func testSuperEightLoadScreenInfoTextAtAccessibilityExtraExtraLarge() throws { check("AccessibilityXXL") }
-    func testSuperEightLoadScreenInfoTextAtAccessibilityExtraExtraExtraLarge() throws { check("AccessibilityXXXL") }
+    func testSuperEightLoadScreenTextAtExtraSmall() throws { checkSuperEight("XS") }
+    func testSuperEightLoadScreenTextAtSmall() throws { checkSuperEight("S") }
+    func testSuperEightLoadScreenTextAtMedium() throws { checkSuperEight("M") }
+    func testSuperEightLoadScreenTextAtLarge() throws { checkSuperEight("L") }
+    func testSuperEightLoadScreenTextAtExtraLarge() throws { checkSuperEight("XL") }
+    func testSuperEightLoadScreenTextAtExtraExtraLarge() throws { checkSuperEight("XXL") }
+    func testSuperEightLoadScreenTextAtExtraExtraExtraLarge() throws { checkSuperEight("XXXL") }
+    func testSuperEightLoadScreenTextAtAccessibilityMedium() throws { checkSuperEight("AccessibilityM") }
+    func testSuperEightLoadScreenTextAtAccessibilityLarge() throws { checkSuperEight("AccessibilityL") }
+    func testSuperEightLoadScreenTextAtAccessibilityExtraLarge() throws { checkSuperEight("AccessibilityXL") }
+    func testSuperEightLoadScreenTextAtAccessibilityExtraExtraLarge() throws { checkSuperEight("AccessibilityXXL") }
+    func testSuperEightLoadScreenTextAtAccessibilityExtraExtraExtraLarge() throws { checkSuperEight("AccessibilityXXXL") }
 
-    func testSuperEightLoadScreenTitleAndLoadTextAtExtraSmall() throws { checkSuperEightTitleAndLoad("XS") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtSmall() throws { checkSuperEightTitleAndLoad("S") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtMedium() throws { checkSuperEightTitleAndLoad("M") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtLarge() throws { checkSuperEightTitleAndLoad("L") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtExtraLarge() throws { checkSuperEightTitleAndLoad("XL") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtExtraExtraLarge() throws { checkSuperEightTitleAndLoad("XXL") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtExtraExtraExtraLarge() throws { checkSuperEightTitleAndLoad("XXXL") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtAccessibilityMedium() throws { checkSuperEightTitleAndLoad("AccessibilityM") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtAccessibilityLarge() throws { checkSuperEightTitleAndLoad("AccessibilityL") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtAccessibilityExtraLarge() throws { checkSuperEightTitleAndLoad("AccessibilityXL") }
-    func testSuperEightLoadScreenTitleAndLoadTextAtAccessibilityExtraExtraLarge() throws { checkSuperEightTitleAndLoad("AccessibilityXXL") }
-    func testSuperEightLoadScreenTitleTextAtAccessibilityExtraExtraExtraLarge() throws {
-        checkSuperEightTitleAndLoad("AccessibilityXXXL", targets: Self.superEightTitle)
-    }
-    func testSuperEightLoadScreenAccessTextAtAccessibilityExtraExtraExtraLarge() throws {
-        checkSuperEightTitleAndLoad("AccessibilityXXXL", targets: Self.superEightAccess)
-    }
-    func testSuperEightLoadScreenActionsTextAtAccessibilityExtraExtraExtraLarge() throws {
-        checkSuperEightTitleAndLoad("AccessibilityXXXL", targets: Self.superEightActions)
-    }
-
-    func testSixteenMillimeterLoadScreenTextAtExtraSmall() throws { checkSixteenMillimeter("XS") }
-    func testSixteenMillimeterLoadScreenTextAtSmall() throws { checkSixteenMillimeter("S") }
-    func testSixteenMillimeterLoadScreenTextAtMedium() throws { checkSixteenMillimeter("M") }
-    func testSixteenMillimeterLoadScreenTextAtLarge() throws { checkSixteenMillimeter("L") }
-    func testSixteenMillimeterLoadScreenTextAtExtraLarge() throws { checkSixteenMillimeter("XL") }
-    func testSixteenMillimeterLoadScreenTextAtExtraExtraLarge() throws { checkSixteenMillimeter("XXL") }
-    func testSixteenMillimeterLoadScreenTextAtExtraExtraExtraLarge() throws { checkSixteenMillimeter("XXXL") }
-    func testSixteenMillimeterLoadScreenTextAtAccessibilityMedium() throws { checkSixteenMillimeter("AccessibilityM") }
-    func testSixteenMillimeterLoadScreenTextAtAccessibilityLarge() throws { checkSixteenMillimeter("AccessibilityL") }
-    func testSixteenMillimeterLoadScreenTextAtAccessibilityExtraLarge() throws { checkSixteenMillimeter("AccessibilityXL") }
+    func testFilmStockLoadScreensTextAtExtraSmall() throws { checkFilmStockScreens("XS") }
+    func testFilmStockLoadScreensTextAtSmall() throws { checkFilmStockScreens("S") }
+    func testFilmStockLoadScreensTextAtMedium() throws { checkFilmStockScreens("M") }
+    func testFilmStockLoadScreensTextAtLarge() throws { checkFilmStockScreens("L") }
+    func testFilmStockLoadScreensTextAtExtraLarge() throws { checkFilmStockScreens("XL") }
+    func testFilmStockLoadScreensTextAtExtraExtraLarge() throws { checkFilmStockScreens("XXL") }
+    func testFilmStockLoadScreensTextAtExtraExtraExtraLarge() throws { checkFilmStockScreens("XXXL") }
+    func testFilmStockLoadScreensTextAtAccessibilityMedium() throws { checkFilmStockScreens("AccessibilityM") }
+    func testFilmStockLoadScreensTextAtAccessibilityLarge() throws { checkFilmStockScreens("AccessibilityL") }
+    func testFilmStockLoadScreensTextAtAccessibilityExtraLarge() throws { checkFilmStockScreens("AccessibilityXL") }
+    // At the two largest sizes both Load screens in one test would take over two of its three minutes on CI, which a slow
+    // runner could use up.
+    func testSixBySixLoadScreenTextAtAccessibilityExtraExtraLarge() throws { checkSixBySix("AccessibilityXXL") }
+    func testSixBySixLoadScreenTextAtAccessibilityExtraExtraExtraLarge() throws { checkSixBySix("AccessibilityXXXL") }
     func testSixteenMillimeterLoadScreenTextAtAccessibilityExtraExtraLarge() throws { checkSixteenMillimeter("AccessibilityXXL") }
     func testSixteenMillimeterLoadScreenTextAtAccessibilityExtraExtraExtraLarge() throws { checkSixteenMillimeter("AccessibilityXXXL") }
 
-    func testFilmStockLoadScreenTextAtExtraSmall() throws { checkFilmStockScreens("XS") }
-    func testFilmStockLoadScreenTextAtSmall() throws { checkFilmStockScreens("S") }
-    func testFilmStockLoadScreenTextAtMedium() throws { checkFilmStockScreens("M") }
-    func testFilmStockLoadScreenTextAtLarge() throws { checkFilmStockScreens("L") }
-    func testFilmStockLoadScreenTextAtExtraLarge() throws { checkFilmStockScreens("XL") }
-    func testFilmStockLoadScreenTextAtExtraExtraLarge() throws { checkFilmStockScreens("XXL") }
-    func testFilmStockLoadScreenTextAtExtraExtraExtraLarge() throws { checkFilmStockScreens("XXXL") }
-    func testFilmStockLoadScreenTextAtAccessibilityMedium() throws { checkFilmStockScreens("AccessibilityM") }
-    func testFilmStockLoadScreenTextAtAccessibilityLarge() throws { checkFilmStockScreens("AccessibilityL") }
-    func testFilmStockLoadScreenTextAtAccessibilityExtraLarge() throws { checkFilmStockScreens("AccessibilityXL") }
-    func testFilmStockLoadScreenTextAtAccessibilityExtraExtraLarge() throws { checkFilmStockScreens("AccessibilityXXL") }
-    func testFilmStockLoadScreenTextAtAccessibilityExtraExtraExtraLarge() throws { checkFilmStockScreens("AccessibilityXXXL") }
+    func testJournalCatalogAndLowStorageTextAtExtraSmall() throws { checkJournalCatalogAndLowStorage("XS") }
+    func testJournalCatalogAndLowStorageTextAtSmall() throws { checkJournalCatalogAndLowStorage("S") }
+    func testJournalCatalogAndLowStorageTextAtMedium() throws { checkJournalCatalogAndLowStorage("M") }
+    func testJournalCatalogAndLowStorageTextAtLarge() throws { checkJournalCatalogAndLowStorage("L") }
+    func testJournalCatalogAndLowStorageTextAtExtraLarge() throws { checkJournalCatalogAndLowStorage("XL") }
+    func testJournalCatalogAndLowStorageTextAtExtraExtraLarge() throws { checkJournalCatalogAndLowStorage("XXL") }
+    func testJournalCatalogAndLowStorageTextAtExtraExtraExtraLarge() throws { checkJournalCatalogAndLowStorage("XXXL") }
+    func testJournalCatalogAndLowStorageTextAtAccessibilityMedium() throws { checkJournalCatalogAndLowStorage("AccessibilityM") }
+    func testJournalCatalogAndLowStorageTextAtAccessibilityLarge() throws { checkJournalCatalogAndLowStorage("AccessibilityL") }
+    func testJournalCatalogAndLowStorageTextAtAccessibilityExtraLarge() throws { checkJournalCatalogAndLowStorage("AccessibilityXL") }
+    func testJournalCatalogAndLowStorageTextAtAccessibilityExtraExtraLarge() throws { checkJournalCatalogAndLowStorage("AccessibilityXXL") }
+    func testJournalCatalogAndLowStorageTextAtAccessibilityExtraExtraExtraLarge() throws { checkJournalCatalogAndLowStorage("AccessibilityXXXL") }
 
-    func testLowStorageWarningTextAtExtraSmall() throws { checkLowStorageWarning("XS") }
-    func testLowStorageWarningTextAtSmall() throws { checkLowStorageWarning("S") }
-    func testLowStorageWarningTextAtMedium() throws { checkLowStorageWarning("M") }
-    func testLowStorageWarningTextAtLarge() throws { checkLowStorageWarning("L") }
-    func testLowStorageWarningTextAtExtraLarge() throws { checkLowStorageWarning("XL") }
-    func testLowStorageWarningTextAtExtraExtraLarge() throws { checkLowStorageWarning("XXL") }
-    func testLowStorageWarningTextAtExtraExtraExtraLarge() throws { checkLowStorageWarning("XXXL") }
-    func testLowStorageWarningTextAtAccessibilityMedium() throws { checkLowStorageWarning("AccessibilityM") }
-    func testLowStorageWarningTextAtAccessibilityLarge() throws { checkLowStorageWarning("AccessibilityL") }
-    func testLowStorageWarningTextAtAccessibilityExtraLarge() throws { checkLowStorageWarning("AccessibilityXL") }
-    func testLowStorageWarningTextAtAccessibilityExtraExtraLarge() throws { checkLowStorageWarning("AccessibilityXXL") }
-    func testLowStorageWarningTextAtAccessibilityExtraExtraExtraLarge() throws { checkLowStorageWarning("AccessibilityXXXL") }
-
-    func testJournalAndCatalogTextAtExtraSmall() throws { checkJournalAndCatalog("XS") }
-    func testJournalAndCatalogTextAtSmall() throws { checkJournalAndCatalog("S") }
-    func testJournalAndCatalogTextAtMedium() throws { checkJournalAndCatalog("M") }
-    func testJournalAndCatalogTextAtLarge() throws { checkJournalAndCatalog("L") }
-    func testJournalAndCatalogTextAtExtraLarge() throws { checkJournalAndCatalog("XL") }
-    func testJournalAndCatalogTextAtExtraExtraLarge() throws { checkJournalAndCatalog("XXL") }
-    func testJournalAndCatalogTextAtExtraExtraExtraLarge() throws { checkJournalAndCatalog("XXXL") }
-    func testJournalAndCatalogTextAtAccessibilityMedium() throws { checkJournalAndCatalog("AccessibilityM") }
-    func testJournalAndCatalogTextAtAccessibilityLarge() throws { checkJournalAndCatalog("AccessibilityL") }
-    func testJournalAndCatalogTextAtAccessibilityExtraLarge() throws { checkJournalAndCatalog("AccessibilityXL") }
-    func testJournalAndCatalogTextAtAccessibilityExtraExtraLarge() throws { checkJournalAndCatalog("AccessibilityXXL") }
-    func testJournalAndCatalogTextAtAccessibilityExtraExtraExtraLarge() throws { checkJournalAndCatalog("AccessibilityXXXL") }
-
-    func testLandscapeSettingsTopTextAtExtraSmall() throws { checkLandscapeSettings("XS", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtSmall() throws { checkLandscapeSettings("S", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtMedium() throws { checkLandscapeSettings("M", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtLarge() throws { checkLandscapeSettings("L", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtExtraLarge() throws { checkLandscapeSettings("XL", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtExtraExtraLarge() throws { checkLandscapeSettings("XXL", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtExtraExtraExtraLarge() throws { checkLandscapeSettings("XXXL", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtAccessibilityMedium() throws { checkLandscapeSettings("AccessibilityM", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtAccessibilityLarge() throws { checkLandscapeSettings("AccessibilityL", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtAccessibilityExtraLarge() throws { checkLandscapeSettings("AccessibilityXL", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtAccessibilityExtraExtraLarge() throws { checkLandscapeSettings("AccessibilityXXL", fromEnd: false) }
-    func testLandscapeSettingsTopTextAtAccessibilityExtraExtraExtraLarge() throws { checkLandscapeSettings("AccessibilityXXXL", fromEnd: false) }
-
-    func testLandscapeSettingsBottomTextAtExtraSmall() throws { checkLandscapeSettings("XS", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtSmall() throws { checkLandscapeSettings("S", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtMedium() throws { checkLandscapeSettings("M", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtLarge() throws { checkLandscapeSettings("L", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtExtraLarge() throws { checkLandscapeSettings("XL", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtExtraExtraLarge() throws { checkLandscapeSettings("XXL", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtExtraExtraExtraLarge() throws { checkLandscapeSettings("XXXL", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtAccessibilityMedium() throws { checkLandscapeSettings("AccessibilityM", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtAccessibilityLarge() throws { checkLandscapeSettings("AccessibilityL", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtAccessibilityExtraLarge() throws { checkLandscapeSettings("AccessibilityXL", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtAccessibilityExtraExtraLarge() throws { checkLandscapeSettings("AccessibilityXXL", fromEnd: true) }
-    func testLandscapeSettingsBottomTextAtAccessibilityExtraExtraExtraLarge() throws { checkLandscapeSettings("AccessibilityXXXL", fromEnd: true) }
+    func testLandscapeSettingsTextAtExtraSmall() throws { checkLandscapeSettings("XS") }
+    func testLandscapeSettingsTextAtSmall() throws { checkLandscapeSettings("S") }
+    func testLandscapeSettingsTextAtMedium() throws { checkLandscapeSettings("M") }
+    func testLandscapeSettingsTextAtLarge() throws { checkLandscapeSettings("L") }
+    func testLandscapeSettingsTextAtExtraLarge() throws { checkLandscapeSettings("XL") }
+    func testLandscapeSettingsTextAtExtraExtraLarge() throws { checkLandscapeSettings("XXL") }
+    func testLandscapeSettingsTextAtExtraExtraExtraLarge() throws { checkLandscapeSettings("XXXL") }
+    func testLandscapeSettingsTextAtAccessibilityMedium() throws { checkLandscapeSettings("AccessibilityM") }
+    func testLandscapeSettingsTextAtAccessibilityLarge() throws { checkLandscapeSettings("AccessibilityL") }
+    func testLandscapeSettingsTextAtAccessibilityExtraLarge() throws { checkLandscapeSettings("AccessibilityXL") }
+    func testLandscapeSettingsTextAtAccessibilityExtraExtraLarge() throws { checkLandscapeSettings("AccessibilityXXL") }
+    func testLandscapeSettingsTextAtAccessibilityExtraExtraExtraLarge() throws { checkLandscapeSettings("AccessibilityXXXL") }
 
     func testIntroductionTextAtExtraSmall() throws { checkIntroduction("XS") }
     func testIntroductionTextAtSmall() throws { checkIntroduction("S") }
@@ -405,83 +339,76 @@ final class ContentSizeTests: ScreenTestCase {
         XCTAssertTrue(app.navigationBars["Choose a Camera"].exists(within: 10), "Catalog \(category)")
     }
 
-    /// Super 8's description and orientation rows are measured in one case; its title and access rows are separate so
-    /// the longest copy at accessibility sizes stays inside the three-minute per-test allowance.
-    private func check(_ category: String) {
-        var rows: [String] = []
+    private func checkSuperEight(_ category: String) {
         let app = launch(category)
         openCameraCatalog(app)
         openLoadScreen("super8HomeMovie", titled: "Super 8", app, category)
-        rows += record(measure(app, Self.superEight, category, below: "Super 8"))
+        let rows = record(measure(app, Self.superEight, category, below: "Super 8"))
         app.terminate()
         finish(category, rows, Self.superEight)
     }
 
-    private func checkSuperEightTitleAndLoad(_ category: String) {
-        checkSuperEightTitleAndLoad(category, targets: Self.superEightTitleAndLoad)
-    }
-
-    private func checkSuperEightTitleAndLoad(_ category: String, targets: [Target]) {
-        var rows: [String] = []
+    /// The Load screens of the two Cameras with a Film Stock.
+    private func checkFilmStockScreens(_ category: String) {
         let app = launch(category)
         openCameraCatalog(app)
-        openLoadScreen("super8HomeMovie", titled: "Super 8", app, category)
-        rows += record(measure(app, targets, category, below: "Super 8"))
+        var rows = measureSixBySix(app, category)
+        goBack(app, from: "6×6", to: "Choose a Camera")
+        rows += measureSixteenMillimeter(app, category)
         app.terminate()
-        finish(category, rows, targets)
+        finish(category, rows, Self.sixBySix + Self.sixteenMillimeter + Self.sixteenMillimeterBlackAndWhite)
+    }
+
+    private func checkSixBySix(_ category: String) {
+        let app = launch(category)
+        openCameraCatalog(app)
+        let rows = measureSixBySix(app, category)
+        app.terminate()
+        finish(category, rows, Self.sixBySix)
     }
 
     private func checkSixteenMillimeter(_ category: String) {
-        var rows: [String] = []
         let app = launch(category)
         openCameraCatalog(app)
-        openLoadScreen("cinema16mm", titled: "16mm", app, category)
-        rows += record(measure(app, Self.sixteenMillimeter, category, below: "16mm"))
+        let rows = measureSixteenMillimeter(app, category)
         app.terminate()
-        finish(category, rows, Self.sixteenMillimeter)
+        finish(category, rows, Self.sixteenMillimeter + Self.sixteenMillimeterBlackAndWhite)
     }
 
-    /// The 6×6 Load screen, and the 16mm Load screen's look line with Black and white chosen, in tests of their own so
-    /// the Super 8 and 16mm tests stay inside the per-test time allowance.
-    private func checkFilmStockScreens(_ category: String) {
-        var rows: [String] = []
-        let app = launch(category)
-        openCameraCatalog(app)
+    private func measureSixBySix(_ app: XCUIApplication, _ category: String) -> [String] {
         openLoadScreen("mediumFormat6x6", titled: "6×6", app, category)
-        rows += record(measure(app, Self.sixBySix, category, below: "6×6"))
-        goBack(app, from: "6×6", to: "Choose a Camera")
+        return record(measure(app, Self.sixBySix, category, below: "6×6"))
+    }
 
+    /// The 16mm's own text on Color, then its look line with Black and white chosen.
+    private func measureSixteenMillimeter(_ app: XCUIApplication, _ category: String) -> [String] {
         openLoadScreen("cinema16mm", titled: "16mm", app, category)
+        let rows = record(measure(app, Self.sixteenMillimeter, category, below: "16mm"))
+        // Measuring leaves the list near its end, with the choice under the navigation bar or above the screen, where a
+        // tap does not reach it. The look line, too, is measured scrolling down to it, as every other line is. The loop stops
+        // asking once the first line shows, where a `where` clause goes on asking on every remaining pass.
+        let capacity = app.staticTexts["Capacity, 2 minutes 47 seconds of film"]
+        func returnToTheTop() {
+            for _ in 0..<8 {
+                if capacity.isHittable { break }
+                drag(app, by: 300)
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        returnToTheTop()
         let blackAndWhite = app.buttons["Black and white"]
         tapWhole(app, blackAndWhite)
         XCTAssertTrue(blackAndWhite.isSelected, "Black and white \(category)")
-        // Back to the top, so the line is measured scrolling down to it as every other line is. The loop stops asking
-        // once the line shows, where a `where` clause goes on asking on every remaining pass.
-        let capacity = app.staticTexts["Capacity, 2 minutes 47 seconds of film"]
-        for _ in 0..<8 {
-            if capacity.isHittable { break }
-            drag(app, by: 300)
-        }
-        Thread.sleep(forTimeInterval: 0.5)
-        rows += record(measure(app, Self.sixteenMillimeterBlackAndWhite, category, below: "16mm"))
-        app.terminate()
-        finish(category, rows, Self.sixBySix + Self.sixteenMillimeterBlackAndWhite)
+        returnToTheTop()
+        return rows + record(measure(app, Self.sixteenMillimeterBlackAndWhite, category, below: "16mm"))
     }
 
-    /// The Disposable Load screen with the free-space reading set just under 2 GB, in tests of their own so the other
-    /// Load screen tests measure the screen as it is with room.
-    private func checkLowStorageWarning(_ category: String) {
-        let app = launch(category, arguments: ["-ImmersiaDebugFreeSpace", "1999999999"])
-        openCameraCatalog(app)
-        openLoadScreen("disposable1990s", titled: "Disposable", app, category)
-        let rows = record(measure(app, Self.lowStorage, category, below: "Disposable"))
-        app.terminate()
-        finish(category, rows, Self.lowStorage)
-    }
-
-    private func checkJournalAndCatalog(_ category: String) {
+    /// The empty Journal, the catalog and the low-storage warning on the Disposable Load screen, with the free-space reading
+    /// set just under 2 GB. Of the three only the Load screen reads it: the Journal and the catalog are as they are with
+    /// room, and no other test measures a Load screen with the warning on it.
+    private func checkJournalCatalogAndLowStorage(_ category: String) {
         var rows: [String] = []
-        let app = launch(category, onEmptyJournal: true)
+        let app = launch(category, arguments: ["-ImmersiaDebugFreeSpace", "1999999999"], onEmptyJournal: true)
         checkTitleWords("Film Journal", app, category)
         rows += record(measure(app, Self.journal, category, below: "Film Journal"))
         openCameraCatalog(app)
@@ -492,8 +419,10 @@ final class ContentSizeTests: ScreenTestCase {
         if Self.sizes.firstIndex(of: category)! < Self.sizes.firstIndex(of: "XXL")! { checkDialWords(app, category) }
         checkCameraTapAreas(app, category)
         rows += record(measure(app, Self.catalog, category, below: "Choose a Camera"))
+        openLoadScreen("disposable1990s", titled: "Disposable", app, category)
+        rows += record(measure(app, Self.lowStorage, category, below: "Disposable"))
         app.terminate()
-        finish(category, rows, Self.journal + Self.catalog)
+        finish(category, rows, Self.journal + Self.catalog + Self.lowStorage)
     }
 
     /// Each of the five Cameras is at least 44 points to tap and none lies over another, on the dial, whose tap areas grow
@@ -572,19 +501,17 @@ final class ContentSizeTests: ScreenTestCase {
     /// Settings in landscape, where the audit checks it at the largest size. Some paragraphs are taller than the
     /// landscape screen there, so each edge of an element is checked in a pose where that edge is on screen. The top
     /// half is measured scrolling down from the top, and the bottom half scrolling up from the end, which swipes
-    /// reach quickly because the list stops there. Only the bottom half waits for the Trial status first: the Trial
-    /// error it adds is in the Films section, below every row of the top half.
-    private func checkLandscapeSettings(_ category: String, fromEnd: Bool) {
-        let targets = fromEnd ? Self.settingsBottom : Self.settingsTop
+    /// reach quickly because the list stops there. The Trial status is waited for first, since the Trial error it adds is
+    /// in the bottom half.
+    private func checkLandscapeSettings(_ category: String) {
+        var rows: [String] = []
         let app = launch(category)
         defer { XCUIDevice.shared.orientation = .portrait }
-        if fromEnd {
-            openCameraCatalog(app)
-            chooseCamera("disposable1990s", app)
-            waitForTrialStatus(app)
-            goBack(app, from: "Disposable", to: "Choose a Camera")
-            app.buttons["Cancel"].tap()
-        }
+        openCameraCatalog(app)
+        chooseCamera("disposable1990s", app)
+        waitForTrialStatus(app)
+        goBack(app, from: "Disposable", to: "Choose a Camera")
+        app.buttons["Cancel"].tap()
         app.buttons["Settings"].tap()
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.navigationBars["Settings"].exists(within: 5), "Settings \(category)")
@@ -594,38 +521,37 @@ final class ContentSizeTests: ScreenTestCase {
             wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 10)
         }
         Thread.sleep(forTimeInterval: 1)
-        if fromEnd {
-            // Flicks that coast reach the end quickly; `swipeUp()` did not scroll this list in landscape.
-            let version = app.staticTexts["Immersia 1.0"]
-            func toTheEnd() {
-                for _ in 0..<20 {
-                    if version.exists && version.frame.maxY <= app.frame.maxY - 34 { break }
-                    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.8))
-                    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -300)),
-                                withVelocity: .fast, thenHoldForDuration: 0)
-                }
+        rows += record(measure(app, Self.settingsTop, category, below: "Settings"))
+        // Flicks that coast reach the end quickly; `swipeUp()` did not scroll this list in landscape.
+        let version = app.staticTexts["Immersia 1.0"]
+        func toTheEnd() {
+            for _ in 0..<20 {
+                if version.exists && version.frame.maxY <= app.frame.maxY - 34 { break }
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.8))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -300)),
+                            withVelocity: .fast, thenHoldForDuration: 0)
             }
-            // The Films rows open in place to their full words (A04), which are measured with the rows.
-            toTheEnd()
-            // Each row is tapped once it is whole below the navigation bar, where a tap opens it.
-            let bar = app.navigationBars["Settings"]
-            // The loop stops asking once the row is whole: a `where` clause goes on asking on every remaining pass, a
-            // fifth of the largest size's test on CI (Evidence/NativeApp/ui-text-margin-097.md).
-            for row in ["settings-Saving to Photos", "settings-Storage and backup", "settings-Trial"] {
-                let button = app.buttons[row]
-                for _ in 0..<16 {
-                    if button.isHittable && button.frame.minY >= bar.frame.maxY + 4 && button.frame.maxY <= app.frame.maxY - 34 {
-                        break
-                    }
-                    drag(app, by: button.exists && button.frame.minY > app.frame.midY ? -120 : 120, landscape: true)
-                }
-                button.tap()
-            }
-            toTheEnd()
         }
-        let rows = record(measure(app, targets, category, below: "Settings", upward: fromEnd))
+        // The Films rows open in place to their full words (A04), which are measured with the rows.
+        toTheEnd()
+        // Each row is tapped once it is whole below the navigation bar, where a tap opens it.
+        let bar = app.navigationBars["Settings"]
+        // The loop stops asking once the row is whole: a `where` clause goes on asking on every remaining pass, a
+        // fifth of the largest size's test on CI (Evidence/NativeApp/ui-text-margin-097.md).
+        for row in ["settings-Saving to Photos", "settings-Storage and backup", "settings-Trial"] {
+            let button = app.buttons[row]
+            for _ in 0..<16 {
+                if button.isHittable && button.frame.minY >= bar.frame.maxY + 4 && button.frame.maxY <= app.frame.maxY - 34 {
+                    break
+                }
+                drag(app, by: button.exists && button.frame.minY > app.frame.midY ? -120 : 120, landscape: true)
+            }
+            button.tap()
+        }
+        toTheEnd()
+        rows += record(measure(app, Self.settingsBottom, category, below: "Settings", upward: true))
         app.terminate()
-        finish(category, rows, targets)
+        finish(category, rows, Self.settingsTop + Self.settingsBottom)
     }
 
     /// Launches at the text size in portrait, whatever orientation an earlier test that ran out of time left, and on
