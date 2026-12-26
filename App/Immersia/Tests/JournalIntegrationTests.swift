@@ -544,10 +544,13 @@ final class JournalIntegrationTests: XCTestCase {
         let atTheEnd = try await settledReads(of: masters, including: Array(54..<60))
         XCTAssertTrue(atTheEnd.isDisjoint(with: 0..<36), "Prints more than a screen away were read: \(atTheEnd.sorted())")
 
-        try forgetReads(of: masters)
+        // The pictures of the opening were let go, and come back from their thumbnails (kept-thumbnails-124.md).
+        let thumbnails = try opened.sorted().map { try model.repository.thumbnailFile(filmID: model.films[$0].id, sequence: 1) }
+        try await waitUntil { thumbnails.allSatisfy { FileManager.default.fileExists(atPath: $0.path) } }
+        try forgetReads(of: masters + thumbnails)
         list.contentOffset.y = top
-        let back = try await settledReads(of: masters, including: Array(0..<6))
-        XCTAssertTrue(back.isDisjoint(with: 24..<60), "The first Films' pictures were let go, so they alone are read again")
+        let back = try await settledReads(of: masters + thumbnails, including: Array(60..<66))
+        XCTAssertTrue(back.isDisjoint(with: 0..<60), "No print is made again, and none out of sight is read: \(back.sorted())")
     }
 
     /// A picture whose view no longer waits for it is not a failed one: while the picture that replaced it is still on its

@@ -41,10 +41,10 @@ extension FilmRepository {
         try finishPendingDeletions(filmID: filmID)
     }
 
-    /// Retires a capture of an event Roll: its original and its developed print are deleted, and it becomes a numbered
-    /// placeholder whose exposure stays used. For Withdraw Before Reveal, the guest removed, the event deleted, the server
-    /// refusing the picture, and an Instant print the reveal has taken into the album (V2-FR-32, V2-FR-50, V2-FR-53,
-    /// V2-FR-55). Repeating it does nothing.
+    /// Retires a capture of an event Roll: its original, its developed print and that print's thumbnail are deleted, and it
+    /// becomes a numbered placeholder whose exposure stays used. For Withdraw Before Reveal, the guest removed, the event
+    /// deleted, the server refusing the picture, and an Instant print the reveal has taken into the album (V2-FR-32,
+    /// V2-FR-50, V2-FR-53, V2-FR-55). Repeating it does nothing.
     public func retireEventCapture(filmID: UUID, sequenceNumber: Int) throws {
         try requireEventRoll(filmID)
         try database.withTransaction {
@@ -62,6 +62,7 @@ extension FilmRepository {
                     try database.deleteAsset(filmID: filmID, sequenceNumber: sequenceNumber, kind: kind)
                 }
             }
+            try database.enqueueDeletion(filmID: filmID, relativePath: thumbnailPath(filmID: filmID, sequence: sequenceNumber))
         }
         try finishPendingDeletions(filmID: filmID)
     }

@@ -45,24 +45,29 @@ public enum PersistenceError: Error, Equatable {
 }
 
 public final class FilmRepository {
-    private let rootURL: URL
+    let rootURL: URL
     private let mediaRootURL: URL
     private let tempURL: URL
+    private let thumbnailsURL: URL
     let database: SQLiteDatabase
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
-    private let fileManager: FileManager
+    let fileManager: FileManager
 
     public init(rootURL: URL, fileManager: FileManager = .default) throws {
         self.rootURL = rootURL
         self.mediaRootURL = rootURL.appendingPathComponent("Media", isDirectory: true)
         self.tempURL = rootURL.appendingPathComponent("Temporary", isDirectory: true)
+        self.thumbnailsURL = rootURL.appendingPathComponent("Thumbnails", isDirectory: true)
         self.fileManager = fileManager
 
         try fileManager.createDirectory(at: rootURL, withIntermediateDirectories: true)
         try fileManager.createDirectory(at: mediaRootURL, withIntermediateDirectories: true)
         try fileManager.createDirectory(at: tempURL, withIntermediateDirectories: true)
         try Self.excludeFromBackup(tempURL)
+        // A thumbnail is made again from its print, so a backup leaves them out (STO-11).
+        try fileManager.createDirectory(at: thumbnailsURL, withIntermediateDirectories: true)
+        try Self.excludeFromBackup(thumbnailsURL)
 
         database = try SQLiteDatabase(url: rootURL.appendingPathComponent("film-store.sqlite"))
         try migrate()
@@ -546,6 +551,7 @@ public final class FilmRepository {
             try database.deleteValue(filmID: filmID, key: "recipe-\(sequenceNumber)")
             try database.deleteValue(filmID: filmID, key: "original-\(sequenceNumber)")
             try database.enqueueDeletion(filmID: filmID, relativePath: "Work/\(filmID)")
+            try database.enqueueDeletion(filmID: filmID, relativePath: thumbnailPath(filmID: filmID, sequence: sequenceNumber))
             for data in try database.allReceiptData(filmID: filmID) {
                 let receipt = try decoder.decode(CaptureCommitReceipt.self, from: data)
                 guard receipt.sequenceNumber == sequenceNumber else { continue }
@@ -579,11 +585,13 @@ public final class FilmRepository {
         var failure: Error?
         try database.withTransaction {
             let work = rootURL.appendingPathComponent("Work", isDirectory: true)
+            let referenced = Result { Set(try database.assets().map(\.relativePath)) }
             let steps: [() throws -> Void] = [
                 { try self.finishPendingDeletions() },
                 { try self.removeChildren(of: self.tempURL) },
                 { try self.removeChildren(of: work) },
-                { try self.removeUnreferencedMedia(in: self.mediaRootURL, referenced: Set(try self.database.assets().map(\.relativePath))) }
+                { try self.removeUnreferencedMedia(in: self.mediaRootURL, referenced: referenced.get()) },
+                { try self.removeThumbnailsWithoutPrints(referenced: referenced.get()) }
             ]
             for step in steps {
                 do { try step() } catch { failure = failure ?? error }
@@ -601,6 +609,7 @@ public final class FilmRepository {
             try database.enqueueDeletion(filmID: filmID, relativePath: relativePath(for: filmDirectory))
             try database.enqueueDeletion(filmID: filmID, relativePath: "Staging/\(filmID)")
             try database.enqueueDeletion(filmID: filmID, relativePath: "Work/\(filmID)")
+            try database.enqueueDeletion(filmID: filmID, relativePath: "Thumbnails/\(filmID)")
             try database.deleteFilm(id: filmID)
         }
         try finishPendingDeletions(filmID: filmID)
@@ -685,6 +694,16 @@ public final class FilmRepository {
         }
     }
 
+    /// Removes what is kept for a print no Film has: one an earlier build discarded, which knows nothing of thumbnails.
+    private func removeThumbnailsWithoutPrints(referenced: Set<String>) throws {
+        try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: thumbnailsURL)) { film in
+            try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: film)) { print in
+                guard !referenced.contains("Media/\(film.lastPathComponent)/master-\(print.lastPathComponent).bin") else { return }
+                try fileManager.removeItem(at: print)
+            }
+        }
+    }
+
     /// Attempts every item, then rethrows the first failure.
     private func attemptEach<Item>(_ items: [Item], _ body: (Item) throws -> Void) throws {
         var failure: Error?
@@ -711,7 +730,7 @@ public final class FilmRepository {
     }
 
     func finishPendingDeletions(filmID: UUID? = nil) throws {
-        let roots = [mediaRootURL, rootURL.appendingPathComponent("Staging"), rootURL.appendingPathComponent("Work")]
+        let roots = [mediaRootURL, rootURL.appendingPathComponent("Staging"), rootURL.appendingPathComponent("Work"), thumbnailsURL]
             .map { $0.resolvingSymlinksInPath().path + "/" }
         try attemptEach(database.pendingDeletionPaths(filmID: filmID)) { path in
             let url = rootURL.appendingPathComponent(path).standardizedFileURL

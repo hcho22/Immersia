@@ -57,3 +57,11 @@ Security, Camera, microphone, StoreKit or network. Native generated media and
 snapshots remain under that harness's Documents/DevelopmentScenarios and are
 copied into the run's evidence. XCTest asserts native decode/hash results.
 Read `Evidence/DevelopmentObserver/036/` for current results and missing evidence.
+
+## Kept Thumbnails
+
+`thumbnail` gives the Film screen and the Journal a print at 600 pixels, from the
+file `FilmPersistence` keeps under `Thumbnails` or, where none can be read, from
+the whole print. The store is asked first either way, so a sealed, discarded or
+deleted print has none. None is written while the app warns of low storage
+(`Evidence/NativeApp/kept-thumbnails-124.md`).

@@ -93,6 +93,9 @@ extension FilmRepository {
             try NativePhotoRenderer.validate(recipe, camera: film.camera, process: photoPrintProcess(filmID: filmID))
             try database.setValue(filmID: filmID, key: "recipe-\(sequence)", data: encoder.encode(recipe))
         }
+        // The edit is saved by now, so a thumbnail that cannot be removed must not fail it. Its print still exists and no
+        // look reads the earlier edit's name again, so one left here is not owed: it goes when the next is kept.
+        try? fileManager.removeItemIfPresent(at: rootURL.appendingPathComponent(thumbnailPath(filmID: filmID, sequence: sequence)))
     }
 
     /// The print process the Film's Film Stock fixed at Load Film, which the Darkroom's controls and every print follow.

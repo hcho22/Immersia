@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreGraphics
 import FilmDomain
 import FilmPersistence
 import Foundation
@@ -53,6 +54,7 @@ public actor FilmProcessor {
     private let root: URL
     private let repository: FilmRepository
     private let developmentObserver: DevelopmentObserver?
+    private let freeSpace: any FreeSpaceReading
     /// Exports are not suspendable: a write may already be in Photos and cannot be recalled.
     private struct Job {
         let task: Task<Void, Error>
@@ -67,11 +69,13 @@ public actor FilmProcessor {
     private var removing: Set<UUID> = []
     /// Whether the app is away from the screen, from `appLeftTheScreen` until `appReturnedToTheScreen`.
     private let away = Mutex(false)
+    private let rendererStarted = Mutex(false)
 
-    public init(root: URL, developmentObserver: DevelopmentObserver? = nil) throws {
+    public init(root: URL, developmentObserver: DevelopmentObserver? = nil, freeSpace: (any FreeSpaceReading)? = nil) throws {
         self.root = root
         self.repository = try FilmRepository(rootURL: root)
         self.developmentObserver = developmentObserver
+        self.freeSpace = freeSpace ?? VolumeFreeSpaceReader(url: root)
     }
 
     public func develop(filmID: UUID) async throws {
@@ -141,6 +145,52 @@ public actor FilmProcessor {
         jobs[filmID] = nil
         try repository.deleteFilm(filmID: filmID)
         try removeWork(filmID: filmID)
+    }
+
+    /// The print as the Film screen's grid and the Journal show it: the thumbnail kept for its saved edits or, where none
+    /// can be read, one made from the whole print and kept. Only the store's checks and the whole print take a turn here,
+    /// so kept thumbnails are read side by side.
+    public nonisolated func thumbnail(filmID: UUID, sequence: Int) async throws -> CGImage {
+        if let kept = PrintThumbnail.read(try await thumbnailFile(filmID: filmID, sequence: sequence)) {
+            startRenderer(with: kept)
+            return kept
+        }
+        let (print, file) = try await printForThumbnail(filmID: filmID, sequence: sequence)
+        guard let made = PrintThumbnail.make(of: print) else { throw NativeRenderError.unreadableSource }
+        // The picture does not wait for its file, whose turn comes after the prints ahead of it. One that is not written
+        // is made again the next time, and none is written while the app warns that a capture may not save (DEC-12): what
+        // is left of the iPhone's space is for captures and Development.
+        Task.detached(priority: .utility) {
+            let isLow = (try? self.freeSpace.availableBytes()).map(LowStorage.isLow(availableBytes:)) ?? false
+            guard !isLow, let data = PrintThumbnail.encode(made) else { return }
+            try? await self.keepThumbnail(data, in: file, filmID: filmID, sequence: sequence)
+        }
+        return made
+    }
+
+    /// Makes one small print, once, and lets it go. The first print a process makes also starts the renderer. The prints
+    /// behind the thumbnails paid for that, so once thumbnails are read, the first print a person opens would.
+    private nonisolated func startRenderer(with thumbnail: CGImage) {
+        guard rendererStarted.withLock({ started in defer { started = true }; return !started }) else { return }
+        Task.detached(priority: .utility) {
+            guard let data = PrintThumbnail.encode(thumbnail) else { return }
+            _ = try? NativePhotoRenderer.print(master: data, recipe: DarkroomRecipe(printExposureStops: 1), camera: CameraCatalog.disposable1990s)
+        }
+    }
+
+    private func thumbnailFile(filmID: UUID, sequence: Int) throws -> URL {
+        try Task.checkCancellation()
+        return try repository.thumbnailFile(filmID: filmID, sequence: sequence)
+    }
+
+    /// The whole print and the file its thumbnail goes in, read in one turn, so a Save between them cannot put one edit's
+    /// picture under another's name.
+    private func printForThumbnail(filmID: UUID, sequence: Int) throws -> (Data, URL) {
+        (try photo(filmID: filmID, sequence: sequence), try repository.thumbnailFile(filmID: filmID, sequence: sequence))
+    }
+
+    private func keepThumbnail(_ data: Data, in file: URL, filmID: UUID, sequence: Int) throws {
+        try repository.keepThumbnail(data, in: file, filmID: filmID, sequence: sequence)
     }
 
     /// The print with its saved edits, or with `recipe`. Every print waits its turn here, so one with its saved edits,
