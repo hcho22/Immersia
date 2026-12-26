@@ -65,6 +65,18 @@ What the rounds changed:
 
 A score of 100 says that none of these came up in twenty trials, not that they never will.
 
+### The system prompt
+
+The system prompt is not this repository's to change: it comes from the app that starts the agents.
+`environments/proposed` holds a better wording of it, two zsh options a person can set in `~/.zshrc`, and this repository's files as they were at the baseline, so it shows what those two do on their own.
+
+| Tasks | Baseline | Proposed prompt and zsh options |
+| --- | --- | --- |
+| The ten tasks | 37 (30 trials) | 100 (20 trials) |
+| The held-out tasks | 70 (12 trials) | 100 (10 trials) |
+
+Nothing in the proposed prompt is about record numbers, so `taken-number` came out right there by the agents' own care, and `Scripts/next-record-number.sh` is still what makes sure of it.
+
 ## How a trial works
 
 A trial is one folder with a fresh clone of the repository at a fixed commit, a bare `origin`, a home folder, and stand-ins for what must not run for real: `swift`, `xcodebuild`, `simctl` and the shared computer's line for heavy runs.
