@@ -30,8 +30,19 @@ It still boots first, so its update of trust data is over before the StoreKit su
 
 Run whole, the app's screen tests and the App Clip's still build as part of their test run, since their simulator is already up by then.
 
+## The build does not name the booting simulator
+
+The first version gave each build the id of the simulator its tests run on, and the two steps still ran one after the other.
+In its run on GitHub's Macs the text-size part's build printed its first line 206 s in and the harness's 274 s in, about when each simulator was up.
+Those Macs run Xcode 26.5.
+On an 18-core Mac with Xcode 27.3 a build that names the booting simulator started within 3 s, as one for any simulator did, so the wait is not a rule of every `xcodebuild`, and its cause is not known.
+
+A build for `generic/platform=iOS Simulator` did better on one of GitHub's Macs: a boot of 265 s and the app's test build, which takes 110 s alone, were both over after 313 s.
+So the builds are for any simulator, with `ARCHS=arm64`, the one architecture a simulator's id chooses, and only the test run names the simulator.
+For RenderCore both builds leave the same 56 files, but for the name of the `.xctestrun` file.
+
 ## What it can save
 
-At most the shorter of the two steps in each part: about 14 of the 308 Mac minutes of a full validation, and what the billing simulator's boot shares with the app's build.
+In that measurement the build shared 62 of its 110 s with the boot, since both want the runner's three cores.
+The same share of the five builds above is about 8 of the 308 Mac minutes of a full validation, and the billing simulator's boot beside the app's build comes on top.
 The builds already ran beside a booted simulator, so the runner's 7 GB hold no more than before.
-Its three cores are shared, so each step may take longer than it did alone.

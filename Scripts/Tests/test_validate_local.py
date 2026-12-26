@@ -11,7 +11,9 @@ SIMULATORS = {"IMMERSIA_WORKFLOW_SIMULATOR_UDID": "HARNESS-SIM", "IMMERSIA_SIMUL
               "IMMERSIA_STOREKIT_SIMULATOR_UDID": "BILLING-SIM"}
 APP = "-quiet -project App/Immersia/Immersia.xcodeproj -scheme Immersia"
 ALLOWANCE = "-test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO"
-SCREEN = APP + " -derivedDataPath DerivedData/ValidationSimulator -destination platform=iOS Simulator,id=APP-SIM"
+SCREEN_PRODUCTS = APP + " -derivedDataPath DerivedData/ValidationSimulator"
+ON_THE_APP_SIMULATOR = " -destination platform=iOS Simulator,id=APP-SIM"
+SCREEN = SCREEN_PRODUCTS + ON_THE_APP_SIMULATOR
 
 # The captain, 2026-12-24: use less compute. One build folder for all, optimized, with the assertions kept.
 PACKAGE_BUILD = " --scratch-path DerivedData/Packages -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug"
@@ -51,25 +53,25 @@ DEVICE_BUILD = [
 ]
 # The Release builds run once the billing simulator's tests are over and it is shut down.
 RELEASE = ["verify-release-excludes-testing-unlock.sh"]
-BUILD = " CODE_SIGNING_ALLOWED=NO build-for-testing"
-HARNESS_BUILD = (
+BUILD = " -destination generic/platform=iOS Simulator ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing"
+HARNESS_PRODUCTS = (
     "xcodebuild -quiet -project Probes/PopulatedJournalHarness/PopulatedJournalHarness.xcodeproj"
-    " -scheme PopulatedJournalHarness -derivedDataPath DerivedData/PopulatedJournalHarness"
-    " -destination platform=iOS Simulator,id=HARNESS-SIM")
+    " -scheme PopulatedJournalHarness -derivedDataPath DerivedData/PopulatedJournalHarness")
 HARNESS = [
     "quiet-simulator.sh HARNESS-SIM",
-    HARNESS_BUILD + BUILD,
-    HARNESS_BUILD + " -resultBundlePath DerivedData/Populated-<time>.xcresult " + ALLOWANCE + " test-without-building",
+    HARNESS_PRODUCTS + BUILD,
+    HARNESS_PRODUCTS + " -destination platform=iOS Simulator,id=HARNESS-SIM"
+    " -resultBundlePath DerivedData/Populated-<time>.xcresult " + ALLOWANCE + " test-without-building",
 ]
 PIN_APP = ["quiet-simulator.sh APP-SIM"]
-RENDER_BUILD = ("xcodebuild -quiet -scheme RenderCore -derivedDataPath ../../DerivedData/RenderCoreSimulator"
-                " -destination platform=iOS Simulator,id=APP-SIM")
+RENDER_PRODUCTS = "xcodebuild -quiet -scheme RenderCore -derivedDataPath ../../DerivedData/RenderCoreSimulator"
 RENDER = PIN_APP + [
-    RENDER_BUILD + BUILD,
-    RENDER_BUILD + " -resultBundlePath ../../DerivedData/RenderCore-<time>.xcresult -skip-testing:RenderCoreTests/LegacyLookTests"
+    RENDER_PRODUCTS + BUILD,
+    RENDER_PRODUCTS + ON_THE_APP_SIMULATOR
+    + " -resultBundlePath ../../DerivedData/RenderCore-<time>.xcresult -skip-testing:RenderCoreTests/LegacyLookTests"
     " -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 CODE_SIGNING_ALLOWED=NO test-without-building",
 ]
-SCREEN_BUILD = PIN_APP + ["xcodebuild " + SCREEN + BUILD]
+SCREEN_BUILD = PIN_APP + ["xcodebuild " + SCREEN_PRODUCTS + BUILD]
 
 
 def light(selection, action="test"):
@@ -98,12 +100,12 @@ BILLING = [
 # The mini-app: the App Clip's size check, which needs no simulator, then its own screen tests.
 CLIP_SIZE = ["verify-app-clip-size.sh"]
 CLIP = ("xcodebuild -quiet -project App/Immersia/Immersia.xcodeproj -scheme ImmersiaClip"
-        " -derivedDataPath DerivedData/MiniAppSimulator -destination platform=iOS Simulator,id=APP-SIM")
+        " -derivedDataPath DerivedData/MiniAppSimulator")
 CLIP_BUILD = PIN_APP + [CLIP + BUILD]
 
 
 def clip_screen(action="test"):
-    return [CLIP + " -resultBundlePath DerivedData/MiniApp-<time>.xcresult -only-testing:ImmersiaClipUITests " + ALLOWANCE
+    return [CLIP + ON_THE_APP_SIMULATOR + " -resultBundlePath DerivedData/MiniApp-<time>.xcresult -only-testing:ImmersiaClipUITests " + ALLOWANCE
             + " " + action]
 
 
@@ -124,6 +126,8 @@ PARTS = {
 
 # A boot that ends only once the build beside it has started, and such a build that ends only once its boot has. Either
 # fails after ten seconds alone. That build is of the tests for its simulator, or, beside the billing simulator, of the app.
+# A build of tests that names its simulator fails at once: on CI such builds began only when the boot was over
+# (Evidence/NativeApp/build-beside-boot-132.md).
 WAIT = """
 for _ in $(seq 100); do
     ! grep -q "$awaited" "$STUB_STATE/commands" || exit 0
@@ -132,13 +136,15 @@ done
 exit 1
 """
 BOOT_BESIDE_A_BUILD = """
-awaited="id=$1 .*build-for-testing"
+awaited="generic/platform=iOS Simulator .*build-for-testing"
 [ "$1" != BILLING-SIM ] || awaited="generic/platform=iOS Simulator .*build"
 """ + WAIT
 BUILD_BESIDE_A_BOOT = """#!/bin/sh
 "$0-recorder" "$@"
 case "$*" in
-    *build-for-testing) awaited="quiet-simulator.sh $(echo "$*" | sed 's/.*id=\\([^ ]*\\).*/\\1/')" ;;
+    *,id=*build-for-testing) exit 1 ;;
+    *PopulatedJournalHarness*build-for-testing) awaited="quiet-simulator.sh HARNESS-SIM" ;;
+    *build-for-testing) awaited="quiet-simulator.sh APP-SIM" ;;
     *"generic/platform=iOS Simulator"*) awaited="quiet-simulator.sh BILLING-SIM" ;;
     *) exit 0 ;;
 esac

@@ -55,10 +55,12 @@ finish_building() {
     wait "$building"
     building=""
 }
-# The same for the tests that will run on a simulator: takes the simulator, then what start_building takes.
+# The same for the tests that will run on a simulator: takes the simulator, then what start_building takes. The build is for
+# any simulator, since on CI two builds that named the booting one printed nothing until its boot was over, and for the one
+# architecture that name would have chosen.
 pin_while_building() {
     simulator=$1; shift
-    start_building "$@" -destination "platform=iOS Simulator,id=$simulator" CODE_SIGNING_ALLOWED=NO build-for-testing
+    start_building "$@" -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing
     pin_simulator "$simulator"
     finish_building
 }
