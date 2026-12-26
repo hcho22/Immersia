@@ -278,7 +278,7 @@ final class PrivacyRecoveryTests: XCTestCase {
     }
 }
 
-private final class FailingRemovalFileManager: FileManager, @unchecked Sendable {
+final class FailingRemovalFileManager: FileManager, @unchecked Sendable {
     var failAtLastPathComponents: Set<String> = []
 
     override func removeItem(at url: URL) throws {

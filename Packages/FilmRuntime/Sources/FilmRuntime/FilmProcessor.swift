@@ -65,6 +65,11 @@ public actor FilmProcessor {
     }
     private var jobs: [UUID: Job] = [:]
     private var removing: Set<UUID> = []
+    /// The removal of originals a stop or a failure left behind (`finishRemovingOriginals`).
+    private var originalRemovals: Task<Void, Never>?
+    /// Films whose originals could not be removed since launch. Their media does not change by itself, and trying again
+    /// can decode a whole Movie, so they wait for the next launch.
+    private var unremovableOriginals: Set<UUID> = []
     /// Whether the app is away from the screen, from `appLeftTheScreen` until `appReturnedToTheScreen`.
     private let away = Mutex(false)
 
@@ -101,7 +106,9 @@ public actor FilmProcessor {
             job.suspension.requested = true
             job.task.cancel()
         }
+        originalRemovals?.cancel()
         for job in active { _ = await job.task.result }
+        await originalRemovals?.value
     }
 
     /// A job's outcome for its callers, with a failure that is the stop's reported as `DevelopmentSuspended`.
@@ -159,6 +166,27 @@ public actor FilmProcessor {
 
     public func cleanupSources(filmID: UUID) async throws {
         try await DevelopmentWorker.cleanup(root: root, filmID: filmID)
+    }
+
+    /// Finishes every removal of originals that a stop, an app exit or a failure cut off, so no original the person chose
+    /// to remove stays because of it. `suspendProcessing` stops it, and the next call goes on from there. It says
+    /// nothing: a removal that fails keeps its originals, as it did the first time.
+    public func finishRemovingOriginals() async {
+        if let originalRemovals, !originalRemovals.isCancelled { return }
+        let stopped = originalRemovals
+        let removals = Task(priority: .utility) {
+            await stopped?.value
+            for filmID in (try? repository.filmsHoldingDecidedOriginals()) ?? [] {
+                guard !Task.isCancelled else { return }
+                // A Development removes its own Film's originals when it ends.
+                guard jobs[filmID] == nil, !removing.contains(filmID), !unremovableOriginals.contains(filmID) else { continue }
+                do { try await DevelopmentWorker.cleanup(root: root, filmID: filmID) }
+                catch { if !isTheStop(error, stopped: Task.isCancelled) { unremovableOriginals.insert(filmID) } }
+            }
+        }
+        originalRemovals = removals
+        await removals.value
+        if originalRemovals == removals { originalRemovals = nil }
     }
 
     /// Changes a developed Movie's sound choice without changing its Developed Clips or their captured audio.
@@ -345,33 +373,42 @@ enum DevelopmentWorker {
             try await observer(filmID, .beforeRevealOrCleanup(.sourceCleanup))
             try Task.checkCancellation()
         }
-        do { try await cleanup(root: root, filmID: filmID) }
+        do { try await cleanup(root: root, filmID: filmID, verified: evidence) }
         catch let error where !(error is CancellationError) { throw OriginalsNotRemoved(underlying: error) }
     }
 
-    static func cleanup(root: URL, filmID: UUID) async throws {
+    /// Removes the originals the person chose to remove from a Film's revealed captures: a photo's on its own, and a Movie
+    /// Film's all together, since the Movie stands behind every one of them.
+    ///
+    /// - Parameter verified: what the caller has just verified. A clip or Movie among it, known by the hash its record
+    ///   keeps, is not decoded again; the removal still hashes the stored file.
+    static func cleanup(root: URL, filmID: UUID, verified: [VerifiedMedia] = []) async throws {
         let repository = try FilmRepository(rootURL: root)
         let film = try repository.film(id: filmID)
-        for capture in film.captures where capture.revealState == .revealed {
-            try Task.checkCancellation()
-            guard let choice = try repository.originalDisposition(filmID: filmID, sequenceNumber: capture.sequenceNumber),
-                  choice != .exportRequested,
-                  try repository.mediaAsset(filmID: filmID, sequenceNumber: capture.sequenceNumber, kind: .source) != nil else { continue }
-            var evidence: [VerifiedMedia] = []
-            let kinds: [(Int, StoredAsset.Kind)] = film.camera.medium == .photo
-                ? [(capture.sequenceNumber, .master)] : [(capture.sequenceNumber, .clip), (0, .movie)]
-            for (sequence, kind) in kinds {
-                let asset = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: kind)
-                if kind == .master { evidence.append(try VerifiedMedia.photo(at: asset.url)) }
-                else {
-                    let soundChoice = try repository.movieSoundChoice(filmID: filmID)
-                    let allowsAudio = kind == .movie
-                        ? soundChoice != .silent
-                        : film.camera.recordsLiveSound == true
-                    evidence.append(try await VerifiedMedia.movie(at: asset.url, allowsAudio: allowsAudio))
-                }
-            }
-            try repository.cleanupSourceAfterVerifiedMaster(filmID: filmID, sequenceNumber: capture.sequenceNumber, verifiedMedia: evidence)
+        let sequences = try film.captures.filter { $0.revealState == .revealed }.map(\.sequenceNumber).filter {
+            guard let choice = try repository.originalDisposition(filmID: filmID, sequenceNumber: $0) else { return false }
+            return try choice != .exportRequested
+                && repository.mediaAsset(filmID: filmID, sequenceNumber: $0, kind: .source) != nil
         }
+        guard film.camera.medium == .movie else {
+            for sequence in sequences {
+                try Task.checkCancellation()
+                let master = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)
+                try repository.cleanupSourceAfterVerifiedMaster(filmID: filmID, sequenceNumber: sequence,
+                                                                verifiedMedia: [VerifiedMedia.photo(at: master.url)])
+            }
+            return
+        }
+        guard !sequences.isEmpty else { return }
+        let movieAllowsAudio = try repository.movieSoundChoice(filmID: filmID) != .silent
+        var evidence = verified
+        for (sequence, kind) in [(0, StoredAsset.Kind.movie)] + sequences.map({ ($0, .clip) }) {
+            let asset = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: kind)
+            guard !evidence.contains(where: { $0.kind == .movie && $0.sha256 == asset.record.sha256 }) else { continue }
+            evidence.append(try await VerifiedMedia.movie(at: asset.url,
+                allowsAudio: kind == .movie ? movieAllowsAudio : film.camera.recordsLiveSound == true))
+        }
+        try Task.checkCancellation()
+        try repository.cleanupSourcesAfterVerifiedMasters(filmID: filmID, sequenceNumbers: sequences, verifiedMedia: evidence)
     }
 }

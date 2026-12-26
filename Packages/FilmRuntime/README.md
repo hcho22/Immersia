@@ -17,6 +17,14 @@ discarding still ends with `CancellationError`. Once a Development's result is
 made, a failure to remove the originals chosen to be removed after it is
 `OriginalsNotRemoved`.
 
+A Movie Film's originals chosen to be removed go together or not at all, once the
+Movie and each of their clips are proven once
+(`Evidence/NativeApp/movie-cleanup-120.md`); a photo's goes on its own. A removal
+that a stop, an exit or a failure cut off leaves the originals stored, and
+`finishRemovingOriginals`, which the app calls at launch and at each return to the
+screen, finishes it. `suspendProcessing` stops that too. A Film whose removal
+failed there is left alone until the next launch.
+
 ## Development Observation
 
 The optional `developmentObserver` initializer argument is absent by default.
@@ -46,7 +54,7 @@ No gate can make native permission, export, capture or physical retention pass.
 ## Affected Checks
 
 ```sh
-swift test --package-path Packages/FilmRuntime --filter 'DevelopmentObserverTests|DevelopmentSuspensionTests|FilmProcessorTests|FilmExportTests|SoundtrackTests'
+swift test --package-path Packages/FilmRuntime --filter 'DevelopmentObserverTests|DevelopmentSuspensionTests|FilmProcessorTests|FilmExportTests|OriginalRemovalTests|SoundtrackTests'
 SIMULATOR_ID=AA6AD12A-9D0E-4948-ABD2-760AA97B6A60 sh Probes/ExportPrivacyHarness/run-simulator.sh development UNIQUE-LABEL
 ```
 

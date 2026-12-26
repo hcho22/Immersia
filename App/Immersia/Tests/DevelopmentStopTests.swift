@@ -208,6 +208,27 @@ final class DevelopmentStopTests: XCTestCase {
                         "The original stays")
     }
 
+    /// The originals a person chose to remove go although Immersia left the screen as they were being removed
+    /// (`Evidence/NativeApp/movie-cleanup-120.md`): coming back to the screen finishes the removal, with nothing to tap.
+    func testComingBackToTheScreenRemovesTheOriginalsThatAStopLeft() async throws {
+        let leaving = LeavesAtTheOriginalsRemoval()
+        let model = try JournalModel(root: root, trialStore: KeychainDeviceTrialStore(calls: HeldReceiptCalls()),
+                                     developmentObserver: { try await leaving.observe($1) })
+        leaving.model = model
+        await model.recoverAtLaunch()
+        let film = try await reel(model, clips: 2)
+        try model.chooseOriginals(film.id, sequences: [1, 2], export: false)
+        model.perform { try await model.develop(film.id) }
+        try await waitUntil { leaving.left && model.busyFilms.isEmpty }
+        let originals = { try [1, 2].filter { try model.repository.mediaAsset(filmID: film.id, sequenceNumber: $0, kind: .source) != nil } }
+        XCTAssertEqual(try originals(), [1, 2])
+
+        model.sceneChanged(to: .active)
+        try await waitUntil { (try? originals()) == [] }
+        XCTAssertNil(model.alert)
+        XCTAssertNoThrow(try model.repository.revealedAsset(filmID: film.id, sequenceNumber: 0, kind: .movie))
+    }
+
     /// A Rebuild Movie that makes the Movie and then fails to remove the originals chosen to be removed: the Film's screen
     /// plays the Movie again and shows no Rebuild Movie, so the message names no button and says what is left.
     func testARebuildWhoseOriginalsAreNotRemovedSaysSoAndNamesNoButton() async throws {
@@ -558,6 +579,26 @@ final class DevelopmentStopTests: XCTestCase {
         model.sceneChanged(to: .inactive)
         model.sceneChanged(to: .background)
         return true
+    }
+}
+
+/// Leaves the screen as the originals chosen to be removed are about to go, and holds the removal until the stop
+/// reaches it.
+@MainActor private final class LeavesAtTheOriginalsRemoval {
+    weak var model: JournalModel?
+    private(set) var left = false
+
+    nonisolated func observe(_ stage: DevelopmentStage) async throws {
+        guard stage == .beforeRevealOrCleanup(.sourceCleanup) else { return }
+        await leave()
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !Task.isCancelled, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    private func leave() {
+        left = true
+        model?.sceneChanged(to: .inactive)
+        model?.sceneChanged(to: .background)
     }
 }
 
