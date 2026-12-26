@@ -44,7 +44,7 @@ The work itself was counted too, which a busy computer cannot move:
 
 | What ran | Full decodes before | after | Picture frames decoded before | after | Data hashed before | after |
 | --- | --- | --- | --- | --- | --- | --- |
-| Develop Film, 72 clips on a full 200 s | 361 | 217 | 274,104 | 16,560 | 46.6 GB | 2.2 GB |
+| Develop Film, 72 clips on a full 200 s | 361 | 217 | 274,104 | 16,560 | 46.5 GB | 2.2 GB |
 | Develop Film, 20 clips of 1 s | 101 | 61 | 9,240 | 1,680 | 1.6 GB | 0.2 GB |
 | Save Originals to Photos, 5 clips of 4 s | 20 | 16 | 3,360 | 1,920 | 0.4 GB | 0.2 GB |
 | Remove without saving, 20 clips on a full 200 s | 40 | 21 | 75,600 | 7,200 | 13.1 GB | 1.2 GB |
@@ -120,7 +120,7 @@ In every case the Developed Clips and the Movie stayed as they were.
 A first version decoded the clips before the Movie, and so read every clip before it found a damaged Movie; it now reads the Movie first.
 A Film whose first clip is damaged is the one refusal that now takes longer, by one decode of the Movie.
 
-Two hundred clips and more were not tried: a Development of more than 72 clips fails before it reaches the removal.
+More than 72 clips were not tried: in both builds measured here, such a Development fails before it reaches the removal.
 
 ## Tests
 
