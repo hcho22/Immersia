@@ -17,7 +17,9 @@ Only the iPhone changes: the server, the uploaded files and every saved picture 
 - A cell's picture is decoded at the cell's size, and its view lets go of it when it leaves the screen.
 - 24 downloads run at a time, about one screen, and a cell that leaves the screen gives up its download or its place in line.
 - Where the newest reply is 55 seconds old the album is asked for once, for all the cells that wait. An address refused with 403 is asked for once more.
-- A download that breaks off, or is shorter than the server said, is dropped and tried again after 3 seconds.
+- A picture the page has already shown is there again at once, with a connection or without, while the album is asked for behind it.
+  It becomes a gap when that reply no longer lists it.
+- A download that breaks off is dropped and tried again after 3 seconds, and so is one shorter than the server said, three times at most.
 - A copy whose length the server did not say is shown and not kept, since ImageIO draws half a JPEG without an error.
 
 ## Other people's pictures
@@ -26,37 +28,59 @@ These are the rules that hold for a copy, and where each is kept.
 
 | Rule | Where |
 | --- | --- |
-| Nothing shows without the server's word: a picture comes on the screen only when an album reply less than a minute old lists it, with a kept copy too, so the minute in V2-FR-51 and V2-FR-53 stands. | `AlbumPictures.address(of:after:)` |
-| A copy goes with the first reply that no longer lists its picture, and a late older reply changes nothing. | `AlbumCopies.list` |
-| An event's copies go when it leaves this iPhone or its person does: left, removed, deleted by the Host, album ended, no longer the Account's, sign-out, Account deleted, guest identity deleted. | `GroupFilms.dropAlbumCopies`, called by every change of the places and by `HostingSession.accountLeft` |
-| They go when the server refuses the album, and an album that arrives after its event left keeps nothing. | `GroupFilms.album` |
-| A launch deletes the copies of any event this iPhone does not hold, which a stop can leave behind, and the oldest past 500 MB. | `GroupFilms.init` |
-| Whoever left an event still sees its album after the reveal (V2-FR-56), with nothing kept. | `GroupFilms.keepsAlbum` |
-| The folder is in Caches, marked out of backups, with the file protection of the rest of the app's files (iOS's default, until the first unlock). | `AlbumCopies.list` |
+| No picture first comes on the screen without the server's word: only an album reply less than a minute old that lists it brings it there, from its kept copy too, so the minute in V2-FR-51 and V2-FR-53 stands. Once the server refuses the album, nothing the page has shown comes back either. | `AlbumPictures.image(of:covering:)` |
+| Nothing is kept until the app has said which events this iPhone may keep, and then only of those: the ones it hosts or has joined, as shown now. A picture still on its way when its event goes finds the new answer, in whatever order the two run. | `AlbumCopies.keepOnly`, asked by `keep` and `list` |
+| The app says so at a launch, each time it comes to the screen, whenever a change of the places changes the answer, and with every change of the Account. So every way out counts: left, removed, deleted by the Host, album ended, no longer the Account's, sign-out, Account deleted, guest identity deleted. | `GroupFilms.keepAlbumCopies`, called by the places' own `didSet` and by `HostingSession.accountChanged` |
+| A copy goes with the first reply that no longer lists its picture, and a late older reply changes nothing. An event's copies go when the server refuses its album. | `AlbumCopies.list`, `GroupFilms.album` |
+| An event's copies go a week after its album was last opened, which needs no connection, and a clock set back does not keep them longer. | `AlbumCopies.keepOnly` |
+| All copies together take 200 MB at most, about 440 pictures. The albums opened longest ago give way whole; the one being opened keeps its first pictures. | `AlbumCopies.keep` |
+| While the iPhone has less than 2 GB free, where the low-storage warning would show (DEC-12), nothing is kept and what was kept goes. | `GroupFilmsSetup.make` |
+| A copy is drawn only when its bytes are those downloaded for that very picture, by a checksum over them and the ids of the event and the picture. Any other is downloaded again. | `AlbumCopies.copy(of:eventID:)` |
+| The server's ids are escaped into plain file names, so none can name a file outside its event's folder. | `AlbumCopies.name` |
+| The folder is in Caches and marked out of backups, and a copy cannot be opened while the iPhone is locked. | `AlbumCopies.list`, `AlbumCopies.keep` |
+| Whoever left an event still sees its album after the reveal (V2-FR-56), with nothing kept: the page holds what it downloaded in memory, 64 MB at most, until it closes. | `GroupFilms.albumsToKeep`, `AlbumPictures` |
+| A version of the app with no server, where nobody can open an album, deletes the folder. | `GroupFilmsSetup.make` |
 
-Before, the downloaded pictures lay in the system's web cache, about 7.5 MB after one opening of 500 pictures and 14.8 MB after two, and nothing deleted them when their event left.
-This change puts none there; what an earlier version left goes only when that cache makes room.
+### What the version before leaves
+
+The version before showed an album through the system's web cache (`URLCache.shared`), which nothing in that version emptied.
+The app was opened on an album of 500, the guest left the event, and the files left in Caches were compared with the pictures.
+
+| Whole pictures of the event left on the iPhone | Today | Now |
+| --- | --- | --- |
+| After one opening and the guest leaving (5 runs) | 15, all of the first screen | 0 |
+| The same, 3 s after the app's next launch | 15 | 0 |
+| After two openings and the guest leaving (5 runs) | 0, since the system had emptied its cache by itself | 0 |
+
+A launch now empties that cache, and nothing puts an album's picture there: the page and Save to Photos download with no web cache.
+Whether a full-size picture saved to Photos ever stayed in it was not measured.
 
 The mini-app keeps copies by the same rules in its own Caches, which iOS deletes with the mini-app.
 An app version from before has no such folder, and this one opens its events unchanged.
+That older version, installed over this one, leaves the folder where it is, unread, until iOS needs the room.
 
 ## How it was measured
 
 The app's own `GroupFilms` and album page, built in Release, opened an album in an iPhone 17 simulator (iOS 27.2) from a stand-in for the server and the picture storage on the same Mac.
 The stand-in counted every request and byte, signed addresses for 60 seconds, and shaped the link to a 300 ms round trip and a speed.
 The pictures are six photographs of this repository, developed by the app's renderer into its 1,600-pixel viewing copies of 0.32 to 0.56 MB, so an album of 500 repeats them under 500 ids.
-"Today" is commit 9ad6934, "now" is this change, and the two builds took turns.
+"Today" is commit 759ab2e3, "now" is this change, and the two builds took turns.
+In the rows marked with an asterisk "today" is commit 9ad6934, whose album code is the same, and "now" is this change before its rules for other people's pictures were tightened.
+To such an opening the tightening adds a checksum over each copy that is read, and the second opening of 500 pictures, measured both before and after it, took 1.33 s and 1.34 s.
+In the rows marked with a dagger only "today" is that older measurement.
 Each number is the median of five openings, with the smallest and the largest, unless it says otherwise.
 A time depends on the Mac; the requests and bytes do not.
 The first screen holds 15 pictures, and a screen further down 24.
 
 | What was opened | Today | Now |
 | --- | --- | --- |
-| 500 pictures, second opening, 5 Mbit/s | 12.97 s (12.96 to 12.99), 7,662,109 bytes, 15 pictures downloaded | 1.33 s (1.30 to 1.34), 589,679 bytes, none downloaded |
-| 50 pictures, second opening, 5 Mbit/s | 12.11 s (12.09 to 12.12), 7,131,253 bytes, 15 downloaded | 0.46 s (0.45 to 0.46), 58,847 bytes, none downloaded |
-| 500 pictures, first opening, 5 Mbit/s | 14.65 s (14.63 to 14.66), 7,668,591 bytes | 14.66 s (14.64 to 14.67), 7,668,591 bytes |
-| Left open 65 s, then three screens on, 50 Mbit/s | No picture within 15 s in any run, 24 addresses refused | All 24 in 2.63 s (2.62 to 2.65), one album request, no address refused |
-| Left open 65 s, then a picture opened full screen | Still blank after 10 s in every run | 0.08 s (0.08 to 0.12) |
+| 500 pictures, second opening, 5 Mbit/s | 12.97 s (12.95 to 12.99), 7,662,109 bytes, 15 pictures downloaded | 1.34 s (1.32 to 1.34), 589,679 bytes, none downloaded |
+| 50 pictures, second opening, 5 Mbit/s * | 12.11 s (12.09 to 12.12), 7,131,253 bytes, 15 downloaded | 0.46 s (0.45 to 0.46), 58,847 bytes, none downloaded |
+| 500 pictures, first opening, 5 Mbit/s | 14.65 s (14.63 to 14.66), 7,668,591 bytes | 14.65 s (14.64 to 14.67), 7,668,613 bytes |
+| Left open 65 s, then three screens on, 50 Mbit/s † | No picture within 15 s in any run, 24 addresses refused | All 24 in 2.60 s (2.59 to 2.62), one album request, no address refused |
+| Left open 65 s, then a picture opened full screen † | Still blank after 10 s in every run | 0.08 s (0.08 to 0.15) |
+| Three screens down, 65 s there, then back to the first screen, 50 Mbit/s | 6 of 15 cells after 15 s in every run, 9 addresses refused | All 15 in 0.03 s (0.03 to 0.03), none downloaded |
+| The same with no connection on the way back | 6 of 15 cells after 15 s in every run | All 15 in 0.03 s (0.02 to 0.03) |
 
 What is left of a second opening is the album's reply, 0.59 MB for 500 pictures, which still comes whole every time.
 The first opening is as slow as before.
@@ -65,34 +89,38 @@ The first opening is as slow as before.
 
 | Condition | Today | Now |
 | --- | --- | --- |
-| 5,400 pictures, second opening, 5 Mbit/s | 22.38 s (22.34 to 22.42), 15 downloaded | 10.76 s (10.72 to 10.76), none downloaded, 6.38 MB of album reply |
-| 5,400 pictures, first opening, 5 Mbit/s | 24.09 s (24.05 to 24.11) | 24.07 s (24.06 to 24.08) |
-| 500 pictures, second opening, 1 Mbit/s (3 runs) | 62.05 s (62.03 to 62.06) | 5.12 s (5.12 to 5.15) |
-| 500 pictures, first opening, 1 Mbit/s (3 runs) | 63.78 s (63.77 to 63.79) | 63.78 s (63.76 to 63.80) |
-| 5,400 pictures, second opening, 1 Mbit/s (2 runs) | 108.52 s and 108.49 s | 51.70 s and 51.62 s, all of it the album's reply |
-| 5,400 pictures, first opening, 1 Mbit/s (2 runs) | 110.33 s and 110.24 s | 110.30 s and 110.27 s |
-| The connection gone for 5 s while the first screen loads, 5 Mbit/s | No picture within 30 s of its return, in any run | All in 13.37 s (13.35 to 13.42) after its return, with nothing tapped |
-| The same album opened again after that | 14.25 s (14.22 to 14.42) | 1.96 s (1.95 to 2.04) |
-| An album opened before, opened again with no connection (3 runs) | No cells, and the page's words for a failed connection | The same: 15 copies are on the iPhone and none is shown |
-| Six downloads broken off half way, 50 Mbit/s | 9 of 15 cells within 15 s, and 9 when opened again | All 15 in 7.13 s (7.08 to 7.15), and in 0.48 s when opened again |
-| Six downloads that end half way as if whole, 50 Mbit/s | 9 of 15 cells within 15 s, and 9 when opened again | All 15 in 7.11 s (7.09 to 7.13), no cut-short copy kept |
-| 500 pictures, six screens down and back, one a second, 20 Mbit/s: memory at most | 151 MB (151 to 156) | 38 MB (38 to 40) |
-| The same: cells still blank at the stops | 135 down, 111 back up | 135 down, 111 back up |
-| The same on the Mac's efficiency cores, throttled, 50 Mbit/s: memory at most | 189 MB (157 to 190) | 52 MB (43 to 54) |
-| The same there: cells still blank at the stops | 120 (114 to 129) down, 129 (114 to 135) back up | 117 (114 to 123) down, 72 (66 to 84) back up |
-| 500 pictures, second opening, on those cores | 2.10 s (2.07 to 2.22) | 0.61 s (0.59 to 0.73) |
+| 5,400 pictures, second opening, 5 Mbit/s * | 22.38 s (22.34 to 22.42), 15 downloaded | 10.76 s (10.72 to 10.76), none downloaded, 6.38 MB of album reply |
+| 5,400 pictures, first opening, 5 Mbit/s | 24.07 s (24.03 to 24.42) | 24.08 s (24.04 to 24.09) |
+| 5,400 pictures, three screens down, 65 s there, then back to the first screen, 5 Mbit/s | 6 of 15 cells after 15 s in four runs, all 15 in 0.01 s in one | All 15 in 0.04 s (0.02 to 0.30) |
+| 500 pictures, second opening, 1 Mbit/s (3 runs) * | 62.05 s (62.03 to 62.06) | 5.12 s (5.12 to 5.15) |
+| 500 pictures, first opening, 1 Mbit/s (3 runs) * | 63.78 s (63.77 to 63.79) | 63.78 s (63.76 to 63.80) |
+| 5,400 pictures, second opening, 1 Mbit/s (2 runs) * | 108.52 s and 108.49 s | 51.70 s and 51.62 s, all of it the album's reply |
+| 5,400 pictures, first opening, 1 Mbit/s (2 runs) * | 110.33 s and 110.24 s | 110.30 s and 110.27 s |
+| The connection gone for 5 s while the first screen loads, 5 Mbit/s † | No picture within 30 s of its return, in any run | All in 13.34 s (13.33 to 13.36) after its return, with nothing tapped |
+| The same album opened again after that † | 14.25 s (14.22 to 14.42) | 1.93 s (1.92 to 1.93) |
+| An album opened before, opened again with no connection (3 runs) * | No cells, and the page's words for a failed connection | The same: 15 copies are on the iPhone and none is shown |
+| Six downloads broken off half way, 50 Mbit/s † | 9 of 15 cells within 15 s, and 9 when opened again | All 15 in 7.05 s (7.02 to 7.08), and in 0.47 s when opened again |
+| Six downloads that end half way as if whole, 50 Mbit/s † | 9 of 15 cells within 15 s, and 9 when opened again | All 15 in 7.05 s (7.02 to 7.09), no cut-short copy kept |
+| 500 pictures, six screens down and back, one a second, 20 Mbit/s: memory at most † | 151 MB (151 to 156) | 38 MB (38 to 39) |
+| The same for a guest who left the event, with nothing kept: memory at most | 152 MB (152 to 155) | 38 MB (37 to 40) |
+| Either of the two: cells still blank at the stops | 135 down, 111 back up | 135 down, 111 back up |
+| 500 pictures, six screens down and back on the Mac's efficiency cores, throttled, 50 Mbit/s: memory at most † | 189 MB (157 to 190) | 53 MB (51 to 54) |
+| The same there: cells still blank at the stops † | 120 (114 to 129) down, 129 (114 to 135) back up | 114 (114 to 120) down, 72 (66 to 72) back up |
+| 500 pictures, second opening, on those cores † | 2.10 s (2.07 to 2.22) | 0.57 s (0.54 to 0.69) |
 
 Scrolling faster than the link brings pictures is as blank as before: the change decides what is downloaded again, not how fast a new picture comes.
 New addresses still come only with the whole album reply, so a page of 5,400 pictures left open for a minute downloads 6.38 MB before its next picture.
+Going back to pictures already seen shows them at once and asks for that reply behind them, at most once a minute: 0.59 MB for 500 pictures and 6.38 MB for 5,400, which today does not ask for and leaves cells blank instead.
+The kept copies take up to 200 MB of the iPhone, where the web cache takes 20 MB at most.
 An opening that drew no picture for 90 s was seen now and then while the cause was looked for; in 40 fresh launches of each build it did not come back, so it is neither explained nor fixed here.
 
 ## Tests
 
-- `AlbumPicturesTests` and `AlbumCopiesTests` (`Packages/ImmersiaServer`, 15 tests) count downloads, album requests and files, and never a time.
-- `AlbumCopiesOnThePhoneTests` (hosted, 14 tests) opens an album in `GroupFilms`, takes one way out of the event in each test and looks in the folder.
-- Each of the 29 was seen to fail against code with its rule taken out, and then passed ten rounds in a row.
-- `swift test --package-path Packages/ImmersiaServer` ran 81 tests: 77 passed and 4 were skipped, since they need the local backend.
-- `ImmersiaTests` without its two StoreKit classes ran 203 tests and all passed.
+- `AlbumPicturesTests` and `AlbumCopiesTests` (`Packages/ImmersiaServer`, 27 tests) count downloads, album requests and files, and never a time.
+- `AlbumCopiesOnThePhoneTests` (hosted, 19 tests) opens an album in `GroupFilms`, takes one way out of the event, or lets a week pass or the space run low, and looks in the folder.
+- Each of the 46 was seen to fail against code with its rule taken out, 32 such breaks in the package and 13 in the app, and then passed ten rounds in a row.
+- `swift test --package-path Packages/ImmersiaServer` ran 93 tests: 89 passed and 4 were skipped, since they need the local backend.
+- `ImmersiaTests` without its two StoreKit classes ran 213 tests and all passed.
 - `GroupFilmUITests` ran 4 screen tests and all passed.
 - `ImmersiaClipUITests` ran 6 tests, 5 passed and `testAGuestGoesFromTheLinkToTheShootingScreenWithANameAndOneTapAndIsNeverAskedToSignIn` failed.
   It fails the same way without this change, in three runs of three: iOS 27.2's camera question holds two buttons named Allow, one inside the other, and the test's query finds both.
@@ -101,6 +129,7 @@ An opening that drew no picture for 90 s was seen now and then while the cause w
 ## Not proven
 
 - No real iPhone, storage, server or phone network was used, and the Mac's efficiency cores are no measurement of an old iPhone.
+- A test reads that a copy is written with the protection that keeps it shut while the iPhone is locked, and a Mac with its screen locked refused to open such a file; no locked iPhone was tried.
 - The tests read the mark that keeps the folder out of backups; no backup was made or restored.
 - iOS may delete the folder when an iPhone runs out of room, which the page answers by downloading again; that iOS does so was not seen.
-- An album reply that takes longer than 55 seconds to arrive shows no picture that is not already on the screen, since its addresses have nearly run out before they can be read.
+- A picture that its photographer or the Host removes stays in the folder of an iPhone that had shown it, never drawn again, until that album is next opened, or for a week.
