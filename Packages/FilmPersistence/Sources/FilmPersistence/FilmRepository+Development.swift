@@ -4,8 +4,13 @@ import RenderCore
 
 extension FilmRepository {
     public func allFilms() throws -> [Film] {
-        try database.allFilmData().map { try decoder.decode(Film.self, from: $0) }
-            .sorted { $0.loadedAt > $1.loadedAt }
+        let rows = try database.allFilmData()
+        let films = try rows.map { try decodedFilm(id: $0.id, data: $0.data) }
+        if decodedFilms.count > rows.count {
+            let stored = Set(rows.map(\.id))
+            decodedFilms = decodedFilms.filter { stored.contains($0.key) }
+        }
+        return films.sorted { $0.loadedAt > $1.loadedAt }
     }
 
     public func rename(filmID: UUID, title: String) throws {

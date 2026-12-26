@@ -196,14 +196,27 @@ final class SQLiteDatabase {
         }
     }
 
-    func allFilmData() throws -> [Data] {
-        try withStatement("SELECT data FROM films ORDER BY updated_at DESC;") { statement in
-            var result: [Data] = []
+    func allFilmData() throws -> [(id: String, data: Data)] {
+        try withStatement("SELECT id, data FROM films ORDER BY updated_at DESC;") { statement in
+            var result: [(id: String, data: Data)] = []
             while true {
                 let status = sqlite3_step(statement)
                 if status == SQLITE_DONE { return result }
                 guard status == SQLITE_ROW else { throw failure(SQLiteError.stepFailed) }
-                result.append(Data(bytes: sqlite3_column_blob(statement, 0)!, count: Int(sqlite3_column_bytes(statement, 0))))
+                result.append((String(cString: sqlite3_column_text(statement, 0)),
+                               Data(bytes: sqlite3_column_blob(statement, 1)!, count: Int(sqlite3_column_bytes(statement, 1)))))
+            }
+        }
+    }
+
+    func assetPaths() throws -> Set<String> {
+        try withStatement("SELECT relative_path FROM assets;") { statement in
+            var paths: Set<String> = []
+            while true {
+                let status = sqlite3_step(statement)
+                if status == SQLITE_DONE { return paths }
+                guard status == SQLITE_ROW else { throw failure(SQLiteError.stepFailed) }
+                paths.insert(String(cString: sqlite3_column_text(statement, 0)))
             }
         }
     }
@@ -278,18 +291,9 @@ final class SQLiteDatabase {
         }
     }
 
-    func assets(filmID: UUID? = nil) throws -> [StoredAsset] {
-        let sql: String
-        if filmID == nil {
-            sql = "SELECT film_id, sequence, kind, relative_path, sha256 FROM assets;"
-        } else {
-            sql = "SELECT film_id, sequence, kind, relative_path, sha256 FROM assets WHERE film_id = ?;"
-        }
-
-        return try withStatement(sql) { statement in
-            if let filmID {
-                try bindText(filmID.uuidString, to: statement, index: 1)
-            }
+    func assets(filmID: UUID) throws -> [StoredAsset] {
+        try withStatement("SELECT film_id, sequence, kind, relative_path, sha256 FROM assets WHERE film_id = ?;") { statement in
+            try bindText(filmID.uuidString, to: statement, index: 1)
             var result: [StoredAsset] = []
             while true {
                 let status = sqlite3_step(statement)
