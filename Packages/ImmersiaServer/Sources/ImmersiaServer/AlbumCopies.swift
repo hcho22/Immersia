@@ -6,8 +6,9 @@ import Synchronization
 /// missing (v2 PRD V2-FR-45).
 ///
 /// They are other people's pictures, so a copy never outlives its reason to be here. Nothing is kept until `keepOnly`
-/// says which events this iPhone may keep, and then only what the newest album reply lists. An event's copies go when the
-/// event or its person leaves this iPhone, a week after its album was last opened, and while the iPhone is low on space.
+/// says which events this iPhone may keep, and then only what the newest album reply lists, while the iPhone has space to
+/// spare. An event's copies go when the event or its person leaves this iPhone, and `keepOnly` also deletes those of an
+/// album last opened a week ago, and all of them while the iPhone is low on space.
 /// The caller shows one only for a picture the server lists, so the server still decides who sees what. They lie where
 /// iOS may delete them when the iPhone runs out of room, in no backup, and unreadable while the iPhone is locked. A
 /// missing one is downloaded again.
@@ -19,7 +20,8 @@ public actor AlbumCopies {
     /// The events whose albums this iPhone may keep now. Outside the actor, so a change counts for a copy already on its
     /// way to `keep`, and the newest one always stands, in whatever order the deletions run.
     private nonisolated let allowed = Mutex<Set<String>>([])
-    /// Whether the iPhone had room when the copies were last gone through.
+    /// Whether the iPhone had room when the newest album reply came. A picture is downloaded only from an address of such a
+    /// reply, which lasts a minute, and a reading takes milliseconds, too long for one at each copy.
     private var isRoomy = false
     /// What the server's newest word on each event opened since launch lists, and when it was asked for. An event that was
     /// refused or has left lists nothing, dated then: a reply asked for before that and arriving after it changes nothing.
@@ -91,7 +93,7 @@ public actor AlbumCopies {
 
     // MARK: Keeping
 
-    private func mayKeep(_ eventID: String) -> Bool { isRoomy && allowed.withLock { $0.contains(eventID) } }
+    private func mayKeep(_ eventID: String) -> Bool { allowed.withLock { $0.contains(eventID) } }
 
     /// Takes in an album reply: copies of pictures it no longer lists are deleted. A reply asked for before the newest
     /// one changes nothing, so one that arrives late never brings a removed picture back.
@@ -105,6 +107,8 @@ public actor AlbumCopies {
             try? fileManager.removeItem(at: folder.appending(path: name))
             bytes = nil
         }
+        isRoomy = hasRoom()
+        guard isRoomy else { return }
         try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         // When its album was last opened, which `lasts` counts from.
         try? fileManager.setAttributes([.modificationDate: Date.now], ofItemAtPath: folder.path)
@@ -117,7 +121,7 @@ public actor AlbumCopies {
     /// for it, and says whether it did.
     @discardableResult
     func keep(_ copy: Data, of pictureID: String, eventID: String) -> Bool {
-        guard mayKeep(eventID), listed[eventID]?.pictures.contains(pictureID) == true else { return false }
+        guard isRoomy, mayKeep(eventID), listed[eventID]?.pictures.contains(pictureID) == true else { return false }
         let file = file(pictureID, eventID: eventID), whole = Self.checksum(of: copy, pictureID: pictureID, eventID: eventID) + copy
         let more = whole.count - size(file)
         guard makeRoom(for: more, in: eventID), (try? whole.write(to: file, options: protection.union(.atomic))) != nil else { return false }
@@ -171,8 +175,7 @@ public actor AlbumCopies {
     }
 
     private func deleteTheRest(now: Date) {
-        isRoomy = hasRoom()
-        let kept = isRoomy ? allowed.withLock { Set($0.map(Self.name)) } : []
+        let kept = hasRoom() ? allowed.withLock { Set($0.map(Self.name)) } : []
         for name in names(in: directory) {
             let folder = directory.appending(path: name, directoryHint: .isDirectory)
             // An iPhone whose clock was set back would otherwise keep them for as long as it was set back.

@@ -560,7 +560,10 @@ final class AlbumCopiesTests: XCTestCase {
         await copies.keepOnly(eventIDs: ["wedding"]).value
         try await keep(["p1"], of: "wedding")
         XCTAssertEqual(files("wedding"), ["p1"])
+        // It runs out while the album is open; the next reply comes within a minute.
         hasRoom.withLock { $0 = false }
+        try await keep(["p1", "p2"], of: "wedding")
+        XCTAssertEqual(files("wedding"), ["p1"])
         await copies.keepOnly(eventIDs: ["wedding"]).value
         try await keep(["p1"], of: "wedding")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
