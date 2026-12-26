@@ -30,6 +30,7 @@ Nothing is deployed by this change; the last section says what a deployment need
 - Save the Whole Album now says that it stopped when the connection failed before it saved anything; before, it ended without a word.
 - A server without the new functions gives the album whole, as before.
   A production deployment answers a function it does not have with the same words as one that failed, so the app asks for the whole album when its first page fails that way, and never when the connection failed or the server refused.
+  Convex's own clients take the status 560 for such an answer beside 200, and `ConvexHTTPClient`, which took every status from 500 on for a lost connection, now does too.
 
 ## Who sees what
 
@@ -137,6 +138,31 @@ An album of 5,400 pictures of 1 MB each was saved for three minutes, one run of 
 
 With small pictures the whole of it ran to its end: all 5,400 were saved in the album's order, none twice, in 29 questions to the server and 5.84 MB of replies.
 
+### The page itself
+
+The app's own page in a simulator, both builds in turns, three runs each at 10 Mbit/s with a 100 ms round trip, from the tap to the last of the 15 pictures on the first screen:
+
+| Pictures | First opening, today | Now | Opened again, today | Now |
+| --- | --- | --- | --- | --- |
+| 81 | 6.68 s (6.67 to 6.68) | 6.65 s (6.63 to 6.67) | 6.02 s (6.01 to 6.03) | 0.22 s (0.21 to 0.23) |
+| 675 | 7.29 s (7.28 to 7.29) | 6.67 s (6.65 to 6.68) | 6.62 s (6.58 to 6.62) | 0.22 s (0.22 to 0.24) |
+| 5,400 | 11.92 s (11.87 to 11.92) | 6.67 s (6.66 to 6.69) | 11.25 s (11.23 to 11.26) | 0.23 s (0.23 to 0.23) |
+
+A first opening is still mostly the 7 MB of its 15 pictures, which this does not change; the size of the event no longer adds to it.
+Opened again, the pictures come from the copies on the iPhone (`album-pictures-kept-128.md`), and this change takes away the wait for the list that was left there: 11.25 s became 0.23 s only with both.
+
+At 50 Mbit/s with 5,400 pictures, three runs each:
+
+| What | Today | Now |
+| --- | --- | --- |
+| First screen | 3.25 s (3.23 to 3.26) | 2.09 s (2.07 to 2.11) |
+| Straight to the last picture, slower than before | 3.16 s (2.37 to 3.62) | 8.13 s (8.12 to 8.17), 26 pages |
+| Ten screens down, one a second: cells still blank at the stops | 218 (201 to 220) | 210 (204 to 225) |
+| Memory at most while scrolling | 181 MB (181 to 238) | 50 MB (47 to 51) |
+
+Most of the memory is the earlier change's, which decodes a cell's picture no larger than the cell.
+With the app on the Mac's efficiency cores, throttled, in two runs each, the first screen took 8.22 s and 3.83 s before and takes 2.33 s and 2.24 s now.
+
 ## Bad conditions
 
 - The pages joined are the whole album: 10 pages, 595 entries and 62 gaps, compared entry by entry with `reads:album`.
@@ -149,6 +175,11 @@ With small pictures the whole of it ran to its end: all 5,400 were saved in the 
 - Before the reveal both were refused, for everyone.
 - A new app on a server without the new functions opened 675 pictures in 1,036 ms against 935 ms and 5,400 in 7,115 ms against 6,986 ms, since it asks one question more.
   Saving one picture there took 1,117 ms against 905 ms and 6,568 ms against 6,286 ms, in one run.
+  The page itself, against a stand-in that answers a missing function under the status 560, showed its first screen of 675 pictures in 7.38 s (7.38 to 7.39) and in 0.95 s (0.91 to 0.96) when opened again.
+  Before `ConvexHTTPClient` took that status for an answer, it showed nothing there within 90 s.
+- The connection was cut on the page itself for 5 seconds while its first pictures came, at 675 pictures and 10 Mbit/s, three runs each: the first screen was whole 7.10 s (7.09 to 7.11) after the connection was back, with nothing tapped, where before no picture came within 60 s.
+  That is the earlier change's doing, and it holds with the pages.
+- A connection lost before the event's page has asked for its album leaves the album unopened until the page is opened again, before and now.
 - An event from before the count opened three times in 220, 204 and 202 ms at 675 pictures, reading 764, 89 and 89 documents, and in 310, 234 and 210 ms at 5,400, reading 5,664, 264 and 264.
 
 ## Tests
@@ -157,10 +188,15 @@ With small pictures the whole of it ran to its end: all 5,400 were saved in the 
 - `AlbumPicturesTests` holds the number of questions to the server and what each asked for: one page to open, one address to save one picture, 20 at a time to save them all, 60 for a page left open, and none again when a reply is slower than its addresses last.
   It also holds the numbers after a late picture, the gap on a page read before, the page that comes by itself after a lost connection, and the older server.
 - `EventClientTests` holds the fall back to the whole album to a first page the server failed, and to nothing else.
+- `ConvexHTTPClientTests` holds a failed function's answer to be one under either status.
 - `LocalBackendTests` has the app's own client ask the real functions for a first page, a later one and addresses before the reveal, and each is refused as sealed; the runs above read a revealed album from them with the same client.
 - `AlbumPageTests` opens the section itself with 200 pictures: it is as long as the album from the start, with 60 of them read, and the rest come as it is scrolled.
 - `AlbumCopiesOnThePhoneTests` holds the copies to the same rule for an answer with addresses as for the album.
 - Each was run against code with its rule taken out and failed there, and then ran ten times in a row.
+- The screen tests of the Group Film (`GroupFilmUITests`), which this change does not edit, pass, and one of them does not do so every time.
+  `testTheHostSwitchesTheWebAlbumOnAfterTheRevealAndOffAgain` taps Load with the keyboard still up, so the keyboard goes away with the form: in two runs with this change XCTest then waited out its animations (the stall of `main-ci-flakes-074.md`), and in two of 14 later runs, one with this change and one with the change it starts from, the test read the keyboard's frame just after it had gone.
+  All of it happens before there is an album; the six runs on the version before both changes passed.
+  Closing the keyboard first, as `closeKeyboard` does in `HostingUITests`, should end both; it was not tried here.
 
 ## Not proven
 
