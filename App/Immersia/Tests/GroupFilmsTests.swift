@@ -583,8 +583,8 @@ final class GroupFilmsRefreshTests: XCTestCase {
     }
 
     /// Two returns and an event's own page, all on their way at once, with their answers let go in 40 different orders. The
-    /// server's news changes between the first questions and the last, one event is deleted, one guest removed, and one
-    /// event is never answered for.
+    /// server's news changes between the first questions and the last, one event is deleted, one guest removed while a
+    /// picture waits, one owes a withdrawal and has a later picture waiting, and one event is never answered for.
     func testInWhateverOrderAnswersComeEveryPlaceEndsWithTheNewestNews() async throws {
         for seed in 1...40 {
             var random = Seeded(state: UInt64(seed))
@@ -594,22 +594,30 @@ final class GroupFilmsRefreshTests: XCTestCase {
             for eventID in ["event-1", "event-2"] { server.answer(eventID, standing: ["event": "open", "place": "joined"]) }
             try startAfresh()
             try place(7, withRolls: false)
-            await groupFilms.refresh()
+            // Not a pass, whose uploads could still be running when the pictures below join the queue.
+            for number in 1...7 { await groupFilms.sync("event-\(number)") }
+            var withdrawn = try XCTUnwrap(groupFilms.place("event-3"))
+            withdrawn.pendingWithdrawal = 1
+            groupFilms.adoptForTesting(withdrawn)
+            for eventID in ["event-2", "event-3"] {
+                try await groupFilms.queue.enqueue(eventID: eventID, exposureNumber: 2, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
+            }
 
             server.leaveUnanswered(["event-6"])
             server.hold { _ in true }
-            let before = server.waits(for: 10)
-            var asking = [Task { await groupFilms.refresh() }]
+            // The place that owes a withdrawal is asked about one question at a time.
+            let before = server.waits(for: 9)
+            let earlier = Task { await groupFilms.refresh() }
             await fulfillment(of: [before], timeout: 30)
-            for _ in 0..<Int.random(in: 0...10, using: &random) {
+            for _ in 0..<Int.random(in: 0...9, using: &random) {
                 server.letOneGo { Int.random(in: 0..<$0, using: &random) }
                 await Task.yield()
             }
             server.know("New news")
             server.answer("event-1", standing: ["event": "deleted", "place": "none"])
             server.answer("event-2", standing: ["event": "open", "place": "removed"])
-            asking.append(Task { await groupFilms.refresh() })
-            asking.append(Task { await groupFilms.sync("event-\(Int.random(in: 1...7, using: &random))") })
+            let opened = "event-\(Int.random(in: 1...7, using: &random))"
+            let asking = [earlier, Task { await groupFilms.refresh() }, Task { await groupFilms.sync(opened) }]
             let ended = Mutex(false)
             let all = Task { for one in asking { await one.value }; ended.withLock { $0 = true } }
             while !ended.withLock({ $0 }) {
@@ -617,6 +625,11 @@ final class GroupFilmsRefreshTests: XCTestCase {
                 try await Task.sleep(for: .microseconds(200))
             }
             await all.value
+            var asked = server.asked
+            server.hold { _ in false }
+            server.letGo()
+            await groupFilms.uploadPass()
+            asked += server.asked
 
             XCTAssertNil(groupFilms.place("event-1"), "seed \(seed)")
             XCTAssertEqual(groupFilms.place("event-2")?.place, .removed, "seed \(seed)")
@@ -624,6 +637,10 @@ final class GroupFilmsRefreshTests: XCTestCase {
                 XCTAssertEqual(groupFilms.place("event-\(number)")?.summary.title, "New news of event-\(number)", "seed \(seed)")
             }
             XCTAssertEqual(groupFilms.place("event-6")?.place, .joined, "seed \(seed)")
+            let told = try XCTUnwrap(asked.firstIndex(of: Question(path: "joining:withdraw", eventID: "event-3")), "seed \(seed)")
+            let sent = try XCTUnwrap(asked.firstIndex(of: Question(path: "pictures:requestUpload", eventID: "event-3")), "seed \(seed)")
+            XCTAssertLessThan(told, sent, "seed \(seed)")
+            XCTAssertFalse(asked.contains(Question(path: "pictures:requestUpload", eventID: "event-2")), "seed \(seed)")
         }
     }
 
