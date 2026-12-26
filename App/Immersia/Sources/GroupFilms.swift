@@ -90,7 +90,9 @@ final class GroupFilms {
     private let placesURL: URL
     private let uploader: PictureUploader
 
-    private(set) var places: [LocalPlace] = []
+    private(set) var places: [LocalPlace] = [] {
+        didSet { if albumsToKeep(of: places) != albumsToKeep(of: oldValue) { keepAlbumCopies() } }
+    }
     /// Pictures waiting to upload, by event (V2-FR-35).
     private(set) var waiting: [String: Int] = [:]
     /// Pictures of each event this phone sent since it was opened, for "12 sent".
@@ -140,10 +142,8 @@ final class GroupFilms {
         self.uploader = PictureUploader(functions: functions)
         places = (try? JSONDecoder().decode([LocalPlace].self, from: Data(contentsOf: placesURL))) ?? []
         hosting.accountDeleted = { [weak self] in self?.accountDeleted() }
-        hosting.accountLeft = { [weak self] in self?.dropAlbumCopies() }
-        // What a stop left behind before an event's copies were deleted goes now.
-        dropAlbumCopies()
-        Task { [albumCopies] in await albumCopies.trim() }
+        hosting.accountChanged = { [weak self] in self?.keepAlbumCopies() }
+        keepAlbumCopies()
         recovering = Task { [rolls] in await rolls.recoverAtLaunch() }
     }
 
@@ -159,7 +159,6 @@ final class GroupFilms {
     }
 
     private func save() {
-        dropAlbumCopies()
         do {
             try FileManager.default.createDirectory(at: placesURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(places).write(to: placesURL, options: .atomic)
@@ -168,17 +167,23 @@ final class GroupFilms {
         }
     }
 
-    /// Whether this phone may keep copies of the event's album: the Host's and a joined person's, as shown now. Whoever
-    /// left the event still sees its album after the reveal (V2-FR-56), with nothing kept.
-    private func keepsAlbum(_ place: LocalPlace) -> Bool {
-        (place.asGuest || hosting.isSignedIn) && (place.isHost || place.place == .joined)
+    /// The events whose albums this phone may keep copies of: the Host's and a joined person's, as shown now. Whoever left
+    /// an event still sees its album after the reveal (V2-FR-56), with nothing kept.
+    private func albumsToKeep(of places: [LocalPlace]) -> Set<String> {
+        let signedIn = hosting.isSignedIn
+        return Set(places.filter { ($0.asGuest || signedIn) && ($0.isHost || $0.place == .joined) }.map(\.eventID))
     }
 
-    /// Deletes the copies of every album this phone may no longer keep. It runs with every change of the places and
-    /// whenever the Account leaves this phone, so no way out of an event has to remember them.
-    private func dropAlbumCopies() {
-        let kept = Set(places.filter(keepsAlbum).map(\.eventID))
-        Task { [albumCopies] in await albumCopies.keepOnly(eventIDs: kept) }
+    /// Says which albums this phone may keep, which deletes the copies of any other. It runs at a launch, each time the app
+    /// comes to the screen, whenever a change of the places changes the answer, and with every change of the Account, so no
+    /// way out of an event has to remember them.
+    private func keepAlbumCopies() {
+        albumCopies.keepOnly(eventIDs: albumsToKeep(of: places))
+    }
+
+    /// Puts the event's place last, instead of the one it had: in one change, since without a place its album's copies go.
+    private func replace(_ place: LocalPlace) {
+        places = places.filter { $0.eventID != place.eventID } + [place]
     }
 
     private func update(_ eventID: String, _ change: (inout LocalPlace) -> Void) {
@@ -226,8 +231,7 @@ final class GroupFilms {
     #if DEBUG
     /// Debug builds only: a place as a screen test's scenario sets it (`DebugGroupFilms`).
     func adoptForTesting(_ place: LocalPlace) {
-        places.removeAll { $0.eventID == place.eventID }
-        places.append(place)
+        replace(place)
         save()
     }
     #endif
@@ -247,9 +251,8 @@ final class GroupFilms {
             loadRequestID = nil
             let view = try await server.hostView(eventID: loaded.eventId)
             hostViews[loaded.eventId] = view
-            places.removeAll { $0.eventID == loaded.eventId }
-            places.append(LocalPlace(eventID: loaded.eventId, summary: view.summary, isHost: true, asGuest: false, place: .none,
-                                     joinCode: view.joinCode ?? loaded.joinCode, joinCodeGeneration: view.joinCodeGeneration))
+            replace(LocalPlace(eventID: loaded.eventId, summary: view.summary, isHost: true, asGuest: false, place: .none,
+                               joinCode: view.joinCode ?? loaded.joinCode, joinCodeGeneration: view.joinCodeGeneration))
             save()
             openEvent = loaded.eventId
             await refreshBalance()
@@ -394,8 +397,7 @@ final class GroupFilms {
                                                    exposuresUsed: max(joined.exposuresUsed, joined.withdrawnThrough))
                 place.rollFilmID = film.id
             }
-            places.removeAll { $0.eventID == eventID }
-            places.append(place)
+            replace(place)
             save()
             joinRequest = nil
             #if APPCLIP
@@ -487,8 +489,6 @@ final class GroupFilms {
         do {
             let album = try await server.album(eventID: eventID, as: caller)
             await albumCopies.list(album, eventID: eventID, asked: asked)
-            // The event may have left this phone while the server answered.
-            if !(self.place(eventID).map(keepsAlbum) ?? false) { await albumCopies.remove(eventID: eventID) }
             return album
         } catch ServerError.refused(let reason) {
             await albumCopies.remove(eventID: eventID)
@@ -578,8 +578,7 @@ final class GroupFilms {
                     ?? LocalPlace(eventID: entry.event.eventId, summary: entry.event, isHost: entry.isHost, asGuest: false, place: entry.status)
                 place.place = entry.status
                 place.guestName = entry.guestName
-                places.removeAll { $0.eventID == entry.event.eventId }
-                places.append(place)
+                replace(place)
             }
         }
         save()
@@ -805,6 +804,7 @@ final class GroupFilms {
     /// and every half minute while pictures wait.
     func becameActive() {
         active = true
+        keepAlbumCopies()
         Task { await refresh() }
         if pathMonitor == nil {
             let monitor = NWPathMonitor()

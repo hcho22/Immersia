@@ -23,6 +23,7 @@ final class AlbumPicturesTests: XCTestCase {
     override func setUp() async throws {
         root = FileManager.default.temporaryDirectory.appending(path: "album-copies-\(UUID().uuidString)", directoryHint: .isDirectory)
         copies = AlbumCopies(directory: root)
+        await copies.keepOnly(eventIDs: [event]).value
         // A picture developed by the Disposable, 800 x 1200.
         picture = try Data(contentsOf: URL(filePath: #filePath).deletingLastPathComponent()
             .appending(path: "../../../../App/Immersia/Sources/Resources/Introduction/introduction-disposable.jpg"))
@@ -49,15 +50,21 @@ final class AlbumPicturesTests: XCTestCase {
         return page
     }
 
-    /// The pictures as the grid's cells ask for them, all at once; how many came.
+    /// The pictures as the grid's cells ask for them, all at once; how many came. The
+    /// cells leave the screen after ten seconds, so a picture that never comes is counted as missing.
     private func cells(_ numbers: ClosedRange<Int>, of page: AlbumPictures) async -> Int {
         let tasks = numbers.map { number in Task { await page.image(of: "p\(number)", covering: 423) != nil } }
+        let leave = Task {
+            try await Task.sleep(for: .seconds(10))
+            for task in tasks { task.cancel() }
+        }
+        defer { leave.cancel() }
         var came = 0
         for task in tasks where await task.value { came += 1 }
         return came
     }
 
-    private func kept(_ picture: String) -> Data? { try? Data(contentsOf: copies.file(picture, eventID: event)) }
+    private func kept(_ picture: String) -> Data? { copies.copy(of: picture, eventID: event) }
 
     // MARK: Opening again
 
@@ -161,6 +168,19 @@ final class AlbumPicturesTests: XCTestCase {
         XCTAssertNil(kept("p1"), "nothing tells whether all of it came")
     }
 
+    /// ImageIO draws a damaged JPEG without an error, so the person would see the damage and not the picture.
+    func testACopyThatIsNotWhatWasDownloadedForItsPictureIsDownloadedAgain() async throws {
+        _ = await cells(1...3, of: try await page(of: 3))
+        var damaged = try Data(contentsOf: copies.file("p1", eventID: event))
+        damaged[damaged.count / 2] ^= 1
+        try damaged.write(to: copies.file("p1", eventID: event))
+        try Data(contentsOf: copies.file("p3", eventID: event)).write(to: copies.file("p2", eventID: event))
+        let came = await cells(1...3, of: try await page(of: 3))
+        XCTAssertEqual(came, 3)
+        XCTAssertEqual(PictureBucket.asked.dropFirst(3).map(\.picture).sorted(), ["p1", "p2"])
+        XCTAssertEqual([kept("p1"), kept("p2")], [picture, picture])
+    }
+
     // MARK: Scrolling
 
     func testAScreenOfPicturesDownloadsAtATimeAndACellThatLeavesAsksForNone() async throws {
@@ -196,10 +216,11 @@ final class AlbumPicturesTests: XCTestCase {
         _ = await cell.value
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appending(path: event).path))
     }
+
 }
 
 /// What this iPhone may keep of other people's pictures (v2 PRD V2-FR-45, V2-FR-51 to V2-FR-57): only what the newest
-/// album reply lists, and nothing of an event that has gone.
+/// album reply lists, nothing of an event that has gone, for a week, and never more than its share of the space.
 final class AlbumCopiesTests: XCTestCase {
     private var root: URL!
     private var copies: AlbumCopies!
@@ -208,17 +229,23 @@ final class AlbumCopiesTests: XCTestCase {
     override func setUp() async throws {
         root = FileManager.default.temporaryDirectory.appending(path: "album-copies-\(UUID().uuidString)", directoryHint: .isDirectory)
         copies = AlbumCopies(directory: root)
+        await copies.keepOnly(eventIDs: ["wedding", "party"]).value
     }
 
     override func tearDown() async throws { try? FileManager.default.removeItem(at: root) }
 
-    private func keep(_ pictures: [String], of event: String, asked: Duration = .zero) async throws {
-        await copies.list(try albumReply(pictures), eventID: event, asked: start + asked)
+    /// An event's album opened, with every picture downloaded.
+    private func keep(_ pictures: [String], of event: String) async throws {
+        await copies.list(try albumReply(pictures), eventID: event, asked: start)
         for picture in pictures { await copies.keep(Data(repeating: 1, count: 1_000), of: picture, eventID: event) }
     }
 
     private func files(_ event: String) -> Set<String> {
         Set((try? FileManager.default.contentsOfDirectory(atPath: root.appending(path: event).path)) ?? [])
+    }
+
+    private func lastOpened(_ event: String, daysAgo: Double) throws {
+        try FileManager.default.setAttributes([.modificationDate: Date.now - daysAgo * 86_400], ofItemAtPath: root.appending(path: event).path)
     }
 
     func testACopyGoesWithTheFirstReplyThatNoLongerListsItsPicture() async throws {
@@ -237,25 +264,110 @@ final class AlbumCopiesTests: XCTestCase {
     func testAnEventsCopiesGoWithItAndNoneIsKeptUntilTheServerListsThemAgain() async throws {
         try await keep(["p1"], of: "wedding")
         try await keep(["p1"], of: "party")
-        await copies.keepOnly(eventIDs: ["party"])
+        await copies.keepOnly(eventIDs: ["party"]).value
         await copies.keep(Data([1]), of: "p1", eventID: "wedding")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), ["party"])
         XCTAssertEqual(files("party"), ["p1"])
         // After a launch, with nothing listed yet, as a stop before the deletion leaves it.
-        await AlbumCopies(directory: root).keepOnly(eventIDs: [])
+        await AlbumCopies(directory: root).keepOnly(eventIDs: []).value
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
     }
 
-    func testTheOldestCopiesPastTheLimitGo() async throws {
+    /// Leaving an event and a picture still on its way run at the same time, in any order.
+    func testNothingIsKeptOfAnEventThisIPhoneDoesNotSayItMayKeep() async throws {
+        copies = AlbumCopies(directory: root)
+        try await keep(["p1"], of: "wedding")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path), "nothing is said yet")
+        await copies.keepOnly(eventIDs: ["wedding"]).value
+        try await keep(["p1"], of: "wedding")
+        try await keep(["p1"], of: "party")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), ["wedding"])
+        let deletion = copies.keepOnly(eventIDs: [])
+        let isKept = await copies.keep(Data([1]), of: "p1", eventID: "wedding")
+        XCTAssertFalse(isKept, "it counts before the deletion has run")
+        await deletion.value
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
+    }
+
+    /// With no connection nothing tells this iPhone that a picture was removed, or its person.
+    func testAnEventsCopiesGoAWeekAfterItsAlbumWasLastOpened() async throws {
+        try await keep(["p1"], of: "wedding")
+        try await keep(["p1"], of: "party")
+        try lastOpened("wedding", daysAgo: 6.9)
+        await copies.keepOnly(eventIDs: ["wedding", "party"]).value
+        XCTAssertEqual([files("wedding"), files("party")], [["p1"], ["p1"]])
+        try lastOpened("wedding", daysAgo: 7.1)
+        await copies.keepOnly(eventIDs: ["wedding", "party"]).value
+        XCTAssertEqual([files("wedding"), files("party")], [[], ["p1"]])
+        // The iPhone's clock was set back by more than a week.
+        await copies.keepOnly(eventIDs: ["wedding", "party"], now: .now - 7.1 * 86_400).value
+        XCTAssertEqual(files("party"), [])
+    }
+
+    func testTheyNeverTakeMoreThanTheirShareOfTheSpace() async throws {
+        copies = AlbumCopies(directory: root, limit: 5_500)
+        await copies.keepOnly(eventIDs: ["wedding", "party", "picnic"]).value
         try await keep(["p1", "p2"], of: "wedding")
         try await keep(["p1", "p2"], of: "party")
-        for (index, file) in ["wedding/p1", "party/p1", "wedding/p2", "party/p2"].enumerated() {
-            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000_000 + Double(index))],
-                                                  ofItemAtPath: root.appending(path: file).path)
-        }
-        await copies.trim(to: 2_500)
-        XCTAssertEqual(files("wedding"), ["p2"])
-        XCTAssertEqual(files("party"), ["p2"])
+        try lastOpened("wedding", daysAgo: 1)
+        try lastOpened("party", daysAgo: 2)
+        try await keep(["p1", "p2"], of: "picnic")
+        XCTAssertEqual([files("wedding"), files("party"), files("picnic")], [["p1", "p2"], [], ["p1", "p2"]],
+                       "the album opened longest ago gives way whole")
+        try await keep((1...9).map { "p\($0)" }, of: "picnic")
+        XCTAssertEqual([files("wedding"), files("picnic")], [[], ["p1", "p2", "p3", "p4", "p5"]],
+                       "the album being opened keeps its first pictures")
+    }
+
+    /// A capture or its Development may need the space (DEC-12).
+    func testNothingIsKeptWhileTheIPhoneIsLowOnSpace() async throws {
+        let hasRoom = Mutex(true)
+        copies = AlbumCopies(directory: root) { hasRoom.withLock { $0 } }
+        await copies.keepOnly(eventIDs: ["wedding"]).value
+        try await keep(["p1"], of: "wedding")
+        XCTAssertEqual(files("wedding"), ["p1"])
+        hasRoom.withLock { $0 = false }
+        await copies.keepOnly(eventIDs: ["wedding"]).value
+        try await keep(["p1"], of: "wedding")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
+        hasRoom.withLock { $0 = true }
+        await copies.keepOnly(eventIDs: ["wedding"]).value
+        try await keep(["p1"], of: "wedding")
+        XCTAssertEqual(files("wedding"), ["p1"])
+    }
+
+    /// The ids come from the server, and the copies' folder lies beside the app's other files.
+    func testNoIDReachesAFileOutsideItsEventsFolder() async throws {
+        let app = root!
+        root = app.appending(path: "AlbumCopies", directoryHint: .isDirectory)
+        defer { root = app }
+        copies = AlbumCopies(directory: root)
+        await copies.keepOnly(eventIDs: ["..", "wedding"]).value
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data([7]).write(to: app.appending(path: "film"))
+        try await keep(["../../film", "a/b"], of: "wedding")
+        try await keep(["film"], of: "..")
+        XCTAssertEqual(copies.copy(of: "../../film", eventID: "wedding"), Data(repeating: 1, count: 1_000))
+        XCTAssertEqual(files("wedding").count, 2)
+        await copies.remove(eventID: "..")
+        XCTAssertEqual(try Data(contentsOf: app.appending(path: "film")), Data([7]))
+        XCTAssertEqual(files("wedding").count, 2)
+    }
+
+    /// The initializer the app uses, whose copies this test does not read: a Mac with a locked screen would refuse it.
+    func testACopyCannotBeReadWhileTheIPhoneIsLocked() async throws {
+        let plain = FileManager.default.temporaryDirectory.appending(path: "protection-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: plain) }
+        try Data([1]).write(to: plain, options: .completeFileProtectionUnlessOpen)
+        try XCTSkipIf(protection(of: plain) == nil, "This Mac's disk records no protection")
+        copies = AlbumCopies(directory: root, hasRoom: { true })
+        await copies.keepOnly(eventIDs: ["wedding"]).value
+        try await keep(["p1"], of: "wedding")
+        XCTAssertEqual(protection(of: root.appending(path: "wedding/p1")), .completeUnlessOpen)
+    }
+
+    private func protection(of file: URL) -> FileProtectionType? {
+        (try? FileManager.default.attributesOfItem(atPath: file.path))?[.protectionKey] as? FileProtectionType
     }
 
     func testTheCopiesAreInNoBackup() async throws {

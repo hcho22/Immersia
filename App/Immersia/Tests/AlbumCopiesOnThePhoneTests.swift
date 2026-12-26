@@ -1,13 +1,15 @@
 import Foundation
 @testable import ImmersiaServer
+import NativeAdapters
 import Synchronization
 import XCTest
 @testable import Immersia
 
 /// The copies this phone keeps of an album's pictures (v2 PRD V2-FR-45) are other people's, so they go with the event or
 /// with the person, whichever way either leaves: left, removed by the Host (V2-FR-53), deleted (V2-FR-55), ended,
-/// signed out, Account deleted (V2-FR-05) or guest identity deleted (V2-FR-57). A person who stays keeps them, which is
-/// what makes the second opening quick (Evidence/NativeApp/album-pictures-kept-128.md).
+/// signed out, Account deleted (V2-FR-05) or guest identity deleted (V2-FR-57). A person who stays keeps them for a week
+/// after opening the album, while the iPhone has the space (DEC-12), which is what makes the second opening quick
+/// (Evidence/NativeApp/album-pictures-kept-128.md).
 @MainActor
 final class AlbumCopiesOnThePhoneTests: XCTestCase {
     /// The stand-in server, with one answer changed, or something that happens while the album is asked for.
@@ -23,7 +25,16 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         }
     }
 
+    private final class FreeSpace: FreeSpaceReading, Sendable {
+        let bytes = Mutex<Int64?>(64_000_000_000)
+        func availableBytes() throws -> Int64 {
+            guard let bytes = bytes.withLock({ $0 }) else { throw FreeSpaceError.noReading }
+            return bytes
+        }
+    }
+
     private let event = "event-revealed"
+    private let freeSpace = FreeSpace()
     private var base: URL!
     private var backend: DebugEventBackend!
     private var server: Server!
@@ -48,7 +59,7 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
     private func launch() throws {
         hosting = HostingSession(signIn: signIn, functions: server, defaults: defaults)
         groupFilms = try GroupFilmsSetup.make(hosting: hosting, folder: GroupFilmsFolder(url: base.appending(path: "Group"), isShared: false),
-                                              identities: identities, joinHost: nil, supportAddress: nil, albumCopies: copies)
+                                              identities: identities, joinHost: nil, supportAddress: nil, albumCopies: copies, freeSpace: freeSpace)
     }
 
     /// The revealed album opened by a guest, or by the Account that is signed in, with its three pictures shown.
@@ -80,6 +91,18 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: copies.appending(path: event).path), "copies left: \(kept)", line: line)
+    }
+
+    /// Does the work and waits for the end of the deletion it starts, which takes a folder of an event this phone does not
+    /// hold with it, as a stop before a deletion can leave one behind.
+    private func throughADeletion(_ line: UInt = #line, _ work: () async throws -> Void) async throws {
+        let leftBehind = copies.appending(path: "event-left-behind", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: leftBehind, withIntermediateDirectories: true)
+        try await work()
+        for _ in 0..<1_000 where FileManager.default.fileExists(atPath: leftBehind.path) { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: leftBehind.path), line: line)
+        // The deletion may still have others to go through; this waits its turn after it.
+        await groupFilms.albumCopies.remove(eventID: "event-left-behind")
     }
 
     func testTheyGoWhenTheGuestLeavesAndNoneIsKeptAfterThat() async throws {
@@ -165,30 +188,68 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         try await openAlbum()
         server.whileTheAlbumIsAsked.withLock { $0 = { [groupFilms, event] in await groupFilms!.leave(event) } }
         try await showAlbum()
-        await groupFilms.albumCopies.trim()
-        XCTAssertEqual(kept, [])
         try await assertCopiesGo()
     }
 
+    /// With no connection nothing tells this phone that the Host removed a picture, or the person.
+    func testTheyGoAWeekAfterTheAlbumWasLastOpened() async throws {
+        for opensAgain in [{ self.groupFilms.becameActive() }, { try self.launch() }] as [() throws -> Void] {
+            try await openAlbum()
+            try await throughADeletion { try opensAgain() }
+            XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
+            try FileManager.default.setAttributes([.modificationDate: Date.now - 7.1 * 86_400], ofItemAtPath: copies.appending(path: event).path)
+            try await throughADeletion { try opensAgain() }
+            XCTAssertEqual(kept, [])
+        }
+    }
+
+    /// Below 2 GB the space is a capture's (DEC-12), and a reading that fails may be below it.
+    func testNoneIsKeptWhileTheIPhoneIsLowOnSpace() async throws {
+        for low in [1_999_999_999, nil] as [Int64?] {
+            freeSpace.bytes.withLock { $0 = 2_000_000_000 }
+            try await openAlbum()
+            freeSpace.bytes.withLock { $0 = low }
+            try await throughADeletion { groupFilms.becameActive() }
+            XCTAssertEqual(kept, [])
+            try await showAlbum()
+            XCTAssertEqual(kept, [])
+        }
+    }
+
+    func testAVersionWithNoServerDeletesThem() throws {
+        let copies = URL.cachesDirectory.appending(path: "AlbumCopies", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: copies.appending(path: event), withIntermediateDirectories: true)
+        XCTAssertNil(GroupFilmsSetup.make(hosting: nil))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copies.path))
+    }
+
     /// Coming back to the app, or launching it again, keeps the copies of the events this phone still holds and deletes
-    /// those of any other, which a stop before their deletion can leave behind.
+    /// those of any other.
     func testTheyStayWithTheEventAndALaunchDeletesWhatAStopLeftBehind() async throws {
         try await openAlbum()
         await groupFilms.refresh()
-        let leftBehind = copies.appending(path: "event-left-behind", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: leftBehind, withIntermediateDirectories: true)
-        try launch()
-        for _ in 0..<1_000 where FileManager.default.fileExists(atPath: leftBehind.path) { try await Task.sleep(for: .milliseconds(5)) }
-        await groupFilms.albumCopies.trim()
+        try await throughADeletion { try launch() }
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copies.path), [event])
         XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
+        // With no event left to keep copies of, reading the places back changes no answer, and the launch deletes them itself.
+        await groupFilms.leave(event)
+        try await throughADeletion { try launch() }
     }
 
     /// A launch keeps the signed-in Host's copies too, before the sign-in service has answered.
     func testTheyStayWhenTheHostLaunchesTheAppAgain() async throws {
         try await openAlbum(asGuest: false, isHost: true)
-        try launch()
-        await groupFilms.albumCopies.trim()
+        try await throughADeletion { try launch() }
+        XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
+    }
+
+    func testTheyAreKeptAgainOnceTheHostSignsInAgain() async throws {
+        try await openAlbum(asGuest: false, isHost: true)
+        await hosting.signOut()
+        try await assertCopiesGo()
+        await hosting.signInWithGoogle(confirmedBy: .birthMonthAndYear)
+        XCTAssertTrue(hosting.isSignedIn)
+        try await showAlbum()
         XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
     }
 
@@ -198,8 +259,7 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         var place = try XCTUnwrap(groupFilms.place(event))
         place.asGuest = true
         groupFilms.adoptForTesting(place)
-        await hosting.signOut()
-        await groupFilms.albumCopies.trim()
+        try await throughADeletion { await hosting.signOut() }
         XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
     }
 }

@@ -38,7 +38,7 @@ public final class AlbumPictures {
     /// with 5 seconds left to begin a download, needs no clock but this iPhone's own, which may be set wrong.
     private static let replyLasts = Duration.seconds(55)
 
-    /// With no shared URL cache: `AlbumCopies` alone keeps these pictures, and deletes them.
+    /// With no web cache: `AlbumCopies` alone keeps these pictures, and deletes them.
     private static let downloads: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
@@ -99,8 +99,8 @@ public final class AlbumPictures {
 
     private func kept(_ pictureID: String, covering side: Int?) async -> CGImage? {
         if side != nil, let image = decoded.object(forKey: pictureID as NSString) { return image }
-        let file = copies.file(pictureID, eventID: eventID)
-        guard let image = await Self.decode(covering: side, { try Data(contentsOf: file, options: .mappedIfSafe) }) else { return nil }
+        let copies = copies, eventID = eventID
+        guard let image = await Self.decode(covering: side, { copies.copy(of: pictureID, eventID: eventID) }) else { return nil }
         hold(image, of: pictureID, covering: side)
         return image
     }
@@ -163,8 +163,8 @@ public final class AlbumPictures {
     // MARK: Decoding
 
     @concurrent
-    private static func decode(covering side: Int?, _ read: @Sendable () throws -> Data) async -> CGImage? {
-        guard let data = try? read(), let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+    private static func decode(covering side: Int?, _ read: @Sendable () -> Data?) async -> CGImage? {
+        guard let data = read(), let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         var options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
