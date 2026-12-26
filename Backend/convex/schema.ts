@@ -270,6 +270,9 @@ export default defineSchema({
     // Withdraw Before Reveal (V2-FR-50): every exposure up to this number is gone for good, so a picture of it that
     // arrives later is refused.
     withdrawnThrough: v.optional(v.number()),
+    // How many of their pictures were ever stored, each holding a number in the album for good, so a page of the album
+    // knows the album's length without reading it. Absent on a place taken before the server kept it (reads.ts).
+    picturesEverStored: v.optional(v.number()),
   })
     .index("by_event", ["eventId"])
     .index("by_event_and_account", ["eventId", "accountId"])
@@ -317,6 +320,8 @@ export default defineSchema({
     .index("by_shooter_and_exposure", ["membershipId", "exposureNumber"])
     .index("by_event", ["eventId"])
     .index("by_event_and_state", ["eventId", "state"])
+    // Album order: capture time, then arrival, which Convex adds to every index.
+    .index("by_event_and_capture_time", ["eventId", "captureTime"])
     .index("by_storage_key", ["storageKey"]),
 
   // A report of a picture (V2-FR-54): the picture, the reason, when, and which member reported, never shown to the

@@ -481,15 +481,34 @@ final class GroupFilms {
         return done
     }
 
-    func album(_ eventID: String) async throws -> Album {
+    /// A page of the event's album: its first entries, or those after the page that said where the next one begins.
+    func albumPage(_ eventID: String, after next: JSONValue?, limit: Int) async throws -> Album {
+        let asked = ContinuousClock.now
+        return try await ofTheAlbum(eventID) { [server, albumCopies] caller in
+            let page = try await server.albumPage(eventID: eventID, after: next, limit: limit, as: caller)
+            await albumCopies.list(page, eventID: eventID, asked: asked)
+            return page
+        }
+    }
+
+    /// New read addresses for these pictures of the event's album.
+    func pictureAddresses(_ eventID: String, _ pictureIDs: [String]) async throws -> [PictureAddresses] {
+        try await ofTheAlbum(eventID) { [server, albumCopies] caller in
+            let addresses = try await server.pictureAddresses(eventID: eventID, pictureIDs: pictureIDs, as: caller)
+            await albumCopies.remove(Set(pictureIDs).subtracting(addresses.map(\.pictureId)), eventID: eventID)
+            return addresses
+        }
+    }
+
+    /// Asks the server something of the event's album, and deletes the album's copies when it refuses.
+    private func ofTheAlbum<Answer>(_ eventID: String, _ ask: (EventCaller) async throws -> Answer) async throws -> Answer {
         guard let place = place(eventID) else { throw ServerError.refused(.notAMember) }
-        let caller = try caller(for: place), asked = ContinuousClock.now
+        let caller = try caller(for: place)
         do {
-            let album = try await server.album(eventID: eventID, as: caller)
-            await albumCopies.list(album, eventID: eventID, asked: asked)
+            let answer = try await ask(caller)
             // The event may have left this phone while the server answered.
             if !(self.place(eventID).map(keepsAlbum) ?? false) { await albumCopies.remove(eventID: eventID) }
-            return album
+            return answer
         } catch ServerError.refused(let reason) {
             await albumCopies.remove(eventID: eventID)
             throw ServerError.refused(reason)

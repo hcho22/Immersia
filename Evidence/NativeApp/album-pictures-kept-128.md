@@ -3,6 +3,7 @@
 Opening a revealed Group Film's Event Album downloaded all its pictures again each time, and a page left open for a minute could show no further picture.
 The app now keeps the viewing copies it downloaded and asks for new addresses when the old ones have run out.
 Only the iPhone changes: the server, the uploaded files and every saved picture are as before.
+Since then the album is read a page at a time and new addresses come for named pictures alone, so what is written here about the album's reply, its size and its time is from before that (`album-pages-130.md`).
 
 ## What was slow
 

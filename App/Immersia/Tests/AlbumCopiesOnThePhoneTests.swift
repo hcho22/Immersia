@@ -17,7 +17,7 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         let whileTheAlbumIsAsked = Mutex<(@Sendable () async -> Void)?>(nil)
         init(_ server: DebugHostingServer) { self.server = server }
         func call(_ kind: FunctionKind, _ path: String, _ args: [String: JSONValue]) async throws(ServerError) -> JSONValue {
-            if path == "reads:album", let work = whileTheAlbumIsAsked.withLock({ $0 }) { await work() }
+            if path == "reads:albumPage", let work = whileTheAlbumIsAsked.withLock({ $0 }) { await work() }
             if let answer = changed.withLock({ $0[path] }) { return try answer.get() }
             return try await server.call(kind, path, args)
         }
@@ -68,8 +68,13 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
     }
 
     private func showAlbum() async throws {
-        let album = AlbumPictures(eventID: event, copies: groupFilms.albumCopies) { [groupFilms, event] in try await groupFilms!.album(event) }
-        for case .picture(let picture) in try await album.load().entries {
+        let album = AlbumPictures(eventID: event, copies: groupFilms.albumCopies) { [groupFilms, event] in
+            try await groupFilms!.albumPage(event, after: $0, limit: $1)
+        } askForAddresses: { [groupFilms, event] in
+            try await groupFilms!.pictureAddresses(event, $0)
+        }
+        try await album.load()
+        for case .picture(let picture) in album.album?.entries ?? [] {
             let image = await album.image(of: picture.pictureId)
             XCTAssertNotNil(image)
         }
@@ -80,6 +85,16 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: copies.appending(path: event).path), "copies left: \(kept)", line: line)
+    }
+
+    /// Does this and waits until the app has looked through the copies because of it, which takes away those of an event
+    /// this phone does not hold: a copy still there then was meant to stay.
+    private func whileTheCopiesAreLookedThrough(_ work: () async throws -> Void) async throws {
+        let leftBehind = copies.appending(path: "event-left-behind", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: leftBehind, withIntermediateDirectories: true)
+        try await work()
+        for _ in 0..<1_000 where FileManager.default.fileExists(atPath: leftBehind.path) { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copies.path), [event])
     }
 
     func testTheyGoWhenTheGuestLeavesAndNoneIsKeptAfterThat() async throws {
@@ -151,9 +166,25 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
 
     func testTheyGoWhenTheServerRefusesTheAlbum() async throws {
         try await openAlbum()
-        server.changed.withLock { $0["reads:album"] = .failure(.refused(.notAMember)) }
+        server.changed.withLock { $0["reads:albumPage"] = .failure(.refused(.notAMember)) }
         do {
-            _ = try await groupFilms.album(event)
+            _ = try await groupFilms.albumPage(event, after: nil, limit: 60)
+            XCTFail("the refusal reaches the page")
+        } catch {
+            XCTAssertEqual(error as? ServerError, .refused(.notAMember))
+        }
+        try await assertCopiesGo()
+    }
+
+    /// New addresses are asked for without the album, so their answers take the copies too (V2-FR-53).
+    func testTheyGoWhenTheServerGivesNoNewAddresses() async throws {
+        try await openAlbum()
+        server.changed.withLock { $0["reads:pictureAddresses"] = .success([]) }
+        _ = try await groupFilms.pictureAddresses(event, ["picture-2"])
+        XCTAssertEqual(kept, ["picture-1", "picture-4"], "a picture removed since")
+        server.changed.withLock { $0["reads:pictureAddresses"] = .failure(.refused(.notAMember)) }
+        do {
+            _ = try await groupFilms.pictureAddresses(event, ["picture-1"])
             XCTFail("the refusal reaches the page")
         } catch {
             XCTAssertEqual(error as? ServerError, .refused(.notAMember))
@@ -175,19 +206,15 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
     func testTheyStayWithTheEventAndALaunchDeletesWhatAStopLeftBehind() async throws {
         try await openAlbum()
         await groupFilms.refresh()
-        let leftBehind = copies.appending(path: "event-left-behind", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: leftBehind, withIntermediateDirectories: true)
-        try launch()
-        for _ in 0..<1_000 where FileManager.default.fileExists(atPath: leftBehind.path) { try await Task.sleep(for: .milliseconds(5)) }
+        try await whileTheCopiesAreLookedThrough { try launch() }
         await groupFilms.albumCopies.trim()
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copies.path), [event])
         XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
     }
 
     /// A launch keeps the signed-in Host's copies too, before the sign-in service has answered.
     func testTheyStayWhenTheHostLaunchesTheAppAgain() async throws {
         try await openAlbum(asGuest: false, isHost: true)
-        try launch()
+        try await whileTheCopiesAreLookedThrough { try launch() }
         await groupFilms.albumCopies.trim()
         XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
     }
@@ -197,8 +224,8 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         try await openAlbum(asGuest: false)
         var place = try XCTUnwrap(groupFilms.place(event))
         place.asGuest = true
-        groupFilms.adoptForTesting(place)
-        await hosting.signOut()
+        try await whileTheCopiesAreLookedThrough { groupFilms.adoptForTesting(place) }
+        try await whileTheCopiesAreLookedThrough { await hosting.signOut() }
         await groupFilms.albumCopies.trim()
         XCTAssertEqual(kept, ["picture-1", "picture-2", "picture-4"])
     }

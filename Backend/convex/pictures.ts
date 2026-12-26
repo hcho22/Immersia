@@ -17,7 +17,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { action, internalMutation, internalQuery } from "./_generated/server";
+import { action, internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { crc32 } from "./lib/crc32";
 import { isBase64Sha256, randomToken, sha256Base64 } from "./lib/crypto";
 import { liveEvent, maySendPictures, membershipOf, resolveCaller } from "./lib/callers";
@@ -227,12 +227,48 @@ export const markStored = internalMutation({
     // Replaced by a different file while this one was being checked.
     if (picture.storageKey !== storageKey || picture.sha256 !== sha256) return "changed";
     await ctx.db.patch(pictureId, { state: "stored", storedAt: Date.now(), everStored: true, crc32 });
-    // The Host's list shows each guest's exposures used (V2-FR-22); a stored picture proves at least this many.
     const membership = await ctx.db.get(picture.membershipId);
-    if (membership !== null && membership.exposuresUsed < picture.exposureNumber) {
-      await ctx.db.patch(membership._id, { exposuresUsed: picture.exposureNumber });
+    if (membership !== null) {
+      await ctx.db.patch(membership._id, {
+        // The Host's list shows each guest's exposures used (V2-FR-22); a stored picture proves at least this many.
+        exposuresUsed: Math.max(membership.exposuresUsed, picture.exposureNumber),
+        // The only step that stores a picture, and it stores each once, so the count never drifts from the rows.
+        picturesEverStored:
+          membership.picturesEverStored === undefined
+            ? await countEverStored(ctx, membership._id)
+            : membership.picturesEverStored + 1,
+      });
     }
     return "stored";
+  },
+});
+
+// Whether a picture holds a number in the album: it is there, or it was and left a gap (V2-FR-45).
+export function wasEverStored(picture: Doc<"pictures">): boolean {
+  return picture.state === "stored" || picture.everStored === true;
+}
+
+// A shooter's `picturesEverStored`, counted from their pictures: at most one Roll of them.
+export async function countEverStored(ctx: QueryCtx, membershipId: Id<"memberships">): Promise<number> {
+  const pictures = await ctx.db
+    .query("pictures")
+    .withIndex("by_shooter_and_exposure", (q) => q.eq("membershipId", membershipId))
+    .collect();
+  return pictures.filter(wasEverStored).length;
+}
+
+// Writes `picturesEverStored` on the places of an event taken before the server kept it. Repeating it changes nothing.
+export const keepEverStoredCounts = internalMutation({
+  args: { eventId: v.id("events") },
+  handler: async (ctx, { eventId }) => {
+    const memberships = await ctx.db
+      .query("memberships")
+      .withIndex("by_event", (q) => q.eq("eventId", eventId))
+      .collect();
+    for (const membership of memberships) {
+      if (membership.picturesEverStored !== undefined) continue;
+      await ctx.db.patch(membership._id, { picturesEverStored: await countEverStored(ctx, membership._id) });
+    }
   },
 });
 

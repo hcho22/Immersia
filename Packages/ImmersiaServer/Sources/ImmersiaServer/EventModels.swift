@@ -255,21 +255,62 @@ public struct AlbumPicture: Decodable, Equatable, Sendable, Identifiable {
     public let contentType: String
     public let size: Int
     public let sha256: String
-    public let url: URL
-    public let viewUrl: URL
-    private let expiresAt: Double
+    public internal(set) var url: URL
+    public internal(set) var viewUrl: URL
     /// The caller took it: they may remove it, and do not report it.
     public let mine: Bool
 
     public var capturedAt: Date { Date(milliseconds: captureTime) }
-    public var addressesExpireAt: Date { Date(milliseconds: expiresAt) }
 }
 
-/// The revealed album.
+/// New read addresses for a picture of the revealed album.
+public struct PictureAddresses: Decodable, Equatable, Sendable {
+    public let pictureId: String
+    let url: URL
+    let viewUrl: URL
+}
+
+/// The revealed album, as far as it was read: a page of it, the pages an open album has so far, or all of it. A reply
+/// from a server that knows no pages is all of it.
 public struct Album: Decodable, Equatable, Sendable {
     public let camera: EventCamera
     public let isHost: Bool
-    public let entries: [AlbumEntry]
+    public internal(set) var entries: [AlbumEntry]
+    /// Where the next page begins, in the server's own words; nil once the album's end was read.
+    var next: JSONValue?
+    /// How many entries the server said the whole album has, gaps included. It only grows.
+    let length: Int
+    /// The pictures that left the album and became gaps, those of pages not read included.
+    var gone: Set<String>
+
+    /// How many places the album has: a number for each, before its page is read too.
+    public var places: Int { next == nil ? entries.count : max(length, entries.count) }
+
+    mutating func append(_ page: Album) {
+        entries += page.entries
+        next = page.next
+        gone.formUnion(page.gone)
+    }
+
+    var isWhole: Bool { next == nil && entries.count == length && (entries.first?.number ?? 1) == 1 }
+
+    /// How many of the album's pictures are not among these, those of pages not read included.
+    public func pictures(notAmong saved: Set<String> = []) -> Int {
+        guard next == nil else { return max(length - gone.union(saved).count, 0) }
+        return entries.count { if case .picture(let picture) = $0 { !saved.contains(picture.pictureId) } else { false } }
+    }
+
+    private enum Keys: String, CodingKey { case camera, isHost, entries, next, length, gone }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Keys.self)
+        camera = try container.decode(EventCamera.self, forKey: .camera)
+        isHost = try container.decode(Bool.self, forKey: .isHost)
+        entries = try container.decode([AlbumEntry].self, forKey: .entries)
+        next = try container.decodeIfPresent(JSONValue.self, forKey: .next)
+        length = try container.decodeIfPresent(Int.self, forKey: .length) ?? entries.count
+        gone = try container.decodeIfPresent(Set<String>.self, forKey: .gone) ?? []
+    }
 }
 
 /// The settings of Load Film (V2-FR-12, V2-FR-13).

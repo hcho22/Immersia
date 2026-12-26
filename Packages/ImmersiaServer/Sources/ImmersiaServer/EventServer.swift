@@ -215,9 +215,27 @@ public struct EventServer: Sendable {
                                ["pictureId": .string(pictureID), "reason": .string(reason.rawValue)])
     }
 
-    /// The revealed album (V2-FR-43, V2-FR-45).
-    public func album(eventID: String, as caller: EventCaller) async throws(ServerError) -> Album {
-        try await asMember(.action, "reads:album", eventID: eventID, caller: caller).decoded()
+    /// A page of the revealed album (V2-FR-43, V2-FR-45): its first `limit` entries, or those after the page that ended at
+    /// `place`.
+    ///
+    /// A server from before the pages gives the album whole, in place of the first of them. A deployment in production
+    /// answers a function it does not have as it answers one that failed, so either brings the whole album.
+    public func albumPage(eventID: String, after place: JSONValue?, limit: Int, as caller: EventCaller) async throws(ServerError) -> Album {
+        guard let place else {
+            do {
+                return try await asMember(.action, "reads:albumPage", eventID: eventID, caller: caller, ["limit": .number(Double(limit))]).decoded()
+            } catch .failed {
+                return try await asMember(.action, "reads:album", eventID: eventID, caller: caller).decoded()
+            }
+        }
+        return try await asMember(.action, "reads:albumPage", eventID: eventID, caller: caller,
+                                  ["limit": .number(Double(limit)), "after": place]).decoded()
+    }
+
+    /// New read addresses for these pictures of the revealed album, at most 200; one that has left it is not among them.
+    public func pictureAddresses(eventID: String, pictureIDs: [String], as caller: EventCaller) async throws(ServerError) -> [PictureAddresses] {
+        try await asMember(.action, "reads:pictureAddresses", eventID: eventID, caller: caller,
+                           ["pictureIds": .array(pictureIDs.map(JSONValue.string))]).decoded()
     }
 
     /// The guest's token for an event, for the upload path.

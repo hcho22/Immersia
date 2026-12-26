@@ -3,14 +3,15 @@ import Foundation
 /// The viewing copies of the Event Albums opened on this iPhone, kept so opening an album again downloads only what is
 /// missing (v2 PRD V2-FR-45).
 ///
-/// They are other people's pictures, so a copy never outlives its reason to be here: one is kept only while the newest
-/// album reply lists its picture, and an event's go when the event or its person leaves this iPhone. The caller shows
+/// They are other people's pictures, so a copy never outlives its reason to be here: one goes with the first reply that
+/// says its picture has left the album, and an event's go when the event or its person leaves this iPhone. The caller shows
 /// one only for a picture a fresh reply lists, so the server still decides who sees what. They lie where iOS may delete
 /// them when the iPhone runs out of room, and in no backup; a missing one is downloaded again.
 public actor AlbumCopies {
     private let directory: URL
-    /// What the newest album reply of each event opened since launch lists, and when that reply was asked for.
-    private var listed: [String: (asked: ContinuousClock.Instant, pictures: Set<String>)] = [:]
+    /// What the album replies of each event opened since launch list, the pictures they say have gone, and when the newest
+    /// that held a whole album was asked for.
+    private var listed: [String: (pictures: Set<String>, gone: Set<String>, whole: ContinuousClock.Instant?)] = [:]
     private let fileManager = FileManager.default
 
     /// - Parameter directory: a folder of their own in the app's Caches.
@@ -27,13 +28,19 @@ public actor AlbumCopies {
         folder(eventID).appending(path: pictureID)
     }
 
-    /// Takes in an album reply: copies of pictures it no longer lists are deleted. A reply asked for before the newest
-    /// one changes nothing, so one that arrives late never brings a removed picture back.
+    /// Takes in an album reply: the copies of pictures it says have gone are deleted, and where it holds the whole album
+    /// those of every picture it does not list, since a server from before the pages does not say which have gone. A
+    /// picture that has gone never comes back, and a whole album asked for before the newest one changes nothing, so a
+    /// reply that arrives late never brings a removed picture back.
     public func list(_ album: Album, eventID: String, asked: ContinuousClock.Instant) {
-        if let newest = listed[eventID], newest.asked > asked { return }
+        var known = listed[eventID] ?? ([], [], nil)
+        if album.isWhole, let whole = known.whole, whole > asked { return }
         let pictures = Set(album.entries.compactMap { if case .picture(let picture) = $0 { picture.pictureId } else { nil } })
-        listed[eventID] = (asked, pictures)
-        for name in names(in: folder(eventID)) where !pictures.contains(name) {
+        known.gone.formUnion(album.gone)
+        if album.isWhole { known = (pictures, known.gone, asked) } else { known.pictures.formUnion(pictures) }
+        known.pictures.subtract(known.gone)
+        listed[eventID] = known
+        for name in names(in: folder(eventID)) where album.isWhole ? !known.pictures.contains(name) : known.gone.contains(name) {
             try? fileManager.removeItem(at: file(name, eventID: eventID))
         }
         try? fileManager.createDirectory(at: folder(eventID), withIntermediateDirectories: true)
@@ -47,6 +54,13 @@ public actor AlbumCopies {
     func keep(_ copy: Data, of pictureID: String, eventID: String) {
         guard listed[eventID]?.pictures.contains(pictureID) == true else { return }
         try? copy.write(to: file(pictureID, eventID: eventID), options: .atomic)
+    }
+
+    /// Deletes the copies of pictures the server no longer gives, and keeps no more of them.
+    public func remove(_ pictures: Set<String>, eventID: String) {
+        listed[eventID]?.pictures.subtract(pictures)
+        listed[eventID]?.gone.formUnion(pictures)
+        for picture in pictures { try? fileManager.removeItem(at: file(picture, eventID: eventID)) }
     }
 
     /// Deletes an event's copies, and keeps no more of them until a new reply lists the event's pictures.

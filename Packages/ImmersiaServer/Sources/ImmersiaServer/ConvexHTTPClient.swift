@@ -56,7 +56,8 @@ public struct ConvexHTTPClient: ServerFunctions {
         if let code = reply?.errorData?["code"]?.string { throw .refused(RefusalCode(code)) }
         // A session token that fails Convex's verification is refused before any function runs.
         if status == 401 || status == 403 { throw .refused(.unauthenticated) }
-        if status >= 500 || status == 0 { throw .unreachable }
+        // Convex's own clients take its status 560 for a function that failed, which is an answer and not a lost connection.
+        if (status >= 500 && reply?.status != "error") || status == 0 { throw .unreachable }
         throw .failed(reply?.errorMessage ?? "HTTP \(status)")
     }
 }
