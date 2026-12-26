@@ -689,11 +689,14 @@ final class GroupFilmsRefreshTests: XCTestCase {
                 hosted.isHost = true
                 groupFilms.adoptForTesting(hosted)
                 await groupFilms.refresh()
-                server.hold { $0 == Question(path: path, eventID: "event-2") }
-                let first = server.waits(for: 1)
+                // The two asked for together are both held, so neither is asked for only after the hold has changed.
+                let isAlone = path == "hosting:view"
+                server.hold { $0.eventID == "event-2" && ($0.path == "hosting:view") == isAlone }
+                let first = server.waits(for: isAlone ? 1 : 2)
                 let pass = Task { await groupFilms.refresh() }
                 await fulfillment(of: [first], timeout: 30)
                 server.hold { $0 == standing }
+                server.letGo { $0 == standing && path != standing.path }
                 server.letGo(failing: error)
                 let again = server.waits(for: 1)
                 await fulfillment(of: [again], timeout: 30)
@@ -733,10 +736,11 @@ final class GroupFilmsRefreshTests: XCTestCase {
                 if isReturn { await groupFilms.refresh() }
                 let last = together.last!
                 if !isReturn { try oweAWithdrawal(last) }
-                server.hold { isReturn || ($0.path == "guests:startSession") == ($0.eventID == last) }
-                let silent = server.waits(for: 2 * together.count - (isReturn ? 0 : 1))
+                server.hold { isReturn || $0.path != "guests:startSession" || $0.eventID == last }
+                let silent = server.waits(for: 2 * together.count)
                 let pass = Task { await groupFilms.refresh() }
                 await fulfillment(of: [silent], timeout: 30)
+                if !isReturn { server.letGo { $0 == Question(path: "joining:standing", eventID: last) } }
                 server.fail { _ in .unreachable }
                 server.hold { _ in false }
                 server.letGo(failing: .unreachable)
