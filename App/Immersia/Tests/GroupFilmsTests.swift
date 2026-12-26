@@ -682,8 +682,8 @@ final class GroupFilmsRefreshTests: XCTestCase {
         var alone: [String] = []
         for together in [false, true, false, true, true, true, true] { alone.append(try await answerNextPlace(together: together)) }
         await pass.value
-        XCTAssertEqual(alone.prefix(2), ["event-6", "event-7"], "Those not asked about yet")
-        XCTAssertEqual(Set(alone.dropFirst(2)), Set((1...5).map { "event-\($0)" }), "Then those the server did not answer for")
+        XCTAssertEqual(alone, ["event-6", "event-7", "event-1", "event-2", "event-3", "event-4", "event-5"],
+                       "Those not asked about yet, then those the server did not answer for, each in the order they were joined")
         XCTAssertEqual(Set(groupFilms.places.map(\.summary.title)), Set((1...7).map { "News of event-\($0)" }))
         XCTAssertEqual(server.asked.count, 24)
     }
@@ -703,7 +703,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         server.letGo()
         let alone = [try await answerNextPlace(together: false), try await answerNextPlace(together: true)]
         await pass.value
-        XCTAssertEqual(Set(alone), ["event-1", "event-3"])
+        XCTAssertEqual(alone, ["event-1", "event-3"])
         XCTAssertEqual(server.asked.count, 18, "A place that was answered for is not asked about again")
     }
 
@@ -717,11 +717,11 @@ final class GroupFilmsRefreshTests: XCTestCase {
         server.letGo(failing: .failed("HTTP 429"))
         let alone = server.waits(for: 1)
         await fulfillment(of: [alone], timeout: 30)
-        let first = try XCTUnwrap(server.waiting.first?.eventID)
+        XCTAssertEqual(server.waiting, [Question(path: "joining:standing", eventID: "event-1")])
         server.letGo(failing: .failed("HTTP 429"))
         let last = server.waits(for: 1)
         await fulfillment(of: [last], timeout: 30)
-        XCTAssertEqual(server.waiting, [Question(path: "joining:standing", eventID: first == "event-1" ? "event-2" : "event-1")])
+        XCTAssertEqual(server.waiting, [Question(path: "joining:standing", eventID: "event-2")])
         server.hold { _ in false }
         server.letGo()
         await pass.value

@@ -567,10 +567,10 @@ final class GroupFilms {
     @MainActor
     private final class Pass {
         /// The places the server did not answer for.
-        var unanswered: [String] = []
+        var unanswered: Set<String> = []
 
         func ended(_ eventID: String, unanswered error: ServerError?) {
-            if error != nil { unanswered.append(eventID) }
+            if error != nil { unanswered.insert(eventID) }
         }
     }
 
@@ -588,7 +588,7 @@ final class GroupFilms {
         startUploads()
         // A place the server did not answer for is asked about once more, but only now: no picture waits for it, and so none
         // waits longer than when each place was asked about once, one after another, whatever fails and however late.
-        await syncInTurn(pass.unanswered, in: pass)
+        await syncInTurn(places.map(\.eventID).filter(pass.unanswered.contains), in: pass)
     }
 
     /// Syncs places side by side, five at a time: with two questions each that is 10 of the 16 queries Convex's smallest
