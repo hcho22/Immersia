@@ -3,9 +3,10 @@
 # Scripts/verify-validation-parts.sh holds the repository to them, so a package, probe, test target or
 # suite added later cannot be left out of every part unnoticed.
 #
-# packages   the Mac tests of mac_packages and mac_probes, the build of built_probes, the document and product
-#            site (Scripts/verify-web.sh) checks, the v2 backend's tests (backend) and RenderCore's tests in the
-#            simulator
+# documents  the requirement map, product name, product site (Scripts/verify-web.sh) and documents ZIP checks, which
+#            need no Mac: CI runs this part on Linux (Evidence/NativeApp/documents-without-a-mac-110.md)
+# packages   the scripts' own tests, the Mac tests of mac_packages and mac_probes, the build of built_probes, the v2
+#            backend's tests (backend) and RenderCore's tests in the simulator
 # harness    the test targets of harness_probe
 # ui-text    text_size_suites of app_screen_test_target
 # ui-flows   every other suite of app_screen_test_target

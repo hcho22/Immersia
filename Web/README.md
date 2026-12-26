@@ -27,7 +27,7 @@ Open `public/index.html` through a local server, since its addresses start at `/
 `npx wrangler dev` from this folder (with `wrangler.jsonc` copied from the example) serves it as Cloudflare does, with the headers.
 After a change, look at it at 1440 and 390 points wide, with Reduce Motion on, and with the browser's text size doubled.
 
-A pull request that changes only `Web/` and documents runs validation's packages part alone (`Scripts/validation-scope.sh`).
+A pull request that changes only `Web/` and documents runs validation's documents part alone, on no Mac (`Scripts/validation-scope.sh`).
 
 ## Deploying
 

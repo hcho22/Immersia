@@ -14,8 +14,8 @@ concurrency:
   group: native-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  # Which parts this change needs: all five, or the packages part alone for a pull request that changes only
-  # documents, or only the product site in Web/ and documents (Scripts/validation-scope.sh). Every push to main runs all five.
+  # Which parts this change needs: all six, or the documents part alone for a pull request that changes only
+  # documents, or only the product site in Web/ and documents (Scripts/validation-scope.sh). Every push to main runs all six.
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -61,7 +61,8 @@ jobs:
       fail-fast: false
       matrix:
         part: ${{ fromJSON(needs.scope.outputs.parts) }}
-    runs-on: macos-26
+    # The documents part needs no Mac (Evidence/NativeApp/documents-without-a-mac-110.md).
+    runs-on: ${{ matrix.part == 'documents' && 'ubuntu-latest' || 'macos-26' }}
     timeout-minutes: 110
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
@@ -77,6 +78,7 @@ jobs:
             /*
             !/Evidence/
       - name: Create isolated simulators
+        if: matrix.part != 'documents'
         run: |
           create() { xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "com.apple.CoreSimulator.SimRuntime.$2"; }
           case "$IMMERSIA_VALIDATE_PART" in
@@ -175,7 +177,7 @@ jobs:
           name: validation-notes-${{ matrix.part }}
           path: DerivedData/part-notes.txt
       - name: Retain native test reports
-        if: always()
+        if: always() && matrix.part != 'documents'
         uses: actions/upload-artifact@v7
         with:
           name: native-test-results-${{ matrix.part }}
