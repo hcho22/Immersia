@@ -183,7 +183,7 @@ sh Scripts/validate-local.sh
 
 Use simulators you own for the run, never a physical-device ID.
 Validation boots them, and shuts down each one it booted after its last test ([`Scripts/simulators.sh`](Scripts/simulators.sh)).
-For one test command, `sh Scripts/with-simulator.sh <udid> <command>` does the same.
+For one test command, `sh Scripts/on-simulator.sh 'iPhone 17' <command>` makes a simulator and removes it afterwards.
 For dark-mode coverage beyond the audits, and for small-screen checks on an iPhone SE (3rd generation) simulator, see the notes in [`AGENTS.md`](AGENTS.md) and [`Evidence/NativeApp/visual-sweep-048.md`](Evidence/NativeApp/visual-sweep-048.md).
 
 #### The least to run for a change
