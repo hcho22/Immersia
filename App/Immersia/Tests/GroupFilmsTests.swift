@@ -218,7 +218,8 @@ final class GroupFilmsTests: XCTestCase {
 
 /// Coming back to the app with Group Films (the owner's ask of 2026-12-24: find where the app makes a person wait). News
 /// of a reveal, a removal or a deleted event (V2-FR-31, V2-FR-53, V2-FR-55) comes for every place side by side, held here
-/// by how many questions are on their way at once, and an answer changes its own place only, whatever order answers come in.
+/// by how many questions are on their way at once, and one at a time again once the server does not answer (the owner's ask
+/// of 2026-12-25: as little risk as possible). An answer changes its own place only, whatever order answers come in.
 @MainActor
 final class GroupFilmsRefreshTests: XCTestCase {
     private struct Question: Hashable {
@@ -231,9 +232,11 @@ final class GroupFilmsRefreshTests: XCTestCase {
         private struct State {
             var holds: @Sendable (Question) -> Bool = { _ in false }
             var asked: [Question] = []
-            var waiting: [(question: Question, go: CheckedContinuation<Bool, Never>)] = []
+            var waiting: [(question: Question, go: CheckedContinuation<ServerError?, Never>)] = []
             var watches: [(count: Int, reached: XCTestExpectation)] = []
             var standings: [String: JSONValue] = [:]
+            var news = "News"
+            var unanswered: Set<String> = []
         }
         private let state = Mutex(State())
 
@@ -241,6 +244,10 @@ final class GroupFilmsRefreshTests: XCTestCase {
         var waiting: Set<Question> { state.withLock { Set($0.waiting.map(\.question)) } }
         func hold(_ holds: @escaping @Sendable (Question) -> Bool) { state.withLock { $0.holds = holds; $0.asked = [] } }
         func answer(_ eventID: String, standing: JSONValue) { state.withLock { $0.standings[eventID] = standing } }
+        /// What the server knows of its events from now on; a question already on its way brings what was known when it was asked.
+        func know(_ news: String) { state.withLock { $0.news = news } }
+        /// Events the server answers no question about.
+        func leaveUnanswered(_ eventIDs: Set<String>) { state.withLock { $0.unanswered = eventIDs } }
 
         /// Met once this many answers are waiting to be let go.
         func waits(for count: Int) -> XCTestExpectation {
@@ -251,38 +258,53 @@ final class GroupFilmsRefreshTests: XCTestCase {
             return reached
         }
 
-        /// Lets answers go, or cuts them off, as a dropped connection does.
-        func letGo(answered: Bool = true, _ which: (Question) -> Bool = { _ in true }) {
+        /// Lets answers go, or fails them, as a dropped connection or a busy server does.
+        func letGo(failing error: ServerError? = nil, _ which: (Question) -> Bool = { _ in true }) {
             let going = state.withLock { state in
                 let going = state.waiting.filter { which($0.question) }
                 state.waiting.removeAll { which($0.question) }
                 return going
             }
-            for one in going { one.go.resume(returning: answered) }
+            for one in going { one.go.resume(returning: error) }
+        }
+
+        /// Lets one answer go, the one chosen among all that wait.
+        func letOneGo(_ choose: (Int) -> Int) {
+            let one = state.withLock { state in state.waiting.isEmpty ? nil : state.waiting.remove(at: choose(state.waiting.count)) }
+            one?.go.resume(returning: nil)
         }
 
         func call(_ kind: FunctionKind, _ path: String, _ args: [String: JSONValue]) async throws(ServerError) -> JSONValue {
             let question = Question(path: path, eventID: args["eventId"]?.string ?? "")
-            let held = state.withLock { $0.asked.append(question); return $0.holds(question) }
+            let (held, standing, news, unanswered) = state.withLock { state in
+                state.asked.append(question)
+                return (state.holds(question), state.standings[question.eventID], state.news, state.unanswered.contains(question.eventID))
+            }
             if held {
-                let answered = await withCheckedContinuation { go in
+                let error = await withCheckedContinuation { go in
                     state.withLock { state in
                         state.waiting.append((question, go))
                         for watch in state.watches where state.waiting.count >= watch.count { watch.reached.fulfill() }
                         state.watches.removeAll { state.waiting.count >= $0.count }
                     }
                 }
-                if !answered { throw .unreachable }
+                if let error { throw error }
             }
+            if unanswered { throw .unreachable }
             switch path {
             case "guests:startSession":
                 return ["token": "token", "expiresAt": .number(Date.now.addingTimeInterval(3_600).timeIntervalSince1970 * 1000)]
             case "joining:standing":
-                return state.withLock { $0.standings[question.eventID] } ?? ["event": "open", "place": "joined"]
+                return standing ?? ["event": "open", "place": "joined"]
             case "joining:memberView":
-                return ["event": GroupFilmsRefreshTests.summary(question.eventID, title: "News of \(question.eventID)"), "isHost": false,
+                return ["event": GroupFilmsRefreshTests.summary(question.eventID, title: "\(news) of \(question.eventID)"), "isHost": false,
                         "membershipId": "m", "guestName": "Jo", "status": "joined", "exposuresUsed": 0, "withdrawnThrough": 0,
                         "storedExposures": [], "removedExposures": []]
+            case "hosting:view":
+                guard case .object(var view) = GroupFilmsRefreshTests.summary(question.eventID, title: "The Host's \(news)") else { return .null }
+                view.merge(["rolls": ["setAside": 25, "taken": 1, "free": 24, "limit": 200], "picturesArrived": 0, "guests": [],
+                            "reports": [], "webAlbum": false]) { _, new in new }
+                return .object(view)
             default:
                 return [:]
             }
@@ -305,11 +327,16 @@ final class GroupFilmsRefreshTests: XCTestCase {
     override func setUp() async throws {
         base = FileManager.default.temporaryDirectory.appending(path: "GroupFilmsRefreshTests-\(UUID().uuidString)")
         server = HeldAnswers()
+        try startAfresh()
+    }
+
+    /// A phone that holds no Group Film yet, in a folder of its own.
+    private func startAfresh() throws {
         let hosting = HostingSession(signIn: DebugHostSignIn(server: DebugHostingServer(accountName: nil), signedIn: false), functions: server,
                                      defaults: UserDefaults(suiteName: "GroupFilmsRefreshTests-\(UUID().uuidString)")!)
         let identities = MemoryGuestIdentityStore()
         _ = try identities.identity()
-        groupFilms = try GroupFilmsSetup.make(hosting: hosting, folder: GroupFilmsFolder(url: base, isShared: false),
+        groupFilms = try GroupFilmsSetup.make(hosting: hosting, folder: GroupFilmsFolder(url: base.appending(path: UUID().uuidString), isShared: false),
                                               identities: identities, joinHost: nil, supportAddress: nil)
     }
 
@@ -321,15 +348,24 @@ final class GroupFilmsRefreshTests: XCTestCase {
     }
 
     /// Places a guest joined, the last one opened most recently, each with its Roll's Film unless the test needs none.
-    private func place(_ count: Int, withRolls: Bool = true) throws {
+    private func place(_ count: Int, withRolls: Bool = true, asGuest guest: String? = nil) throws {
         for number in 1...count {
             let eventID = "event-\(number)"
             let summary: EventSummary = try Self.summary(eventID, title: "Before").decoded()
             let film = withRolls ? try groupFilms.rolls.loadEventRoll(eventID: eventID, camera: CameraCatalog.disposable1990s, title: "Before",
                                                                       filmStock: nil, exposuresUsed: 0) : nil
-            groupFilms.adoptForTesting(LocalPlace(eventID: eventID, summary: summary, isHost: false, asGuest: true, place: .joined,
-                                                  rollFilmID: film?.id, guestName: "Jo"))
+            groupFilms.adoptForTesting(LocalPlace(eventID: eventID, summary: summary, isHost: false, asGuest: true, guestPublicID: guest,
+                                                  place: .joined, rollFilmID: film?.id, guestName: "Jo"))
         }
+    }
+
+    /// One event whose Host has a Roll in it too.
+    private func hostOnePlace() throws {
+        try place(1)
+        var hosted = try XCTUnwrap(groupFilms.place("event-1"))
+        hosted.isHost = true
+        hosted.asGuest = false
+        groupFilms.adoptForTesting(hosted)
     }
 
     private func questions(_ numbers: some Sequence<Int>) -> Set<Question> {
@@ -340,29 +376,39 @@ final class GroupFilmsRefreshTests: XCTestCase {
         try place(10)
         await groupFilms.refresh()
         server.hold { _ in true }
-        let first = server.waits(for: 16)
+        let first = server.waits(for: 10)
         let pass = Task { await groupFilms.refresh() }
         await fulfillment(of: [first], timeout: 30)
-        XCTAssertEqual(server.waiting, questions(3...10), "Eight places at once, both questions of each, and no ninth")
+        XCTAssertEqual(server.waiting, questions(6...10), "Five places at once, both questions of each, and no sixth")
         server.letGo()
-        let second = server.waits(for: 4)
+        let second = server.waits(for: 10)
         await fulfillment(of: [second], timeout: 30)
-        XCTAssertEqual(server.waiting, questions(1...2))
+        XCTAssertEqual(server.waiting, questions(1...5))
         server.letGo()
         await pass.value
         XCTAssertEqual(server.asked.count, 20, "The same two questions a place as one after another")
         XCTAssertEqual(Set(groupFilms.places.map(\.summary.title)), Set((1...10).map { "News of event-\($0)" }))
     }
 
-    func testAPictureThatWaitsIsSentBeforeAnyPlaceHasAnswered() async throws {
-        try place(1)
-        try await groupFilms.queue.enqueue(eventID: "event-1", exposureNumber: 1, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
-        server.hold { ["joining:standing", "pictures:requestUpload"].contains($0.path) }
-        let all = server.waits(for: 2)
-        let pass = Task { await groupFilms.refresh() }
-        await fulfillment(of: [all], timeout: 30)
-        server.letGo()
-        await pass.value
+    /// V2-FR-50 and V2-FR-53: a removed guest's pictures never leave the phone, and a withdrawal is told before a later
+    /// picture of its guest is sent.
+    func testAPassSendsPicturesOnlyOnceEveryPlaceHasAnswered() async throws {
+        try place(2)
+        server.answer("event-1", standing: ["event": "open", "place": "removed"])
+        var withdrawn = try XCTUnwrap(groupFilms.place("event-2"))
+        withdrawn.pendingWithdrawal = 1
+        groupFilms.adoptForTesting(withdrawn)
+        for eventID in ["event-1", "event-2"] {
+            try await groupFilms.queue.enqueue(eventID: eventID, exposureNumber: 2, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
+        }
+        server.hold { $0.path == "pictures:requestUpload" }
+        let upload = server.waits(for: 1)
+        await groupFilms.refresh()
+        await fulfillment(of: [upload], timeout: 30)
+        let told = try XCTUnwrap(server.asked.firstIndex(of: Question(path: "joining:withdraw", eventID: "event-2")))
+        let sent = try XCTUnwrap(server.asked.firstIndex(of: Question(path: "pictures:requestUpload", eventID: "event-2")))
+        XCTAssertLessThan(told, sent)
+        XCTAssertFalse(server.asked.contains(Question(path: "pictures:requestUpload", eventID: "event-1")))
     }
 
     func testAStandingIsActedOnBeforeAMemberViewThatCameFirst() async throws {
@@ -399,6 +445,50 @@ final class GroupFilmsRefreshTests: XCTestCase {
         XCTAssertEqual(groupFilms.rolls.films, [], "No Roll is made for an event the phone no longer holds")
     }
 
+    func testAnAnswerForWhoeverHeldThePlaceBeforeLeavesTheNewGuestsPicturesAlone() async throws {
+        try place(1, withRolls: false)
+        server.answer("event-1", standing: ["event": "open", "place": "removed"])
+        server.hold { $0.path == "joining:standing" }
+        let standing = server.waits(for: 1)
+        let sync = Task { await groupFilms.sync("event-1") }
+        await fulfillment(of: [standing], timeout: 30)
+        await groupFilms.deleteGuestIdentity()
+        try place(1, withRolls: false, asGuest: "someone-new")
+        try await groupFilms.queue.enqueue(eventID: "event-1", exposureNumber: 1, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
+        server.letGo()
+        _ = await sync.value
+        XCTAssertEqual(groupFilms.place("event-1")?.place, .joined)
+        let waiting = await groupFilms.queue.pending()
+        XCTAssertEqual(waiting.count, 1)
+    }
+
+    func testTheHostsOwnViewHasTheLastWordOnTheirEvent() async throws {
+        try hostOnePlace()
+        server.hold { $0.path == "joining:memberView" }
+        let view = server.waits(for: 1)
+        let sync = Task { await groupFilms.sync("event-1") }
+        await fulfillment(of: [view], timeout: 30)
+        server.know("newer news")
+        server.letGo()
+        _ = await sync.value
+        XCTAssertEqual(groupFilms.place("event-1")?.summary.title, "The Host's newer news")
+    }
+
+    func testAViewTheHostAskedForEarlierNeverReplacesANewerOne() async throws {
+        try hostOnePlace()
+        server.hold { _ in true }
+        let first = server.waits(for: 1)
+        let earlier = Task { await groupFilms.refreshHostView("event-1") }
+        await fulfillment(of: [first], timeout: 30)
+        server.hold { _ in false }
+        server.know("newer news")
+        await groupFilms.refreshHostView("event-1")
+        server.letGo()
+        _ = await earlier.value
+        XCTAssertEqual(groupFilms.place("event-1")?.summary.title, "The Host's newer news")
+        XCTAssertEqual(groupFilms.hostViews["event-1"]?.summary.title, "The Host's newer news")
+    }
+
     func testADeletedEventIsToldOnceWhenItsPageAndTheReturnBothAsked() async throws {
         try place(1)
         await groupFilms.refresh()
@@ -416,48 +506,125 @@ final class GroupFilmsRefreshTests: XCTestCase {
         XCTAssertNil(groupFilms.ending, "The person read it once")
     }
 
-    func testPlacesADroppedConnectionCutOffAreAskedAboutOnceMoreAndNoMore() async throws {
-        try place(3)
+    func testAfterADroppedConnectionPlacesAreAskedAboutOneAtATime() async throws {
+        try place(7)
         await groupFilms.refresh()
-        for dropped in 1...2 {
-            for place in groupFilms.places { groupFilms.adoptForTesting(try place.with(title: "Before")) }
-            server.hold { _ in true }
-            let all = server.waits(for: 6)
-            let pass = Task { await groupFilms.refresh() }
-            await fulfillment(of: [all], timeout: 30)
-            server.letGo(answered: false)
-            let again = server.waits(for: 6)
-            await fulfillment(of: [again], timeout: 30)
-            server.letGo(answered: dropped == 1)
-            await pass.value
-            XCTAssertEqual(server.asked.count, 12)
-            XCTAssertEqual(Set(groupFilms.places.map(\.summary.title)),
-                           dropped == 1 ? ["News of event-1", "News of event-2", "News of event-3"] : ["Before"])
+        for place in groupFilms.places { groupFilms.adoptForTesting(try place.with(title: "Before")) }
+        server.hold { _ in true }
+        let five = server.waits(for: 10)
+        let pass = Task { await groupFilms.refresh() }
+        await fulfillment(of: [five], timeout: 30)
+        server.letGo(failing: .unreachable)
+        for number in (1...7).reversed() {
+            let alone = server.waits(for: 2)
+            await fulfillment(of: [alone], timeout: 30)
+            XCTAssertEqual(server.waiting, questions(number...number))
+            server.letGo()
+        }
+        await pass.value
+        XCTAssertEqual(server.asked.count, 24)
+        XCTAssertEqual(Set(groupFilms.places.map(\.summary.title)), Set((1...7).map { "News of event-\($0)" }))
+    }
+
+    /// The server has too much to do and refuses some of what it is asked at once.
+    func testAPlaceABusyServerTurnedAwayIsAskedAboutOnceMoreAlone() async throws {
+        try place(7)
+        await groupFilms.refresh()
+        server.hold { _ in true }
+        let five = server.waits(for: 10)
+        let pass = Task { await groupFilms.refresh() }
+        await fulfillment(of: [five], timeout: 30)
+        server.letGo { ![5, 7].map { "event-\($0)" }.contains($0.eventID) }
+        let rest = server.waits(for: 8)
+        await fulfillment(of: [rest], timeout: 30)
+        server.letGo(failing: .failed("HTTP 429")) { [5, 7].map { "event-\($0)" }.contains($0.eventID) }
+        server.letGo()
+        for number in [7, 5] {
+            let alone = server.waits(for: 2)
+            await fulfillment(of: [alone], timeout: 30)
+            XCTAssertEqual(server.waiting, questions(number...number))
+            server.letGo()
+        }
+        await pass.value
+        XCTAssertEqual(server.asked.count, 18, "A place that was answered for is not asked about again")
+    }
+
+    /// With no network at all a pass gives up no later than one place after another did: the places asked about together
+    /// are one wait, and only the first of them is asked about once more.
+    func testWithNoAnswerAtAllAPassWaitsNoOftenerThanItHasPlaces() async throws {
+        for (count, standings) in [(1, [1]), (2, [2, 1, 2]), (7, [7, 6, 5, 4, 3, 7, 2, 1])] {
+            try startAfresh()
+            try place(count, withRolls: false)
+            server.leaveUnanswered(Set((1...7).map { "event-\($0)" }))
+            server.hold { _ in false }
+            await groupFilms.refresh()
+            let asked = server.asked.filter { $0.path == "joining:standing" }.map(\.eventID), together = min(count, 5)
+            XCTAssertEqual(Set(asked.prefix(together)), Set(standings.prefix(together).map { "event-\($0)" }))
+            XCTAssertEqual(asked.dropFirst(together), ArraySlice(standings.map { "event-\($0)" }).dropFirst(together), "Each alone, in turn")
         }
     }
 
-    func testAPassThatIsRunningIsNotDoubledButAReturnFromTheBackgroundAsksAnew() async throws {
-        try place(9)
+    func testAReturnTakesOverFromThePassBefore() async throws {
+        try place(7)
         await groupFilms.refresh()
         server.hold { _ in true }
-        let eight = server.waits(for: 16)
+        let before = server.waits(for: 10)
         let pass = Task { await groupFilms.refresh() }
-        await fulfillment(of: [eight], timeout: 30)
-        let ended = XCTestExpectation(description: "A second pass beside the first ends at once")
-        Task { await groupFilms.refresh(); ended.fulfill() }
-        await fulfillment(of: [ended], timeout: 30)
-        XCTAssertEqual(server.asked.count, 16, "and asks nothing")
-
-        groupFilms.enteredBackground()
-        let anew = server.waits(for: 32)
+        await fulfillment(of: [before], timeout: 30)
+        let anew = server.waits(for: 20)
         groupFilms.becameActive()
         await fulfillment(of: [anew], timeout: 30)
         server.letGo()
-        let last = server.waits(for: 2)
+        let last = server.waits(for: 4)
         await fulfillment(of: [last], timeout: 30)
         await pass.value
-        XCTAssertEqual(server.waiting, questions(1...1))
-        XCTAssertEqual(server.asked.count, 34, "The pass from before asks about no further place")
+        XCTAssertEqual(server.waiting, questions(1...2))
+        XCTAssertEqual(server.asked.count, 24, "The pass from before asks about no further place")
+    }
+
+    /// Two returns and an event's own page, all on their way at once, with their answers let go in 40 different orders. The
+    /// server's news changes between the first questions and the last, one event is deleted, one guest removed, and one
+    /// event is never answered for.
+    func testInWhateverOrderAnswersComeEveryPlaceEndsWithTheNewestNews() async throws {
+        for seed in 1...40 {
+            var random = Seeded(state: UInt64(seed))
+            server.hold { _ in false }
+            server.know("Old news")
+            server.leaveUnanswered([])
+            for eventID in ["event-1", "event-2"] { server.answer(eventID, standing: ["event": "open", "place": "joined"]) }
+            try startAfresh()
+            try place(7, withRolls: false)
+            await groupFilms.refresh()
+
+            server.leaveUnanswered(["event-6"])
+            server.hold { _ in true }
+            let before = server.waits(for: 10)
+            var asking = [Task { await groupFilms.refresh() }]
+            await fulfillment(of: [before], timeout: 30)
+            for _ in 0..<Int.random(in: 0...10, using: &random) {
+                server.letOneGo { Int.random(in: 0..<$0, using: &random) }
+                await Task.yield()
+            }
+            server.know("New news")
+            server.answer("event-1", standing: ["event": "deleted", "place": "none"])
+            server.answer("event-2", standing: ["event": "open", "place": "removed"])
+            asking.append(Task { await groupFilms.refresh() })
+            asking.append(Task { await groupFilms.sync("event-\(Int.random(in: 1...7, using: &random))") })
+            let ended = Mutex(false)
+            let all = Task { for one in asking { await one.value }; ended.withLock { $0 = true } }
+            while !ended.withLock({ $0 }) {
+                server.letOneGo { Int.random(in: 0..<$0, using: &random) }
+                try await Task.sleep(for: .microseconds(200))
+            }
+            await all.value
+
+            XCTAssertNil(groupFilms.place("event-1"), "seed \(seed)")
+            XCTAssertEqual(groupFilms.place("event-2")?.place, .removed, "seed \(seed)")
+            for number in [3, 4, 5, 7] {
+                XCTAssertEqual(groupFilms.place("event-\(number)")?.summary.title, "New news of event-\(number)", "seed \(seed)")
+            }
+            XCTAssertEqual(groupFilms.place("event-6")?.place, .joined, "seed \(seed)")
+        }
     }
 
     func testAPictureStillDevelopingWhenItsGuestIsRemovedNeverWaitsToUpload() async throws {
@@ -485,6 +652,17 @@ final class GroupFilmsRefreshTests: XCTestCase {
         await developed.value
         let waiting = await groupFilms.queue.pending()
         XCTAssertEqual(waiting, [], "V2-FR-53: what a removed guest's phone holds for the event goes")
+    }
+}
+
+/// The same numbers for the same seed, so an order that failed comes back.
+private struct Seeded: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var mixed = (state ^ (state >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+        return mixed ^ (mixed >> 31)
     }
 }
 
