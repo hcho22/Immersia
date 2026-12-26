@@ -3,8 +3,10 @@
 The intent: agents' work on this repository uses less compute (the captain, 2026-12-24), and no part is left out for a
 change it could fail on (Evidence/NativeApp/part-results-reused-106.md).
 """
+import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,6 +40,8 @@ FILES = [
     "Evidence/NativeApp/dial.png", "Web/public/index.html", "Backend/convex/reads.ts",
     "App/Immersia/Sources/Orbit.swift", "App/Immersia/Sources/Resources/Notes.md", "App/Immersia/project.yml",
     "App/Immersia/Clip/ClipApp.swift", "App/Immersia/Tests/OrbitTests.swift", "App/Immersia/UITests/ContentSizeTests.swift",
+    "App/Immersia/UITests/RollsUITests.swift", "App/Immersia/UITests/JournalFlowTests.swift",
+    "App/Immersia/UITests/UITestSupport.swift",
     "App/Immersia/ClipUITests/ClipTests.swift", "App/Immersia/README.md", "Packages/RenderCore/Sources/RenderCore/FilmLook.swift",
     "Packages/MediaCatalog/Sources/MediaCatalog/Resources/README.md",
     "Packages/RenderCore/Tests/RenderCoreTests/FilmLookTests.swift", "Packages/RenderCore/README.md",
@@ -117,7 +121,10 @@ class ValidationReuseTests(unittest.TestCase):
                 (".github/workflows/native.yml", PARTS),
                 ("Scripts/screen-tests.sh", PARTS),
                 ("App/Immersia/Clip/ClipApp.swift", ["packages", "ui-text", "ui-flows", "app"]),
-                ("App/Immersia/UITests/ContentSizeTests.swift", ["packages", "ui-text", "ui-flows", "app"]),
+                ("App/Immersia/UITests/ContentSizeTests.swift", ["packages", "ui-text"]),
+                ("App/Immersia/UITests/RollsUITests.swift", ["packages", "ui-flows"]),
+                ("App/Immersia/UITests/JournalFlowTests.swift", ["packages", "ui-flows", "app"]),
+                ("App/Immersia/UITests/UITestSupport.swift", ["packages", "ui-text", "ui-flows", "app"]),
                 ("App/Immersia/Tests/OrbitTests.swift", ["packages", "app"]),
                 ("App/Immersia/ClipUITests/ClipTests.swift", ["packages", "app"]),
                 ("Probes/PopulatedJournalHarness/Tests/WorkflowTests.swift", ["packages", "harness"]),
@@ -147,6 +154,15 @@ class ValidationReuseTests(unittest.TestCase):
         self.assertEqual(self.script("affected", "HEAD~2").split(), ["packages", "app"])
         self.assertEqual(self.script("affected", "HEAD~1"), "")
 
+    def test_a_change_of_these_rules_runs_only_the_part_that_tests_them_again(self):
+        # The captain, 2026-12-25: make CI at least twice as fast. The rules choose parts and validate nothing themselves.
+        before = self.keys()
+        with open(self.sandbox.path("Scripts", "validation-reuse.py"), "a") as file:
+            file.write("# changed\n")
+        self.commit()
+        after = self.keys()
+        self.assertEqual([part for part in PARTS if before[part] != after[part]], ["packages"])
+
     def test_a_file_of_a_kind_no_list_names_runs_every_part_again(self):
         self.assertRunAgain("Fonts/Manrope.ttf", PARTS)
         self.assertRunAgain("Scripts/new-step.sh", PARTS)
@@ -158,6 +174,33 @@ class ValidationReuseTests(unittest.TestCase):
             with self.subTest(script):
                 self.assertTrue(os.path.exists(os.path.join(ROOT, "Scripts", script)))
                 self.assertRunAgain("Scripts/" + script, PARTS)
+
+    def test_a_screen_part_leaves_out_only_files_that_hold_nothing_but_suites_it_does_not_run(self):
+        # The captain, 2026-12-25: make CI at least twice as fast. A suite a part runs, or a helper its suites call, that
+        # moved into a file it leaves out would change with the part's old result standing.
+        lists = subprocess.run(["sh", "-c", '. Scripts/validation-parts.sh; echo "$text_size_suites"; echo "$dark_suites"'],
+                               cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+        text_sizes, dark = (set(names.split()) for names in lists)
+        files = {}
+        for path in glob.glob(os.path.join(ROOT, "App", "Immersia", "UITests", "*.swift")):
+            with open(path) as file:
+                # What a file declares for others starts in its first column.
+                declared = re.findall(r"^(?:final )?(class|struct|enum|extension|protocol|func|let|var|typealias|actor) (\w+)",
+                                      file.read(), re.MULTILINE)
+            files[os.path.basename(path)] = declared
+        self.assertIn(("extension", "XCTestCase"), files["IntroductionUITests.swift"], "the declarations are found")
+        suites = {name for declared in files.values() for kind, name in declared if kind == "class"}
+        for part, runs in (("ui-text", text_sizes), ("ui-flows", suites - text_sizes), ("app", dark)):
+            before = self.keys()[part]
+            for name, declared in sorted(files.items()):
+                self.write("App/Immersia/UITests/" + name, "changed for %s\n" % part)
+                self.commit()
+                after = self.keys()[part]
+                if after == before:
+                    with self.subTest(part=part, file=name):
+                        self.assertEqual([kind for kind, _ in declared], ["class"], "it holds a suite and nothing else")
+                        self.assertNotIn(declared[0][1], runs, "the part does not run its suite")
+                before = after
 
     def test_a_part_that_passed_for_the_same_files_is_left_out_and_the_note_names_its_run(self):
         parts, note = self.choose(PARTS, records={**self.record("harness", 501), **self.record("app", 502)})
