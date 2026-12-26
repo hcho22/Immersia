@@ -7,6 +7,27 @@ import RenderFixtures
 import XCTest
 
 final class CaptureRecoveryIntegrationTests: XCTestCase {
+    /// A launch looks for unfinished saves only in the Films with a staging folder, however many Films there are
+    /// (`Evidence/NativeApp/journal-store-reads-122.md`).
+    func testLaunchRecoveryFinishesTheSaveLeftAndLooksIntoNoOtherFilm() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("CaptureRecoveryTests-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fixtures = root.appendingPathComponent("Fixtures")
+        _ = try await RenderFixtureGenerator.writeFixtures(outputDirectory: fixtures)
+        let repository = try FilmRepository(rootURL: root)
+        let films = try (1...3).map { try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Roll \($0)") }
+        let files = try CapturedMediaFiles(directory: repository.captureStagingDirectory(filmID: films[1].id))
+        _ = try files.savePhoto(Data(contentsOf: fixtures.appendingPathComponent("synthetic-developed-photo.jpg")), id: UUID())
+
+        let owner = try TrialCoordinator(root: root, store: MemoryDeviceStore())
+        try await owner.recoverSavedCaptures()
+        XCTAssertEqual(try films.map { try repository.film(id: $0.id).savedCaptureCount }, [0, 1, 0])
+        XCTAssertFalse(try repository.hasPendingCapture(filmID: films[1].id))
+        // Looking into a Film's staging makes its folder.
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Staging").path),
+                       [films[1].id.uuidString])
+    }
+
     func testNativeJournalReopenPreservesDateAndLostAcknowledgementDoesNotDebitTwice() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("CaptureRecoveryTests-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }

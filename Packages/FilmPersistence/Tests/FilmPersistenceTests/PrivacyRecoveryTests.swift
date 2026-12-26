@@ -208,12 +208,12 @@ final class PrivacyRecoveryTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
 
-        XCTAssertThrowsError(try repository.recover()) {
+        XCTAssertThrowsError(try repository.removeLeftoverMedia()) {
             XCTAssertEqual(($0 as? CocoaError)?.code, .fileReadNoPermission)
         }
 
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
-        try repository.recover()
+        try repository.removeLeftoverMedia()
         XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
         XCTAssertTrue(try repository.assetExists(filmID: film.id, sequenceNumber: 1, kind: .source))
     }

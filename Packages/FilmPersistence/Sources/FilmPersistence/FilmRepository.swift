@@ -52,6 +52,8 @@ public final class FilmRepository {
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
     private let fileManager: FileManager
+    /// The Films decoded here, each with the stored bytes it was decoded from, for `decodedFilm`.
+    var decodedFilms: [String: (data: Data, film: Film)] = [:]
 
     public init(rootURL: URL, fileManager: FileManager = .default) throws {
         self.rootURL = rootURL
@@ -100,7 +102,16 @@ public final class FilmRepository {
         guard let data = try database.filmData(id: id.uuidString) else {
             throw PersistenceError.filmNotFound
         }
-        return try decoder.decode(Film.self, from: data)
+        return try decodedFilm(id: id.uuidString, data: data)
+    }
+
+    /// Decodes a Film only when its stored bytes are not the ones last decoded here. Every read still takes the stored
+    /// bytes, so another connection's change is never missed.
+    func decodedFilm(id: String, data: Data) throws -> Film {
+        if let known = decodedFilms[id], known.data == data { return known.film }
+        let film = try decoder.decode(Film.self, from: data)
+        decodedFilms[id] = (data, film)
+        return film
     }
 
     /// Saves a per-Film focus selection without changing its locked Camera package or capture history.
@@ -516,6 +527,15 @@ public final class FilmRepository {
         return false
     }
 
+    /// The Films with a staging folder, newest loaded first: the only ones that can have an unfinished save. A folder whose
+    /// Film is gone waits for its owed deletion and is no Film's.
+    public func filmsWithStaging() throws -> [Film] {
+        try fileManager.contentsOfDirectoryIfPresent(at: rootURL.appendingPathComponent("Staging")).compactMap { folder in
+            guard let id = UUID(uuidString: folder.lastPathComponent) else { return nil }
+            do { return try film(id: id) } catch PersistenceError.filmNotFound { return nil }
+        }.sorted { $0.loadedAt > $1.loadedAt }
+    }
+
     public func revealedAsset(filmID: UUID, sequenceNumber: Int, kind: StoredAsset.Kind) throws -> StoredMediaAsset {
         let film = try film(id: filmID)
         if kind == .movie {
@@ -573,8 +593,9 @@ public final class FilmRepository {
         return film
     }
 
-    /// Every cleanup step runs even when an earlier one fails, so one uninspectable
-    /// path never leaves another Film's private files behind; the first failure is rethrown.
+    /// What a launch finishes before the Journal draws: the deletions still owed and what an interrupted write or render
+    /// left. Every cleanup step runs even when an earlier one fails, so one uninspectable path never leaves another Film's
+    /// private files behind; the first failure is rethrown. The Media walk waits for `removeLeftoverMedia`.
     public func recover() throws {
         var failure: Error?
         try database.withTransaction {
@@ -582,14 +603,33 @@ public final class FilmRepository {
             let steps: [() throws -> Void] = [
                 { try self.finishPendingDeletions() },
                 { try self.removeChildren(of: self.tempURL) },
-                { try self.removeChildren(of: work) },
-                { try self.removeUnreferencedMedia(in: self.mediaRootURL, referenced: Set(try self.database.assets().map(\.relativePath))) }
+                { try self.removeChildren(of: work) }
             ]
             for step in steps {
                 do { try step() } catch { failure = failure ?? error }
             }
+            removeEmptyStaging()
         }
         if let failure { throw failure }
+    }
+
+    /// Removes the Media files no Film names, which a stop between a file's move into place and its record leaves. No Film
+    /// shows one, so a launch does this behind the Journal. The walk holds no lock, so no save waits for it. What it finds
+    /// is looked up again in a transaction, which every writer of Media holds from the move to the record, so a file just
+    /// moved into place is never taken for a leftover.
+    public func removeLeftoverMedia() throws {
+        let named = try database.assetPaths()
+        var unnamed: [String] = []
+        let walk = Result { try collectFiles(in: relativePath(for: mediaRootURL), notIn: named, into: &unnamed) }
+        if !unnamed.isEmpty {
+            try database.withTransaction {
+                let named = try database.assetPaths()
+                try attemptEach(unnamed.filter { !named.contains($0) }) {
+                    try fileManager.removeItemIfPresent(at: rootURL.appendingPathComponent($0))
+                }
+            }
+        }
+        try walk.get()
     }
 
     public func deleteFilm(filmID: UUID) throws {
@@ -673,14 +713,30 @@ public final class FilmRepository {
         try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: directory)) { try fileManager.removeItem(at: $0) }
     }
 
-    /// Walks every Media folder; an unreadable folder throws instead of reading as empty.
-    private func removeUnreferencedMedia(in directory: URL, referenced: Set<String>) throws {
-        try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: directory)) { url in
-            let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey])
+    /// Removes the empty staging folders of finished Films, which take no more saves, so a launch or a refresh looks only
+    /// at the Films still being shot. `rmdir` refuses a folder that holds anything, so an unfinished save keeps its folder,
+    /// and one that cannot be looked into stays for the Film's own check to report.
+    private func removeEmptyStaging() {
+        for film in (try? filmsWithStaging()) ?? [] where film.completionState != .open {
+            let staging = rootURL.appendingPathComponent("Staging/\(film.id)")
+            rmdir(staging.appendingPathComponent("Commit").path)
+            rmdir(staging.path)
+        }
+    }
+
+    /// Walks a Media folder by its files' names and reads the attributes only of what `named` does not hold. A folder that
+    /// cannot be read throws instead of reading as empty; one deleted during the walk is gone.
+    private func collectFiles(in folder: String, notIn named: Set<String>, into unnamed: inout [String]) throws {
+        try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: rootURL.appendingPathComponent(folder))) { url in
+            let path = "\(folder)/\(url.lastPathComponent)"
+            guard !named.contains(path) else { return }
+            let values: URLResourceValues
+            do { values = try url.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey]) }
+            catch CocoaError.fileReadNoSuchFile { return }
             if values.isDirectory == true {
-                try removeUnreferencedMedia(in: url, referenced: referenced)
-            } else if values.isRegularFile == true, !referenced.contains(relativePath(for: url)) {
-                try fileManager.removeItem(at: url)
+                try collectFiles(in: path, notIn: named, into: &unnamed)
+            } else if values.isRegularFile == true {
+                unnamed.append(path)
             }
         }
     }

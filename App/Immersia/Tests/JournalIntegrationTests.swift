@@ -692,6 +692,65 @@ final class JournalIntegrationTests: XCTestCase {
         guard case .consumed = try await model.trial.state() else { return XCTFail("Delete cannot refund") }
     }
 
+    /// What a crash leaves in Media goes behind the Journal at launch, and nothing a Film names goes with it
+    /// (`Evidence/NativeApp/journal-store-reads-122.md`).
+    func testLaunchRemovesACrashLeftoverBehindTheJournalAndKeepsEverySavedCapture() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalLeftover-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = try FilmRepository(rootURL: root)
+        let film = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic crashed roll")
+        let source = try syntheticPhoto()
+        try repository.savePhotoCapture(filmID: film.id, sourceData: source)
+        let folder = root.appendingPathComponent("Media/\(film.id)")
+        let leftover = folder.appendingPathComponent("source-2.bin")
+        try Data("moved before a crash".utf8).write(to: leftover)
+
+        let model = try JournalModel(root: root)
+        XCTAssertEqual(model.films.map(\.savedCaptureCount), [1])
+        await model.recoverAtLaunch()
+        let deadline = Date().addingTimeInterval(20)
+        while FileManager.default.fileExists(atPath: leftover.path), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["source-1.bin"])
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("source-1.bin")), source)
+        XCTAssertNil(model.alert, model.alert?.message ?? "")
+    }
+
+    /// A Media folder the launch cannot look into is reported, and the Journal still opens with its Films.
+    func testLaunchReportsAMediaFolderItCannotReadAndStillOpensTheJournal() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalUnreadableMedia-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let film = try FilmRepository(rootURL: root).createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic roll")
+        let folder = root.appendingPathComponent("Media/\(film.id)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
+
+        let model = try JournalModel(root: root)
+        await model.recoverAtLaunch()
+        XCTAssertEqual(model.films.map(\.id), [film.id])
+        let deadline = Date().addingTimeInterval(20)
+        while model.alert == nil, Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertNotNil(model.alert)
+        XCTAssertFalse(model.hasPendingSave(film.id))
+    }
+
+    /// While one Film's staging folder cannot be looked into, no Film reads as saved.
+    func testAStagingFolderThatCannotBeReadHoldsEveryFilmAndAlerts() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalUnreadableStaging-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try JournalModel(root: root)
+        let films = try ["Synthetic unreadable roll", "Synthetic other roll"].map {
+            try model.repository.createFilm(camera: CameraCatalog.disposable1990s, title: $0)
+        }
+        let staging = try model.repository.captureStagingDirectory(filmID: films[0].id)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: staging.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: staging.path) }
+        model.refresh()
+        XCTAssertNotNil(model.alert)
+        XCTAssertEqual(model.pendingFilms, Set(films.map(\.id)))
+    }
+
     func testWholeFilmDeletionCanRemoveUnresolvedSaveWithoutReadingUnavailableKeychain() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalUnknownDelete-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }
