@@ -23,10 +23,9 @@ enum GroupFilmsSetup {
     /// They are kept in the folder the mini-app shares (`GroupFilmsFolder`), so a guest who joined in the mini-app finds
     /// the same event, Roll and waiting pictures here, with the mini-app's guest identity read from the Keychain
     /// (V2-FR-19). The full app marks the folder as its own, so a mini-app still open hands over instead of writing.
-    static func make(hosting: HostingSession?) -> GroupFilms? {
+    static func make(hosting: HostingSession?, in locateFolder: @MainActor () throws -> GroupFilmsFolder = locateFolder) -> GroupFilms? {
         guard let hosting else {
-            // A version with a server may have been on this iPhone before, and nothing else here deletes its copies.
-            try? FileManager.default.removeItem(at: albumCopies)
+            deleteAlbumCopies()
             return nil
         }
         do {
@@ -34,16 +33,34 @@ enum GroupFilmsSetup {
             if let debug = DebugGroupFilms.make(hosting: hosting) { return debug }
             #endif
             let configuration = ServerConfiguration.main
-            let folder = try GroupFilmsFolder.locate(appGroup: ServerConfiguration.appGroup(in: Bundle.main.infoDictionary ?? [:]))
+            let folder = try locateFolder()
             if folder.isShared { try folder.markTakenOverByFullApp() }
             return try make(hosting: hosting, folder: folder, identities: KeychainGuestIdentityStore(),
                             miniAppIdentities: KeychainGuestIdentityStore.miniApp, joinHost: configuration?.joinHost,
                             supportAddress: configuration?.supportAddress)
         } catch {
+            deleteAlbumCopies()
             return nil
         }
     }
+
+    private static func locateFolder() throws -> GroupFilmsFolder {
+        try GroupFilmsFolder.locate(appGroup: ServerConfiguration.appGroup(in: Bundle.main.infoDictionary ?? [:]))
+    }
     #endif
+
+    /// For a launch with no Group Films, in a version with no server or where their store does not open: nobody can open an
+    /// album then, and nothing else would end the copies a launch before made.
+    static func deleteAlbumCopies() {
+        try? FileManager.default.removeItem(at: albumCopies)
+        emptyWebCache()
+    }
+
+    /// The version before `AlbumCopies` showed albums through the system's web cache, where their pictures stayed when their
+    /// event left. Nothing puts one there now. Emptying it takes several milliseconds, too long for a launch.
+    static func emptyWebCache() {
+        Task.detached(priority: .utility) { URLCache.shared.removeAllCachedResponses() }
+    }
 
     static func make(hosting: HostingSession, folder: GroupFilmsFolder, identities: any GuestIdentityStoring,
                      miniAppIdentities: (any GuestIdentityStoring)? = nil, joinHost: String?, supportAddress: String?,

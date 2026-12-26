@@ -184,6 +184,22 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         try await assertCopiesGo()
     }
 
+    /// A slower reply, asked for before the Host removed this person, arrives after the server has refused the album, and
+    /// before this phone has asked where the person stands.
+    func testAReplyAskedForBeforeARefusalKeepsNothing() async throws {
+        try await openAlbum()
+        let isRefused = Mutex(false)
+        server.whileTheAlbumIsAsked.withLock { $0 = { [groupFilms, event, server] in
+            guard isRefused.withLock({ was in defer { was = true }; return !was }) else { return }
+            server!.changed.withLock { $0["reads:album"] = .failure(.refused(.removedFromEvent)) }
+            _ = try? await groupFilms!.album(event)
+            server!.changed.withLock { $0["reads:album"] = nil }
+        } }
+        try await showAlbum()
+        XCTAssertEqual(groupFilms.place(event)?.place, .joined)
+        try await assertCopiesGo()
+    }
+
     func testAnAlbumThatArrivesAfterItsEventLeftIsNotKept() async throws {
         try await openAlbum()
         server.whileTheAlbumIsAsked.withLock { $0 = { [groupFilms, event] in await groupFilms!.leave(event) } }
@@ -228,11 +244,17 @@ final class AlbumCopiesOnThePhoneTests: XCTestCase {
         XCTAssertNil(URLCache.shared.cachedResponse(for: request))
     }
 
-    func testAVersionWithNoServerDeletesThem() throws {
+    /// A version with no server, and a launch that cannot open the Group Films' store: nobody can open an album then.
+    func testALaunchWithNoGroupFilmsDeletesThem() async throws {
+        try await openAlbum()
         let copies = URL.cachesDirectory.appending(path: "AlbumCopies", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: copies.appending(path: event), withIntermediateDirectories: true)
-        XCTAssertNil(GroupFilmsSetup.make(hosting: nil))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: copies.path))
+        let damaged = GroupFilmsFolder(url: base.appending(path: "damaged"), isShared: false)
+        try Data([1]).write(to: damaged.url)
+        for launch in [{ GroupFilmsSetup.make(hosting: nil) }, { GroupFilmsSetup.make(hosting: self.hosting) { damaged } }] {
+            try FileManager.default.createDirectory(at: copies.appending(path: event), withIntermediateDirectories: true)
+            XCTAssertNil(launch())
+            XCTAssertFalse(FileManager.default.fileExists(atPath: copies.path))
+        }
     }
 
     /// Coming back to the app, or launching it again, keeps the copies of the events this phone still holds and deletes

@@ -26,6 +26,8 @@ struct GroupAlbumSection: View {
     @State private var notingBeforeSavingAll = false
 
     private var album: Album? { pictures?.album }
+    /// Why the server gives this person the album no longer, where a picture asked for it again.
+    private var refusal: String? { if case .failure(let error) = pictures?.answer { GroupFilmsCopy.words(for: error) } else { nil } }
 
     private enum SaveRequest: Identifiable {
         case one(AlbumPicture)
@@ -51,7 +53,7 @@ struct GroupAlbumSection: View {
             } else if let album {
                 grid(album)
                 saveAll(album)
-            } else if let failure {
+            } else if let failure = failure ?? refusal {
                 OrbitNote(.error, failure, identifier: "group-album-problem")
                 Button("Try Again") { Task { await load() } }.buttonStyle(OrbitPillStyle(kind: .outline, minHeight: 44))
             } else {
@@ -230,7 +232,7 @@ struct GroupAlbumSection: View {
         defer { saving = nil }
         while true {
             if album == nil || album!.entries.contains(where: { if case .picture(let p) = $0 { p.addressesExpireAt < .now.addingTimeInterval(10) } else { false } }) {
-                album = try? await groupFilms.album(eventID)
+                album = try? await pictures?.load()
             }
             guard let current = album else { break }
             let saved = groupFilms.place(eventID)?.savedPictures ?? []

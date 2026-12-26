@@ -23,6 +23,7 @@ final class MiniApp {
         self.groupFilms = groupFilms
         self.joinHost = joinHost
         self.handedOver = handedOver
+        if groupFilms == nil { GroupFilmsSetup.deleteAlbumCopies() }
         lastLink = UserDefaults.standard.url(forKey: Self.lastLinkKey)
     }
 
@@ -78,6 +79,7 @@ final class MiniApp {
         guard let groupFilms, groupFilms.folder.isShared, groupFilms.folder.fullAppTookOver else { return }
         groupFilms.enteredBackground()
         self.groupFilms = nil
+        GroupFilmsSetup.deleteAlbumCopies()
         handedOver = true
     }
 }
