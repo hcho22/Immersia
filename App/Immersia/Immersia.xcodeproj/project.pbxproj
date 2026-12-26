@@ -38,6 +38,7 @@
 		20F0647ADF0592FC3C03A1B6 /* Introduction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AE33B10C6B77E710D23D3A1 /* Introduction.swift */; };
 		22C68A6865CE554DC059DF81 /* Manrope-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6FDC55952CF25AC6DF03629D /* Manrope-Regular.ttf */; };
 		238AA9BF92A6BBF16EB6398C /* FilmDomain in Frameworks */ = {isa = PBXBuildFile; productRef = DC8DB8DF43B87233341134D0 /* FilmDomain */; };
+		23B4AACB35FAFFF829C099EC /* AlbumCopiesOnThePhoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA75A1FA299BE5140F0D46A6 /* AlbumCopiesOnThePhoneTests.swift */; };
 		24747EFFF7ACB44B7704823B /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1A2202030F6FE33E5FF8E6 /* CaptureView.swift */; };
 		24819626D210A8FCEE9148DB /* ImmersiaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31E48068F73EF3E6ACD3505F /* ImmersiaApp.swift */; };
 		2807A4135418BBFD6145824D /* MiniAppRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 228CF22A0DE8247E6908F608 /* MiniAppRoot.swift */; };
@@ -398,6 +399,7 @@
 		B792C364E6B35ACC1BB3E508 /* DevelopmentStopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentStopTests.swift; sourceTree = "<group>"; };
 		B8625FB04B071567FA27F138 /* GroupFilms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupFilms.swift; sourceTree = "<group>"; };
 		B916B1BE5DF2622B4F111C22 /* introduction-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "introduction-license.txt"; sourceTree = "<group>"; };
+		BA75A1FA299BE5140F0D46A6 /* AlbumCopiesOnThePhoneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumCopiesOnThePhoneTests.swift; sourceTree = "<group>"; };
 		BF3F6B22471442DD05AA6210 /* ImmersiaUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ImmersiaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C61639BECD8D97843EB73E1F /* HostingSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostingSessionTests.swift; sourceTree = "<group>"; };
 		C6563D58F3F6D36F70C4DC79 /* StandInCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandInCamera.swift; sourceTree = "<group>"; };
@@ -546,6 +548,7 @@
 		4F1D4C59F0E5AE12A09CBF87 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				BA75A1FA299BE5140F0D46A6 /* AlbumCopiesOnThePhoneTests.swift */,
 				67D90B2F46A58FDEA06A5F1D /* CameraDrawingTests.swift */,
 				A05D480BC6622514495D0C08 /* CaptureControllerIntegrationTests.swift */,
 				7826532AF500E9DB6D0C5391 /* CaptureSidewaysTests.swift */,
@@ -1267,6 +1270,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				23B4AACB35FAFFF829C099EC /* AlbumCopiesOnThePhoneTests.swift in Sources */,
 				9CEFED9774704EBAD43C92CB /* CameraDrawingTests.swift in Sources */,
 				B00F4E9906EA6F3CB5A5AB62 /* CaptureControllerIntegrationTests.swift in Sources */,
 				E686332CC4104A3BA92A3402 /* CaptureSidewaysTests.swift in Sources */,
