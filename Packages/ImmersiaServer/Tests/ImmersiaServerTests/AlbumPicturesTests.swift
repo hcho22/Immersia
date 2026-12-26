@@ -533,8 +533,12 @@ final class AlbumCopiesTests: XCTestCase {
         try lastOpened("wedding", daysAgo: 7.1)
         await copies.keepOnly(eventIDs: ["wedding", "party"]).value
         XCTAssertEqual([files("wedding"), files("party")], [[], ["p1"]])
-        // The iPhone's clock was set back by more than a week.
-        await copies.keepOnly(eventIDs: ["wedding", "party"], now: .now - 7.1 * 86_400).value
+        // Opened just after this began, as another task may do.
+        try lastOpened("party", daysAgo: -30 / 86_400)
+        await copies.keepOnly(eventIDs: ["wedding", "party"]).value
+        XCTAssertEqual(files("party"), ["p1"])
+        // The iPhone's clock was set back a day after the album was opened, which would make the week eight days.
+        await copies.keepOnly(eventIDs: ["wedding", "party"], now: .now - 86_400).value
         XCTAssertEqual(files("party"), [])
     }
 

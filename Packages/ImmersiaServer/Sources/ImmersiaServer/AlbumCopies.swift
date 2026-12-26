@@ -178,9 +178,10 @@ public actor AlbumCopies {
         let kept = hasRoom() ? allowed.withLock { Set($0.map(Self.name)) } : []
         for name in names(in: directory) {
             let folder = directory.appending(path: name, directoryHint: .isDirectory)
-            // An iPhone whose clock was set back would otherwise keep them for as long as it was set back.
-            let isRecent = abs(lastOpened(folder).timeIntervalSince(now)) < Self.lasts
-            if !kept.contains(name) || !isRecent { try? fileManager.removeItem(at: folder) }
+            // An album opened later than now shows that the iPhone's clock was set back, which would lengthen the week. The
+            // minute is for one opened while this waited its turn.
+            let age = now.timeIntervalSince(lastOpened(folder))
+            if !kept.contains(name) || age >= Self.lasts || age < -60 { try? fileManager.removeItem(at: folder) }
         }
         for eventID in listed.keys where !kept.contains(Self.name(eventID)) { listed[eventID] = (.now, []) }
         bytes = nil
