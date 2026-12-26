@@ -707,13 +707,24 @@ final class GroupFilmsRefreshTests: XCTestCase {
         XCTAssertEqual(server.asked.count, 18, "A place that was answered for is not asked about again")
     }
 
+    /// In the order they were joined, whichever was turned away first.
     func testEveryPlaceABusyServerTurnedAwayIsAskedAboutOnceMore() async throws {
         try place(2, withRolls: false)
+        for var place in groupFilms.places {
+            place.isHost = place.eventID == "event-1"
+            groupFilms.adoptForTesting(place)
+        }
         await groupFilms.refresh()
         server.hold { _ in true }
         let both = server.waits(for: 4)
         let pass = Task { await groupFilms.refresh() }
         await fulfillment(of: [both], timeout: 30)
+        server.letGo(failing: .failed("HTTP 429")) { $0.eventID == "event-2" }
+        server.letGo()
+        // A Host's view as a member follows their own, so the first event is turned away after the second.
+        let hosted = server.waits(for: 1)
+        await fulfillment(of: [hosted], timeout: 30)
+        XCTAssertEqual(server.waiting, [Question(path: "joining:memberView", eventID: "event-1")])
         server.letGo(failing: .failed("HTTP 429"))
         let alone = server.waits(for: 1)
         await fulfillment(of: [alone], timeout: 30)
