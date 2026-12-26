@@ -51,6 +51,14 @@ the same durable repository; never interpret an exception as restoring deletion.
 Observation is a test integration boundary, not a generalized task-state API.
 No gate can make native permission, export, capture or physical retention pass.
 
+## Export Proof
+
+An export compares the stored file, then the copy handed to Photos, with the
+SHA-256 on the file's record. For an unedited print or a Movie that is the proof
+of its whole decode, which Development makes before it reveals anything. An
+original and an edited print are decoded whole as well
+(`Evidence/NativeApp/movie-export-121.md`).
+
 ## Affected Checks
 
 ```sh
