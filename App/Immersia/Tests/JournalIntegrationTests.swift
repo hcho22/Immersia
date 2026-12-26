@@ -515,6 +515,79 @@ final class JournalIntegrationTests: XCTestCase {
                        "Every revealed print still undecided, the last one with them")
     }
 
+    /// The Journal lays out every Film at once but loads a developed Film's picture only within one screen of sight, and
+    /// lets it go beyond that, so the circles in sight never wait for the rest (journal-pictures-near-123.md). Counted by
+    /// which masters are read, from the files' access times.
+    func testTheJournalReadsOnlyThePrintsNearTheScreenAndLetsTheRestGo() async throws {
+        // Spotlight leaves a .noindex folder alone, so nothing but the app reads the masters.
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalIntegration-\(UUID()).noindex")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try JournalModel(root: root)
+        await model.recoverAtLaunch()
+        for index in 1...60 { _ = try await developedDisposable(titled: "Synthetic Film \(index)", in: model) }
+        let masters = try model.films.map { try model.repository.revealedAsset(filmID: $0.id, sequenceNumber: 1, kind: .master).url }
+        try forgetReads(of: masters)
+        let window = UIWindow(windowScene: try await hostWindowScene())
+        window.rootViewController = UIHostingController(rootView: JournalView().environment(model))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+
+        // Sixty Films are thirty rows, about 5,800 points; a screen holds at most five rows and the reach is one more.
+        let opened = try await settledReads(of: masters, including: Array(0..<6))
+        XCTAssertTrue(opened.isDisjoint(with: 24..<60), "Prints more than a screen away were read: \(opened.sorted())")
+
+        let list = try XCTUnwrap(views(in: window).compactMap { $0 as? UIScrollView }.max { $0.contentSize.height < $1.contentSize.height })
+        XCTAssertGreaterThan(list.contentSize.height, list.bounds.height * 5)
+        let top = list.contentOffset.y
+        try forgetReads(of: masters)
+        list.contentOffset.y = list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom
+        let atTheEnd = try await settledReads(of: masters, including: Array(54..<60))
+        XCTAssertTrue(atTheEnd.isDisjoint(with: 0..<36), "Prints more than a screen away were read: \(atTheEnd.sorted())")
+
+        try forgetReads(of: masters)
+        list.contentOffset.y = top
+        let back = try await settledReads(of: masters, including: Array(0..<6))
+        XCTAssertTrue(back.isDisjoint(with: 24..<60), "The first Films' pictures were let go, so they alone are read again")
+    }
+
+    /// A picture whose view no longer waits for it is not a failed one: while the picture that replaced it is still on its
+    /// way, the view shows it as loading, never the failure triangle (journal-pictures-near-123.md). The earlier request
+    /// waits its turn behind other prints when Films change, as it does in a Journal of many Films.
+    func testAPictureNoLongerWaitedForNeverShowsAsFailed() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalIntegration-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try JournalModel(root: root)
+        await model.recoverAtLaunch()
+        let film = try await developedDisposable(titled: "Synthetic Film", in: model)
+        let views: [(String, AnyView)] = [("the thumbnail", AnyView(RevealedPhoto(filmID: film.id, sequence: 1))),
+                                          ("the photo view", AnyView(PhotoView(filmID: film.id, sequence: 1)))]
+        for (name, view) in views {
+            let window = UIWindow(windowScene: try await hostWindowScene())
+            defer { window.isHidden = true; window.rootViewController = nil }
+            func isLoading() -> Bool { self.views(in: window).contains { $0 is UIActivityIndicatorView } }
+
+            // The view's request is to wait behind `ahead`, and the one that replaces it behind `between`.
+            let ahead = try await holdPrints(of: film.id, in: model)
+            window.rootViewController = UIHostingController(rootView: view.environment(model))
+            window.makeKeyAndVisible()
+            try await waitUntil { isLoading() }
+            try await Task.sleep(for: .milliseconds(100))
+            let between = try await holdPrints(of: film.id, in: model)
+            XCTAssertTrue(isLoading() && !ahead.isFinished, "\(name): the first request still waits when Films change")
+            model.mediaRevision = UUID()
+            try await waitUntil { ahead.isFinished }
+            var looks = 0
+            while !between.isFinished {
+                try await Task.sleep(for: .milliseconds(20))
+                guard !between.isFinished else { break }
+                XCTAssertTrue(isLoading(), "\(name) shows as failed while its picture is on its way")
+                looks += 1
+            }
+            XCTAssertGreaterThan(looks, 5, name)
+            try await waitUntil { !isLoading() }
+        }
+    }
+
     /// The crop box sits over the print made for the recipe's other edits as they are: its own crop, angle, quarter turns
     /// and vignette, which the box shows itself, change nothing; after Reset or another edit, the earlier print is never
     /// shown under it.
@@ -735,6 +808,78 @@ final class JournalIntegrationTests: XCTestCase {
         XCTAssertEqual(model.films.map(\.id), [kept.id])
         XCTAssertEqual(model.pendingFilms, [kept.id])
         XCTAssertTrue(model.hasPendingSave(kept.id))
+    }
+
+    /// A Disposable Film with one photo, developed by the app's own Development.
+    private func developedDisposable(titled title: String, in model: JournalModel) async throws -> Film {
+        let film = try model.repository.createFilm(camera: CameraCatalog.disposable1990s, title: title, access: .subscription)
+        try model.repository.savePhotoCapture(filmID: film.id, sourceData: try syntheticPhoto())
+        _ = try model.repository.completeEarly(filmID: film.id, confirmedCaptureCount: 1)
+        try await model.develop(film.id)
+        return film
+    }
+
+    private static let longAgo = Date(timeIntervalSince1970: 1_000_000_000)
+
+    /// Sets the files' access times far back; the next read of one sets it to now.
+    private func forgetReads(of files: [URL]) throws {
+        for file in files {
+            var times = [timespec(tv_sec: Int(Self.longAgo.timeIntervalSince1970), tv_nsec: 0), timespec(tv_sec: 0, tv_nsec: Int(UTIME_OMIT))]
+            guard utimensat(AT_FDCWD, file.path, &times, 0) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        }
+    }
+
+    /// The places of the files read since `forgetReads`, once those at `needed` are among them and no more has been read
+    /// for a second.
+    private func settledReads(of files: [URL], including needed: [Int]) async throws -> Set<Int> {
+        func reads() throws -> Set<Int> {
+            Set(try files.indices.filter {
+                var status = stat()
+                guard lstat(files[$0].path, &status) == 0 else { throw CocoaError(.fileReadUnknown) }
+                return status.st_atimespec.tv_sec != Int(Self.longAgo.timeIntervalSince1970)
+            })
+        }
+        try await waitUntil { (try? reads().isSuperset(of: needed)) == true }
+        var last = try reads()
+        while true {
+            try await Task.sleep(for: .seconds(1))
+            let now = try reads()
+            if now == last { return now }
+            last = now
+        }
+    }
+
+    private final class HeldPrints {
+        var isFinished = false
+    }
+
+    /// Asks for enough prints that whatever is asked for once this returns waits behind them for a second or more.
+    private func holdPrints(of filmID: UUID, in model: JournalModel) async throws -> HeldPrints {
+        let held = HeldPrints()
+        let edit = DarkroomRecipe(printExposureStops: 0.5)
+        Task {
+            await withTaskGroup(of: Void.self) { group in
+                for _ in 0..<300 { group.addTask { _ = try? await model.processor.photo(filmID: filmID, sequence: 1, recipe: edit) } }
+            }
+            held.isFinished = true
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        return held
+    }
+
+    private func views(in view: UIView) -> [UIView] {
+        [view] + view.subviews.flatMap { views(in: $0) }
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while !condition() {
+            guard ContinuousClock.now < deadline else {
+                XCTFail("Timed out waiting for the Journal")
+                throw CancellationError()
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
     }
 }
 

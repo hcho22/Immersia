@@ -244,9 +244,17 @@ private struct FilmBubble: View {
 private struct DevelopedFilmItem: View {
     @Environment(JournalModel.self) private var model
     let filmID: UUID
+    /// Whether the Film is in sight or within one screen of it. Only then does it hold its print: the list lays out every
+    /// Film at once, and prints are made one at a time, so asking for all of them would fill the circles in sight last.
+    @State private var isNear = false
 
     var body: some View {
-        if let film = model.film(filmID) { item(film) }
+        if let film = model.film(filmID) {
+            item(film).onGeometryChange(for: Bool.self) { proxy in
+                guard let sight = proxy.bounds(of: .scrollView(axis: .vertical)) else { return true }
+                return sight.insetBy(dx: 0, dy: -sight.height).intersects(CGRect(origin: .zero, size: proxy.size))
+            } action: { isNear = $0 }
+        }
     }
 
     private func item(_ film: Film) -> some View {
@@ -272,7 +280,11 @@ private struct DevelopedFilmItem: View {
     @ViewBuilder private func thumbnail(_ film: Film) -> some View {
         let first = film.captures.first { $0.revealState == .revealed && !$0.isDiscarded }
         if film.camera.medium == .photo, let first, !model.hiddenFilms.contains(film.id) {
-            RevealedPhoto(filmID: film.id, sequence: first.sequenceNumber, fills: true)
+            if isNear {
+                RevealedPhoto(filmID: film.id, sequence: first.sequenceNumber, fills: true)
+            } else {
+                Orbit.surface
+            }
         } else {
             ZStack {
                 Orbit.pressed

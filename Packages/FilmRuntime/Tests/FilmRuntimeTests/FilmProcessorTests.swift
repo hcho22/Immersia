@@ -190,6 +190,39 @@ final class FilmProcessorTests: XCTestCase {
         XCTAssertThrowsError(try repository.writeDevelopedMaster(filmID: film.id, sequenceNumber: 1, data: Data("reroll".utf8)))
     }
 
+    /// A view that has gone no longer waits for its print, so it is not made and the next view's does not wait behind it;
+    /// a Darkroom Save started before its screen closed still finishes (Evidence/NativeApp/journal-pictures-near-123.md).
+    func testAPrintNobodyWaitsForIsNotMadeAndAStartedSaveFinishes() async throws {
+        let root = makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = root.appendingPathComponent("Fixtures")
+        _ = try await RenderFixtureGenerator.writeFixtures(outputDirectory: fixture)
+        let repository = try FilmRepository(rootURL: root)
+        let film = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic")
+        try repository.savePhotoCapture(filmID: film.id,
+                                        sourceData: Data(contentsOf: fixture.appendingPathComponent("synthetic-developed-photo.jpg")))
+        try repository.completeEarly(filmID: film.id)
+        let processor = try FilmProcessor(root: root)
+        try await processor.develop(filmID: film.id)
+
+        let left = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await processor.photo(filmID: film.id, sequence: 1)
+        }
+        do { _ = try await left.value; XCTFail("A print nobody waits for was made") }
+        catch { XCTAssertTrue(error is CancellationError, "\(error)") }
+
+        let edit = DarkroomRecipe(printExposureStops: 0.5)
+        let saving = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await processor.saveRecipe(filmID: film.id, sequence: 1, recipe: edit)
+        }
+        let saved = try await saving.value
+        XCTAssertEqual(try repository.darkroomRecipe(filmID: film.id, sequence: 1), edit)
+        let shown = try await processor.photo(filmID: film.id, sequence: 1)
+        XCTAssertEqual(shown, saved)
+    }
+
     func testInstantWaitsForVerifiedPrintAndNeverRerendersEarlierPrints() async throws {
         let root = makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }
