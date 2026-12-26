@@ -522,6 +522,22 @@ final class GroupFilmsRefreshTests: XCTestCase {
         XCTAssertEqual(waiting.count, 1)
     }
 
+    func testLeavingAndANewGuestNameAreNotUndoneByAViewAskedForBefore() async throws {
+        try place(2, withRolls: false)
+        await groupFilms.refresh()
+        server.hold { $0.path == "joining:memberView" }
+        let views = server.waits(for: 2)
+        let pass = Task { await groupFilms.refresh() }
+        await fulfillment(of: [views], timeout: 30)
+        await groupFilms.leave("event-1")
+        let named = await groupFilms.setGuestName("event-2", "Joanna")
+        XCTAssertTrue(named)
+        server.letGo()
+        await pass.value
+        XCTAssertEqual(groupFilms.place("event-1")?.place, .left)
+        XCTAssertEqual(groupFilms.place("event-2")?.guestName, "Joanna")
+    }
+
     func testTheHostsOwnViewHasTheLastWordOnTheirEvent() async throws {
         try hostOnePlace()
         server.hold { $0.path == "joining:memberView" }

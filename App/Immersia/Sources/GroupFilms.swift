@@ -426,14 +426,21 @@ final class GroupFilms {
     func leave(_ eventID: String) async {
         guard let place = place(eventID) else { return }
         let left = await run { try await self.server.leave(eventID: eventID, as: try self.caller(for: place)) }
-        if left { update(eventID) { $0.place = .left } }
+        if left { ownChange(eventID) { $0.place = .left } }
     }
 
     func setGuestName(_ eventID: String, _ name: String) async -> Bool {
         guard let place = place(eventID) else { return false }
         let done = await run { try await self.server.setGuestName(eventID: eventID, name: name, as: try self.caller(for: place)) }
-        if done { update(eventID) { $0.guestName = name.trimmingCharacters(in: .whitespacesAndNewlines) } }
+        if done { ownChange(eventID) { $0.guestName = name.trimmingCharacters(in: .whitespacesAndNewlines) } }
         return done
+    }
+
+    /// A change the person made and the server has taken: a member's view asked for before it knows nothing of it.
+    private func ownChange(_ eventID: String, _ change: (inout LocalPlace) -> Void) {
+        asks += 1
+        newsFrom[eventID] = asks
+        update(eventID, change)
     }
 
     /// Withdraw Before Reveal (V2-FR-50): every picture of the guest's goes for good. What waits on this phone, and its
