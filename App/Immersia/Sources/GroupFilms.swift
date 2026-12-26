@@ -249,16 +249,16 @@ final class GroupFilms {
     /// Asks for the Host's view of an event they host. Returns why the server did not answer, or nil where it did.
     @discardableResult
     func refreshHostView(_ eventID: String) async -> ServerError? {
-        guard place(eventID)?.isHost == true else { return nil }
+        guard let place = place(eventID), place.isHost else { return nil }
         asks += 1
         let ask = asks
         do {
             let view = try await server.hostView(eventID: eventID)
-            guard ask > hostViewFrom[eventID, default: 0] else { return nil }
+            guard ask > hostViewFrom[eventID, default: 0], isHeld(place) else { return nil }
             hostViewFrom[eventID] = ask
             hostViews[eventID] = view
             update(eventID) {
-                $0.summary = view.summary
+                if ask > newsFrom[eventID, default: 0] { $0.summary = view.summary }
                 $0.joinCode = view.joinCode
                 $0.joinCodeGeneration = view.joinCodeGeneration
             }
@@ -580,7 +580,7 @@ final class GroupFilms {
         let pass = Pass()
         self.pass = pass
         await recovering?.value
-        await sync(visiblePlaces.map(\.eventID), in: pass)
+        await sync(places.filter { $0.asGuest || hosting.isSignedIn }.map(\.eventID), in: pass)
         if self.pass === pass, hosting.isSignedIn { await adoptAccountPlaces(in: pass) }
         guard self.pass === pass else { return }
         // Last, so a removal is acted on and a withdrawal told before any of the place's pictures is developed or sent.
@@ -671,13 +671,15 @@ final class GroupFilms {
         guard let place = place(eventID), let caller = try? caller(for: place) else { return nil }
         asks += 1
         var ask = asks
-        // The member's view is asked for beside the standing, which saves a round trip, but the standing is acted on
-        // first, and returning before the view is used cancels it. It is asked for afterwards where a withdrawal is still
-        // to be told, or a guest session to be started that is not on its way.
-        let together = if together, place.place == .joined || place.place == .left, place.pendingWithdrawal == nil {
+        // A Host's own view, or anyone else's view as a member, is asked for beside the standing, which saves a round trip,
+        // but after it where a withdrawal is still to be told, or a guest session to be started that is not on its way. The
+        // standing is acted on before a member's view, and returning before that is used cancels it.
+        let together = together && place.pendingWithdrawal == nil
+        async let hosted = together && place.isHost ? refreshHostView(eventID) : nil
+        let asksAsMember = if together, !place.isHost, place.place == .joined || place.place == .left {
             if session != nil { true } else { await server.canAskAsMember(eventID: eventID, as: caller) }
         } else { false }
-        async let early = together ? memberView(eventID, as: caller, after: session) : nil
+        async let early = asksAsMember ? memberView(eventID, as: caller, after: session) : nil
         // A place whose standing has no answer, or says it is over, is waited for no longer than its standing.
         defer { session?.cancel() }
         let standing: EventStanding
@@ -706,10 +708,12 @@ final class GroupFilms {
         if let error = await session?.value { return error }
         var unanswered = await tellWithdrawal(eventID)
         if unanswered?.isAnswer == true { unanswered = nil }
+        // Before the view as a member is asked for, whose word on the event is then the newer one.
+        if place.isHost, let error = together ? await hosted : await refreshHostView(eventID) { unanswered = error }
         var view: MemberView?
         if standing.place == .joined || standing.place == .left {
             do {
-                if together {
+                if asksAsMember {
                     view = try await early
                 } else {
                     // The session first: the view is as new as its own question.
@@ -727,7 +731,7 @@ final class GroupFilms {
         if let view, ask > newsFrom[eventID, default: 0] {
             newsFrom[eventID] = ask
             update(eventID) {
-                $0.summary = view.event
+                if ask > hostViewFrom[eventID, default: 0] { $0.summary = view.event }
                 $0.place = view.status
                 $0.guestName = view.guestName
             }
@@ -740,8 +744,6 @@ final class GroupFilms {
                 }
             }
         }
-        // Asked for after the member's view, whose word on the event is by now the older one.
-        if place.isHost, let error = await refreshHostView(eventID) { unanswered = error }
         guard let view else {
             if !place.isHost, standing.place == .none, !place.asGuest {
                 places.removeAll { $0.eventID == eventID }

@@ -321,7 +321,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         }
     }
 
-    /// An event numbered by its id, a higher number opened later.
+    /// An event numbered by its id, a higher number joined and opened later.
     nonisolated private static func summary(_ eventID: String, title: String) -> JSONValue {
         let now = Date.now.timeIntervalSince1970 * 1000
         return ["eventId": .string(eventID), "title": .string(title), "hostName": "Maya", "hostLeft": false, "camera": "disposable",
@@ -360,7 +360,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         try? FileManager.default.removeItem(at: base)
     }
 
-    /// Places a guest joined, the last one opened most recently, each with its Roll's Film unless the test needs none.
+    /// Places a guest joined, one after another, each with its Roll's Film unless the test needs none.
     private func place(_ count: Int, withRolls: Bool = true, asGuest guest: String? = nil) throws {
         for number in 1...count {
             let eventID = "event-\(number)"
@@ -402,30 +402,34 @@ final class GroupFilmsRefreshTests: XCTestCase {
         return eventID
     }
 
-    private func oweAWithdrawal(_ eventID: String, through exposure: Int = 1) throws {
-        var withdrawn = try XCTUnwrap(groupFilms.place(eventID))
-        withdrawn.pendingWithdrawal = exposure
-        groupFilms.adoptForTesting(withdrawn)
+    private func oweAWithdrawal(_ eventID: String, through exposure: Int = 1) {
+        XCTAssertNotNil(groupFilms.place(eventID))
+        // Each place anew, since one taken in alone would become the last that was joined.
+        for var place in groupFilms.places {
+            if place.eventID == eventID { place.pendingWithdrawal = exposure }
+            groupFilms.adoptForTesting(place)
+        }
     }
 
     /// A picture taken after a withdrawal the server is still owed.
     private func queueAPictureAfterAWithdrawal(_ eventID: String) async throws {
-        try oweAWithdrawal(eventID)
+        oweAWithdrawal(eventID)
         try await groupFilms.queue.enqueue(eventID: eventID, exposureNumber: 2, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
     }
 
-    func testTenPlacesAreAskedAboutInTwoRoundTripsTheNewestFirst() async throws {
+    /// In the order they were joined, as one after another, so none is asked about later than before.
+    func testTenPlacesAreAskedAboutInTwoRoundTripsInTheOrderTheyWereJoined() async throws {
         try place(10)
         await groupFilms.refresh()
         server.hold { _ in true }
         let first = server.waits(for: 10)
         let pass = Task { await groupFilms.refresh() }
         await fulfillment(of: [first], timeout: 30)
-        XCTAssertEqual(server.waiting, questions(6...10), "Five places at once, both questions of each, and no sixth")
+        XCTAssertEqual(server.waiting, questions(1...5), "Five places at once, both questions of each, and no sixth")
         server.letGo()
         let second = server.waits(for: 10)
         await fulfillment(of: [second], timeout: 30)
-        XCTAssertEqual(server.waiting, questions(1...5))
+        XCTAssertEqual(server.waiting, questions(6...10))
         server.letGo()
         await pass.value
         XCTAssertEqual(server.asked.count, 20, "The same two questions a place as one after another")
@@ -497,7 +501,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         // Nothing tells when the upload has met the withdrawal on its way. One that has not by now passes without showing
         // anything, and never fails.
         await fulfillment(of: [second], timeout: 0.2)
-        try oweAWithdrawal("event-1", through: 2)
+        oweAWithdrawal("event-1", through: 2)
         server.letGo()
         let last = server.waits(for: 1)
         await fulfillment(of: [last], timeout: 30)
@@ -576,16 +580,62 @@ final class GroupFilmsRefreshTests: XCTestCase {
         XCTAssertEqual(groupFilms.place("event-2")?.guestName, "Joanna")
     }
 
-    func testTheHostsOwnViewHasTheLastWordOnTheirEvent() async throws {
+    /// The Host's view is there while the one as a member is still on its way, and the one asked for last has the last word.
+    func testAHostHasTheirOwnViewFirstAndEndsWithTheNewerOne() async throws {
         try hostOnePlace()
-        server.hold { $0.path == "joining:memberView" }
-        let view = server.waits(for: 1)
+        server.hold { _ in true }
+        let first = server.waits(for: 2)
         let sync = Task { await groupFilms.sync("event-1") }
-        await fulfillment(of: [view], timeout: 30)
-        server.know("newer news")
+        await fulfillment(of: [first], timeout: 30)
+        XCTAssertEqual(server.waiting, Set(["joining:standing", "hosting:view"].map { Question(path: $0, eventID: "event-1") }), "Both at once")
+        server.know("Newer news")
+        server.letGo()
+        let last = server.waits(for: 1)
+        await fulfillment(of: [last], timeout: 30)
+        XCTAssertEqual(server.waiting, [Question(path: "joining:memberView", eventID: "event-1")])
+        XCTAssertEqual(groupFilms.place("event-1")?.summary.title, "The Host's News")
         server.letGo()
         _ = await sync.value
-        XCTAssertEqual(groupFilms.place("event-1")?.summary.title, "The Host's newer news")
+        XCTAssertEqual(groupFilms.place("event-1")?.summary.title, "Newer news of event-1")
+    }
+
+    /// The Host changed their event while a view as a member was still on its way, and then the other way round.
+    func testAViewAskedForEarlierNeverReplacesTheNewerOneOfTheOtherKind() async throws {
+        try hostOnePlace()
+        server.hold { $0.path == "joining:memberView" }
+        let member = server.waits(for: 1)
+        let sync = Task { await groupFilms.sync("event-1") }
+        await fulfillment(of: [member], timeout: 30)
+        server.know("Newer news")
+        await groupFilms.refreshHostView("event-1")
+        server.letGo()
+        _ = await sync.value
+        XCTAssertEqual(groupFilms.place("event-1")?.summary.title, "The Host's Newer news")
+
+        server.hold { $0.path == "hosting:view" }
+        let host = server.waits(for: 1)
+        let earlier = Task { await groupFilms.refreshHostView("event-1") }
+        await fulfillment(of: [host], timeout: 30)
+        server.hold { _ in false }
+        server.fail { $0.path == "hosting:view" ? .unreachable : nil }
+        server.know("Newest news")
+        await groupFilms.sync("event-1")
+        server.letGo()
+        _ = await earlier.value
+        XCTAssertEqual(groupFilms.place("event-1")?.summary.title, "Newest news of event-1")
+    }
+
+    func testAHostsViewLeavesThePlaceOfWhoeverHoldsItMeanwhileAlone() async throws {
+        try hostOnePlace()
+        server.hold { _ in true }
+        let view = server.waits(for: 1)
+        let asking = Task { await groupFilms.refreshHostView("event-1") }
+        await fulfillment(of: [view], timeout: 30)
+        try place(1, withRolls: false, asGuest: "someone-new")
+        server.letGo()
+        _ = await asking.value
+        XCTAssertEqual(groupFilms.place("event-1")?.summary.title, "Before")
+        XCTAssertNil(groupFilms.hostViews["event-1"])
     }
 
     func testAViewTheHostAskedForEarlierNeverReplacesANewerOne() async throws {
@@ -632,8 +682,8 @@ final class GroupFilmsRefreshTests: XCTestCase {
         var alone: [String] = []
         for together in [false, true, false, true, true, true, true] { alone.append(try await answerNextPlace(together: together)) }
         await pass.value
-        XCTAssertEqual(alone.prefix(2), ["event-2", "event-1"], "Those not asked about yet, the newest first")
-        XCTAssertEqual(Set(alone.dropFirst(2)), Set((3...7).map { "event-\($0)" }), "Then those the server did not answer for")
+        XCTAssertEqual(alone.prefix(2), ["event-6", "event-7"], "Those not asked about yet")
+        XCTAssertEqual(Set(alone.dropFirst(2)), Set((1...5).map { "event-\($0)" }), "Then those the server did not answer for")
         XCTAssertEqual(Set(groupFilms.places.map(\.summary.title)), Set((1...7).map { "News of event-\($0)" }))
         XCTAssertEqual(server.asked.count, 24)
     }
@@ -646,14 +696,14 @@ final class GroupFilmsRefreshTests: XCTestCase {
         let five = server.waits(for: 10)
         let pass = Task { await groupFilms.refresh() }
         await fulfillment(of: [five], timeout: 30)
-        server.letGo { !["event-5", "event-7"].contains($0.eventID) }
+        server.letGo { !["event-1", "event-3"].contains($0.eventID) }
         let rest = server.waits(for: 8)
         await fulfillment(of: [rest], timeout: 30)
-        server.letGo(failing: .failed("HTTP 429")) { ["event-5", "event-7"].contains($0.eventID) }
+        server.letGo(failing: .failed("HTTP 429")) { ["event-1", "event-3"].contains($0.eventID) }
         server.letGo()
         let alone = [try await answerNextPlace(together: false), try await answerNextPlace(together: true)]
         await pass.value
-        XCTAssertEqual(Set(alone), ["event-5", "event-7"])
+        XCTAssertEqual(Set(alone), ["event-1", "event-3"])
         XCTAssertEqual(server.asked.count, 18, "A place that was answered for is not asked about again")
     }
 
@@ -685,14 +735,13 @@ final class GroupFilmsRefreshTests: XCTestCase {
             for error in [ServerError.unreachable, .failed("HTTP 429"), .refused(.unauthenticated)] {
                 try startAfresh()
                 try place(2, withRolls: false)
-                var hosted = try XCTUnwrap(groupFilms.place("event-2"))
-                hosted.isHost = true
-                groupFilms.adoptForTesting(hosted)
+                var asked = try XCTUnwrap(groupFilms.place("event-2"))
+                asked.isHost = path == "hosting:view"
+                groupFilms.adoptForTesting(asked)
                 await groupFilms.refresh()
                 // The two asked for together are both held, so neither is asked for only after the hold has changed.
-                let isAlone = path == "hosting:view"
-                server.hold { $0.eventID == "event-2" && ($0.path == "hosting:view") == isAlone }
-                let first = server.waits(for: isAlone ? 1 : 2)
+                server.hold { $0.eventID == "event-2" }
+                let first = server.waits(for: 2)
                 let pass = Task { await groupFilms.refresh() }
                 await fulfillment(of: [first], timeout: 30)
                 server.hold { $0 == standing }
@@ -714,10 +763,10 @@ final class GroupFilmsRefreshTests: XCTestCase {
         let five = server.waits(for: 10)
         let pass = Task { await groupFilms.refresh() }
         await fulfillment(of: [five], timeout: 30)
-        server.letGo(failing: .refused(.notAMember)) { $0.eventID == "event-6" }
+        server.letGo(failing: .refused(.notAMember)) { $0.eventID == "event-1" }
         let next = server.waits(for: 10)
         await fulfillment(of: [next], timeout: 30)
-        XCTAssertEqual(server.waiting, questions(1...5))
+        XCTAssertEqual(server.waiting, questions(2...6))
         server.letGo()
         await pass.value
         XCTAssertEqual(server.asked.count, 12)
@@ -729,13 +778,13 @@ final class GroupFilmsRefreshTests: XCTestCase {
     /// withdrawal is still to be started.
     func testASilentNetworkIsWaitedForNoOftenerThanThereArePlaces() async throws {
         for count in [1, 2, 3, 7] {
-            let all = (1...count).reversed().map { "event-\($0)" }, together = all.prefix(5)
+            let all = (1...count).map { "event-\($0)" }, together = all.prefix(5)
             for isReturn in [true, false] {
                 try startAfresh()
                 try place(count, withRolls: false)
                 if isReturn { await groupFilms.refresh() }
                 let last = together.last!
-                if !isReturn { try oweAWithdrawal(last) }
+                if !isReturn { oweAWithdrawal(last) }
                 server.hold { isReturn || $0.path != "guests:startSession" || $0.eventID == last }
                 let silent = server.waits(for: 2 * together.count)
                 let pass = Task { await groupFilms.refresh() }
@@ -780,11 +829,11 @@ final class GroupFilmsRefreshTests: XCTestCase {
         let first = server.waits(for: 2)
         let pass = Task { await groupFilms.refresh() }
         await fulfillment(of: [first], timeout: 30)
-        XCTAssertEqual(server.waiting, Set(paths.prefix(2).map { Question(path: $0, eventID: "event-2") }), "Both at once")
+        XCTAssertEqual(server.waiting, Set(paths.prefix(2).map { Question(path: $0, eventID: "event-1") }), "Both at once")
         server.hold { _ in false }
         server.letGo(failing: .unreachable) { $0.path == "joining:standing" }
         await pass.value
-        XCTAssertEqual(server.asked, [1, 2].flatMap { number in paths.map { Question(path: $0, eventID: "event-\(number)") } })
+        XCTAssertEqual(server.asked, [2, 1].flatMap { number in paths.map { Question(path: $0, eventID: "event-\(number)") } })
     }
 
     /// Convex refused some of eight sessions started at once for one guest.
@@ -792,7 +841,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         try place(7, withRolls: false)
         server.hold { $0.path == "guests:startSession" }
         let pass = Task { await groupFilms.refresh() }
-        for number in (1...7).reversed() {
+        for number in 1...7 {
             let next = server.waits(for: 1)
             await fulfillment(of: [next], timeout: 30)
             XCTAssertEqual(server.waiting, [Question(path: "guests:startSession", eventID: "event-\(number)")])
@@ -816,7 +865,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         let last = server.waits(for: 4)
         await fulfillment(of: [last], timeout: 30)
         await pass.value
-        XCTAssertEqual(server.waiting, questions(1...2))
+        XCTAssertEqual(server.waiting, questions(6...7))
         XCTAssertEqual(server.asked.count, 24, "The pass from before asks about no further place")
     }
 
