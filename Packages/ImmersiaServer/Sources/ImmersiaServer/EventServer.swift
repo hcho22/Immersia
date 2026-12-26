@@ -24,18 +24,9 @@ public actor GuestSessions {
         return held.token
     }
 
-    /// A current token for the event, from the cache or a new session, which waits its turn where the caller has a line.
-    public func token(eventID: String, identity: GuestIdentity, in line: SessionLine? = nil) async throws(ServerError) -> String {
+    /// A current token for the event, from the cache or a new session.
+    public func token(eventID: String, identity: GuestIdentity) async throws(ServerError) -> String {
         if let held = held(eventID) { return held }
-        guard let line else { return try await start(eventID: eventID, identity: identity) }
-        return try await line.next {
-            // One may have started outside the line meanwhile.
-            if let held = await self.held(eventID) { return .success(held) }
-            do throws(ServerError) { return .success(try await self.start(eventID: eventID, identity: identity)) } catch { return .failure(error) }
-        }.get()
-    }
-
-    private func start(eventID: String, identity: GuestIdentity) async throws(ServerError) -> String {
         let reply = try await functions.call(.mutation, "guests:startSession", [
             "publicId": .string(identity.publicId), "secret": .string(identity.secret), "eventId": .string(eventID),
         ])
@@ -56,41 +47,16 @@ public actor GuestSessions {
     }
 }
 
-/// A line in which guest sessions start one at a time. Each start reads all of its guest identity's sessions on the server,
-/// so many side by side conflict there and some fail. Only a caller with many places to ask about has a line, one of its
-/// own, so a session someone waits for on the screen never stands behind them.
-public actor SessionLine {
-    private var latest: Task<Result<String, ServerError>, Never>?
-
-    func next(_ start: @escaping @Sendable () async -> Result<String, ServerError>) async -> Result<String, ServerError> {
-        let before = latest
-        let turn = Task {
-            _ = await before?.value
-            return await start()
-        }
-        latest = turn
-        return await turn.value
-    }
-}
-
 /// Group Films on the server (v2 PRD sections 5.2 to 5.9): the Host's functions, joining, the member's view and actions,
 /// the album, reports, claiming and deleting the guest identity. Every call is checked again on the server; the app only
 /// shows what the server allows.
 public struct EventServer: Sendable {
     private let functions: any ServerFunctions
     public let sessions: GuestSessions
-    private var line: SessionLine?
 
     public init(functions: any ServerFunctions, sessions: GuestSessions? = nil) {
         self.functions = functions
         self.sessions = sessions ?? GuestSessions(functions: functions)
-    }
-
-    /// The same server and sessions for a caller that asks about many places side by side.
-    public func startingSessionsInTurn() -> EventServer {
-        var server = self
-        server.line = SessionLine()
-        return server
     }
 
     // MARK: The Host
@@ -263,10 +229,10 @@ public struct EventServer: Sendable {
         try await asMember(.action, "reads:album", eventID: eventID, caller: caller).decoded()
     }
 
-    /// The guest's token for an event, for the upload path and before a call whose place in an order matters.
+    /// The guest's token for an event, for the upload path and to start its session before a call that needs one.
     public func guestToken(eventID: String, as caller: EventCaller) async throws(ServerError) -> String? {
         guard case .guest(let identity) = caller else { return nil }
-        return try await sessions.token(eventID: eventID, identity: identity, in: line)
+        return try await sessions.token(eventID: eventID, identity: identity)
     }
 
     /// Whether the caller can ask as a member at once, with no guest session to start first.
@@ -306,13 +272,13 @@ public struct EventServer: Sendable {
         var args = extra
         args["eventId"] = .string(eventID)
         guard case .guest(let identity) = caller else { return try await functions.call(kind, path, args) }
-        let token = try await sessions.token(eventID: eventID, identity: identity, in: line)
+        let token = try await sessions.token(eventID: eventID, identity: identity)
         args["guestToken"] = .string(token)
         do {
             return try await functions.call(kind, path, args)
         } catch .refused(.guestTokenRefused) {
             await sessions.forget(token, eventID: eventID)
-            args["guestToken"] = .string(try await sessions.token(eventID: eventID, identity: identity, in: line))
+            args["guestToken"] = .string(try await sessions.token(eventID: eventID, identity: identity))
             return try await functions.call(kind, path, args)
         }
     }
