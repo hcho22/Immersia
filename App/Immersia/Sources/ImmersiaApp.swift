@@ -101,6 +101,9 @@ final class JournalLauncher {
             decide(opened)
             model = opened
             failure = nil
+            #if DEBUG
+            await DebugLoadedFilm.load(into: opened, defaults: .standard)
+            #endif
         } catch {
             failure = JournalUnavailableView.message
             failureDetail = FailureCopy.systemDetail(for: error)

@@ -303,6 +303,35 @@ extension XCTestCase {
         XCTAssertTrue(row.isGone(within: 10))
     }
 
+    /// Launches the app with one new Film in the Camera `id` in its Journal, answers the Camera request that loading it
+    /// makes, opens the Film's screen and returns the Film's title. The app loads the Film itself (`DebugLoadedFilm`), for
+    /// a test whose subject comes after Load Film: by hand, through the catalog and the Load screen, it took 10 to 21 s on
+    /// CI and 36 to 67 s at the largest text size (Evidence/NativeApp/films-loaded-at-launch-117.md).
+    func launchWithLoadedFilm(_ app: XCUIApplication, camera id: String) -> String {
+        app.launchArguments += ["-ImmersiaDebugLoadedFilm", id]
+        app.resetAuthorizationStatus(for: .camera)
+        let request = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        let film = app.buttons.matching(identifier: "journal-film").firstMatch
+        let answered = { XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in request.exists || film.exists }, object: nil) }
+        app.launch()
+        XCTAssertEqual(XCTWaiter().wait(for: [answered()], timeout: 30), .completed, "The launch loads a Film")
+        // The new Film shows only after its request is answered, so one that shows already was left by an earlier test and
+        // kept the app from loading another.
+        if film.exists {
+            launchWithEmptyJournal(app)
+            app.terminate()
+            app.launch()
+        }
+        XCTAssertTrue(request.exists(within: 30), "Loading a Film asks for Camera access")
+        XCTAssertTrue(request.label.localizedCaseInsensitiveContains("Camera"), request.label)
+        request.buttons["Allow"].firstMatch.tap()
+        XCTAssertTrue(film.exists(within: 10), "The Film is in the Journal")
+        tapWhole(app, film)
+        XCTAssertTrue(app.buttons["Open Camera"].waitForExistence(timeout: 10), "The Film's screen offers Open Camera")
+        XCTAssertTrue(film.isGone(within: 5), "The Journal is covered")
+        return app.navigationBars.firstMatch.identifier
+    }
+
     /// Launches the app on an empty Journal, deleting every Film an earlier test left. A test deletes the Films it
     /// loaded in a `defer`, which never runs when the test is stopped at its time allowance: the runner is ended
     /// mid-test, and on 2026-10-14 the Disposable Film of a Low Storage test stopped that way sat in the Journal of

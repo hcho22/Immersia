@@ -28,7 +28,8 @@ for configuration in Debug Release; do
     if ! grep -rqaF SubscriptionController "$bundle"; then
         echo "$configuration bundle lacks SubscriptionController; the search cannot be trusted" >&2; exit 1
     fi
-    for marker in TestingUnlock ImmersiaDebugTestingUnlock "Testing unlock" DebugFreeSpace ImmersiaDebugFreeSpace \
+    for marker in TestingUnlock ImmersiaDebugTestingUnlock "Testing unlock" DebugLoadedFilm ImmersiaDebugLoadedFilm \
+        DebugFreeSpace ImmersiaDebugFreeSpace \
         DevelopedPreviews PreviewDevelopment ImmersiaDebugDevelopedPreview "Develop at once" "Debug preview" \
         develop-at-once-notice PhotoViewProbe DebugHosting ImmersiaDebugHosting ServerChecksView "Server checks" \
         DebugGroupFilms DebugEventBackend ImmersiaDebugGroupFilm ImmersiaDebugJoinLink \
