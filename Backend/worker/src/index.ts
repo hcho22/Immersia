@@ -16,7 +16,7 @@
 // on, and which alone signs a read address. So switching the album off stops the next picture, and a bug here cannot
 // read a sealed picture. Every value that names the operator's services is configuration (wrangler.jsonc), never in
 // the repository.
-import { deviceFor } from "./device";
+import { deviceFor, isWebKit } from "./device";
 import {
   type AlbumEntry,
   type AlbumPart,
@@ -173,14 +173,21 @@ function fileName(entry: Stored, count: number): string {
   return `${String(entry.number).padStart(width, "0")}.${extension(entry.contentType)}`;
 }
 
+// A stored picture never takes other files (reserveUpload in convex/pictures.ts), so its id alone names its bytes.
+function pictureTag(pictureId: string): string {
+  return `"${pictureId}"`;
+}
+
 // One picture's bytes, through a read address the server signed for this request alone. The address never leaves the
-// Worker.
-async function pictureBytes(env: Env, fetcher: Fetch, code: string, pictureId: string, copy: "view" | "full") {
+// Worker. The tag a browser holds is compared only after the grant, so a switched-off album or a removed picture is
+// refused whatever the browser kept.
+async function pictureBytes(env: Env, fetcher: Fetch, code: string, pictureId: string, copy: "view" | "full", heldTag?: string) {
   const grant = await askConvex(env, fetcher, "/web/picture", { code, pictureId, copy });
   if (grant === null) return { status: 503 as const };
   if (!grant.ok) return { status: 404 as const };
   const granted = (await grant.json()) as { granted: boolean; url?: string; contentType?: string; size?: number };
   if (!granted.granted || !granted.url) return { status: 404 as const };
+  if (heldTag === pictureTag(pictureId)) return { status: 304 as const };
   let stored: Response;
   try {
     stored = await fetcher(granted.url);
@@ -222,12 +229,28 @@ async function handle(request: Request, env: Env, fetcher: Fetch): Promise<Respo
 
   // A picture's bytes.
   if (parts.length === 5 && parts[2] === "p" && PICTURE_ID.test(parts[3]!) && (parts[4] === "view" || parts[4] === "full")) {
-    const picture = await pictureBytes(env, fetcher, code, parts[3]!, parts[4]);
+    // The browser may keep a viewing copy that a page shows, and asks here each time before it shows it again. It keeps
+    // none opened by its own address: Chrome's Back shows a kept one without asking, also after the album is switched
+    // off. Vary keeps the two apart, so a copy kept for a page never answers for the address.
+    //
+    // no-cache alone does not hold on a page reached by going back: there Chrome and Firefox show every kept picture the
+    // viewer scrolls to unasked, for as long as the page is open. `Vary: *` makes them ask. WebKit asks without it, and
+    // with it would never offer the copy it kept.
+    const inPage = parts[4] === "view" && request.headers.get("sec-fetch-dest") === "image";
+    const keeping: Record<string, string> = {
+      "cache-control": inPage ? "private, no-cache" : "private, no-store",
+      ...(inPage ? { etag: pictureTag(parts[3]!) } : {}),
+      vary: inPage && !isWebKit(request.headers.get("user-agent")) ? "*" : "sec-fetch-dest",
+    };
+    // A proxy that compresses an answer marks its tag as weak.
+    const heldTag = inPage ? request.headers.get("if-none-match")?.replace(/^W\//, "") : undefined;
+    const picture = await pictureBytes(env, fetcher, code, parts[3]!, parts[4], heldTag);
+    if (picture.status === 304) return new Response(null, { status: 304, headers: keeping });
     if (picture.status !== 200) return new Response(picture.status === 503 ? UNREACHABLE : NOT_SHARED, { status: picture.status, headers: { "cache-control": "no-store" } });
     const headers = new Headers({
       "content-type": picture.contentType,
       "content-length": String(picture.size),
-      "cache-control": "private, no-store",
+      ...keeping,
       "referrer-policy": "no-referrer",
       "x-robots-tag": "noindex, nofollow",
       "x-content-type-options": "nosniff",
