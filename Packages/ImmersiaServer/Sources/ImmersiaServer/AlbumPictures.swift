@@ -91,10 +91,11 @@ public final class AlbumPictures {
             Task { try? await address(of: pictureID) }
             return image
         }
+        var cutShort = 0
         while !Task.isCancelled {
             do {
                 guard try await address(of: pictureID) != nil else { return nil }
-                if let image = await kept(pictureID, covering: side) { return image }
+                if isFresh, let image = await kept(pictureID, covering: side) { return image }
                 guard let copy = try await download(pictureID, inLine: side != nil) else { return nil }
                 guard let image = await Self.decode(covering: side, { copy.data }) else { return nil }
                 if copy.isWhole, await !copies.keep(copy.data, of: pictureID, eventID: eventID) {
@@ -103,6 +104,9 @@ public final class AlbumPictures {
                 hold(image, of: pictureID, covering: side)
                 return image
             } catch {
+                // What cuts a picture short each time would have the page download it for as long as it is open.
+                if error is CutShort { cutShort += 1 }
+                if cutShort == 3 { return nil }
                 try? await Task.sleep(for: pause)
             }
         }
@@ -128,6 +132,9 @@ public final class AlbumPictures {
 
     // MARK: Downloading
 
+    /// The server said how long a picture is, and the connection ended in good order before all of it had come.
+    private struct CutShort: Error {}
+
     /// The picture's bytes, and whether the server said how long they are and all of them came: ImageIO draws half a JPEG
     /// without a word, so nothing else tells. Nil when the server refuses the picture; throws when the connection fails.
     ///
@@ -147,7 +154,7 @@ public final class AlbumPictures {
             if status >= 500 { throw URLError(.badServerResponse) }
             guard status == 200 else { return nil }
             let length = response.expectedContentLength
-            if length >= 0, length != data.count { throw URLError(.networkConnectionLost) }
+            if length >= 0, length != data.count { throw CutShort() }
             return (data, length >= 0)
         }
         return nil
@@ -156,7 +163,8 @@ public final class AlbumPictures {
     private var isFresh: Bool { asked.map { $0.duration(to: now()) < Self.replyLasts } ?? false }
 
     /// The picture's address in a fresh reply, asked for first where the newest has run out or its address was refused;
-    /// nil when there is none. Throws when the server could not be reached.
+    /// nil when there is none. An address of a reply that took too long is given all the same, once, since it may have a
+    /// few seconds left. Throws when the server could not be reached.
     @discardableResult
     private func address(of pictureID: String, after refused: URL? = nil) async throws -> URL? {
         if !isFresh || (refused != nil && listed[pictureID]?.viewUrl == refused), !arrivedTooLate {
@@ -175,7 +183,7 @@ public final class AlbumPictures {
                 return nil
             }
         }
-        guard isFresh, let url = listed[pictureID]?.viewUrl, url != refused else { return nil }
+        guard isFresh || arrivedTooLate, let url = listed[pictureID]?.viewUrl, url != refused else { return nil }
         return url
     }
 

@@ -178,6 +178,15 @@ final class AlbumPicturesTests: XCTestCase {
         XCTAssertEqual(albumsAsked, 1)
     }
 
+    /// The server signs an address for 60 seconds, so one that came after 57 may still begin a download.
+    func testAReplyThatTookNearlyAsLongAsItsAddressesLastIsUsed() async throws {
+        replyTakes = .seconds(57)
+        let page = try await page(of: 50)
+        let came = await cells(1...8, of: page)
+        XCTAssertEqual(came, 8)
+        XCTAssertEqual(albumsAsked, 1)
+    }
+
     // MARK: A connection that drops
 
     func testPicturesComeOnceTheConnectionIsBackWithNothingTapped() async throws {
@@ -209,6 +218,15 @@ final class AlbumPicturesTests: XCTestCase {
         let image = await page.image(of: "p1")
         XCTAssertNotNil(image)
         XCTAssertNil(kept("p1"), "nothing tells whether all of it came")
+    }
+
+    /// What cuts it short each time would otherwise use up the person's data for as long as the page is open.
+    func testAPictureCutShortEachTimeIsGivenUp() async throws {
+        let page = try await page(of: 1)
+        PictureBucket.change { $0.cutShort = .max }
+        let came = await cells(1...1, of: page)
+        XCTAssertEqual(came, 0)
+        XCTAssertEqual(PictureBucket.asked.count, 3)
     }
 
     /// ImageIO draws a damaged JPEG without an error, so the person would see the damage and not the picture.
