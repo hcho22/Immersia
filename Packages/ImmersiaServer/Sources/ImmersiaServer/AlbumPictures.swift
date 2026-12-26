@@ -8,12 +8,14 @@ import Observation
 ///
 /// A picture first comes on the screen, from its copy too, only when an album reply less than a minute old lists it, so a
 /// kept copy never brings back one that was removed (V2-FR-51, V2-FR-53). A page left open asks for the album again as
-/// soon as a picture has to be drawn, once for all that wait. A picture this page has shown is there again at once, and
-/// becomes a gap when that reply no longer lists it, or the server no longer answers this person.
+/// soon as a picture has to be drawn, once for all that wait. A picture this page has shown is there again at once while
+/// the newest answer lists it, and becomes a gap when the next one does not. A refusal is an answer that lists none.
 @MainActor @Observable
 public final class AlbumPictures {
-    /// The newest album the server gave; nil before the first.
-    public private(set) var album: Album?
+    /// The server's newest answer: the album, or why this person may not see it; nil before the first.
+    public private(set) var answer: Result<Album, ServerError>?
+    /// The album, where the newest answer gave it.
+    public var album: Album? { try? answer?.get() }
 
     @ObservationIgnored private let eventID: String
     @ObservationIgnored private let copies: AlbumCopies
@@ -22,12 +24,14 @@ public final class AlbumPictures {
     @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     @ObservationIgnored private let ask: @MainActor () async throws -> Album
 
+    /// The pictures of the newest answer, none after a refusal. Nothing else brings a picture on the screen.
     @ObservationIgnored private var listed: [String: AlbumPicture] = [:]
-    /// When the newest reply was asked for.
+    /// When the newest answer was asked for.
     @ObservationIgnored private var asked: ContinuousClock.Instant?
-    /// The newest reply took longer to arrive than it is good for, as the next one would on this connection: asking over
-    /// and over would show nothing more and use up the person's data.
-    @ObservationIgnored private var arrivedTooLate = false
+    /// When the album is asked for again: once the newest answer's addresses have run out, or, where they had before it
+    /// came, as long after it came. On such a connection the next would come too late as well, and one after another would
+    /// show nothing more and use up the person's data.
+    @ObservationIgnored private var asksAgain: ContinuousClock.Instant?
     @ObservationIgnored private var refreshing: Task<Void, any Error>?
     /// One screen of the grid at a time. With fewer the last of a screen could wait on a slow connection until their
     /// addresses had run out, and the album be asked for again.
@@ -70,20 +74,25 @@ public final class AlbumPictures {
     /// A picture of an album as uploaded, for saving to Photos, with nothing of it left in a web cache.
     public static func upload(at url: URL) async throws -> (Data, URLResponse) { try await downloads.data(from: url) }
 
-    /// Asks the server for the album and shows what it answers.
+    /// Asks the server for the album, takes in what it answers, and gives the newest answer.
     @discardableResult
     public func load() async throws -> Album {
         let started = now()
-        let reply = try await ask()
-        // One asked for before the album shown may still list a picture that has since gone.
-        if let asked, asked > started { return reply }
+        let came: Result<Album, ServerError>
+        do {
+            came = .success(try await ask())
+        } catch ServerError.refused(let reason) {
+            came = .failure(.refused(reason))
+        }
+        // One asked for before the newest changes nothing: it may list a picture removed since, or an album refused since.
+        if let answer, let asked, asked > started { return try answer.get() }
         asked = started
-        arrivedTooLate = !isFresh
-        listed = Dictionary(reply.entries.compactMap {
+        asksAgain = (isFresh ? started : now()) + Self.replyLasts
+        answer = came
+        listed = Dictionary((album?.entries ?? []).compactMap {
             if case .picture(let picture) = $0 { (picture.pictureId, picture) } else { nil }
         }, uniquingKeysWith: { $1 })
-        album = reply
-        return reply
+        return try came.get()
     }
 
     /// The picture, whole, or decoded only as large as covers a square of `side` pixels, as the grid's cells show it. It
@@ -165,12 +174,13 @@ public final class AlbumPictures {
 
     private var isFresh: Bool { asked.map { $0.duration(to: now()) < Self.replyLasts } ?? false }
 
-    /// The picture's address in a fresh reply, asked for first where the newest has run out or its address was refused;
-    /// nil when there is none. An address of a reply that took too long is given all the same, once, since it may have a
-    /// few seconds left. Throws when the server could not be reached.
+    /// The picture's address in the newest answer, asked for first where that has run out or its address was refused; nil
+    /// when there is none. An address of an answer that came too late is given all the same, once, since it may have a few
+    /// seconds left. Throws when the server could not be reached.
     @discardableResult
     private func address(of pictureID: String, after refused: URL? = nil) async throws -> URL? {
-        if !isFresh || (refused != nil && listed[pictureID]?.viewUrl == refused), !arrivedTooLate {
+        let isRefused = refused != nil && listed[pictureID]?.viewUrl == refused
+        if isFresh ? isRefused : asksAgain.map({ $0 <= now() }) ?? true {
             let refresh = refreshing ?? Task {
                 defer { refreshing = nil }
                 try await load()
@@ -181,12 +191,10 @@ public final class AlbumPictures {
             } catch ServerError.unreachable {
                 throw ServerError.unreachable
             } catch {
-                // The server no longer gives this person the album, so what the page has shown does not come back either.
-                shown = []
                 return nil
             }
         }
-        guard isFresh || arrivedTooLate, let url = listed[pictureID]?.viewUrl, url != refused else { return nil }
+        guard let url = listed[pictureID]?.viewUrl, url != refused else { return nil }
         return url
     }
 

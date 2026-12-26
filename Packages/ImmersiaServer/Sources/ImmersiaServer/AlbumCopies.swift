@@ -21,7 +21,8 @@ public actor AlbumCopies {
     private nonisolated let allowed = Mutex<Set<String>>([])
     /// Whether the iPhone had room when the copies were last gone through.
     private var isRoomy = false
-    /// What the newest album reply of each event opened since launch lists, and when that reply was asked for.
+    /// What the server's newest word on each event opened since launch lists, and when it was asked for. An event that was
+    /// refused or has left lists nothing, dated then: a reply asked for before that and arriving after it changes nothing.
     private var listed: [String: (asked: ContinuousClock.Instant, pictures: Set<String>)] = [:]
     /// The bytes of every copy, or nil once some were deleted, until they are counted again.
     private var bytes: Int?
@@ -153,9 +154,9 @@ public actor AlbumCopies {
 
     // MARK: Deleting
 
-    /// Deletes an event's copies, and keeps no more of them until a new reply lists the event's pictures.
+    /// Deletes an event's copies, and keeps no more of them until a reply asked for from now on lists its pictures.
     public func remove(eventID: String) {
-        listed[eventID] = nil
+        listed[eventID] = (.now, [])
         bytes = nil
         try? fileManager.removeItem(at: folder(eventID))
     }
@@ -178,7 +179,7 @@ public actor AlbumCopies {
             let isRecent = abs(lastOpened(folder).timeIntervalSince(now)) < Self.lasts
             if !kept.contains(name) || !isRecent { try? fileManager.removeItem(at: folder) }
         }
-        listed = listed.filter { kept.contains(Self.name($0.key)) }
+        for eventID in listed.keys where !kept.contains(Self.name(eventID)) { listed[eventID] = (.now, []) }
         bytes = nil
     }
 
