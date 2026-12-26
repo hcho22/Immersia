@@ -63,8 +63,6 @@ public actor FilmProcessor {
     private final class Suspension {
         var requested = false
     }
-    private var jobs: [UUID: Job] = [:]
-    private var removing: Set<UUID> = []
     /// What the open Darkroom keeps of its photo, private copies held in memory only: let go as it closes, and as the
     /// photo is discarded or its Film deleted.
     private struct OpenDarkroom {
@@ -77,6 +75,8 @@ public actor FilmProcessor {
         func isOn(_ filmID: UUID, _ sequence: Int) -> Bool { self.filmID == filmID && self.sequence == sequence }
     }
     private var darkroom: OpenDarkroom?
+    private var jobs: [UUID: Job] = [:]
+    private var removing: Set<UUID> = []
     /// Whether the app is away from the screen, from `appLeftTheScreen` until `appReturnedToTheScreen`.
     private let away = Mutex(false)
 

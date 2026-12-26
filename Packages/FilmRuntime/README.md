@@ -4,6 +4,14 @@
 The ordinary app constructs `FilmProcessor(root:)`. Trial/capture serialization
 is separately owned by `TrialCoordinator`; these Development hooks do not alter it.
 
+`preview` draws a Darkroom edit for the screen without making its print, and
+keeps the photo decoded in memory for the next edit. `darkroomPrint` and
+`saveRecipe` make the print itself, and keep the last one while that Darkroom is
+open. Every one of them reads through the same revealed-photo check as `photo`.
+Whoever shows the Darkroom calls `closeDarkroom` as it closes and on a memory
+warning; a discard of the photo and a Film's deletion let go of both by
+themselves (`Evidence/NativeApp/darkroom-preview-127.md`).
+
 `suspendProcessing` stops Development and Movie rebuilds as the app leaves the
 screen; exports keep running. A job it stopped reports `DevelopmentSuspended` to
 its callers whatever the stopped work ended with, since iOS takes the video
@@ -16,14 +24,6 @@ discard's Movie rebuild included, is `DevelopmentSuspended`. A full iPhone
 discarding still ends with `CancellationError`. Once a Development's result is
 made, a failure to remove the originals chosen to be removed after it is
 `OriginalsNotRemoved`.
-
-`preview` draws a Darkroom edit for the screen without making its print, and
-keeps the photo decoded in memory for the next edit. `darkroomPrint` and
-`saveRecipe` make the print itself, and keep the last one while that Darkroom is
-open. Every one of them reads through the same revealed-photo check as `photo`.
-Whoever shows the Darkroom calls `closeDarkroom` as it closes and on a memory
-warning; a discard of the photo and a Film's deletion let go of both by
-themselves (`Evidence/NativeApp/darkroom-preview-127.md`).
 
 ## Development Observation
 
