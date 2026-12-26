@@ -38,10 +38,10 @@ import urllib.parse
 # A pattern's `*` stays within one name of the path, and a pattern that ends in a slash holds everything in a directory.
 DOCUMENTS = ["Evidence/", "2026-09-29-*", "2026-09-29-*/", "taste/", "Web/", "AGENTS.md", "CLAUDE.md", "FEATURE_MAP.md",
              "README.md", "App/Immersia/README.md", "Packages/*/README.md", "Probes/*/README.md"]
-# What only the packages part runs: the backend's tests, the packages' own, the repository's checks and the scripts'
-# tests, which also cover the agent tooling eval and the scripts agents run by hand. This script and
-# validation-scope.sh choose the parts and change nothing in how one is validated. The workflow that starts jobs again
-# when GitHub had no runner is no part's either.
+# What only the packages and documents parts run: the backend's tests, the packages' own, the repository's checks and the
+# scripts' tests, which also cover the agent tooling eval and the scripts agents run by hand. This script and
+# validation-scope.sh choose the parts and change nothing in how one is validated. The workflows beside Native
+# validation's own are no part's either.
 PACKAGES_ALONE = ["Backend/", "Packages/*/Tests/", "Scripts/Tests/", "Scripts/verify-document-package.sh",
                   "Scripts/verify-product-name.sh", "Scripts/verify-requirement-map.sh",
                   "Scripts/verify-validation-parts.sh", "Scripts/verify-web.sh", "Scripts/install-r2-stand-in.sh",
@@ -49,7 +49,7 @@ PACKAGES_ALONE = ["Backend/", "Packages/*/Tests/", "Scripts/Tests/", "Scripts/ve
                   "Scripts/no-runner-jobs.py",
                   "Scripts/setup-v2-services.sh", "Scripts/migrate-setup-state.sh", "Scripts/CheckServerConfiguration.swift",
                   "Evals/", "Scripts/next-record-number.sh", "Scripts/on-simulator.sh", "Scripts/pictures.swift",
-                  ".github/workflows/native-reruns.yml"]
+                  ".github/workflows/native-reruns.yml", ".github/workflows/r2-stand-in.yml"]
 
 
 def screen_suites(*names):
@@ -69,7 +69,9 @@ FLOWS_AND_APP = screen_suites("FilmStockUITests", "HostingUITests", "JournalFlow
 # runs.
 NOT_READ = {
     # Its checks read documents, the site and every live file's text (Scripts/verify-product-name.sh), but no record.
-    "packages": ["Evidence/"],
+    "documents": ["Evidence/"],
+    # The scripts' own tests copy the site's pages (Scripts/Tests/test_verify_web.py).
+    "packages": [pattern for pattern in DOCUMENTS if pattern != "Web/"],
     # Every probe but PopulatedJournalHarness, whose screen tests it runs over the app's sources.
     "harness": DOCUMENTS + PACKAGES_ALONE + ["Probes/[!P]*/", "App/Immersia/Tests/", "App/Immersia/UITests/",
                                              "App/Immersia/ClipUITests/", "App/Immersia/Clip/"],

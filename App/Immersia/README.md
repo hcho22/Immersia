@@ -102,6 +102,7 @@ The same Release check fails if Release contains any of it.
 
 The app warns before captures and Development while the iPhone has less than 2 GB free (`Sources/LowStorage.swift`), and stops nothing.
 A Debug build launched with `-ImmersiaDebugFreeSpace <bytes>` reads that many bytes free instead of the iPhone's own, and any other value, such as `unreadable`, is a reading that fails; screen tests and screenshots use it, and the same script fails if Release contains it.
+Launched with `-ImmersiaDebugLoadedFilm <Camera id>` and an empty Journal, it loads a Film in that Camera as the Load screen would, for the screen tests that begin after Load Film.
 `Sources/PrivacyInfo.xcprivacy` declares the free-space reading, as Apple requires.
 
 The test target alone bundles `Tests/Fixtures/LocalSubscriptions.storekit`.

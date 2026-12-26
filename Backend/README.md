@@ -58,7 +58,7 @@ npm run --prefix Backend test:local-backend
 
 `npm test` runs the function tests in about five seconds.
 `test:local-backend` downloads Convex's local backend at a pinned release into `~/.cache/immersia` once, checks it against its SHA-256, pushes the functions to it with Convex's CLI and runs Stage 1's path end to end, including `swift test --filter LocalBackendTests` in `Packages/ImmersiaServer`; it takes about a minute and a half.
-`sh Scripts/validate-local.sh` runs all four in its packages part, and CI builds MinIO with that script for that part.
+`sh Scripts/validate-local.sh` runs all four in its packages part, and CI builds MinIO with that script for that part and keeps the build until the script changes (`Evidence/NativeApp/job-setup-111.md`).
 
 Convex's CLI no longer makes an anonymous local deployment without a login (convex 1.51), so the end-to-end run starts the open-source backend binary itself as a self-hosted deployment, with a fresh instance secret and its telemetry off.
 

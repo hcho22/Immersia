@@ -182,6 +182,8 @@ sh Scripts/validate-local.sh
 - `IMMERSIA_WORKFLOW_SIMULATOR_UDID` runs the populated Journal harness in [`Probes/PopulatedJournalHarness`](Probes/PopulatedJournalHarness/README.md).
 
 Use simulators you own for the run, never a physical-device ID.
+Validation boots them, and shuts down each one it booted after its last test ([`Scripts/simulators.sh`](Scripts/simulators.sh)).
+For one test command, `sh Scripts/on-simulator.sh 'iPhone 17' <command>` makes a simulator and removes it afterwards.
 For dark-mode coverage beyond the audits, and for small-screen checks on an iPhone SE (3rd generation) simulator, see the notes in [`AGENTS.md`](AGENTS.md) and [`Evidence/NativeApp/visual-sweep-048.md`](Evidence/NativeApp/visual-sweep-048.md).
 
 #### The least to run for a change
@@ -207,13 +209,14 @@ The times are from the project's Mac (Apple silicon, 24 GB) with a cold build ([
 - A tool that reserves memory for a run needs about 3,500 MB for package, script or backend tests, whose compilers and tests together peaked at 1,700 to 2,900 MB, and 4,000 to 6,000 MB for an Xcode build or one simulator's tests.
 
 CI ([`.github/workflows/native.yml`](.github/workflows/native.yml)) runs the same script on `macos-26` with Xcode 26.5 for every pull request and push to `main`, creating its own iOS 26.5 and iOS 26.2 simulators and keeping the `.xcresult` bundles as artifacts.
-It runs the script as five parts side by side, chosen with `IMMERSIA_VALIDATE_PART` (`packages`, `harness`, `ui-text`, `ui-flows`, `app`), each with a 110-minute limit, and one summary check, `local-native`, is green only when every part is.
-A pull request that changes only documents (Markdown, the documents ZIP and the records under `Evidence/`), or only the product site in `Web/` and documents, runs the `packages` part alone.
+It runs the script as six parts side by side, chosen with `IMMERSIA_VALIDATE_PART` (`documents`, which needs no Mac and runs on Linux, `packages`, `harness`, `ui-text`, `ui-flows`, `app`), each with a 110-minute limit, and one summary check, `local-native`, is green only when every part is.
+A pull request that changes only documents (Markdown, the documents ZIP and the records under `Evidence/`), or only the product site in `Web/` and documents, runs the `documents` part alone, on no Mac.
 When GitHub finds a part no runner and cancels it before it runs a step, `local-native` names that part, and [`.github/workflows/native-reruns.yml`](.github/workflows/native-reruns.yml) starts the run's failed jobs again once the run ends, as long as nothing else failed, the commit is still the newest on its branch and the run has had fewer than eight attempts ([`Evidence/NativeApp/no-runner-reruns-095.md`](Evidence/NativeApp/no-runner-reruns-095.md)).
 A part that already passed for the very files it reads, on any branch in the last seven days, is not run again: `local-native` says which part and names the run that proved it ([`Scripts/validation-reuse.py`](Scripts/validation-reuse.py), [`Evidence/NativeApp/part-results-reused-106.md`](Evidence/NativeApp/part-results-reused-106.md)).
 To run every part whatever has passed, use "Re-run all jobs" or start the workflow by hand.
 A failed screen test is run once more only when the simulator's own log shows it dropped that test's touch, and a run that passed that way says so ([`Evidence/NativeApp/dropped-touch-059.md`](Evidence/NativeApp/dropped-touch-059.md)).
 A failed `packages` part also keeps what the machine recorded about a media read that did not finish, as the `failure-evidence-packages` artifact ([`Scripts/collect-failure-evidence.sh`](Scripts/collect-failure-evidence.sh)).
+A new commit on a pull request cancels the run of the commit before it, while every push to `main` keeps a run of its own ([`Evidence/NativeApp/superseded-runs-105.md`](Evidence/NativeApp/superseded-runs-105.md)).
 The scripts have their own tests: `python3 -m unittest discover -s Scripts/Tests`.
 
 ## Repository layout
