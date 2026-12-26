@@ -119,6 +119,8 @@ final class GroupFilms {
     private var asks = 0
     private var newsFrom: [String: Int] = [:]
     private var hostViewFrom: [String: Int] = [:]
+    /// Withdrawals on their way to the server (`tellWithdrawal`).
+    private var telling: [String: Task<ServerError?, Never>] = [:]
     /// The Load Film request id, kept until it succeeds so a retried Load Film makes one event (V2-FR-81).
     private var loadRequestID: String?
     /// The event each opened link named, so joining through it acts as the person who already holds a place there.
@@ -441,23 +443,41 @@ final class GroupFilms {
         let used = rolls.film(filmID)?.captures.count ?? 0
         await retireLocally(place, throughExposure: used)
         update(eventID) { $0.pendingWithdrawal = max($0.pendingWithdrawal ?? 0, used) }
-        await sendPendingWithdrawal(eventID)
+        await tellWithdrawal(eventID)
     }
 
-    private func sendPendingWithdrawal(_ eventID: String) async {
-        guard let place = place(eventID), let through = place.pendingWithdrawal, let caller = try? caller(for: place) else { return }
+    /// Tells the server the withdrawal an event is still owed, if any; nil once none is. The server then takes every
+    /// picture it has of the guest, so nothing of theirs is sent while one is owed or on its way (`QueueSender`), and only
+    /// one is on its way at a time: a second that came late would take a picture sent after the first.
+    @discardableResult
+    fileprivate func tellWithdrawal(_ eventID: String) async -> ServerError? {
+        while let telling = telling[eventID] {
+            if let error = await telling.value { return error }
+        }
+        guard let place = place(eventID), let through = place.pendingWithdrawal else { return nil }
+        let task = Task { () -> ServerError? in
+            defer { telling[eventID] = nil }
+            return await tellWithdrawal(place, throughExposure: through)
+        }
+        telling[eventID] = task
+        return await task.value
+    }
+
+    private func tellWithdrawal(_ place: LocalPlace, throughExposure through: Int) async -> ServerError? {
+        guard let caller = try? caller(for: place) else { return .failed("The guest identity is unavailable") }
         do {
-            try await server.withdraw(eventID: eventID, throughExposure: through, as: caller)
-            update(eventID) { $0.pendingWithdrawal = nil }
+            try await server.withdraw(eventID: place.eventID, throughExposure: through, as: caller)
         } catch .refused(.alreadyRevealed) {
-            update(eventID) { $0.pendingWithdrawal = nil }
             notice = "The album had already revealed, so your pictures there were not withdrawn. You can remove them one at a time."
         } catch .refused(let code) where code == .eventGone || code == .removedFromEvent || code == .guestTokenRefused {
             // Nothing of the guest's is left to withdraw.
-            update(eventID) { $0.pendingWithdrawal = nil }
         } catch {
-            // Unreachable or refused for a moment: told on the next sync.
+            // Unreachable or refused for a moment: told on the next sync, or before the next picture is sent.
+            return error
         }
+        // One made meanwhile reaches further, and is still owed.
+        update(place.eventID) { if $0.pendingWithdrawal == through { $0.pendingWithdrawal = nil } }
+        return nil
     }
 
     func removeMyPicture(_ eventID: String, exposureNumber: Int) async -> Bool {
@@ -654,7 +674,7 @@ final class GroupFilms {
             update(eventID) { $0.place = .removed }
             return true
         }
-        if place.pendingWithdrawal != nil { await sendPendingWithdrawal(eventID) }
+        await tellWithdrawal(eventID)
         var answered = true
         var view: MemberView?
         if standing.place == .joined || standing.place == .left {
@@ -995,6 +1015,8 @@ private struct QueueSender: QueuedPictureSending {
     let owner: GroupFilms
 
     func send(_ picture: QueuedPicture, file: URL, view: URL?) async throws -> SendOutcome {
+        // Here, which every picture passes, whatever starts the upload.
+        if let error = await owner.tellWithdrawal(picture.eventID) { throw PictureUploader.UploadError.server(error) }
         let token = try await owner.sendingCaller(picture.eventID)
         let uploader = await owner.pictureUploader
         do {
