@@ -147,18 +147,6 @@ public actor FilmProcessor {
         try removeWork(filmID: filmID)
     }
 
-    /// The print with its saved edits, or with `recipe`. Every print waits its turn here, so one with its saved edits,
-    /// which only a view asks for, is not made once that view has gone. One with a `recipe` always is: `saveRecipe` must
-    /// finish once started.
-    public func photo(filmID: UUID, sequence: Int, recipe: DarkroomRecipe? = nil) throws -> Data {
-        if recipe == nil { try Task.checkCancellation() }
-        let film = try repository.film(id: filmID)
-        let master = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)
-        let selected = try recipe ?? repository.darkroomRecipe(filmID: filmID, sequence: sequence)
-        return try NativePhotoRenderer.print(master: Data(contentsOf: master.url), recipe: selected, camera: film.camera,
-            process: repository.photoPrintProcess(filmID: filmID))
-    }
-
     /// The print as the Film screen's grid and the Journal show it: the thumbnail kept for its saved edits or, where none
     /// can be read, one made from the whole print and kept. Only the store's checks and the whole print take a turn here,
     /// so kept thumbnails are read side by side.
@@ -203,6 +191,18 @@ public actor FilmProcessor {
 
     private func keepThumbnail(_ data: Data, in file: URL, filmID: UUID, sequence: Int) throws {
         try repository.keepThumbnail(data, in: file, filmID: filmID, sequence: sequence)
+    }
+
+    /// The print with its saved edits, or with `recipe`. Every print waits its turn here, so one with its saved edits,
+    /// which only a view asks for, is not made once that view has gone. One with a `recipe` always is: `saveRecipe` must
+    /// finish once started.
+    public func photo(filmID: UUID, sequence: Int, recipe: DarkroomRecipe? = nil) throws -> Data {
+        if recipe == nil { try Task.checkCancellation() }
+        let film = try repository.film(id: filmID)
+        let master = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)
+        let selected = try recipe ?? repository.darkroomRecipe(filmID: filmID, sequence: sequence)
+        return try NativePhotoRenderer.print(master: Data(contentsOf: master.url), recipe: selected, camera: film.camera,
+            process: repository.photoPrintProcess(filmID: filmID))
     }
 
     public func saveRecipe(filmID: UUID, sequence: Int, recipe: DarkroomRecipe) throws -> Data {
