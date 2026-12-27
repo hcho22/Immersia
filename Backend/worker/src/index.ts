@@ -203,6 +203,11 @@ async function handle(request: Request, env: Env, fetcher: Fetch): Promise<Respo
   if (url.pathname === "/robots.txt") {
     return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
   }
+  // There is no icon. Chrome asks for one beside the first page opened here, and a no-store answer to that request,
+  // unlike a picture's, keeps it from holding the page for going back.
+  if (url.pathname === "/favicon.ico") {
+    return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
   if (url.pathname === "/") {
     return message("Open a Group Film's link or scan its QR code to join.", 200, env);
   }
@@ -269,7 +274,7 @@ async function handle(request: Request, env: Env, fetcher: Fetch): Promise<Respo
   if (parts.length === 4 && parts[2] === "v" && PICTURE_ID.test(parts[3]!)) {
     const entry = shared.album.find((candidate): candidate is Stored => !candidate.removed && candidate.pictureId === parts[3]);
     if (entry === undefined) return message("This picture is no longer in the album.", 404, env);
-    return html(picturePage({ code, event: shared.event, entry, links: links(env), nonce: scriptNonce }), 200, scriptNonce);
+    return html(picturePage({ code, event: shared.event, album: shared.album, entry, links: links(env), nonce: scriptNonce }), 200, scriptNonce);
   }
 
   // The album, or one part of it, as a ZIP file.

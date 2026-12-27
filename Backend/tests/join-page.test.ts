@@ -8,8 +8,10 @@ import type { Id } from "../convex/_generated/dataModel";
 import { crc32 } from "../convex/lib/crc32";
 import { DAY_MS } from "../convex/lib/config";
 import { deviceFor } from "../worker/src/device";
+import { messagePage } from "../worker/src/pages";
 import { newBackend, newHost, type Backend } from "./support/convex";
 import { joinAsGuest, loadFilm, storePicture } from "./support/events";
+import { Tab } from "./support/tab";
 import { AGENTS, joinPageWorker, unzip, words } from "./support/web";
 
 async function hosted(setup: Parameters<typeof loadFilm>[1] = {}) {
@@ -463,5 +465,371 @@ describe("the view-only web album (V2-FR-47)", () => {
     const revealsAt = Date.now() - 350 * DAY_MS;
     await t.run((ctx) => ctx.db.patch(eventId, { endsAt: revealsAt, revealsAt, revealedAt: revealsAt }));
     expect(await words(await page.get(`/j/${joinCode}`))).toMatch(/This album ends on \d+ \w+ \d{4}\. Save the pictures you want to keep\./);
+  });
+});
+
+// The owner asked for the waits hiding in the product to be found and ended. This one: the link opened the album as a
+// new page, at its top, and every picture on the screen downloaded again (Evidence/NativeApp/web-album-return-134.md).
+describe("going back from a picture to the web album (V2-FR-47)", () => {
+  async function visit(browser?: ConstructorParameters<typeof Tab>[1]) {
+    const { page, joinCode, ids, ...rest } = await revealedAlbum();
+    const album = `/j/${joinCode}`;
+    const pictures = [ids[0]!, ids[2]!];
+    const everything = [album, ...pictures.map((id) => `${album}/p/${id}/view`)];
+    return { ...rest, page, joinCode, album, pictures, everything, tab: new Tab((path) => page.get(path), browser) };
+  }
+
+  test("the link goes back to the album the picture was opened from, asking for no page and no picture", async () => {
+    const { tab, album, pictures } = await visit();
+    await tab.open(album);
+    const left = tab.shown;
+    const returns = async () => {
+      const before = tab.asked.length;
+      await tab.tapBack();
+      expect(tab.asked.slice(before)).toEqual([]);
+      expect(tab.path).toBe(album);
+      expect(tab.shown).toBe(left);
+      expect(tab.index).toBe(0);
+      expect(tab.shownFromMemory.at(-1)).toEqual({ path: album, at: tab.now });
+      tab.now += 5_000;
+    };
+    await tab.tapPicture(pictures[0]!);
+    await returns();
+    // The browser's Forward to that picture, which it held too.
+    await tab.go(1);
+    await returns();
+    // Another picture after the browser's own Back.
+    await tab.tapPicture(pictures[0]!);
+    await tab.go(-1);
+    tab.now += 5_000;
+    await tab.tapPicture(pictures[1]!);
+    await returns();
+    // The picture loaded again.
+    await tab.tapPicture(pictures[1]!);
+    await tab.reload();
+    await returns();
+  });
+
+  // Safari asked for the pictures again when it went back, and showed its first full screen later than the link did.
+  test("where the browser does not hold the album, the link opens it as before", async () => {
+    const { tab, album, pictures, everything } = await visit({ holds: "no page", navigationApi: true });
+    await tab.open(album);
+    await tab.tapPicture(pictures[0]!);
+    const before = tab.asked.length;
+    await tab.tapBack();
+    expect(tab.asked.slice(before)).toEqual(everything);
+    expect(tab.entries.map((entry) => entry.path)).toEqual([album, `${album}/v/${pictures[0]}`, album]);
+  });
+
+  test("where the browser held the album and let it go, it loads again in its own place in the history", async () => {
+    const { tab, album, pictures, everything } = await visit({ holds: "every page, then lets them go", navigationApi: true });
+    await tab.open(album);
+    await tab.tapPicture(pictures[0]!);
+    const before = tab.asked.length;
+    await tab.tapBack();
+    expect(tab.asked.slice(before)).toEqual(everything);
+    expect(tab.entries.map((entry) => entry.path)).toEqual([album, `${album}/v/${pictures[0]}`]);
+    expect(tab.index).toBe(0);
+  });
+
+  test("a second tap while the album is on its way neither leaves the album nor stays on the picture", async () => {
+    const { tab, album, pictures } = await visit();
+    await tab.open("/");
+    await tab.open(album);
+    await tab.tapPicture(pictures[0]!);
+    await tab.tapBack({ times: 2 });
+    expect(tab.path).toBe(album);
+  });
+
+  // The album is there so soon that the second tap of a double tap on the link lands on it.
+  test("the second tap of a double tap on the link does not open the picture that came under it", async () => {
+    const { tab, album, pictures } = await visit();
+    await tab.open(album);
+    await tab.tapPicture(pictures[0]!);
+    await tab.tapBack();
+    tab.now += 120;
+    await tab.tapPicture(pictures[1]!);
+    expect(tab.path).toBe(album);
+    tab.now += 400;
+    await tab.tapPicture(pictures[1]!);
+    expect(tab.path).toBe(`${album}/v/${pictures[1]}`);
+  });
+
+  test("a picture that was not opened from the page before it follows the link, as does a browser without the Navigation API", async () => {
+    const { page, album, pictures, everything } = await visit();
+    const picture = `${album}/v/${pictures[0]}`;
+    const cases: Array<[string, (tab: Tab) => Promise<void>, ConstructorParameters<typeof Tab>[1]?]> = [
+      ["its address opened", async (tab) => tab.open(picture)],
+      ["its address opened, the link, and the browser's Back to it", async (tab) => {
+        await tab.open(picture);
+        await tab.tapBack();
+        await tab.go(-1);
+      }],
+      ["its address opened, the link, the same picture, and the browser's Back twice", async (tab) => {
+        await tab.open(picture);
+        await tab.tapBack();
+        await tab.tapPicture(pictures[0]!);
+        await tab.go(-2);
+      }],
+      ["its address typed over the album", async (tab) => {
+        await tab.open(album);
+        await tab.open(picture);
+      }],
+      ["its address typed over another page, after the album", async (tab) => {
+        await tab.open(album);
+        await tab.tapPicture(pictures[0]!);
+        await tab.go(-1);
+        await tab.open("/");
+        await tab.open(picture);
+      }],
+      ["another picture's address typed over the album it was opened from", async (tab) => {
+        await tab.open(album);
+        await tab.tapPicture(pictures[1]!);
+        await tab.go(-1);
+        await tab.open(picture);
+      }],
+      ["a browser without the Navigation API", async (tab) => {
+        await tab.open(album);
+        await tab.tapPicture(pictures[0]!);
+      }, { holds: "every page", navigationApi: false }],
+    ];
+    for (const [name, steps, browser] of cases) {
+      const tab = new Tab((path) => page.get(path), browser);
+      await steps(tab);
+      expect(tab.path, name).toBe(picture);
+      const before = tab.asked.length;
+      const place = tab.index;
+      await tab.tapBack();
+      expect(tab.asked.slice(before), name).toEqual(everything);
+      expect([tab.path, tab.index], name).toEqual([album, place + 1]);
+    }
+  });
+
+  test("a tap with a key held is the browser's: the picture stays, and another tab opens the album", async () => {
+    const { tab, album, pictures } = await visit();
+    await tab.open(album);
+    await tab.tapPicture(pictures[0]!);
+    for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"]) {
+      const before = tab.asked.length;
+      await tab.tapBack({ [key]: true });
+      expect([tab.path, tab.asked.length], key).toEqual([`${album}/v/${pictures[0]}`, before]);
+    }
+  });
+
+  test("saving the picture saves it and stays on its page", async () => {
+    const { tab, album, pictures } = await visit();
+    await tab.open(album);
+    await tab.tapPicture(pictures[0]!);
+    const before = tab.asked.length;
+    await tab.tapSave();
+    expect(tab.saved).toEqual([`${album}/p/${pictures[0]}/full?download=1`]);
+    expect([tab.path, tab.asked.length]).toEqual([`${album}/v/${pictures[0]}`, before]);
+  });
+
+  // The link carries the Join Code, so no page repeats it anywhere else (V2-FR-15).
+  test("what the pages leave in the tab's history holds no Join Code", async () => {
+    const { tab, album, pictures, joinCode } = await visit();
+    await tab.open(album);
+    await tab.tapPicture(pictures[0]!);
+    const states = tab.entries.map((entry) => entry.state);
+    expect(states[0]).toContain(pictures[0]);
+    expect(JSON.stringify(states)).not.toContain(joinCode);
+  });
+
+  // V2-FR-47 gives the switch a minute. A page shown from memory asks the server nothing, so the link goes by what the
+  // server said when the picture was opened, and not by when the viewer last came back.
+  test("the link shows the album from memory for a minute after the server last shared it, and after that asks", async () => {
+    const { tab, album, pictures, host, eventId } = await visit();
+    await tab.open(album);
+    tab.now += 300_000;
+    await tab.tapPicture(pictures[0]!);
+    const shared = tab.now;
+    await host.mutation(api.hosting.setWebAlbum, { eventId, on: false });
+    tab.now += 60_000;
+    await tab.tapBack();
+    expect(tab.shownFromMemory).toEqual([{ path: album, at: shared + 60_000 }]);
+    // The browser's Forward to the picture it held, and the link again.
+    await tab.go(1);
+    tab.now += 1;
+    const before = tab.asked.length;
+    await tab.tapBack();
+    expect(tab.asked.slice(before)).toEqual([album]);
+    expect(tab.all("img")).toEqual([]);
+    expect(tab.entries.map((entry) => entry.path)).toEqual([album, `${album}/v/${pictures[0]}`, album]);
+  });
+
+  test("after a refused picture the browser's Back asks for the album again, and shows nothing of it until it is there", async () => {
+    const { tab, album, pictures, host, eventId } = await visit();
+    await tab.open(album);
+    await host.mutation(api.hosting.setWebAlbum, { eventId, on: false });
+    await tab.tapPicture(pictures[0]!);
+    expect(tab.all("a").map((link) => link.pathname)).not.toContain(album);
+    const before = tab.asked.length;
+    await tab.go(-1);
+    expect(tab.shownFromMemory).toEqual([]);
+    expect(tab.asked.slice(before)).toEqual([album]);
+    expect(tab.all("img")).toEqual([]);
+  });
+
+  // Chrome did not hold the page beside which it asked for the icon, so Back asked for that one again, and for no other.
+  test("the browser's Back shows the first page Chrome opened from memory for the same minute, and any other as it did", async () => {
+    const { page, tab, album, pictures } = await visit();
+    await tab.open(album);
+    const returnsAfter = async (ms: number, tab: Tab) => {
+      tab.now += 1_000;
+      await tab.tapPicture(pictures[0]!);
+      tab.now += ms;
+      const before = tab.asked.length;
+      await tab.go(-1);
+      return tab.asked.slice(before);
+    };
+    expect(await returnsAfter(60_000, tab)).toEqual([]);
+    expect((await returnsAfter(60_001, tab))[0]).toBe(album);
+    // The album loaded again, the album after another page of the tab, and the first page of another tab.
+    expect(await returnsAfter(170_000, tab)).toEqual([]);
+    await tab.open(album);
+    expect(await returnsAfter(170_000, tab)).toEqual([]);
+    expect([tab.shownFromMemory.length, tab.path, tab.index]).toEqual([3, album, 1]);
+    const another = new Tab((path) => page.get(path));
+    another.asksForIcon = false;
+    await another.open(album);
+    expect(await returnsAfter(170_000, another)).toEqual([]);
+    expect(another.shownFromMemory).toHaveLength(1);
+  });
+
+  // Chrome held none of these either, and Back asked the server for them again.
+  test("the browser's Back to any other first page Chrome opened keeps to the minute since the server answered it", async () => {
+    const { page, album, pictures } = await visit();
+    const firstPages: Array<[string, (tab: Tab) => Promise<void>]> = [
+      [`${album}/v/${pictures[0]}`, (tab) => tab.tapBack()],
+      [album, (tab) => tab.open("/")],
+    ];
+    for (const [first, leave] of firstPages) {
+      const tab = new Tab((path) => page.get(path));
+      await tab.open(first);
+      await leave(tab);
+      tab.now += 60_000;
+      await tab.go(-1);
+      expect(tab.shownFromMemory, first).toEqual([{ path: first, at: tab.now }]);
+      await tab.go(1);
+      tab.now += 1;
+      const before = tab.asked.length;
+      await tab.go(-1);
+      expect(tab.asked[before], first).toBe(first);
+      expect(tab.shownFromMemory.map(({ path }) => path), first).toHaveLength(2);
+    }
+  });
+
+  // Chrome dropped an album that was still downloading, and Back asked the server for it again.
+  test("the browser's Back to an album left before its pictures arrived keeps to the minute too", async () => {
+    const { page, album, pictures, everything } = await visit();
+    const returnsAfter = async (ms: number) => {
+      const tab = new Tab((path) => page.get(path));
+      tab.asksForIcon = false;
+      tab.stalled = true;
+      await tab.open(album);
+      await tab.tapPicture(pictures[0]!);
+      tab.stalled = false;
+      tab.now += ms;
+      const before = tab.asked.length;
+      await tab.go(-1);
+      return { fromMemory: tab.shownFromMemory.length, asked: tab.asked.slice(before) };
+    };
+    expect(await returnsAfter(60_000)).toEqual({ fromMemory: 1, asked: everything.slice(1) });
+    expect(await returnsAfter(60_001)).toEqual({ fromMemory: 0, asked: everything });
+  });
+
+  test("a picture's page that failed refused nothing: the browser's Back shows the album it holds", async () => {
+    const { page, album, pictures } = await visit();
+    for (const status of [429, 503]) {
+      const failed = () => new Response(messagePage("Wait a minute.", {}, "nonce"), { status });
+      const tab = new Tab(async (path) => (path.includes("/v/") ? failed() : page.get(path)));
+      await tab.open(album);
+      await tab.tapPicture(pictures[0]!);
+      const before = tab.asked.length;
+      await tab.go(-1);
+      expect(tab.shownFromMemory, `${status}`).toEqual([{ path: album, at: tab.now }]);
+      expect(tab.asked.slice(before), `${status}`).toEqual([]);
+    }
+  });
+
+  // The link opens the album anew, which brings in late pictures (V2-FR-41) and takes out removed ones (V2-FR-51).
+  test("an album that has changed by the time the picture opens loads again, by the link and by the browser's Back", async () => {
+    type Visit = Awaited<ReturnType<typeof visit>>;
+    const remove = ({ t, eventId, jo }: Visit) => t.mutation(api.joining.removeMyPicture, { eventId, guestToken: jo.token, exposureNumber: 2 });
+    const arrive = ({ t, eventId, sam }: Visit) => storePicture(t, eventId, 2, { guestToken: sam.token, captureTime: Date.UTC(2026, 10, 20, 21) });
+    const changes: Array<[string, Array<(context: Visit) => Promise<unknown>>, number]> = [
+      ["a picture removed", [remove], 1],
+      ["a picture arrived late", [arrive], 3],
+      ["one removed and one arrived", [remove, arrive], 2],
+    ];
+    for (const [name, steps, pictures] of changes) {
+      for (const way of ["link", "Back"]) {
+        const context = await visit();
+        const { tab, album } = context;
+        await tab.open(album);
+        for (const step of steps) await step(context);
+        await tab.tapPicture(context.pictures[0]!);
+        const before = tab.asked.length;
+        await (way === "link" ? tab.tapBack() : tab.go(-1));
+        expect(tab.shownFromMemory, `${name}, ${way}`).toEqual([]);
+        expect(tab.asked[before], `${name}, ${way}`).toBe(album);
+        expect(tab.all("img"), `${name}, ${way}`).toHaveLength(pictures);
+      }
+    }
+  });
+
+  // Five pictures, each a screen tall, so that some are too far from the screen to be asked for.
+  async function longAlbum() {
+    const context = await visit();
+    const { t, eventId, sam, album, tab } = context;
+    for (const exposure of [2, 3, 4]) {
+      await storePicture(t, eventId, exposure, { guestToken: sam.token, captureTime: Date.UTC(2026, 10, 20, 20, exposure + 1) });
+    }
+    await tab.open(album);
+    return { ...context, views: tab.all("img").map((picture) => picture.src) };
+  }
+
+  // The link used to load the album anew, which brought back the pictures a dropped connection had cut off.
+  test("on the way back the pictures that failed ask again, those on the screen first and those far from it later", async () => {
+    const { tab, views } = await longAlbum();
+    for (const place of [1, 2, 3, 4]) await tab.scrollTo(place);
+    const [far, , near, onScreen] = tab.all("img");
+    for (const picture of [far, near, onScreen]) Object.assign(picture!, { complete: true, naturalWidth: 0 });
+    await tab.scrollTo(3);
+    await tab.tapPicture(views[4]!.split("/")[4]!);
+    const before = tab.asked.length;
+    await tab.tapBack();
+    expect(tab.asked.slice(before)).toEqual([views[2], views[3]]);
+    expect(tab.askedFirst).toEqual([views[3]]);
+    await tab.scrollTo(0);
+    expect(tab.asked.slice(before)).toEqual([views[2], views[3], views[0]]);
+    expect(tab.all("img").every((picture) => picture.naturalWidth > 0)).toBe(true);
+  });
+
+  // Leaving the album used to end its downloads. Chrome drops a page that is still downloading, and one it holds would
+  // take its share of the connection from the picture that was opened.
+  test("opening a picture ends the album's own downloads, and they start again on the way back", async () => {
+    const { tab, album, pictures, everything } = await visit();
+    tab.stalled = true;
+    await tab.open(album);
+    const left = tab.shown;
+    expect(tab.onTheirWay(left)).toEqual(everything.slice(1));
+    tab.stalled = false;
+    await tab.tapPicture(pictures[0]!);
+    expect(tab.onTheirWay(left)).toEqual([]);
+    const before = tab.asked.length;
+    await tab.tapBack();
+    expect(tab.asked.slice(before)).toEqual(everything.slice(1));
+  });
+
+  // Chrome asks for an icon beside the first page it opens, and holds no page beside an answer that may not be stored.
+  test("the missing icon's answer lets a browser hold the album for going back, and the album itself is still never stored", async () => {
+    const { page, album } = await visit();
+    const icon = await page.get("/favicon.ico");
+    expect(icon.status).toBe(404);
+    expect(icon.headers.get("cache-control") ?? "").not.toContain("no-store");
+    expect(await icon.text()).toBe("Not found");
+    expect((await page.get(album)).headers.get("cache-control")).toBe("no-store");
   });
 });
