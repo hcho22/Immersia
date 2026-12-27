@@ -10,6 +10,7 @@ import SwiftUI
 /// replacing the code, adding Rolls, the times, ending early and deleting), and after the reveal the album.
 struct GroupFilmEventView: View {
     @Environment(\.groupFilms) private var groupFilms
+    @Environment(\.scenePhase) private var scenePhase
     let eventID: String
     @State private var shooting = false
     @State private var confirmWithdraw = false
@@ -20,6 +21,10 @@ struct GroupFilmEventView: View {
     #endif
 
     private var place: LocalPlace? { groupFilms?.place(eventID) }
+
+    /// The turn the page waits for: none while the app is away, or while the shooting screen, which ends shooting by
+    /// itself, covers the page.
+    private var awaitedTurn: Date? { scenePhase == .active && !shooting ? place?.nextTurn : nil }
 
     var body: some View {
         ScrollView {
@@ -57,6 +62,7 @@ struct GroupFilmEventView: View {
         .toolbarTitleDisplayMode(.inline)
         .refreshable { await groupFilms?.sync(eventID) }
         .task { await groupFilms?.sync(eventID); await groupFilms?.countWaiting() }
+        .task(id: awaitedTurn) { if let awaitedTurn { await groupFilms?.askAtTheTurn(awaitedTurn, of: eventID) } }
         .onAppear {
             // In the mini-app, a guest who has just taken a Roll goes straight to the camera (V2-FR-21).
             if groupFilms?.shootOnArrival == eventID, place?.rollFilmID != nil {
@@ -294,6 +300,7 @@ struct GroupHostSection: View {
     @State private var removing: HostEventView.Guest?
     @State private var adding = 1
     @State private var editingTimes = false
+    @State var buyingRolls = false
 
     var body: some View {
         if let groupFilms, let place = groupFilms.place(eventID) {
@@ -358,7 +365,7 @@ struct GroupHostSection: View {
                         .accessibilityIdentifier("group-add-rolls")
                     #if !APPCLIP
                     // The mini-app sells nothing (V2-FR-60); the full app's Host buys Rolls here.
-                    BuyRollsButton()
+                    BuyRollsButton(buying: $buyingRolls)
                     #endif
                     Button("Change the Times") { editingTimes = true }
                         .buttonStyle(OrbitPillStyle(kind: .outline, minHeight: 44, fullWidth: true))
@@ -406,6 +413,7 @@ struct GroupHostSection: View {
                 }
             }
             .sheet(isPresented: $editingTimes) { GroupTimesEditor(eventID: eventID, summary: place.summary) }
+            .sheet(isPresented: $buyingRolls) { RollsSheet() }
         }
     }
 

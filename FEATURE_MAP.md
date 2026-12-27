@@ -546,7 +546,7 @@ Code: `GroupFilmEvent.swift`
 
 ### Event times
 Where: top, under the title and Host.
-What: shows when shooting ends and counts down to the reveal.
+What: shows when shooting ends and counts down to the reveal; the open page then shows the album by itself.
 
 ### The album
 Where: under the times, a grid of numbered pictures, after the reveal.

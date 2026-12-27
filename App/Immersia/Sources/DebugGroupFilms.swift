@@ -107,7 +107,10 @@ final class DebugEventBackend: @unchecked Sendable {
         set { unreachableUploads.withLock { $0 = newValue } }
     }
 
-    private static var now: Double { (Date.now.timeIntervalSince1970 * 1000).rounded() }
+    /// How far the server's clock is ahead of this iPhone's, in seconds, so that a test can bring an event's times.
+    static let clockAhead = Mutex<TimeInterval>(0)
+
+    private static var now: Double { ((Date.now.timeIntervalSince1970 + clockAhead.withLock { $0 }) * 1000).rounded() }
 
     /// The open event, or the same event paused, with every Roll taken, not yet open, or with shooting ended.
     func seedOpenEvent(code: String, state scenario: String = "open") {
@@ -204,6 +207,7 @@ final class DebugEventBackend: @unchecked Sendable {
     func call(_ path: String, _ args: [String: JSONValue], signedIn: Bool, accountName: String?) throws(ServerError) -> JSONValue? {
         let guestID = args["guest"]?["publicId"]?.string
         return try state.withLock { (state) throws(ServerError) -> JSONValue? in
+            for (id, event) in state.events where Self.now >= event.revealsAt { state.events[id]?.revealed = true }
             func member(_ eventID: String) -> Int? {
                 if let guestID { return state.members.firstIndex { $0.eventID == eventID && $0.publicId == guestID } }
                 if args["guestToken"] != nil {
@@ -278,7 +282,12 @@ final class DebugEventBackend: @unchecked Sendable {
                 state.events[args["eventId"]?.string ?? ""]?.title = args["title"]?.string ?? ""
                 return [:]
             case "hosting:updateTimes":
-                if let endsAt = args["endsAt"]?.number { state.events[args["eventId"]?.string ?? ""]?.endsAt = endsAt }
+                guard var event = state.events[args["eventId"]?.string ?? ""] else { throw .refused(.notTheHost) }
+                if let startsAt = args["startsAt"] { event.startsAt = startsAt.number ?? Self.now }
+                event.endsAt = args["endsAt"]?.number ?? event.endsAt
+                event.revealDelayMs = args["revealDelayMs"]?.number ?? event.revealDelayMs
+                event.revealsAt = event.endsAt + event.revealDelayMs
+                state.events[event.id] = event
                 return [:]
             case "hosting:deleteEvent":
                 state.events[args["eventId"]?.string ?? ""]?.deleted = true
