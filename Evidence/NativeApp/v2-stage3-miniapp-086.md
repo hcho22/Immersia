@@ -30,7 +30,7 @@ Each is a proposed engineering approach of PRD section 9 or a gap the PRD leaves
 
 - **The mini-app calls Convex's HTTP API with URLSession, not Convex's Swift client.**
   OC-1 measured the Swift client's Rust core at about 5.3 MB, more than the whole mini-app, which measures 4,494,156 bytes without it.
-  The mini-app needs nothing the client would add: it reads the event when it opens, when the guest pulls to refresh and every half minute while pictures wait, as the full app does, and a guest's phone has no live count to watch.
+  The mini-app needs nothing the client would add: it reads the event when it opens, when the guest pulls to refresh and every half minute while pictures wait, and, since [138](event-page-turns-138.md), when the event opens, ends or reveals while its page is open, as the full app does, and a guest's phone has no live count to watch.
   One client for both apps (`ConvexHTTPClient` behind `ServerFunctions`) also means one upload path and one set of tests.
 - **Group Films live in the App Group folder the two apps share, in place.**
   Apple's way to hand an App Clip's data to its full app is a shared container ("Sharing data between your App Clip and your full app").
