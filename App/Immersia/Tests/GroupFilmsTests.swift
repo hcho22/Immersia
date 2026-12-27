@@ -8,6 +8,106 @@ import UIKit
 import XCTest
 @testable import Immersia
 
+/// Storage at the addresses the server hands out. It counts the files sent to it, by exposure, and holds each until the
+/// test lets them through.
+private final class HeldStorage: URLProtocol, @unchecked Sendable {
+    private struct State {
+        var sent: [String: Int] = [:]
+        var held: [HeldStorage] = []
+        var open = false
+        var turnsAway = false
+        var stored: Set<String> = []
+    }
+    private static let state = Mutex(State())
+    private static let host = "storage.example.invalid"
+
+    static var sent: [String: Int] { state.withLock { $0.sent } }
+    static func start() {
+        state.withLock { $0 = State() }
+        URLProtocol.registerClass(self)
+    }
+    /// From now on every file is turned away.
+    static func turnAway() { state.withLock { ($0.open, $0.turnsAway) = (true, true) } }
+    static func stop() { URLProtocol.unregisterClass(self) }
+
+    /// What the server answers (`Backend/convex/pictures.ts`): an address for a picture it does not hold.
+    static func answer(_ path: String, _ args: [String: JSONValue]) -> JSONValue {
+        let exposure = String(Int(args["exposureNumber"]?.number ?? 0))
+        if path == "pictures:confirmUpload" { state.withLock { _ = $0.stored.insert(exposure) } }
+        if state.withLock({ $0.stored.contains(exposure) }) { return ["status": "stored"] }
+        return ["status": "upload", "url": .string("https://\(host)/\(exposure)"), "headers": [:],
+                "view": ["url": .string("https://\(host)/\(exposure)-view"), "headers": [:]]]
+    }
+
+    static func letThrough() {
+        let held = state.withLock {
+            defer { $0.held = [] }
+            $0.open = true
+            return $0.held
+        }
+        held.forEach { $0.finish() }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.host() == host }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let open = Self.state.withLock {
+            $0.sent[request.url!.lastPathComponent, default: 0] += 1
+            if !$0.open { $0.held.append(self) }
+            return $0.open
+        }
+        if open { finish() }
+    }
+    override func stopLoading() {}
+    private func finish() {
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: Self.state.withLock { $0.turnsAway } ? 403 : 200,
+                                                                     httpVersion: nil, headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+/// The time Group Films ask iOS for as the app leaves the screen, and what they give back, seen at UIApplication itself.
+@MainActor
+private final class BackgroundTimeRecord {
+    private(set) var asked: [Int] = []
+    private(set) var givenBack: [Int] = []
+    private var expirations: [() -> Void] = []
+    private var restore: [() -> Void] = []
+
+    init() throws {
+        typealias Expiration = @convention(block) () -> Void
+        let begin = #selector(UIApplication.beginBackgroundTask(withName:expirationHandler:))
+        let beginning = try XCTUnwrap(class_getInstanceMethod(UIApplication.self, begin))
+        let iOSBegins = method_getImplementation(beginning)
+        let asks: @convention(block) (UIApplication, NSString?, Expiration?) -> Int = { [unowned self] application, name, expiration in
+            let time = unsafeBitCast(iOSBegins, to: (@convention(c) (UIApplication, Selector, NSString?, Expiration?) -> Int).self)(
+                application, begin, name, expiration)
+            if name == "Group Film uploads" {
+                asked.append(time)
+                expirations.append { expiration?() }
+            }
+            return time
+        }
+        method_setImplementation(beginning, imp_implementationWithBlock(asks))
+        restore.append { method_setImplementation(beginning, iOSBegins) }
+
+        let end = #selector(UIApplication.endBackgroundTask(_:))
+        let ending = try XCTUnwrap(class_getInstanceMethod(UIApplication.self, end))
+        let iOSEnds = method_getImplementation(ending)
+        let givesBack: @convention(block) (UIApplication, Int) -> Void = { [unowned self] application, time in
+            if asked.contains(time) { givenBack.append(time) }
+            unsafeBitCast(iOSEnds, to: (@convention(c) (UIApplication, Selector, Int) -> Void).self)(application, end, time)
+        }
+        method_setImplementation(ending, imp_implementationWithBlock(givesBack))
+        restore.append { method_setImplementation(ending, iOSEnds) }
+    }
+
+    /// iOS says a time is up.
+    func runOut(_ index: Int) { expirations[index]() }
+    func stop() { restore.forEach { $0() } }
+}
+
 /// Group Films on the phone (v2 PRD V2-FR-31 to V2-FR-36, V2-FR-50, V2-FR-53, V2-FR-07), against the Debug stand-in for
 /// the server's event functions behind a switch that takes the network away: a guest who joined shoots offline and every
 /// picture develops and waits; with a connection each one uploads and its original goes; Withdraw Before Reveal made
@@ -20,6 +120,9 @@ final class GroupFilmsTests: XCTestCase {
         let server: DebugHostingServer
         let offline = Mutex(false)
         let paths = Mutex<[String]>([])
+        /// Whether pictures go to `HeldStorage` at an address of their own, as with the real server; the stand-in calls a
+        /// picture stored as soon as it is announced.
+        let storage = Mutex(false)
         /// The exposures the server counts as used, as the real server's `reserveUpload` counts them (the stand-in
         /// leaves its count at 0), so a join reply carries where the Roll stands.
         let stored = Mutex(0)
@@ -27,6 +130,7 @@ final class GroupFilmsTests: XCTestCase {
         func call(_ kind: FunctionKind, _ path: String, _ args: [String: JSONValue]) async throws(ServerError) -> JSONValue {
             if offline.withLock({ $0 }) { throw .unreachable }
             paths.withLock { $0.append(path) }
+            if path.hasPrefix("pictures:"), storage.withLock({ $0 }) { return HeldStorage.answer(path, args) }
             let reply = try await server.call(kind, path, args)
             if path == "pictures:requestUpload" {
                 let number = Int(args["exposureNumber"]?.number ?? 0)
@@ -144,6 +248,87 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertEqual(groupFilms.place(eventID)?.place, .removed)
         XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0)
         XCTAssertNil(try source(filmID, 1))
+    }
+
+    // MARK: Leaving the app while pictures are sent
+
+    /// Waits for what the app does by itself.
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !condition() {
+            guard ContinuousClock.now < deadline else { return XCTFail("The condition did not hold within 30 seconds") }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
+    /// Joins, takes pictures and has the first one on its way to storage, which holds it.
+    private func sending(_ pictures: Int) async throws -> (eventID: String, filmID: UUID) {
+        let joined = try await joined()
+        HeldStorage.start()
+        addTeardownBlock { HeldStorage.stop() }
+        network.storage.withLock { $0 = true }
+        for _ in 0..<pictures { try await shoot(joined.filmID) }
+        await groupFilms.developPending()
+        groupFilms.startUploads()
+        try await waitUntil { HeldStorage.sent == ["1": 1] }
+        return joined
+    }
+
+    /// Each time the app was left, a second pass of the queue began beside the one that ran, and both sent every picture
+    /// that waited (Evidence/NativeApp/pictures-sent-once-135.md). A picture queued after the first pass had read the
+    /// queue still goes in the time iOS gives an app that leaves the screen (V2-FR-35).
+    func testLeavingTheAppWhilePicturesAreSentSendsEachOnceTheLastOneShotToo() async throws {
+        let (eventID, filmID) = try await sending(3)
+        try await shoot(filmID)
+        await groupFilms.developPending()
+        let time = try BackgroundTimeRecord()
+        defer { time.stop() }
+        for _ in 0..<3 { groupFilms.enteredBackground() }
+        try await waitUntil { HeldStorage.sent == ["1": 1, "2": 1] }
+        HeldStorage.letThrough()
+        try await waitUntil { time.givenBack.count == 3 && groupFilms.sent[eventID] == 4 }
+        XCTAssertEqual(HeldStorage.sent, ["1": 1, "1-view": 1, "2": 1, "2-view": 1, "3": 1, "3-view": 1, "4": 1, "4-view": 1])
+        XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0)
+        for number in 1...4 { XCTAssertNil(try source(filmID, number), "The original goes once the server has the picture whole") }
+    }
+
+    /// The time iOS gives (V2-FR-35) covers the pass that ran when the app was left, and goes back to iOS once: when
+    /// nothing is left to send, or when iOS says it is up, which leaves the pass running.
+    func testTheTimeAfterLeavingCoversTheRunningPassAndGoesBackOnce() async throws {
+        let (eventID, _) = try await sending(1)
+        let time = try BackgroundTimeRecord()
+        defer { time.stop() }
+        groupFilms.enteredBackground()
+        groupFilms.enteredBackground()
+        XCTAssertEqual(time.asked.count, 2)
+        // Longer than a pass with nothing to wait for takes to end.
+        for _ in 0..<50 { _ = await groupFilms.queue.pending() }
+        XCTAssertEqual(time.givenBack, [], "The picture is still on its way")
+        time.runOut(0)
+        XCTAssertEqual(time.givenBack, [time.asked[0]])
+        HeldStorage.letThrough()
+        try await waitUntil { time.givenBack.count > 1 && groupFilms.sent[eventID] == 1 }
+        for _ in 0..<50 { _ = await groupFilms.queue.pending() }
+        XCTAssertEqual(time.givenBack, time.asked, "Each time goes back once")
+    }
+
+    /// Leaving the app begins one pass and no more, so a picture that storage turns away is sent the uploader's three
+    /// times, however long iOS would let the app run.
+    func testLeavingTheAppTriesAPictureStorageTurnsAwayInOnePass() async throws {
+        let (eventID, filmID) = try await joined()
+        HeldStorage.start()
+        addTeardownBlock { HeldStorage.stop() }
+        HeldStorage.turnAway()
+        network.storage.withLock { $0 = true }
+        try await shoot(filmID)
+        await groupFilms.developPending()
+        let time = try BackgroundTimeRecord()
+        defer { time.stop() }
+        groupFilms.enteredBackground()
+        try await waitUntil { !time.givenBack.isEmpty }
+        XCTAssertEqual(HeldStorage.sent, ["1": 3])
+        XCTAssertEqual(groupFilms.waiting[eventID], 1)
+        XCTAssertNotNil(try source(filmID, 1), "Nothing leaves the phone's keeping unconfirmed")
     }
 
     func testAnEventRollNeverUsesTheTrialAndLivesApartFromPersonalFilms() async throws {

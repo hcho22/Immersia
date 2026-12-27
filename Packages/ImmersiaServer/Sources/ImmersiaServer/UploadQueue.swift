@@ -36,9 +36,19 @@ public protocol QueuedPictureSending: Sendable {
 public actor UploadQueue {
     private let directory: URL
     private let fileManager = FileManager.default
+    private let now: @Sendable () -> ContinuousClock.Instant
+    /// The pictures that passes have on their way: since when, and in how many copies.
+    private var onTheirWay: [String: (since: ContinuousClock.Instant, copies: Int)] = [:]
+    /// How long the last picture the server confirmed was on its way.
+    private var lastTook: Duration = .zero
 
     public init(directory: URL) throws {
+        try self.init(directory: directory, now: { .now })
+    }
+
+    init(directory: URL, now: @escaping @Sendable () -> ContinuousClock.Instant) throws {
         self.directory = directory
+        self.now = now
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
@@ -111,30 +121,67 @@ public actor UploadQueue {
         do { try fileManager.removeItem(at: folder(id)) } catch CocoaError.fileNoSuchFile {}
     }
 
-    /// One pass: sends every queued picture, or one event's, in capture order. A stored or refused picture leaves the
-    /// queue; a failure leaves it for the next pass, and the pass goes on with the rest unless the server could not be
-    /// reached, when it stops.
+    /// One pass: sends every picture queued as it begins, or one event's, in capture order. A stored or refused picture
+    /// leaves the queue; a failure leaves it for the next pass, and the pass goes on with the rest unless the server could
+    /// not be reached, when it stops.
+    ///
+    /// Pictures queued later are for the next pass: the originals of this one's stay until it ends, and Development would
+    /// develop them again.
+    ///
+    /// Passes may run side by side, since leaving the app begins one beside the one that runs. They share the queue: each
+    /// goes round what another has on its way, and ends only once that has arrived or failed too.
     public func run(using sender: some QueuedPictureSending, eventID: String? = nil) async -> [UploadResult] {
         var results: [UploadResult] = []
-        for picture in pending(eventID: eventID) {
-            guard !Task.isCancelled else { break }
+        var left = pending(eventID: eventID)
+        while !Task.isCancelled {
+            left.removeAll { !contains(eventID: $0.eventID, exposureNumber: $0.exposureNumber) }
+            guard !left.isEmpty else { break }
+            guard let index = next(of: left) else {
+                try? await Task.sleep(for: .milliseconds(100))
+                continue
+            }
+            let picture = left.remove(at: index)
+            let begun = now()
+            onTheirWay[picture.id] = (begun, (onTheirWay[picture.id]?.copies ?? 0) + 1)
             let viewFile = view(picture.id)
             do {
-                switch try await sender.send(picture, file: file(picture.id),
-                                             view: fileManager.fileExists(atPath: viewFile.path) ? viewFile : nil) {
+                let outcome = try await sender.send(picture, file: file(picture.id),
+                                                    view: fileManager.fileExists(atPath: viewFile.path) ? viewFile : nil)
+                // Of two copies, the first to arrive is the one that counts.
+                guard onTheirWay.removeValue(forKey: picture.id) != nil else { continue }
+                try? removeFolder(picture.id)
+                switch outcome {
                 case .stored:
-                    try? removeFolder(picture.id)
+                    lastTook = now() - begun
                     results.append(.stored(picture))
                 case .refused(let code):
-                    try? removeFolder(picture.id)
                     results.append(.refused(picture, code))
                 }
             } catch let error as PictureUploader.UploadError where error == .server(.unreachable) {
+                copyFailed(picture.id)
                 break
             } catch {
-                continue
+                copyFailed(picture.id)
             }
         }
         return results
+    }
+
+    /// The picture a pass sends next: the first that no pass has on its way, else one whose connection hangs, which goes
+    /// once more over another. None while two are on their way: more would each go slower, and be lost together when iOS
+    /// stops the app.
+    ///
+    /// A connection hangs once its picture takes 15 seconds and twice as long as the one before it. How many bytes have
+    /// left cannot tell: URLSession reports a picture in two or three steps, up to half a minute apart on a slow
+    /// connection that moves.
+    private func next(of left: [QueuedPicture]) -> Int? {
+        let hanging = onTheirWay.filter { now() - $0.value.since >= max(.seconds(15), lastTook * 2) }
+        guard onTheirWay.count - hanging.count < 2 else { return nil }
+        return left.firstIndex { onTheirWay[$0.id] == nil } ?? left.firstIndex { hanging[$0.id] != nil }
+    }
+
+    private func copyFailed(_ id: String) {
+        guard let picture = onTheirWay[id] else { return }
+        onTheirWay[id] = picture.copies > 1 ? (picture.since, picture.copies - 1) : nil
     }
 }
