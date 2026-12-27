@@ -37,7 +37,8 @@ final class CaptureBackendRecoveryTests: XCTestCase {
         let photo = try await fixturePhoto(at: root)
         let staging = root.appendingPathComponent("Staging")
         let files = try CapturedMediaFiles(directory: staging)
-        let savedPhoto = try files.savePhoto(Data(contentsOf: photo), id: UUID())
+        let saved = try files.photoSavedEvent(Data(contentsOf: photo), id: UUID())
+        guard case let .photoSaved(savedPhoto, _) = saved else { return XCTFail("Expected a saved photo") }
         let committer = RecordingCaptureCommitter(holdCommits: true)
         let backend = try AVFoundationCaptureBackend(stagingDirectory: staging, committer: committer)
         let cancelState = CompletionState()
@@ -65,7 +66,7 @@ final class CaptureBackendRecoveryTests: XCTestCase {
         try await cancel.value
 
         let events = await committer.events
-        XCTAssertEqual(events, [.photoSaved(savedPhoto)])
+        XCTAssertEqual(events, [saved])
         XCTAssertTrue(try files.pendingRecords().isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: savedPhoto.path))
         let retryEvents = try await CapturedMediaFiles(directory: staging).recoveryEvents()

@@ -43,8 +43,9 @@ public struct VerifiedMedia: Sendable {
         let duration = try await track.load(.timeRange).duration.seconds
         guard duration.isFinite, duration > 0 else { throw PersistenceError.invalidMedia }
         let reader = try AVAssetReader(asset: asset)
+        // The camera's clips and the app's own decode to 420v, so any other format converts every frame for nothing.
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         ])
         output.alwaysCopiesSampleData = false
         guard reader.canAdd(output) else { throw PersistenceError.invalidMedia }

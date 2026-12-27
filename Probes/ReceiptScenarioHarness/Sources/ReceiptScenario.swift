@@ -140,7 +140,7 @@ actor ReceiptScenario {
             source = files.movieDestination(id: manifest.captureUUID)
             try FileManager.default.copyItem(at: fixtures.appendingPathComponent("synthetic-developed-movie.mov"), to: source)
             let nativeEvent = try await files.movieSavedEvent(id: manifest.captureUUID, orientation: .landscape, remainingFrames: film.remainingMovieFrames!)
-            guard case let .movieClipSaved(_, duration, _) = nativeEvent else { throw HarnessError.evidenceMismatch }
+            guard case let .movieClipSaved(_, duration, _, _) = nativeEvent else { throw HarnessError.evidenceMismatch }
             manifest.duration = duration
         }
         manifest.sourcePath = source.path.replacingOccurrences(of: root.path + "/", with: "")

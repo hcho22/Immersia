@@ -1,8 +1,11 @@
 @preconcurrency import AVFoundation
+import CryptoKit
 import FilmDomain
 import Foundation
-import NativeAdapters
+import ImageIO
+@testable import NativeAdapters
 import RenderFixtures
+import UniformTypeIdentifiers
 import XCTest
 
 final class CapturedMediaFileTests: XCTestCase {
@@ -55,10 +58,11 @@ final class CapturedMediaFileTests: XCTestCase {
         let reopened = try CapturedMediaFiles(directory: staging)
         let recovered = try await reopened.recoveryEvents()
         XCTAssertEqual(recovered.count, 2)
-        XCTAssertEqual(recovered.first, .photoSaved(photo))
-        if case let .movieClipSaved(_, seconds, orientation) = recovered.last {
+        XCTAssertEqual(recovered.first, .photoSaved(photo, sha256: Self.sha256(data)))
+        if case let .movieClipSaved(url, seconds, orientation, sha256) = recovered.last {
             XCTAssertEqual(seconds, manifest.movie.durationSeconds)
             XCTAssertEqual(orientation, .portrait)
+            XCTAssertEqual(sha256, Self.sha256(try Data(contentsOf: url)))
         } else { XCTFail("Expected recovered Movie") }
         XCTAssertEqual(try CapturedMediaFiles.metadata(for: photo)?.createdAt, date)
         XCTAssertEqual(try reopened.pendingRecords().count, 2)
@@ -115,7 +119,7 @@ final class CapturedMediaFileTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: photo), data)
 
         let recovered = try await files.recoveryEvents()
-        XCTAssertEqual(recovered, [.photoSaved(photo)])
+        XCTAssertEqual(recovered, [.photoSaved(photo, sha256: Self.sha256(data))])
         XCTAssertFalse(FileManager.default.fileExists(atPath: partial.path))
         XCTAssertEqual(try files.pendingRecords().map(\.id), [saved])
     }
@@ -126,6 +130,64 @@ final class CapturedMediaFileTests: XCTestCase {
         let files = try CapturedMediaFiles(directory: root)
         XCTAssertThrowsError(try files.savePhoto(Data("not-an-image".utf8), id: UUID()))
         XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
+    }
+
+    /// The save is checked once, here, so what the save's own check refused is refused before it is staged
+    /// (`Evidence/NativeApp/capture-save-once-125.md`).
+    func testAPhotoFileHoldingTwoPicturesIsNeverStaged() async throws {
+        let root = makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let manifest = try await fixtures(at: root)
+        let photo = root.appendingPathComponent(manifest.photo.relativePath)
+        let picture = try XCTUnwrap(CGImageSourceCreateWithURL(photo as CFURL, nil))
+        let two = NSMutableData()
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(two, UTType.heic.identifier as CFString, 2, nil))
+        CGImageDestinationAddImageFromSource(destination, picture, 0, nil)
+        CGImageDestinationAddImageFromSource(destination, picture, 0, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        let staging = root.appendingPathComponent("staging")
+        let files = try CapturedMediaFiles(directory: staging)
+        XCTAssertThrowsError(try files.photoSavedEvent(two as Data, id: UUID())) {
+            XCTAssertEqual($0 as? NativeCaptureError, .invalidMedia)
+        }
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: staging.path).isEmpty)
+    }
+
+    /// Every later copy of a capture is proved by the hash its event carries, so that has to be the hash of the bytes
+    /// that passed the check (`Evidence/NativeApp/capture-save-once-125.md`).
+    func testASavedCaptureCarriesTheHashOfItsStagedFile() async throws {
+        let root = makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let manifest = try await fixtures(at: root)
+        let files = try CapturedMediaFiles(directory: root.appendingPathComponent("staging"))
+        let data = try Data(contentsOf: root.appendingPathComponent(manifest.photo.relativePath))
+        guard case let .photoSaved(photo, photoSHA256) = try files.photoSavedEvent(data, id: UUID()) else {
+            return XCTFail("Expected a saved photo")
+        }
+        XCTAssertEqual(try Data(contentsOf: photo), data)
+        XCTAssertEqual(photoSHA256, Self.sha256(data))
+        let id = UUID()
+        let movie = root.appendingPathComponent(manifest.movie.relativePath)
+        try FileManager.default.copyItem(at: movie, to: files.movieDestination(id: id))
+        let event = try await files.movieSavedEvent(id: id, orientation: .landscape, remainingFrames: 6_000)
+        guard case let .movieClipSaved(_, _, _, movieSHA256) = event else { return XCTFail("Expected a saved clip") }
+        XCTAssertEqual(movieSHA256, Self.sha256(try Data(contentsOf: movie)))
+    }
+
+    /// A clip of 200 s is about 180 MB, and all of it stayed in memory while it was hashed
+    /// (`Evidence/NativeApp/capture-save-once-125.md`).
+    func testHashingALongClipDoesNotKeepItInMemory() throws {
+        let clip = makeRoot()
+        XCTAssertTrue(FileManager.default.createFile(atPath: clip.path, contents: nil))
+        defer { try? FileManager.default.removeItem(at: clip) }
+        let handle = try FileHandle(forWritingTo: clip)
+        try handle.truncate(atOffset: 64 << 20)
+        try handle.close()
+        try autoreleasepool {
+            let before = Self.memoryInUse()
+            _ = try Checksum.sha256Hex(contentsOf: clip)
+            XCTAssertLessThan(Self.memoryInUse() - before, 16 << 20, "Bytes still held from a file of 64 MB")
+        }
     }
 
     func testMissingStagingDirectoryBehavesAsAlreadyEmptyDuringPrivacyCleanup() async throws {
@@ -204,7 +266,7 @@ final class CapturedMediaFileTests: XCTestCase {
         let destination = files.movieDestination(id: id)
         try FileManager.default.copyItem(at: root.appendingPathComponent(manifest.movie.relativePath), to: destination)
         let event = try await files.movieSavedEvent(id: id, orientation: .portrait, remainingFrames: 300)
-        guard case let .movieClipSaved(url, seconds, orientation) = event else {
+        guard case let .movieClipSaved(url, seconds, orientation, _) = event else {
             return XCTFail("Expected validated Movie file")
         }
         XCTAssertEqual(url, destination)
@@ -233,7 +295,7 @@ final class CapturedMediaFileTests: XCTestCase {
             XCTFail("A clip one frame over the remaining budget must not be committed")
         } catch { XCTAssertEqual(error as? NativeCaptureError, .invalidMedia) }
         let event = try await files.movieSavedEvent(id: id, orientation: .landscape, remainingFrames: 17)
-        guard case let .movieClipSaved(_, seconds, _) = event else { return XCTFail("Expected validated Movie file") }
+        guard case let .movieClipSaved(_, seconds, _, _) = event else { return XCTFail("Expected validated Movie file") }
         XCTAssertEqual(MovieFrames.count(seconds: seconds), 17)
     }
 
@@ -256,8 +318,37 @@ final class CapturedMediaFileTests: XCTestCase {
         let id = UUID()
         try FileManager.default.copyItem(at: captured, to: files.movieDestination(id: id))
         let event = try await files.movieSavedEvent(id: id, orientation: .landscape, remainingFrames: 17, allowsAudio: true)
-        guard case let .movieClipSaved(_, seconds, _) = event else { return XCTFail("Expected validated Movie file") }
+        guard case let .movieClipSaved(_, seconds, _, _) = event else { return XCTFail("Expected validated Movie file") }
         XCTAssertEqual(MovieFrames.count(seconds: seconds), 17, "The clip is as long as its picture")
+    }
+
+    /// The save is checked once, here, so a clip's sound is read to its end here too, as the save's own check read it
+    /// (`Evidence/NativeApp/capture-save-once-125.md`).
+    func testAClipWhosePictureIsWholeAndSoundIsCutOffIsNotSaved() async throws {
+        let root = makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let manifest = try await fixtures(at: root, frameRate: MovieFrames.perSecond, seconds: 1)
+        let wave = root.appendingPathComponent("captured-sound.wav")
+        try Self.wave(seconds: 3).write(to: wave)
+        let captured = root.appendingPathComponent("captured-with-sound.mov")
+        // The sound runs past the picture, so the end of the file holds sound alone.
+        try await Self.addAudio(wave, to: root.appendingPathComponent(manifest.movie.relativePath), destination: captured,
+                                overrunning: CMTime(value: 2, timescale: 1), indexFirst: true)
+        let files = try CapturedMediaFiles(directory: root.appendingPathComponent("staging"))
+        let id = UUID()
+        let staged = files.movieDestination(id: id)
+        try FileManager.default.copyItem(at: captured, to: staged)
+        _ = try await files.movieSavedEvent(id: id, orientation: .landscape, remainingFrames: 6_000, allowsAudio: true)
+
+        let whole = try Data(contentsOf: staged)
+        try whole.dropLast(4_096).write(to: staged)
+        let frames = try await Self.decodedFrames(of: staged)
+        XCTAssertEqual(frames, 30, "The cut reaches the sound alone")
+        do {
+            _ = try await files.movieSavedEvent(id: id, orientation: .landscape, remainingFrames: 6_000, allowsAudio: true)
+            XCTFail("A clip whose sound is cut off was saved")
+        } catch { XCTAssertEqual(error as? NativeCaptureError, .invalidMedia) }
+        XCTAssertEqual(try Data(contentsOf: staged), whole.dropLast(4_096), "The recording is kept")
     }
 
     func testUnfinishedMovieIsRetainedWithoutReportingSaveSuccess() async throws {
@@ -277,7 +368,8 @@ final class CapturedMediaFileTests: XCTestCase {
 
     /// Writes `videoURL`'s picture with `audioURL`'s sound to `destination`, the sound as long as the picture plus
     /// `overrunning`.
-    private static func addAudio(_ audioURL: URL, to videoURL: URL, destination: URL, overrunning: CMTime = .zero) async throws {
+    private static func addAudio(_ audioURL: URL, to videoURL: URL, destination: URL, overrunning: CMTime = .zero,
+                                 indexFirst: Bool = false) async throws {
         let videoAsset = AVURLAsset(url: videoURL)
         let audioAsset = AVURLAsset(url: audioURL)
         let composition = AVMutableComposition()
@@ -295,6 +387,7 @@ final class CapturedMediaFileTests: XCTestCase {
         try audioTarget.insertTimeRange(CMTimeRange(start: .zero, duration: min(duration + overrunning, audioDuration)),
                                         of: audio, at: .zero)
         let exporter = try XCTUnwrap(AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough))
+        exporter.shouldOptimizeForNetworkUse = indexFirst
         try await exporter.export(to: destination, as: .mov)
     }
 
@@ -314,6 +407,37 @@ final class CapturedMediaFileTests: XCTestCase {
             integer(Int16(sin(Double(sample) * 2 * .pi * 440 / Double(rate)) * 4_000))
         }
         return bytes
+    }
+
+    private static func decodedFrames(of url: URL) async throws -> Int {
+        let asset = AVURLAsset(url: url)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let output = AVAssetReaderTrackOutput(track: try XCTUnwrap(tracks.first), outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+        ])
+        let reader = try AVAssetReader(asset: asset)
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var frames = 0
+        while let sample = output.copyNextSampleBuffer() { frames += CMSampleBufferGetNumSamples(sample) }
+        XCTAssertEqual(reader.status, .completed)
+        return frames
+    }
+
+    private static func sha256(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func memoryInUse() -> Int64 {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        XCTAssertEqual(result, KERN_SUCCESS)
+        return Int64(info.phys_footprint)
     }
 
     private func makeRoot() -> URL {

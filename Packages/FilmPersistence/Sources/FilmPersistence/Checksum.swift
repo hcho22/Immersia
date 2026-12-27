@@ -1,12 +1,12 @@
 import CryptoKit
 import Foundation
 
-enum Checksum {
-    static func sha256Hex(_ data: Data) -> String {
+public enum Checksum {
+    public static func sha256Hex(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    static func sha256Hex(contentsOf url: URL) throws -> String {
+    public static func sha256Hex(contentsOf url: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hash = SHA256()

@@ -858,8 +858,8 @@ public actor AVFoundationCaptureBackend {
         if privacyCancelled { operations.finish(id: id); return }
         guard !failed, let data else { failCapture(id: id); return }
         do {
-            let url = try files.savePhoto(data, id: id)
-            guard operations.stage(.photoSaved(url), id: id) else { return }
+            let event = try files.photoSavedEvent(data, id: id)
+            guard operations.stage(event, id: id) else { return }
         } catch { failCapture(id: id); return }
         try? await retryPendingSave()
     }
