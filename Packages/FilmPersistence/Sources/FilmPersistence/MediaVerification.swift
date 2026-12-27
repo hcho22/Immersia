@@ -1,4 +1,5 @@
 @preconcurrency import AVFoundation
+import FilmDomain
 import Foundation
 import ImageIO
 
@@ -7,6 +8,7 @@ public struct VerifiedMedia: Sendable {
     public let kind: Kind
     public let sha256: String
     public let durationSeconds: TimeInterval?
+    /// None for a movie whose picture an earlier decode proves (`developedClip`, `assembledMovie`).
     public let decodedFrameCount: Int
     public let audioTrackCount: Int
 
@@ -31,6 +33,34 @@ public struct VerifiedMedia: Sendable {
     }
 
     public static func movie(at url: URL, allowsAudio: Bool = false) async throws -> VerifiedMedia {
+        try await movie(at: url, allowsAudio: allowsAudio, assembledFrom: [])
+    }
+
+    /// The proof of a stored Developed Clip. A revealed one was decoded whole before it was revealed, under the hash its
+    /// record keeps (`finishVerifiedDevelopment`), so while its bytes still have that hash it is not decoded again.
+    public static func developedClip(_ clip: StoredMediaAsset, of film: Film) async throws -> VerifiedMedia {
+        guard clip.record.kind == .clip, film.captures.contains(where: {
+            $0.sequenceNumber == clip.record.sequenceNumber && $0.revealState == .revealed
+        }), try clip.matchesRecord(clip.url) else {
+            return try await movie(at: clip.url, allowsAudio: film.camera.recordsLiveSound == true)
+        }
+        let audio = try await AVURLAsset(url: clip.url).loadTracks(withMediaType: .audio)
+        return VerifiedMedia(kind: .movie, sha256: clip.record.sha256, durationSeconds: nil, decodedFrameCount: 0,
+                             audioTrackCount: audio.count)
+    }
+
+    /// The proof of a Movie just assembled from `clips`. Its picture is decoded only where the clips do not prove it: one
+    /// of them is not among `proofs` under its record's hash, or the Movie does not hold just their frames
+    /// (`AssembledPicture`). Its sound is always decoded: assembly cuts and repeats a Soundtrack.
+    public static func assembledMovie(
+        at url: URL, from clips: [StoredMediaAsset], proofs: [VerifiedMedia], allowsAudio: Bool
+    ) async throws -> VerifiedMedia {
+        let areProven = clips.allSatisfy { clip in proofs.contains { $0.kind == .movie && $0.sha256 == clip.record.sha256 } }
+        return try await movie(at: url, allowsAudio: allowsAudio, assembledFrom: areProven ? clips.map(\.url) : [])
+    }
+
+    /// - Parameter clips: the proven clips the movie was assembled from, or none, and then its picture is decoded.
+    private static func movie(at url: URL, allowsAudio: Bool, assembledFrom clips: [URL]) async throws -> VerifiedMedia {
         let hash = try Checksum.sha256Hex(contentsOf: url)
         let asset = AVURLAsset(url: url)
         let video = try await asset.loadTracks(withMediaType: .video)
@@ -42,6 +72,15 @@ public struct VerifiedMedia: Sendable {
         // packet later.
         let duration = try await track.load(.timeRange).duration.seconds
         guard duration.isFinite, duration > 0 else { throw PersistenceError.invalidMedia }
+        let frames = try await AssembledPicture.holds(clips, in: track, of: asset) ? 0 : decodePicture(asset: asset, track: track)
+        if let audioTrack = audio.first { _ = try decodeAudio(asset: asset, track: audioTrack) }
+        guard try Checksum.sha256Hex(contentsOf: url) == hash else {
+            throw PersistenceError.mediaChangedDuringVerification
+        }
+        return VerifiedMedia(kind: .movie, sha256: hash, durationSeconds: duration, decodedFrameCount: frames, audioTrackCount: audio.count)
+    }
+
+    private static func decodePicture(asset: AVAsset, track: AVAssetTrack) throws -> Int {
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
@@ -63,11 +102,7 @@ public struct VerifiedMedia: Sendable {
             throw PersistenceError.unreadableMedia(MediaReadFailure(.picture, framesRead: frames, reader: reader))
         }
         guard frames > 0 else { throw PersistenceError.invalidMedia }
-        if let audioTrack = audio.first { _ = try decodeAudio(asset: asset, track: audioTrack) }
-        guard try Checksum.sha256Hex(contentsOf: url) == hash else {
-            throw PersistenceError.mediaChangedDuringVerification
-        }
-        return VerifiedMedia(kind: .movie, sha256: hash, durationSeconds: duration, decodedFrameCount: frames, audioTrackCount: audio.count)
+        return frames
     }
 
     public static func audio(at url: URL) async throws -> VerifiedMedia {

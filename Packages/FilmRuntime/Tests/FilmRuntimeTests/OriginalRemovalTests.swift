@@ -51,6 +51,23 @@ final class OriginalRemovalTests: XCTestCase {
         XCTAssertEqual(try developedFiles(repository, exported), saved)
     }
 
+    /// A Film developed earlier makes its Movie again without decoding it (`Evidence/NativeApp/movie-change-137.md`), so
+    /// originals chosen for removal since then still wait for a whole decode of the Movie and of each clip.
+    func testAMovieChangeRemovesOriginalsOnlyAfterDecodingTheMovieAndEachClip() async throws {
+        let root = makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = try FilmRepository(rootURL: root)
+        let film = try movieFilm(repository, source: try await clipFixture(root), choice: nil)
+        let processor = try FilmProcessor(root: root)
+        try await processor.develop(filmID: film.id)
+        for sequence in 1...3 { try repository.chooseOriginalExport(filmID: film.id, sequenceNumber: sequence, export: false) }
+        let change = try await MediaReads.during {
+            try await processor.selectMovieSound(filmID: film.id, choice: .silent, assetID: nil, catalog: nil)
+        }
+        XCTAssertEqual(change.decodes, try developedFiles(repository, film).mapValues { _ in 1 })
+        XCTAssertEqual(try originals(repository, film), [])
+    }
+
     /// `movie-cleanup-120.md`: leaving the app during a removal left chosen originals stored for good.
     func testARemovalStoppedAtAnyDecodeKeepsEveryOriginalAndTheNextPassRemovesThem() async throws {
         let root = makeRoot()

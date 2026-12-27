@@ -284,6 +284,7 @@ enum DevelopmentWorker {
             try Task.checkCancellation()
         }
         let film = try repository.film(id: filmID)
+        let wasDeveloped = film.developmentState == .developed
         let audioSelection = try repository.movieAudioSelection(filmID: filmID)
         var work = root.appendingPathComponent("Work/\(filmID)/\(UUID())")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
@@ -292,7 +293,7 @@ enum DevelopmentWorker {
         try work.setResourceValues(resources)
         defer { try? FileManager.default.removeItem(at: work) }
         var evidence: [VerifiedMedia] = []
-        var clips: [URL] = []
+        var clips: [StoredMediaAsset] = []
         for capture in film.captures where !capture.isDiscarded {
             try Task.checkCancellation()
             guard let treatment = run.assignments[capture.sequenceNumber] else { throw PersistenceError.treatmentConflict }
@@ -335,8 +336,8 @@ enum DevelopmentWorker {
             let verification: VerifiedMedia
             if kind == .master { verification = try VerifiedMedia.photo(at: asset.url) }
             else {
-                verification = try await VerifiedMedia.movie(at: asset.url, allowsAudio: film.camera.recordsLiveSound == true)
-                clips.append(asset.url)
+                verification = try await VerifiedMedia.developedClip(asset, of: film)
+                clips.append(asset)
             }
             evidence.append(verification)
             if film.camera.revealRule == .instantPerExposure {
@@ -356,10 +357,12 @@ enum DevelopmentWorker {
             guard soundChoice != .recordedSound || film.camera.recordsLiveSound == true else { throw PersistenceError.invalidMedia }
             let includeRecordedSound = soundChoice == .recordedSound
             let selectedSoundtrack = soundChoice == .soundtrack
-            try await NativeMovieRenderer.assemble(clips: clips, destination: output, soundtrack: soundtrack?.url,
+            try await NativeMovieRenderer.assemble(clips: clips.map(\.url), destination: output, soundtrack: soundtrack?.url,
                                                    includeRecordedSound: includeRecordedSound)
-            let verification = try await VerifiedMedia.movie(at: output,
-                allowsAudio: selectedSoundtrack || includeRecordedSound)
+            let allowsAudio = selectedSoundtrack || includeRecordedSound
+            let verification = wasDeveloped
+                ? try await VerifiedMedia.assembledMovie(at: output, from: clips, proofs: evidence, allowsAudio: allowsAudio)
+                : try await VerifiedMedia.movie(at: output, allowsAudio: allowsAudio)
             try Task.checkCancellation()
             try repository.writeAssembledMovie(filmID: filmID, data: Data(contentsOf: output),
                 clipSequenceNumbers: film.captures.filter { !$0.isDiscarded }.map(\.sequenceNumber), verification: verification,
@@ -377,7 +380,9 @@ enum DevelopmentWorker {
             try await observer(filmID, .beforeRevealOrCleanup(.sourceCleanup))
             try Task.checkCancellation()
         }
-        do { try await cleanup(root: root, filmID: filmID, verified: evidence) }
+        // Originals go only after a decode of each clip and the Movie (PRD 2.1 FR-08), which only a first Development has
+        // just made.
+        do { try await cleanup(root: root, filmID: filmID, verified: wasDeveloped ? [] : evidence) }
         catch let error where !(error is CancellationError) { throw OriginalsNotRemoved(underlying: error) }
     }
 

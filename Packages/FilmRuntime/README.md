@@ -55,14 +55,26 @@ No gate can make native permission, export, capture or physical retention pass.
 
 An export compares the stored file, then the copy handed to Photos, with the
 SHA-256 on the file's record. For an unedited print or a Movie that is the proof
-of its whole decode, which Development makes before it reveals anything. An
-original and an edited print are decoded whole as well
+that it decodes whole, which Development makes before it reveals anything (see
+Movie Proof). An original and an edited print are decoded whole as well
 (`Evidence/NativeApp/movie-export-121.md`).
+
+## Movie Proof
+
+A Film's first Development decodes every Developed Clip and the Movie whole
+before it reveals them. A Movie is made again from the same clips when its sound
+changes or a clip is discarded: a revealed clip is then proven by the SHA-256 on
+its record (`VerifiedMedia.developedClip`), and the new Movie by comparing its
+compressed frames with the clips' (`VerifiedMedia.assembledMovie`). Its sound is
+always decoded. Wherever that proves nothing, the clip or the Movie is decoded
+whole. No original is removed on such a proof: a change that finds originals
+waiting for their removal decodes every clip and the Movie first
+(`Evidence/NativeApp/movie-change-137.md`).
 
 ## Affected Checks
 
 ```sh
-swift test --package-path Packages/FilmRuntime --filter 'DevelopmentObserverTests|DevelopmentSuspensionTests|FilmProcessorTests|FilmExportTests|OriginalRemovalTests|SoundtrackTests'
+swift test --package-path Packages/FilmRuntime --filter 'DevelopmentObserverTests|DevelopmentSuspensionTests|FilmProcessorTests|FilmExportTests|MovieChangeTests|OriginalRemovalTests|SoundtrackTests'
 SIMULATOR_ID=AA6AD12A-9D0E-4948-ABD2-760AA97B6A60 sh Probes/ExportPrivacyHarness/run-simulator.sh development UNIQUE-LABEL
 ```
 

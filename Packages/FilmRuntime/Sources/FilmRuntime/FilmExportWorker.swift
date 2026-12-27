@@ -99,8 +99,8 @@ enum FilmExportWorker {
     }
 
     /// Requires that `file`, the stored media or a copy of it, holds the bytes `asset`'s record names and that they decode
-    /// whole. A developed result's record is itself the proof of a whole decode (`StoredMediaAsset.matchesRecord`), so
-    /// only one that no longer matches it is decoded, to refuse the export with what is wrong. An original always is.
+    /// whole. A developed result's record is itself the proof that it does (`StoredMediaAsset.matchesRecord`), so only
+    /// one that no longer matches it is decoded, to refuse the export with what is wrong. An original always is.
     private static func verify(_ file: URL, against asset: StoredMediaAsset, film: Film, allowsAudio: Bool) async throws {
         if asset.record.kind != .source, try asset.matchesRecord(file) { return }
         let verification = film.camera.medium == .photo
