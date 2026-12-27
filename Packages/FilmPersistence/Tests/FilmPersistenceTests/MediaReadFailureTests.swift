@@ -1,6 +1,6 @@
 @preconcurrency import AVFoundation
 import CoreImage
-import FilmPersistence
+@testable import FilmPersistence
 import Foundation
 import XCTest
 
@@ -45,6 +45,24 @@ final class MediaReadFailureTests: XCTestCase {
         }
     }
 
+    /// A changed Movie is proven by a read of its frames as they are stored (`AssembledPicture`), so that read has to
+    /// notice a frame it did not get. AVFoundation says so of a file cut off in its last frame only now and then, which is
+    /// why it is asked ten times (`Evidence/NativeApp/movie-change-137.md`).
+    func testAReadOfStoredFramesNeverEndsWithoutTheLastOne() async throws {
+        let root = try Self.root(); defer { try? FileManager.default.removeItem(at: root) }
+        let clip = root.appendingPathComponent("clip.mov")
+        try await Self.writeClip(to: clip)
+        let whole = try await Self.storedFrames(of: clip)
+        XCTAssertEqual(whole, 60)
+        try Self.cutOff(clip, keeping: 0.999)
+        for _ in 1...10 {
+            do {
+                let frames = try await Self.storedFrames(of: clip)
+                XCTFail("\(frames) of 60 frames were taken for all of them")
+            } catch is StoredFrames.Unreadable {}
+        }
+    }
+
     func testMediaOfTheWrongShapeIsStillInvalid() async throws {
         let root = try Self.root(); defer { try? FileManager.default.removeItem(at: root) }
         let clip = root.appendingPathComponent("clip.mov"), sound = root.appendingPathComponent("sound.m4a")
@@ -65,6 +83,15 @@ final class MediaReadFailureTests: XCTestCase {
         XCTAssertEqual(movie.decodedFrameCount, 60)
         let audio = try await VerifiedMedia.audio(at: sound)
         XCTAssertGreaterThan(audio.decodedFrameCount, 0)
+    }
+
+    private static func storedFrames(of url: URL) async throws -> Int {
+        let asset = AVURLAsset(url: url)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let frames = try await StoredFrames(of: try XCTUnwrap(tracks.first), in: asset)
+        var count = 0
+        while try frames.next() != nil { count += 1 }
+        return count
     }
 
     private static func assertNamesAVFoundationsError(_ failure: MediaReadFailure, file: StaticString = #filePath,

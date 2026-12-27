@@ -3,7 +3,8 @@ import Foundation
 import ObjectiveC
 import Synchronization
 
-/// Counts, by file name, the reads AVFoundation starts to decode a file and the times a file is opened to be hashed.
+/// Counts, by file name, the reads AVFoundation starts to decode a file and the times a file is opened to be hashed. A
+/// read of a file's frames as they are stored decodes nothing and is not counted; `atStoredRead` runs for it.
 /// Neither has an interface of its own, so the two Objective-C methods every such read goes through are wrapped, for the
 /// life of the test process.
 enum MediaReads {
@@ -15,6 +16,8 @@ enum MediaReads {
     private struct State {
         var counts = Counts()
         var atDecode: (@Sendable (Int) -> Void)?
+        var storedReads = 0
+        var atStoredRead: (@Sendable (Int) -> Void)?
     }
 
     private static let state = Mutex(State())
@@ -26,9 +29,9 @@ enum MediaReads {
         return counts
     }
 
-    static func reset(atDecode: (@Sendable (Int) -> Void)? = nil) {
+    static func reset(atDecode: (@Sendable (Int) -> Void)? = nil, atStoredRead: (@Sendable (Int) -> Void)? = nil) {
         installed
-        state.withLock { $0 = State(atDecode: atDecode) }
+        state.withLock { $0 = State(atDecode: atDecode, atStoredRead: atStoredRead) }
     }
 
     static var counts: Counts { state.withLock { $0.counts } }
@@ -45,11 +48,16 @@ enum MediaReads {
         let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
         let counted: @convention(block) (AVAssetReader) -> Bool = { reader in
             if let file = (reader.asset as? AVURLAsset)?.url.lastPathComponent {
-                let (atDecode, number) = state.withLock {
+                let isStoredRead = reader.outputs.allSatisfy { ($0 as? AVAssetReaderTrackOutput)?.outputSettings == nil }
+                let (atRead, number) = state.withLock {
+                    guard !isStoredRead else {
+                        $0.storedReads += 1
+                        return ($0.atStoredRead, $0.storedReads)
+                    }
                     $0.counts.decodes[file, default: 0] += 1
                     return ($0.atDecode, $0.counts.decodes.values.reduce(0, +))
                 }
-                atDecode?(number)
+                atRead?(number)
             }
             return original(reader, selector)
         }
