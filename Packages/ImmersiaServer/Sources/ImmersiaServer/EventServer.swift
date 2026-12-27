@@ -16,9 +16,17 @@ public actor GuestSessions {
         self.functions = functions
     }
 
+    /// Whether a call for the event needs no new session.
+    public func holdsToken(eventID: String) -> Bool { held(eventID) != nil }
+
+    private func held(_ eventID: String) -> String? {
+        guard let held = tokens[eventID], held.expiresAt.timeIntervalSinceNow > 60 else { return nil }
+        return held.token
+    }
+
     /// A current token for the event, from the cache or a new session.
     public func token(eventID: String, identity: GuestIdentity) async throws(ServerError) -> String {
-        if let held = tokens[eventID], held.expiresAt.timeIntervalSinceNow > 60 { return held.token }
+        if let held = held(eventID) { return held }
         let reply = try await functions.call(.mutation, "guests:startSession", [
             "publicId": .string(identity.publicId), "secret": .string(identity.secret), "eventId": .string(eventID),
         ])
@@ -33,8 +41,9 @@ public actor GuestSessions {
         tokens[eventID] = (token, expiresAt)
     }
 
-    public func forget(eventID: String) {
-        tokens[eventID] = nil
+    /// Forgets a token the server refused, unless a new one has taken its place since.
+    public func forget(_ token: String, eventID: String) {
+        if tokens[eventID]?.token == token { tokens[eventID] = nil }
     }
 }
 
@@ -220,10 +229,16 @@ public struct EventServer: Sendable {
         try await asMember(.action, "reads:album", eventID: eventID, caller: caller).decoded()
     }
 
-    /// The guest's token for an event, for the upload path.
+    /// The guest's token for an event, for the upload path and to start its session before a call that needs one.
     public func guestToken(eventID: String, as caller: EventCaller) async throws(ServerError) -> String? {
         guard case .guest(let identity) = caller else { return nil }
         return try await sessions.token(eventID: eventID, identity: identity)
+    }
+
+    /// Whether the caller can ask as a member at once, with no guest session to start first.
+    public func canAskAsMember(eventID: String, as caller: EventCaller) async -> Bool {
+        guard case .guest = caller else { return true }
+        return await sessions.holdsToken(eventID: eventID)
     }
 
     // MARK: The guest identity
@@ -257,11 +272,12 @@ public struct EventServer: Sendable {
         var args = extra
         args["eventId"] = .string(eventID)
         guard case .guest(let identity) = caller else { return try await functions.call(kind, path, args) }
-        args["guestToken"] = .string(try await sessions.token(eventID: eventID, identity: identity))
+        let token = try await sessions.token(eventID: eventID, identity: identity)
+        args["guestToken"] = .string(token)
         do {
             return try await functions.call(kind, path, args)
         } catch .refused(.guestTokenRefused) {
-            await sessions.forget(eventID: eventID)
+            await sessions.forget(token, eventID: eventID)
             args["guestToken"] = .string(try await sessions.token(eventID: eventID, identity: identity))
             return try await functions.call(kind, path, args)
         }

@@ -99,6 +99,22 @@ final class EventServerTests: XCTestCase {
         XCTAssertEqual(functions.calls.count, 5)
     }
 
+    /// Two calls refused with the same token, side by side, start one new session between them.
+    func testATokenRefusedTwiceIsReplacedOnce() async throws {
+        let started = Mutex(0)
+        let sessions = GuestSessions(functions: FakeFunctions { _, _, _ in
+            ["token": .string("token-\(started.withLock { $0 += 1; return $0 })"),
+             "expiresAt": .number(Date.now.addingTimeInterval(3_600).timeIntervalSince1970 * 1000)]
+        })
+        let guest = GuestIdentity(publicId: "p", secret: "s")
+        let refused = try await sessions.token(eventID: "e1", identity: guest)
+        await sessions.forget(refused, eventID: "e1")
+        let fresh = try await sessions.token(eventID: "e1", identity: guest)
+        await sessions.forget(refused, eventID: "e1")
+        let kept = try await sessions.token(eventID: "e1", identity: guest)
+        XCTAssertEqual([refused, fresh, kept], ["token-1", "token-2", "token-2"])
+    }
+
     func testJoiningKeepsTheGuestTokenItWasGiven() async throws {
         let functions = FakeFunctions { _, path, _ in
             path == "joining:join"

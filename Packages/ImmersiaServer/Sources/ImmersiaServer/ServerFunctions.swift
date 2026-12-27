@@ -42,6 +42,12 @@ public enum ServerError: Error, Equatable, Sendable {
     case unreachable
     /// The server answered with an error of its own, or an answer that could not be read.
     case failed(String)
+
+    /// Whether the server has said its word on what it was asked. A refusal as not signed in is not that: the phone could
+    /// not get a sign-in token for a moment, and the same question with one is answered.
+    public var isAnswer: Bool {
+        if case .refused(let code) = self { code != .unauthenticated } else { false }
+    }
 }
 
 /// The one way the app calls server functions. Convex's HTTP API stands behind it today (`ConvexHTTPClient`); a client
