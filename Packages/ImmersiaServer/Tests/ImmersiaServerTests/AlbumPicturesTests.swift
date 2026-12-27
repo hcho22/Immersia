@@ -303,7 +303,8 @@ final class AlbumPicturesTests: XCTestCase {
         clock += .seconds(65)
         noAlbum = .unreachable
         let next = Task { await cells(9...16, of: page) }
-        try await waits { albumsAsked == 4 }
+        // The cells ask again every few milliseconds, so a busy Mac can find the count past any one number.
+        try await waits { albumsAsked >= 4 }
         noAlbum = nil
         let more = await next.value
         XCTAssertEqual(more, 8)
