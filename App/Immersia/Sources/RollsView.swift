@@ -23,17 +23,17 @@ struct RollsSheet: View {
     }
 }
 
-/// A "Buy Rolls" button that raises the Rolls sheet, where the app sells Rolls.
+/// A "Buy Rolls" button, where the app sells Rolls. The screen it is on raises the Rolls sheet, so that the sheet stays
+/// up when the button goes, as it does on the Host's page when shooting ends.
 struct BuyRollsButton: View {
     @Environment(\.rollShop) private var rollShop
-    @State private var showing = false
+    @Binding var buying: Bool
 
     var body: some View {
         if rollShop != nil {
-            Button("Buy Rolls") { showing = true }
+            Button("Buy Rolls") { buying = true }
                 .buttonStyle(OrbitPillStyle(kind: .outline, minHeight: 44, fullWidth: true))
                 .accessibilityIdentifier("buy-rolls")
-                .sheet(isPresented: $showing) { RollsSheet() }
         }
     }
 }
