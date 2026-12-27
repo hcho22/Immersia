@@ -191,9 +191,9 @@ The rest was run against a stand-in inside the program, which fails and delays s
 The app's `GroupFilms` and its two test classes, `GroupFilmsRefreshTests` (27 tests) and `GroupFilmsTests` (6), were built as a Mac program and passed ten rounds in a row, with no retry.
 The 45 breaks ran in the same program.
 The 7 tests of `EventServerTests` passed as a Mac program too, and the one this change added passed ten times in a row and failed once any held token was forgotten.
-On iOS none of these has run at this version yet.
-The hosted `ImmersiaTests`, the App Clip and the package tests run in the `app` and `packages` parts of the pull request's checks.
-Those checks run neither the ten rounds of `GroupFilmsRefreshTests` on iOS nor the three rounds of `GroupFilmUITests`, which are still owed.
+On iOS each of them ran once at this version, in the pull request's checks: the 33 tests of the two classes passed on an iPhone simulator with iOS 26.2, among the 234 hosted tests that all passed.
+The 4 tests of `GroupFilmUITests`, which this change does not edit, passed once on an iPhone simulator with iOS 26.5.
+The ten rounds ran only as a Mac program and not on iOS.
 
 ## What is not shown
 
