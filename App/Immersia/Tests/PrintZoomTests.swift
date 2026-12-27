@@ -1,6 +1,7 @@
 import FilmDomain
 import RenderCore
 import SwiftUI
+import Synchronization
 import UIKit
 import XCTest
 @testable import Immersia
@@ -208,6 +209,44 @@ final class PrintZoomTests: XCTestCase {
         XCTAssertNotEqual(picture.generation, first, "Another print is a new print shown")
     }
 
+    /// The Darkroom shows an edit without making its print (Evidence/NativeApp/darkroom-preview-127.md): only a zoom that
+    /// needs more than the preview makes it, once however often the zoom and the same edit come again.
+    func testTheDarkroomMakesThePrintOnlyForACloserLook() async throws {
+        let master = FileManager.default.temporaryDirectory.appendingPathComponent("DarkroomPrint-\(UUID()).jpg")
+        defer { try? FileManager.default.removeItem(at: master) }
+        let data = try developedPrint(.systemOrange)
+        try data.write(to: master)
+        var photo = try DarkroomPhoto(master: master)
+        let recipe = DarkroomRecipe(printExposureStops: -0.5)
+        let camera = CameraCatalog.disposable1990s
+        let preview = try photo.preview(recipe, camera: camera, process: .color, maximumPixels: Self.smallestScreenPixels)
+        let prints = PrintCount()
+        let picture = ZoomedPicture()
+        let zoomed = PrintZoomReading(isZoomed: true, pixelsNeeded: Int(Self.printSize.width))
+        func show() {
+            picture.show(preview, of: recipe, reading: PrintZoomReading()) {
+                prints.value.withLock { $0 += 1 }
+                return try NativePhotoRenderer.print(master: data, recipe: recipe, camera: camera)
+            }
+        }
+
+        show()
+        XCTAssertEqual(picture.printSize, Self.printSize)
+        picture.follow(PrintZoomReading(isZoomed: true, pixelsNeeded: Self.smallestScreenPixels))
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(pixels(picture.shown), Self.smallestScreenPixels)
+        XCTAssertEqual(prints.value.withLock { $0 }, 0, "The preview is enough for the screen")
+
+        picture.follow(zoomed)
+        let sharp = try await sharpPicture(of: picture)
+        XCTAssertEqual(pixels(sharp), Int(Self.printSize.width), "The closer look shows the print's own pixels")
+        show()
+        picture.follow(zoomed)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(picture.shown === sharp, "The same edit keeps its sharp picture")
+        XCTAssertEqual(prints.value.withLock { $0 }, 1)
+    }
+
     /// A turn of the iPhone while zoomed in keeps the zoom and never reports the whole print on the way, which would let
     /// the sharp picture go and decode it again.
     func testATurnWhileZoomedInNeverReportsTheWholePrint() async throws {
@@ -293,6 +332,11 @@ final class PrintZoomTests: XCTestCase {
 
     private final class Readings {
         var all: [PrintZoomReading] = []
+    }
+
+    /// The prints made, counted off the main actor.
+    private final class PrintCount: Sendable {
+        let value = Mutex(0)
     }
 
     /// Steps `handle` along `path` as a drag's events come and holds every event to the rule: no allowed corner position

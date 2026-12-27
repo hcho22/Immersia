@@ -28,7 +28,10 @@ struct DecodedPixels {
 
     init(_ data: Data) throws {
         let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
-        let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        try self.init(XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil)))
+    }
+
+    init(_ image: CGImage) throws {
         var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
         try bytes.withUnsafeMutableBytes { buffer in
             let context = try XCTUnwrap(CGContext(data: buffer.baseAddress, width: image.width, height: image.height,

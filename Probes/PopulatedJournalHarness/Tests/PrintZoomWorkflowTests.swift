@@ -239,6 +239,28 @@ final class PrintZoomWorkflowTests: HarnessTestCase {
         app.buttons["Cancel"].tap()
     }
 
+    /// A change made in Adjust shows on the next tool. The crop box covers the print while it changes, so the print's own
+    /// picture is made only as Adjust is left (Evidence/NativeApp/darkroom-preview-127.md) and must not stay the one from
+    /// before the change.
+    func testAChangeMadeInAdjustShowsOnTheNextTool() throws {
+        let app = launch(["--developed-photo"])
+        openFilm(app)
+        tapWhole(app, app.buttons["Open photo 1"])
+        tapDarkroom(app)
+        let preview = app.images["Photo 1, print preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 20))
+        let before = waitForStillPicture(of: preview)
+        openAdjust(app)
+        app.buttons["darkroom-rotate-right"].tap()
+        XCTAssertTrue(waitUntilStill(app))
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "Nothing is being made under the crop box, so Save waits for nothing")
+        app.buttons["Exposure"].tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        let turned = waitForStillPicture(of: preview)
+        XCTAssertNotEqual(turned, before, "The print shows turned, not as it was before Adjust")
+        app.buttons["Cancel"].tap()
+    }
+
     /// At the largest text size Adjust opens with its shapes readable in the band, under the heading, and the straighten
     /// dial whole under them, with nothing to scroll; the chosen shape is always whole in its row, which scrolls sideways
     /// there, and choosing one leaves the band where it is.
