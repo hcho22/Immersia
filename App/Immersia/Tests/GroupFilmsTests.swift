@@ -41,9 +41,10 @@ private final class HeldStorage: URLProtocol, @unchecked Sendable {
 
     static func letThrough() {
         let held = state.withLock {
-            defer { $0.held = [] }
             $0.open = true
-            return $0.held
+            let held = $0.held
+            $0.held = []
+            return held
         }
         held.forEach { $0.finish() }
     }
