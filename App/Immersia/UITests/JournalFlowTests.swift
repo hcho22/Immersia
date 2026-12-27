@@ -111,7 +111,7 @@ final class JournalFlowTests: ScreenTestCase {
         // list jumps near its top, and the check then reported clipping with no element on a screen where nothing is
         // clipped. The audits at rest at the top of a screen keep it. ContentSizeTests still measures every text on this
         // screen at the largest size, never clipped (testSixteenMillimeterLoadScreenTextAtAccessibilityExtraExtraExtraLarge,
-        // and the Super 8's title, access and actions tests for the rows the 16mm shares)
+        // and testSuperEightLoadScreenTextAtAccessibilityExtraExtraExtraLarge for the rows the 16mm shares)
         // (Evidence/NativeApp/largest-text-load-audits-077.md).
         let scrolledAuditTypes = Self.auditTypes.subtracting(.textClipped)
         let title = app.staticTexts["film-title-heading"]

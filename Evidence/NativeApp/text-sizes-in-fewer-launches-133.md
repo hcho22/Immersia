@@ -50,3 +50,6 @@ On an iPhone SE (3rd generation) simulator, which CI does not use for this suite
 The ui-text part took 61.2 minutes on GitHub's Macs with the 62 tests, and 74.2 with the 110 tests on the same evening, 18% less.
 That is one run of each; the setup before the tests took about as long in both, 3.8 and 3.2 minutes.
 The part's median with the 110 tests was 69.5 minutes over the week before, which 18% brings to about 57.
+
+The next day the part took 72.2 minutes with the 110 tests and 66.3 with the 62, 8% less.
+Both pairs show a shorter part, but two pairs do not say by how much, since one of GitHub's Macs has taken 1.45 times as long as another (record 092).
