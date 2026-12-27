@@ -110,7 +110,29 @@ dt{color:#b8b8b8}dd{margin:0}
 footer{margin-top:3rem;border-top:1px solid #2c2c2c;padding-top:1rem}
 `;
 
-// Shows each time in the reader's own time zone. The page reads the same without it.
+// Shows each time in the reader's own time zone, and makes "Back to the album" go back in the browser's history when the
+// page before this one in the tab is the album the picture was opened from and the browser holds that page: the album is
+// there at once, where it was left, and nothing downloads again. In every other case, and in a browser without the
+// Navigation API, the link opens the album. The page reads the same without the script.
+//
+// A page sent with no referrer is told neither where it was opened from nor the address of the entries beside its own.
+// So each page leaves word for the next as the state of its own history entry, which goes with the tab and holds no Join
+// Code. The album's word is the picture that was opened and how many the album showed. It takes that back where the
+// browser says it does not hold the page, as Safari never does: going back there would download the same pictures again.
+//
+// A page shown from memory asks the server nothing, and a switched-off web album goes off the web, and a removed picture
+// out of it, within a minute (V2-FR-47, V2-FR-51). A picture's page is served only while the album is shared, so the
+// link goes back for a minute after that, and only to an album with the same pictures. The browser's own Back is held to
+// the same on the pages Chrome would not hold but for this script and index.ts: one beside which it asked for the icon,
+// and an album left before its pictures had arrived. On every other it is left to the browser. After a refused page the
+// one before it loads again. A page that has to is hidden until it has.
+//
+// Chrome drops a page that is still downloading, or lets it take its share of the connection from the opened picture. So
+// the album ends its downloads as it is left, and on the way back asks again for the pictures that did not arrive: those
+// on the screen first, the others as the viewer comes near them.
+//
+// A second tap on the link follows it, since a second step back would leave the album. One that lands on the album, which
+// is under the finger at once, opens no picture.
 const SCRIPT = `
 for (const node of document.querySelectorAll("time[data-local]")) {
   const date = new Date(node.getAttribute("datetime"));
@@ -119,6 +141,62 @@ for (const node of document.querySelectorAll("time[data-local]")) {
   node.textContent = node.dataset.local === "day"
     ? date.toLocaleDateString(undefined, day)
     : date.toLocaleString(undefined, { ...day, hour: "numeric", minute: "2-digit" });
+}
+const album = window.navigation && document.querySelector("ol.album");
+const back = window.navigation && document.querySelector("a[data-back]");
+const asked = Date.now() - performance.now();
+const leave = (word) => navigation.updateCurrentEntry({ state: word });
+const wordBeside = (steps) => navigation.entries()[navigation.currentEntry.index + steps]?.getState();
+const old = (time) => Date.now() - time > 60000;
+const missing = () => album ? [...album.querySelectorAll("img")].filter((picture) => picture.complete && picture.naturalWidth === 0) : [];
+let onReturn = () => {};
+if (window.navigation) addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  const told = wordBeside(1);
+  const changed = told?.album && told.album !== wordBeside(0);
+  const iconAsked = performance.getEntriesByName(location.origin + "/favicon.ico").length > 0;
+  const heldAnyway = !iconAsked && missing().length === 0;
+  if (told === "refused" || (!heldAnyway && (changed || old(told?.asked ?? asked)))) {
+    document.querySelector("main").style.visibility = "hidden";
+    location.reload();
+  } else {
+    onReturn(event);
+  }
+});
+if (album) {
+  let returned = -Infinity;
+  album.addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (!link) return;
+    if (event.timeStamp - returned < 300) event.preventDefault();
+    else leave(link.pathname.split("/")[4] + " in " + album.dataset.holds);
+  });
+  addEventListener("pagehide", (event) => { if (event.persisted) stop(); else leave(null); });
+  onReturn = (event) => {
+    returned = event.timeStamp;
+    for (const picture of missing()) {
+      const { top, bottom } = picture.getBoundingClientRect();
+      if (bottom > 0 && top < innerHeight) {
+        picture.fetchPriority = "high";
+        picture.src = picture.src;
+      } else {
+        picture.replaceWith(picture.cloneNode());
+      }
+    }
+  };
+} else if (back) {
+  leave({ album: back.dataset.back, asked });
+  let going = false;
+  onReturn = () => { going = false; };
+  back.addEventListener("click", (event) => {
+    if (going || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (wordBeside(-1) !== back.dataset.back || old(asked)) return;
+    event.preventDefault();
+    going = true;
+    history.back();
+  });
+} else if (window.navigation && performance.getEntriesByType("navigation")[0].responseStatus === 404) {
+  leave("refused");
 }
 `;
 
@@ -237,6 +315,11 @@ function megabytes(bytes: number): string {
   return mb >= 10 ? `${Math.round(mb)} MB` : `${Math.max(0.1, Math.round(mb * 10) / 10)} MB`;
 }
 
+// Changes with every picture that joins the album or leaves it, so that two pages can tell whether they show the same one.
+function holds(entries: AlbumEntry[]): string {
+  return `${entries.filter((entry) => !entry.removed).length} of ${entries.length}`;
+}
+
 function album(code: string, entries: AlbumEntry[], parts: AlbumPart[]): string {
   const stored = entries.filter((entry) => !entry.removed);
   if (stored.length === 0) {
@@ -262,7 +345,7 @@ function album(code: string, entries: AlbumEntry[], parts: AlbumPart[]): string 
           .join("\n");
   return `<h2>The album</h2>
 <p class="small">${stored.length} ${stored.length === 1 ? "picture" : "pictures"}, in the order they were taken. Open one to see who took it and to save it.</p>
-<ol class="album">
+<ol class="album" data-holds="${holds(entries)}">
 ${items}
 </ol>
 ${parts.length === 0 ? "" : `<h2>${parts.length === 1 ? "Save them all" : "Save them all, in parts"}</h2>
@@ -336,11 +419,12 @@ export function joinPage(options: {
 export function picturePage(options: {
   code: string;
   event: EventDescription;
+  album: AlbumEntry[];
   entry: Extract<AlbumEntry, { removed: false }>;
   links: AppLinks;
   nonce: string;
 }): string {
-  const { code, event, entry, links, nonce } = options;
+  const { code, event, album, entry, links, nonce } = options;
   const body = `<h1>Picture ${entry.number}</h1>
 <p class="quiet">${escapeHtml(event.title)}</p>
 <figure><img src="/j/${code}/p/${entry.pictureId}/view" alt="Picture ${entry.number}"></figure>
@@ -350,7 +434,7 @@ export function picturePage(options: {
 <dt>Camera</dt><dd>${CAMERAS[event.camera]}</dd>
 </dl>
 <a class="action" href="/j/${code}/p/${entry.pictureId}/full?download=1" download>Save this picture (${megabytes(entry.size)})</a>
-<a class="plain" href="/j/${code}">Back to the album</a>
+<a class="plain" href="/j/${code}" data-back="${entry.pictureId} in ${holds(album)}">Back to the album</a>
 <p class="small">A saved picture is your own copy. Removing it from the album later cannot recall it.</p>`;
   return document({ title: event.title, body, links, nonce });
 }
