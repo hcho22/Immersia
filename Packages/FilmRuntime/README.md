@@ -42,11 +42,11 @@ It works at the priority of its caller, so call it from a task of low priority.
 
 ## Prints Made Ahead
 
-`photoAhead` makes the print `photo` makes, byte for byte, for a view a person
-will likely want it in next. It takes a turn on the processor only to read what to
-make, and is made beside its other work, so no print, save, export or Development
-waits behind it. None is made while a Development, an export or a removal runs, nor
-for a caller that has gone (`Evidence/NativeApp/prints-in-hand-140.md`).
+`photoAhead` gives the print `photo` makes, for a view a person will likely want it in
+next, where that is only a read: it refuses an edited print, since the Darkroom, an
+export and every other print would wait behind its render. It refuses while a
+Development, an export or a removal runs too, and a caller that has gone before its
+turn comes makes nothing (`Evidence/NativeApp/prints-in-hand-140.md`).
 
 ## Development Observation
 

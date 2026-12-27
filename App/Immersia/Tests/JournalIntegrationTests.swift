@@ -619,6 +619,32 @@ final class JournalIntegrationTests: XCTestCase {
         XCTAssertEqual(reads, [1])
     }
 
+    /// The Darkroom's print would wait behind an edited one being made, so an edited print is made only once a person swipes
+    /// to it. The one just left stays in hand, so the way back to it is at once.
+    func testAnEditedPrintIsMadeBySwipingToItAndIsInHandOnTheWayBack() async throws {
+        let shown = try await developedPhotos(4, opening: 1)
+        _ = try await settledReads(of: shown.masters, including: [0, 1])
+        let edited = try await shown.model.processor.saveRecipe(filmID: shown.film.id, sequence: 2,
+                                                                recipe: DarkroomRecipe(printExposureStops: 0.5))
+        try forgetReads(of: shown.masters)
+        shown.model.mediaRevision = UUID()
+        let opened = try await settledReads(of: shown.masters, including: [0])
+        XCTAssertEqual(opened, [0], "The edited print beside it is left for the swipe to it")
+
+        try forgetReads(of: shown.masters)
+        shown.swipe(1)
+        try await shown.assertShows(2, as: edited)
+        let first = try await settledReads(of: shown.masters, including: [1, 2])
+        XCTAssertEqual(first, [1, 2], "The print swiped to, then the next")
+        try forgetReads(of: shown.masters)
+        shown.swipe(-1)
+        try await shown.assertShows(1)
+        shown.swipe(1)
+        try await shown.assertShows(2, as: edited)
+        let back = try await settledReads(of: shown.masters, including: [2])
+        XCTAssertEqual(back, [2], "Both prints were in hand, so only the next is made")
+    }
+
     /// While the Darkroom is open no print is made beside its own, a save included; once it closes, every print in hand
     /// was made after the save.
     func testASaveInTheDarkroomMakesThePrintsInHandAgainOnceItCloses() async throws {
@@ -636,12 +662,10 @@ final class JournalIntegrationTests: XCTestCase {
         XCTAssertEqual(besideTheDarkroom, [1])
         shown.probe.cancelPresses += 1
         try await waitUntil { shown.host.presentedViewController == nil }
-        _ = try await settledReads(of: shown.masters, including: [0, 1, 2])
-        try forgetReads(of: shown.masters)
+        let closed = try await settledReads(of: shown.masters, including: [0, 1])
+        XCTAssertEqual(closed, [0, 1], "The edited print beside it is left for the swipe to it")
         shown.swipe(1)
         try await shown.assertShows(3, as: edited)
-        let after = try await settledReads(of: shown.masters, including: [])
-        XCTAssertEqual(after, [], "The edited print was in hand")
     }
 
     func testAMemoryWarningAndTheBackgroundLetThePrintsInHandGoUntilTheNextSwipe() async throws {
@@ -652,10 +676,14 @@ final class JournalIntegrationTests: XCTestCase {
             NotificationCenter.default.post(name: notification, object: UIApplication.shared)
             let after = try await settledReads(of: shown.masters, including: [])
             XCTAssertEqual(after, [], "\(notification.rawValue): none is made again until the next print is shown")
+            // As when another Film's Development ends.
+            shown.model.mediaRevision = UUID()
+            let changed = try await settledReads(of: shown.masters, including: [1])
+            XCTAssertEqual(changed, [1], "\(notification.rawValue): only the print shown is made again")
             shown.swipe(1)
             try await shown.assertShows(3)
             let next = try await settledReads(of: shown.masters, including: [1, 2, 3])
-            XCTAssertEqual(next, [1, 2, 3], "\(notification.rawValue): each was let go, so each is read again")
+            XCTAssertEqual(next, [1, 2, 3], "\(notification.rawValue): the prints either side are made once more")
             shown.close()
         }
     }

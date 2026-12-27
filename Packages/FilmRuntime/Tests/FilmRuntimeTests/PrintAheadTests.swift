@@ -5,36 +5,35 @@ import Foundation
 import NativeAdapters
 import RenderCore
 import RenderFixtures
-import Synchronization
 import XCTest
 
-/// A print made ahead of the person who will likely want it next is the print `photo` makes, only where it may be seen,
-/// and nothing waits behind it (Evidence/NativeApp/prints-in-hand-140.md).
+/// A print made ahead of the person who will likely want it next is the print `photo` makes, only where it may be seen and
+/// is only read, and never beside work a person started (Evidence/NativeApp/prints-in-hand-140.md).
 final class PrintAheadTests: XCTestCase {
-    func testAPrintMadeAheadIsByteForByteTheOnePhotoMakes() async throws {
+    /// Rendering an edited print takes as long as the Darkroom's own print, which would wait behind it, so none is made ahead.
+    func testAPrintIsMadeAheadAsPhotoMakesItAndOnlyWhileItHasNoEdits() async throws {
         try XCTSkipUnless(NativePhotoRenderer.readsFilmTables, "Core Image cannot run the tetrahedral reader here")
-        let masks = [LocalMask(kind: .dodge, points: [MaskPoint(x: 0.2, y: 0.3), MaskPoint(x: 0.4, y: 0.5)],
-                               exposureStops: 0.5),
-                     LocalMask(kind: .burn, points: [MaskPoint(x: 0.7, y: 0.6)], exposureStops: 0.5)]
         let edits: [(CameraPackage, FilmStock?, DarkroomRecipe)] = [
-            (CameraCatalog.disposable1990s, nil, DarkroomRecipe(printExposureStops: 0.5, vignetteStops: 1, dodgeBurnMasks: masks)),
-            (CameraCatalog.mediumFormat6x6, .color, DarkroomRecipe(crop: Crop(x: 0.1, y: 0.1, width: 0.5, height: 0.5),
-                                                                   straighteningDegrees: 2.5, dodgeBurnMasks: masks)),
-            (CameraCatalog.mediumFormat6x6, .blackAndWhite, DarkroomRecipe(contrastGrade: 4, dodgeBurnMasks: masks,
-                                                                           chemicalToning: ChemicalToning(chemistry: .selenium, amount: 0.5))),
-            (CameraCatalog.instant1970s, nil, DarkroomRecipe(printExposureStops: -0.5, rotationQuarterTurns: 1))
+            (CameraCatalog.disposable1990s, nil, DarkroomRecipe(printExposureStops: 0.5)),
+            (CameraCatalog.mediumFormat6x6, .color, DarkroomRecipe(dodgeBurnMasks: [
+                LocalMask(kind: .burn, points: [MaskPoint(x: 0.7, y: 0.6)], exposureStops: 0.5)])),
+            (CameraCatalog.mediumFormat6x6, .blackAndWhite,
+             DarkroomRecipe(chemicalToning: ChemicalToning(chemistry: .selenium, amount: 0.5))),
+            (CameraCatalog.instant1970s, nil, DarkroomRecipe(rotationQuarterTurns: 1))
         ]
         for (camera, stock, edit) in edits {
-            let developed = try await DevelopedPhotos(of: 2, camera: camera, stock: stock)
+            let developed = try await DevelopedPhotos(of: 1, camera: camera, stock: stock)
             defer { developed.remove() }
             let (processor, id) = (developed.processor, developed.film.id)
-            let saved = try await processor.saveRecipe(filmID: id, sequence: 2, recipe: edit)
-            let unedited = try await processor.photoAhead(filmID: id, sequence: 1)
-            let edited = try await processor.photoAhead(filmID: id, sequence: 2)
             let shown = try await processor.photo(filmID: id, sequence: 1)
+            let unedited = try await processor.photoAhead(filmID: id, sequence: 1)
             XCTAssertEqual(unedited, shown, camera.displayName)
-            XCTAssertEqual(edited, saved, camera.displayName)
-            XCTAssertNotEqual(edited, unedited, camera.displayName)
+            _ = try await processor.saveRecipe(filmID: id, sequence: 1, recipe: edit)
+            let edited = try await processor.photoAhead(filmID: id, sequence: 1)
+            XCTAssertNil(edited, camera.displayName)
+            _ = try await processor.saveRecipe(filmID: id, sequence: 1, recipe: .original)
+            let reset = try await processor.photoAhead(filmID: id, sequence: 1)
+            XCTAssertEqual(reset, shown, camera.displayName)
         }
     }
 
@@ -53,68 +52,52 @@ final class PrintAheadTests: XCTestCase {
         await assertRefused(.filmNotFound, "a deleted Film") { try await processor.photoAhead(filmID: id, sequence: 3) }
     }
 
-    func testNoPrintIsMadeAheadWhileADevelopmentOrAnExportRuns() async throws {
-        let development = Gate()
-        let developed = try await DevelopedPhotos(of: 1, camera: CameraCatalog.instant1970s) { _, stage in
-            if stage == .afterRendering(sequence: 2) { await development.reach() }
-        }
+    /// A person started each of these, and a print nobody has asked for is not in its way.
+    func testNoPrintIsMadeAheadWhileADevelopmentAnExportOrARemovalRuns() async throws {
+        let developed = try await DevelopedPhotos(of: 1, camera: CameraCatalog.instant1970s)
         defer { developed.remove() }
-        let (processor, id) = (developed.processor, developed.film.id)
+        let id = developed.film.id
         try developed.expose()
-        let developing = Task { try await processor.develop(filmID: id) }
-        await development.reached()
-        let besideDevelopment = try await processor.photoAhead(filmID: id, sequence: 1)
-        XCTAssertNil(besideDevelopment)
-        await development.open()
-        try await developing.value
-
-        let export = Gate()
-        let exporting = Task {
-            try await processor.export(filmID: id, sequences: [1], originals: false,
-                                       coordinator: PhotoExportCoordinator(authorizer: Allowed(), writer: GatedWriter(gate: export)))
+        let other = try developed.exposedDisposable(), movie = try await developed.developedMovie()
+        let work: [(String, @Sendable (FilmProcessor, Gate) async throws -> Void)] = [
+            ("its own Film's Development", { processor, _ in try await processor.develop(filmID: id) }),
+            ("another Film's Development", { processor, _ in try await processor.develop(filmID: other) }),
+            ("an export", { processor, gate in
+                try await processor.export(filmID: id, sequences: [1], originals: false,
+                                           coordinator: PhotoExportCoordinator(authorizer: Allowed(), writer: GatedWriter(gate: gate)))
+            }),
+            // The Movie is made anew without the discarded clip.
+            ("a removal", { processor, _ in try await processor.discard(filmID: movie, sequence: 1) })
+        ]
+        for (name, start) in work {
+            let gate = Gate()
+            let processor = try FilmProcessor(root: developed.root) { _, stage in if stage == .beforeBegin { await gate.reach() } }
+            let running = Task { try await start(processor, gate) }
+            await gate.reached()
+            let beside = try await processor.photoAhead(filmID: id, sequence: 1)
+            XCTAssertNil(beside, name)
+            await gate.open()
+            try await running.value
+            let afterwards = try await processor.photoAhead(filmID: id, sequence: 1)
+            XCTAssertNotNil(afterwards, name)
         }
-        await export.reached()
-        let besideExport = try await processor.photoAhead(filmID: id, sequence: 1)
-        XCTAssertNil(besideExport)
-        await export.open()
-        try await exporting.value
-        let afterwards = try await processor.photoAhead(filmID: id, sequence: 1)
-        XCTAssertNotNil(afterwards)
     }
 
-    /// The Darkroom, an export, a Development and the print a person swipes to each take their turn on the processor.
-    func testAPersonsPrintsDoNotWaitForAPrintMadeAhead() async throws {
-        let developed = try await DevelopedPhotos(of: 2, camera: CameraCatalog.disposable1990s)
-        defer { developed.remove() }
-        let (processor, id) = (developed.processor, developed.film.id)
-        let stroke = (0..<200).map { MaskPoint(x: 0.2 + Double($0 % 20) * 0.03, y: 0.2 + Double($0 / 20) * 0.05) }
-        _ = try await processor.saveRecipe(filmID: id, sequence: 2, recipe: DarkroomRecipe(
-            printExposureStops: 0.5, dodgeBurnMasks: [LocalMask(kind: .dodge, points: stroke, exposureStops: 0.5)]))
-        let isMade = Mutex(false)
-        let ahead = Task {
-            let print = try await processor.photoAhead(filmID: id, sequence: 2)
-            isMade.withLock { $0 = true }
-            return print
-        }
-        var shown = 0
-        while !isMade.withLock({ $0 }) {
-            _ = try await processor.photo(filmID: id, sequence: 1)
-            shown += 1
-        }
-        let print = try await ahead.value
-        XCTAssertNotNil(print)
-        XCTAssertGreaterThan(shown, 5, "Prints asked for while one is made ahead wait for it")
-    }
-
-    func testAPrintNobodyWantsAheadAnyMoreIsNotMade() async throws {
+    func testAPrintNobodyWantsAnyMoreOnceItsTurnComesIsNotMade() async throws {
         let developed = try await DevelopedPhotos(of: 1, camera: CameraCatalog.instant1970s)
         defer { developed.remove() }
         let (processor, id) = (developed.processor, developed.film.id)
-        let left = Task {
-            withUnsafeCurrentTask { $0?.cancel() }
-            return try await processor.photoAhead(filmID: id, sequence: 1)
-        }
-        do { _ = try await left.value; XCTFail("A print nobody wants was made") }
+        let (turnBegan, began) = AsyncStream<Void>.makeStream()
+        let end = DispatchSemaphore(value: 0)
+        let turn = Task { await processor.holdTurn(began: began, until: end) }
+        for await _ in turnBegan { break }
+        let ahead = Task { try await processor.photoAhead(filmID: id, sequence: 1) }
+        // Long enough for it to be in line, so that a look only before its turn would find it still wanted.
+        try await Task.sleep(for: .milliseconds(100))
+        ahead.cancel()
+        end.signal()
+        await turn.value
+        do { _ = try await ahead.value; XCTFail("A print nobody wants was made") }
         catch { XCTAssertTrue(error is CancellationError, "\(error)") }
     }
 
@@ -132,7 +115,7 @@ private struct DevelopedPhotos {
     private let repository: FilmRepository
     private let source: Data
 
-    init(of count: Int, camera: CameraPackage, stock: FilmStock? = nil, observer: DevelopmentObserver? = nil) async throws {
+    init(of count: Int, camera: CameraPackage, stock: FilmStock? = nil) async throws {
         let fixtures = root.appendingPathComponent("Fixtures")
         _ = try await RenderFixtureGenerator.writeFixtures(outputDirectory: fixtures)
         source = try Data(contentsOf: fixtures.appendingPathComponent("synthetic-developed-photo.jpg"))
@@ -140,13 +123,40 @@ private struct DevelopedPhotos {
         film = try repository.createFilm(camera: camera, title: "Synthetic", filmStock: stock)
         for _ in 0..<count { try repository.savePhotoCapture(filmID: film.id, sourceData: source) }
         if camera.id != .instant1970s { try repository.completeEarly(filmID: film.id, confirmedCaptureCount: count) }
-        processor = try FilmProcessor(root: root, developmentObserver: observer)
+        processor = try FilmProcessor(root: root)
         try await processor.develop(filmID: film.id)
     }
 
     func expose() throws { try repository.savePhotoCapture(filmID: film.id, sourceData: source) }
 
+    func exposedDisposable() throws -> UUID {
+        let other = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic other")
+        try repository.savePhotoCapture(filmID: other.id, sourceData: source)
+        try repository.completeEarly(filmID: other.id, confirmedCaptureCount: 1)
+        return other.id
+    }
+
+    func developedMovie() async throws -> UUID {
+        let movie = try repository.createFilm(camera: CameraCatalog.super8HomeMovie, title: "Synthetic Movie",
+                                              movieOrientation: .landscape)
+        for clip in 1...2 {
+            let recorded = try await RecordedSound.clip(seconds: 0.3, in: root.appendingPathComponent("Fixtures-\(clip)"))
+            try repository.saveMovieClip(filmID: movie.id, sourceData: Data(contentsOf: recorded.url),
+                                         durationSeconds: recorded.seconds, orientation: .landscape)
+        }
+        try repository.completeEarly(filmID: movie.id)
+        try await processor.develop(filmID: movie.id)
+        return movie.id
+    }
+
     func remove() { try? FileManager.default.removeItem(at: root) }
+}
+
+private extension FilmProcessor {
+    func holdTurn(began: AsyncStream<Void>.Continuation, until end: DispatchSemaphore) {
+        began.yield()
+        end.wait()
+    }
 }
 
 /// Holds whoever reaches it until the test opens it.

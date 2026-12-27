@@ -59,14 +59,66 @@ final class ReadyPrintsTests: XCTestCase {
         film.holds = true
         await film.show(5, revision)
         try await waitUntil { film.begun == [6] }
-        let swipe = Task { await film.show(6, revision) }
+        Task { await film.show(6, revision) }
         try await film.assertBegun([6])
         XCTAssertEqual(film.held, [5], "The swiped-to print is still on its way")
         film.finish()
-        let shown = await swipe.value
-        XCTAssertEqual(shown, "6")
+        try await waitUntil { film.shown == "6" }
         XCTAssertEqual(film.madeByTheCaller, [5])
         try await film.assertBegun([6, 7], "The one print still missing beside it")
+        film.finish()
+    }
+
+    /// A swipe back and on again, and the Darkroom opened and closed, each stop the print on its way, which still ends.
+    func testAPrintOnItsWayThatWasStoppedIsWaitedForAndNotBegunAgain() async throws {
+        for stopping in ["a swipe back", "the Darkroom"] {
+            let film = Film(of: 9)
+            film.holds = true
+            await film.show(5, revision)
+            try await waitUntil { film.begun == [6] }
+            if stopping == "the Darkroom" {
+                film.prints.waits = true
+                film.prints.waits = false
+            } else {
+                try await showAtOnce(4, revision, on: film)
+                try await showAtOnce(5, revision, on: film)
+            }
+            let before = film.madeByTheCaller
+            Task { await film.show(6, revision) }
+            try await film.assertBegun([6], stopping)
+            film.finish()
+            try await waitUntil { film.shown == "6" }
+            XCTAssertEqual(film.madeByTheCaller, before, "Print 6 was begun a second time after \(stopping)")
+            film.holds = false
+            film.prints.letGo()
+        }
+    }
+
+    /// A print waiting for its turn is not made once nobody waits for it, so that it is in nobody's way.
+    func testAPrintASwipeWaitsForStopsWhenThatSwipeIsLeft() async throws {
+        let film = Film(of: 9)
+        film.holds = true
+        await film.show(5, revision)
+        try await waitUntil { film.begun == [6] }
+        Task { await film.prints.ready(6, beside: [7, 5], revision: revision) }
+        try await film.assertBegun([6])
+        XCTAssertEqual(film.stopped, [])
+        try await showAtOnce(4, revision, on: film)
+        film.finish()
+        try await film.assertBegun([6, 3], "Print 6 has ended")
+        XCTAssertEqual(film.stopped, [6])
+        film.finish()
+    }
+
+    func testQuickSwipesMakeNothingBesideThePagesLeft() async throws {
+        let film = Film(of: 9)
+        film.holds = true
+        await film.show(5, revision)
+        try await waitUntil { film.begun == [6] }
+        try await showAtOnce(4, revision, on: film)
+        try await showAtOnce(3, revision, on: film)
+        film.finish()
+        try await film.assertBegun([6, 2], "Print 5 is beside a page already left")
         film.finish()
     }
 
@@ -102,6 +154,13 @@ final class ReadyPrintsTests: XCTestCase {
         film.holds = false
         await film.show(7, revision)
         try await waitUntil { film.held == [6, 7, 8] }
+
+        // Another Film's Development ends and changes the media, with the same print on screen.
+        film.prints.letGo()
+        let begun = film.begun
+        await film.show(7, UUID())
+        try await film.assertBegun(begun, "Nobody has asked for another print since")
+        XCTAssertEqual(film.held, [7])
     }
 
     /// A Darkroom save, a reset, a toning, a Development and a removal each change the media's revision.
@@ -137,7 +196,7 @@ final class ReadyPrintsTests: XCTestCase {
         film.finish()
         film.holds = false
         try await film.assertBegun([6], "Nothing more is made")
-        XCTAssertEqual(film.held, [5])
+        XCTAssertEqual(film.held, [5, 6], "The one already begun is made to its end")
 
         // Save changes the revision, so the print is shown anew before the Darkroom closes.
         await film.show(5, UUID())
@@ -145,6 +204,17 @@ final class ReadyPrintsTests: XCTestCase {
         film.prints.waits = false
         try await waitUntil { film.held == [4, 5, 6] }
         try await film.assertBegun([6, 6, 4])
+    }
+
+    /// The Darkroom opened and closed while the print swiped to is still on its way to the screen.
+    func testTheDarkroomClosingMakesNoPrintUntilTheOneSwipedToIsShown() async throws {
+        let film = Film(of: 12)
+        await film.show(5, revision)
+        try await waitUntil { film.held == [4, 5, 6] }
+        _ = await film.prints.ready(8, beside: [9, 7], revision: revision)
+        film.prints.waits = true
+        film.prints.waits = false
+        try await film.assertBegun([6, 4])
     }
 
     func testAPrintThatCannotBeMadeIsLeftForTheSwipeToIt() async throws {
@@ -162,6 +232,8 @@ final class ReadyPrintsTests: XCTestCase {
         let prints = ReadyPrints()
         private let count: Int
         private(set) var begun: [Int] = []
+        /// The prints begun that nobody wanted any more when they ended.
+        private(set) var stopped: [Int] = []
         private(set) var madeByTheCaller: [Int] = []
         private(set) var mostAtOnce = 0
         private(set) var shown: String?
@@ -205,6 +277,7 @@ final class ReadyPrintsTests: XCTestCase {
                 await Task.yield()
                 running.removeLast()
             }
+            if Task.isCancelled { stopped.append(sequence) }
             return unmakeable.contains(sequence) ? nil : made(sequence)
         }
 

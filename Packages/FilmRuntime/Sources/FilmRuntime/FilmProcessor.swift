@@ -209,26 +209,13 @@ public actor FilmProcessor {
         return rendered
     }
 
-    /// The print with its saved edits, byte for byte as `photo` makes it, for a view a person will likely want it in next.
-    /// It takes a turn here only to read what to make, and is made beside the processor's other work, so nothing waits
-    /// behind it. None is made, and this is nil, while a Development, an export or a removal runs.
-    public nonisolated func photoAhead(filmID: UUID, sequence: Int) async throws -> Data? {
-        guard let print = try await printAhead(filmID: filmID, sequence: sequence) else { return nil }
-        try Task.checkCancellation()
-        return try print()
-    }
-
-    private func printAhead(filmID: UUID, sequence: Int) throws -> (@Sendable () throws -> Data)? {
-        try Task.checkCancellation()
-        guard jobs.isEmpty, removing.isEmpty else { return nil }
-        let film = try repository.film(id: filmID)
-        let master = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)
-        let recipe = try repository.darkroomRecipe(filmID: filmID, sequence: sequence)
-        let process = try repository.photoPrintProcess(filmID: filmID)
-        return {
-            try NativePhotoRenderer.print(master: Data(contentsOf: master.url), recipe: recipe, camera: film.camera,
-                                          process: process)
-        }
+    /// The print `photo` makes, for a view a person will likely want it in next. Nil for an edited print: making one keeps
+    /// the turn and a whole print's memory as long as a person's own does, and the Darkroom would wait behind it, where an
+    /// unedited one is only read. Nil too while a Development, an export or a removal runs.
+    public func photoAhead(filmID: UUID, sequence: Int) throws -> Data? {
+        guard jobs.isEmpty, removing.isEmpty,
+              try repository.darkroomRecipe(filmID: filmID, sequence: sequence) == .original else { return nil }
+        return try photo(filmID: filmID, sequence: sequence)
     }
 
     public func cleanupSources(filmID: UUID) async throws {

@@ -361,7 +361,9 @@ private struct ZoomablePrint: View {
             do {
                 var print = await prints.ready(sequence, beside: beside, revision: load.revision)
                 if print == nil {
-                    print = await ReadyPrints.decoded(try await model.processor.photo(filmID: filmID, sequence: sequence))
+                    let data = try await model.processor.photo(filmID: filmID, sequence: sequence)
+                    guard !Task.isCancelled else { return }
+                    print = await ReadyPrints.decoded(data)
                 }
                 guard !Task.isCancelled, !model.hiddenFilms.contains(filmID) else { return }
                 guard let print else { failed = true; return }
