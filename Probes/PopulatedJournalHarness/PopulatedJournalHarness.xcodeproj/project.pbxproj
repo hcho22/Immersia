@@ -25,6 +25,7 @@
 		326EA11F2DC4EAE8FA517C6C /* introduction-16mm-color.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 415DCBBD0A34E76C749E040D /* introduction-16mm-color.jpg */; };
 		34B25B53BAD138CA60E85140 /* Manrope-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EFFCDA08D7E56EC34CCFACB5 /* Manrope-Regular.ttf */; };
 		37A4E3B86BA535C0A7F6B955 /* HarnessTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8161A4FC3A56BE5A9719BF6F /* HarnessTestSupport.swift */; };
+		3957B05FECB7633C4E0C7D2C /* ReadyPrints.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1997F9572618F5BC9E8FCB3 /* ReadyPrints.swift */; };
 		3C252AA2E53787F521A71D60 /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0353E472543323E10BB6D087 /* CaptureView.swift */; };
 		3E2A41A4D33819C4550FE228 /* WorkflowScenario.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180EA8C32123473E8CAC95A0 /* WorkflowScenario.swift */; };
 		3F1C2BD9A3731CB38F7B78B9 /* RollShop.swift in Sources */ = {isa = PBXBuildFile; fileRef = D61D7BF7FDC74F1FF6555800 /* RollShop.swift */; };
@@ -170,6 +171,7 @@
 		99E4C6989B6AE1672C96C184 /* JoinConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinConfirmation.swift; sourceTree = "<group>"; };
 		9B34F2940DAEFDE2A09B4462 /* CameraSamplesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSamplesView.swift; sourceTree = "<group>"; };
 		9C07737AFFDECE551D6E1CF8 /* RenderCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RenderCore; path = ../../Packages/RenderCore; sourceTree = SOURCE_ROOT; };
+		A1997F9572618F5BC9E8FCB3 /* ReadyPrints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadyPrints.swift; sourceTree = "<group>"; };
 		A5A7E6F1C67A383D78890C42 /* TestingUnlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestingUnlock.swift; sourceTree = "<group>"; };
 		A61B1F5C5D0D95284B9A7F60 /* CameraPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPicture.swift; sourceTree = "<group>"; };
 		ADA6EFA023D2BD69D23DEA2A /* DevelopmentPreparation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentPreparation.swift; sourceTree = "<group>"; };
@@ -376,6 +378,7 @@
 				D5530D7D3370ECEA6D6A5909 /* PhotoView.swift */,
 				14E158D7C807FF4BAA60A83F /* PrintZoom.swift */,
 				9251E9408DC829598DAB183B /* PrivacyInfo.xcprivacy */,
+				A1997F9572618F5BC9E8FCB3 /* ReadyPrints.swift */,
 				D61D7BF7FDC74F1FF6555800 /* RollShop.swift */,
 				E57C31DA7A7E8B2AE2B91925 /* RollsView.swift */,
 				6E2A5D78409CF32A9A5576CD /* ServerChecksView.swift */,
@@ -562,6 +565,7 @@
 				92271D4F69A3FF9E59FA62DD /* OrbitSheets.swift in Sources */,
 				FB1EC98DDBE88D13838E1468 /* PhotoView.swift in Sources */,
 				F754B040EF8A2FF9BA038AE4 /* PrintZoom.swift in Sources */,
+				3957B05FECB7633C4E0C7D2C /* ReadyPrints.swift in Sources */,
 				3F1C2BD9A3731CB38F7B78B9 /* RollShop.swift in Sources */,
 				1C88E42C4FCEF79BEA97D5FB /* RollsView.swift in Sources */,
 				928C77ECB78FB33A956E36D1 /* ServerChecksView.swift in Sources */,

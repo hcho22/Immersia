@@ -588,6 +588,116 @@ final class JournalIntegrationTests: XCTestCase {
         }
     }
 
+    /// A swipe in the photo view shows a print made while the person looked at the one before, and makes one more, always
+    /// each page's own print (prints-in-hand-140.md). The access times of the masters say which were read.
+    func testASwipeShowsAPrintAlreadyMadeAndMakesOneMore() async throws {
+        let shown = try await developedPhotos(5, opening: 2)
+        let opened = try await settledReads(of: shown.masters, including: [0, 1, 2])
+        XCTAssertEqual(opened, [0, 1, 2], "The print shown and the one on each side")
+        try await shown.assertShows(2)
+
+        try forgetReads(of: shown.masters)
+        shown.swipe(1)
+        try await shown.assertShows(3)
+        let after = try await settledReads(of: shown.masters, including: [3])
+        XCTAssertEqual(after, [3], "Print 3 was in hand, so only the next is made")
+
+        // Swipes faster than prints are made, past the last print and back past the first.
+        for _ in 1...4 { shown.swipe(1) }
+        try await shown.assertShows(5)
+        for _ in 1...3 { shown.swipe(-1); try await Task.sleep(for: .milliseconds(10)) }
+        try await shown.assertShows(2)
+        for _ in 1...4 { shown.swipe(-1) }
+        try await shown.assertShows(1)
+    }
+
+    /// The camera's reveal swipes nowhere, so nothing is made ready there.
+    func testTheRevealAtTheCameraMakesOnlyItsOwnPrint() async throws {
+        let shown = try await developedPhotos(3, opening: 2, isInstantReveal: true)
+        try await shown.assertShows(2)
+        let reads = try await settledReads(of: shown.masters, including: [1])
+        XCTAssertEqual(reads, [1])
+    }
+
+    /// While the Darkroom is open no print is made beside its own, a save included; once it closes, every print in hand
+    /// was made after the save.
+    func testASaveInTheDarkroomMakesThePrintsInHandAgainOnceItCloses() async throws {
+        let shown = try await developedPhotos(3, opening: 2)
+        _ = try await settledReads(of: shown.masters, including: [0, 1, 2])
+        shown.probe.darkroomPresses += 1
+        try await waitUntil { shown.host.presentedViewController != nil }
+        try await shown.assertShows(2)
+
+        let edited = try await shown.model.processor.saveRecipe(filmID: shown.film.id, sequence: 3,
+                                                                recipe: DarkroomRecipe(printExposureStops: -2))
+        try forgetReads(of: shown.masters)
+        shown.model.mediaRevision = UUID()
+        let besideTheDarkroom = try await settledReads(of: shown.masters, including: [1])
+        XCTAssertEqual(besideTheDarkroom, [1])
+        shown.probe.cancelPresses += 1
+        try await waitUntil { shown.host.presentedViewController == nil }
+        _ = try await settledReads(of: shown.masters, including: [0, 1, 2])
+        try forgetReads(of: shown.masters)
+        shown.swipe(1)
+        try await shown.assertShows(3, as: edited)
+        let after = try await settledReads(of: shown.masters, including: [])
+        XCTAssertEqual(after, [], "The edited print was in hand")
+    }
+
+    func testAMemoryWarningAndTheBackgroundLetThePrintsInHandGoUntilTheNextSwipe() async throws {
+        for notification in [UIApplication.didReceiveMemoryWarningNotification, UIApplication.didEnterBackgroundNotification] {
+            let shown = try await developedPhotos(5, opening: 2)
+            _ = try await settledReads(of: shown.masters, including: [0, 1, 2])
+            try forgetReads(of: shown.masters)
+            NotificationCenter.default.post(name: notification, object: UIApplication.shared)
+            let after = try await settledReads(of: shown.masters, including: [])
+            XCTAssertEqual(after, [], "\(notification.rawValue): none is made again until the next print is shown")
+            shown.swipe(1)
+            try await shown.assertShows(3)
+            let next = try await settledReads(of: shown.masters, including: [1, 2, 3])
+            XCTAssertEqual(next, [1, 2, 3], "\(notification.rawValue): each was let go, so each is read again")
+            shown.close()
+        }
+    }
+
+    /// A Film being removed is hidden first, and the photo view that showed it closes: a print still to be made beside the
+    /// shown one is not made any more. It waits its turn behind other prints, as `testAPictureNoLongerWaitedFor...`'s do.
+    func testNoPrintIsMadeForAHiddenFilmOrAClosedPhotoView() async throws {
+        for leaving in ["hidden", "closed"] {
+            let shown = try await developedPhotos(5, opening: 2)
+            _ = try await settledReads(of: shown.masters, including: [0, 1, 2])
+            // Any Development changes the media, and the prints in hand are made again once it ends.
+            try forgetReads(of: shown.masters)
+            let other = try await developedDisposable(titled: "Synthetic other", in: shown.model)
+            _ = try await settledReads(of: shown.masters, including: [0, 1, 2])
+            let ahead = try await holdPrints(of: other.id, in: shown.model)
+            try forgetReads(of: shown.masters)
+            shown.swipe(1)
+            try await shown.assertShows(3)
+            XCTAssertFalse(ahead.isFinished, "Print 4 still waits its turn")
+            if leaving == "hidden" {
+                shown.model.hiddenFilms.insert(shown.film.id)
+                shown.model.mediaRevision = UUID()
+            } else { shown.close() }
+            try await waitUntil { ahead.isFinished }
+            let after = try await settledReads(of: shown.masters, including: [])
+            XCTAssertEqual(after, [], leaving)
+            shown.close()
+        }
+    }
+
+    /// A print that cannot be made says so only as the shown print.
+    func testAPrintThatCannotBeMadeFailsOnlyOnceItIsShown() async throws {
+        let shown = try await developedPhotos(4, opening: 1)
+        _ = try await settledReads(of: shown.masters, including: [0, 1])
+        try Data("no picture".utf8).write(to: shown.masters[2])
+        shown.swipe(1)
+        _ = try await settledReads(of: shown.masters, including: [2])
+        try await shown.assertShows(2)
+        shown.swipe(1)
+        try await waitUntil { shown.print == nil && !self.views(in: shown.window).contains { $0 is UIActivityIndicatorView } }
+    }
+
     /// The crop box sits over the print made for the recipe's other edits as they are: its own crop, angle, quarter turns
     /// and vignette, which the box shows itself, change nothing; after Reset or another edit, the earlier print is never
     /// shown under it.
@@ -817,6 +927,103 @@ final class JournalIntegrationTests: XCTestCase {
         _ = try model.repository.completeEarly(filmID: film.id, confirmedCaptureCount: 1)
         try await model.develop(film.id)
         return film
+    }
+
+    /// The photo view open at one print of a Disposable Film, each print of a tone of its own.
+    @MainActor private final class ShownPhotos {
+        let model: JournalModel
+        let film: Film
+        let masters: [URL]
+        let window: UIWindow
+        let host: UIViewController
+        let probe: PhotoViewProbe
+        private let prints: [Data]
+
+        /// `prints` are made before the masters' reads are counted, so that a check of the screen reads none.
+        init(model: JournalModel, film: Film, masters: [URL], prints: [Data], window: UIWindow, host: UIViewController,
+             probe: PhotoViewProbe) {
+            (self.model, self.film, self.masters, self.prints) = (model, film, masters, prints)
+            (self.window, self.host, self.probe) = (window, host, probe)
+        }
+
+        var print: PrintZoomScrollView? { scrolls(in: window).first }
+
+        func swipe(_ step: Int) { print?.swipe?(step) }
+
+        func close() { window.isHidden = true; window.rootViewController = nil }
+
+        /// Waits until the picture on screen has the tone of the print at `sequence`, or of `print`.
+        func assertShows(_ sequence: Int, as print: Data? = nil, line: UInt = #line) async throws {
+            let expected = tone(of: try XCTUnwrap(UIImage(data: print ?? prints[sequence - 1])))
+            let deadline = ContinuousClock.now + .seconds(60)
+            while true {
+                let onScreen = picture.map(tone(of:))
+                if let onScreen, abs(onScreen - expected) <= 3 { return }
+                guard ContinuousClock.now < deadline else {
+                    return XCTFail("Print \(sequence) has tone \(expected), the screen \(String(describing: onScreen))", line: line)
+                }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+        }
+
+        private var picture: UIImage? {
+            guard let print else { return nil }
+            return (print.viewForZooming(in: print)?.subviews.first as? UIImageView)?.image
+        }
+
+        private func scrolls(in view: UIView) -> [PrintZoomScrollView] {
+            (view as? PrintZoomScrollView).map { [$0] } ?? view.subviews.flatMap { scrolls(in: $0) }
+        }
+
+        private func tone(of image: UIImage) -> Int {
+            var pixel: UInt8 = 0
+            let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            context?.draw(image.cgImage!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return Int(pixel)
+        }
+    }
+
+    private func developedPhotos(_ count: Int, opening sequence: Int, isInstantReveal: Bool = false) async throws -> ShownPhotos {
+        // Spotlight leaves a .noindex folder alone, so nothing but the app reads the masters.
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalIntegration-\(UUID()).noindex")
+        let model = try JournalModel(root: root)
+        await model.recoverAtLaunch()
+        let film = try model.repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic", access: .subscription)
+        for print in 1...count {
+            try model.repository.savePhotoCapture(filmID: film.id, sourceData: try photo(tone: CGFloat(print) / CGFloat(count + 1)))
+        }
+        _ = try model.repository.completeEarly(filmID: film.id, confirmedCaptureCount: count)
+        try await model.develop(film.id)
+        let masters = try (1...count).map {
+            try model.repository.revealedAsset(filmID: film.id, sequenceNumber: $0, kind: .master).url
+        }
+        var prints: [Data] = []
+        for print in 1...count { prints.append(try await model.processor.photo(filmID: film.id, sequence: print)) }
+        try forgetReads(of: masters)
+        let window = UIWindow(windowScene: try await hostWindowScene())
+        let probe = PhotoViewProbe()
+        let host = UIHostingController(rootView: PhotoView(filmID: film.id, sequence: sequence, isInstantReveal: isInstantReveal)
+            .environment(model).environment(\.photoViewProbe, probe))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        let shown = ShownPhotos(model: model, film: film, masters: masters, prints: prints, window: window, host: host, probe: probe)
+        addTeardownBlock { @MainActor in
+            shown.close()
+            try? FileManager.default.removeItem(at: root)
+        }
+        try await waitUntil { shown.print != nil }
+        return shown
+    }
+
+    private func photo(tone: CGFloat) throws -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 128, height: 96), format: format).image {
+            UIColor(white: tone, alpha: 1).setFill()
+            $0.fill(CGRect(x: 0, y: 0, width: 128, height: 96))
+        }
+        return try XCTUnwrap(image.jpegData(compressionQuality: 0.9))
     }
 
     private static let longAgo = Date(timeIntervalSince1970: 1_000_000_000)
