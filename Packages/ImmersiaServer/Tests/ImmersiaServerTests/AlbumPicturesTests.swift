@@ -596,11 +596,14 @@ final class AlbumCopiesTests: XCTestCase {
     }
 
     /// The initializer the app uses, whose copies this test does not read: a Mac with a locked screen would refuse it.
+    /// GitHub's Macs are virtual machines that give every file the default protection, whatever its writer asks for, so
+    /// the test skips there and holds on a Mac of one's own.
     func testACopyCannotBeReadWhileTheIPhoneIsLocked() async throws {
-        let plain = FileManager.default.temporaryDirectory.appending(path: "protection-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: plain) }
-        try Data([1]).write(to: plain, options: .completeFileProtectionUnlessOpen)
-        try XCTSkipIf(protection(of: plain) == nil, "This Mac's disk records no protection")
+        let control = FileManager.default.temporaryDirectory.appending(path: "protection-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: control) }
+        try Data([1]).write(to: control, options: [.completeFileProtectionUnlessOpen, .atomic])
+        let recorded = protection(of: control)
+        try XCTSkipUnless(recorded == .completeUnlessOpen, "This Mac recorded \(recorded?.rawValue ?? "no protection") for a file written to be shut while locked")
         copies = AlbumCopies(directory: root, hasRoom: { true })
         await copies.keepOnly(eventIDs: ["wedding"]).value
         try await keep(["p1"], of: "wedding")

@@ -137,6 +137,7 @@ An opening that drew no picture for 90 s was seen now and then while the cause w
 
 - No real iPhone, storage, server or phone network was used, and the Mac's efficiency cores are no measurement of an old iPhone.
 - A test reads that a copy is written with the protection that keeps it shut while the iPhone is locked, and a Mac with its screen locked refused to open such a file; no locked iPhone was tried.
+  GitHub's Mac recorded its default protection for a copy that asked for this one, so the test skips there and holds only on a Mac that records what it is asked.
 - The tests read the mark that keeps the folder out of backups; no backup was made or restored.
 - iOS may delete the folder when an iPhone runs out of room, which the page answers by downloading again; that iOS does so was not seen.
 - A picture that its photographer or the Host removes stays in the folder of an iPhone that had shown it, never drawn again, until that album is next opened, or until the app is next opened a week later.
