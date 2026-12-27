@@ -3,8 +3,9 @@
 import PackageDescription
 
 // The iPhone's side of Immersia's server (v2 PRD section 9): the configuration that turns it on, Convex's HTTP API
-// behind a small interface, Accounts, push tokens, the picture upload path and the age 16-or-over rule. It has no
-// dependency: personal Films never import it, and nothing in it runs unless the server is configured.
+// behind a small interface, Accounts, push tokens, the picture upload path, the revealed album's pictures and the age
+// 16-or-over rule. It has no dependency: personal Films never import it, and nothing in it runs unless the server is
+// configured.
 let package = Package(
     name: "ImmersiaServer",
     platforms: [

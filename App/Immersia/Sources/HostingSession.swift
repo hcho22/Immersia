@@ -49,6 +49,8 @@ final class HostingSession {
     /// Called once Delete Account has succeeded on the server, so Group Films can delete what waits on this phone for the
     /// Account's places (v2 PRD V2-FR-05).
     @ObservationIgnored var accountDeleted: (@MainActor () -> Void)?
+    /// Called whenever the Account on this iPhone has changed: signed in, signed out, deleted or another one.
+    @ObservationIgnored var accountChanged: (@MainActor () -> Void)?
 
     /// Whether a Host is signed in with an Account.
     var isSignedIn: Bool {
@@ -199,10 +201,12 @@ final class HostingSession {
     }
 
     private func settle(_ next: Phase) {
-        if isSignedIn, next != phase { accountSession += 1 }
+        let changed = next != phase
+        if isSignedIn, changed { accountSession += 1 }
         phase = next
         if case .signedIn(let name) = next { defaults.set(name, forKey: Self.displayNameKey) }
         else { defaults.removeObject(forKey: Self.displayNameKey) }
+        if changed { accountChanged?() }
     }
 
     @discardableResult

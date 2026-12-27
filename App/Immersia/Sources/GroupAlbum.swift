@@ -16,7 +16,7 @@ struct GroupAlbumSection: View {
     @Environment(\.groupFilms) private var groupFilms
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let eventID: String
-    @State private var album: Album?
+    @State private var pictures: AlbumPictures?
     @State private var failure: String?
     @State private var ritual: Double?
     @State private var opened: AlbumPicture?
@@ -24,6 +24,10 @@ struct GroupAlbumSection: View {
     /// The note before the first save of the whole album. A single picture's is shown over the picture itself
     /// (`AlbumPictureView`), since nothing can be presented from under its full-screen view.
     @State private var notingBeforeSavingAll = false
+
+    private var album: Album? { pictures?.album }
+    /// Why the server gives this person the album no longer, where a picture asked for it again.
+    private var refusal: String? { if case .failure(let error) = pictures?.answer { GroupFilmsCopy.words(for: error) } else { nil } }
 
     private enum SaveRequest: Identifiable {
         case one(AlbumPicture)
@@ -49,7 +53,7 @@ struct GroupAlbumSection: View {
             } else if let album {
                 grid(album)
                 saveAll(album)
-            } else if let failure {
+            } else if let failure = failure ?? refusal {
                 OrbitNote(.error, failure, identifier: "group-album-problem")
                 Button("Try Again") { Task { await load() } }.buttonStyle(OrbitPillStyle(kind: .outline, minHeight: 44))
             } else {
@@ -58,7 +62,7 @@ struct GroupAlbumSection: View {
         }
         .task { await load() }
         .fullScreenCover(item: $opened) { picture in
-            AlbumPictureView(eventID: eventID, picture: picture, isHost: album?.isHost ?? false, camera: album?.camera ?? .disposable,
+            AlbumPictureView(eventID: eventID, picture: picture, pictures: pictures, isHost: album?.isHost ?? false, camera: album?.camera ?? .disposable,
                              save: { perform(.one(picture)) }) {
                 Task { await load() }
             }
@@ -71,7 +75,10 @@ struct GroupAlbumSection: View {
     private func load() async {
         guard let groupFilms else { return }
         do {
-            let loaded = try await groupFilms.album(eventID)
+            let pictures = self.pictures ?? AlbumPictures(eventID: eventID, copies: groupFilms.albumCopies) { [eventID] in
+                try await groupFilms.album(eventID)
+            }
+            try await pictures.load()
             if groupFilms.place(eventID)?.revealSeen == false {
                 groupFilms.markRevealSeen(eventID)
                 if !reduceMotion {
@@ -81,12 +88,15 @@ struct GroupAlbumSection: View {
                 }
                 ritual = nil
             }
-            album = loaded
+            self.pictures = pictures
             failure = nil
         } catch {
             failure = GroupFilmsCopy.words(for: error)
         }
     }
+
+    /// The grid's widest cell on any iPhone, in points: one of two in a row on a 320-point screen (Display Zoom).
+    private static let widestCell: CGFloat = 141
 
     private func grid(_ album: Album) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 6)], spacing: 6) {
@@ -94,7 +104,7 @@ struct GroupAlbumSection: View {
                 switch entry {
                 case .picture(let picture):
                     Button { opened = picture } label: {
-                        AsyncImage(url: picture.viewUrl) { image in
+                        AlbumImage(pictures: pictures, pictureID: picture.pictureId, covering: Self.widestCell) { image in
                             image.resizable().scaledToFill()
                         } placeholder: {
                             Orbit.surface
@@ -167,8 +177,7 @@ struct GroupAlbumSection: View {
     /// whether the person may still see it.
     private func current(_ picture: AlbumPicture) async -> AlbumPicture? {
         if picture.addressesExpireAt > .now.addingTimeInterval(10) { return picture }
-        guard let fresh = try? await groupFilms?.album(eventID) else { return nil }
-        album = fresh
+        guard let fresh = try? await pictures?.load() else { return nil }
         for case .picture(let candidate) in fresh.entries where candidate.pictureId == picture.pictureId { return candidate }
         return nil
     }
@@ -177,7 +186,7 @@ struct GroupAlbumSection: View {
     private func download(_ picture: AlbumPicture) async -> Data? {
         guard let groupFilms else { return nil }
         guard let picture = await current(picture),
-              let (data, response) = try? await URLSession.shared.data(from: picture.url) else {
+              let (data, response) = try? await AlbumPictures.upload(at: picture.url) else {
             groupFilms.notice = "Saving stopped. Check the connection, then try again."
             return nil
         }
@@ -223,7 +232,7 @@ struct GroupAlbumSection: View {
         defer { saving = nil }
         while true {
             if album == nil || album!.entries.contains(where: { if case .picture(let p) = $0 { p.addressesExpireAt < .now.addingTimeInterval(10) } else { false } }) {
-                album = try? await groupFilms.album(eventID)
+                album = try? await pictures?.load()
             }
             guard let current = album else { break }
             let saved = groupFilms.place(eventID)?.savedPictures ?? []
@@ -309,6 +318,33 @@ struct SavedCopiesNote: View {
     }
 }
 
+/// A picture of the album, from its copy on this iPhone or downloaded: whole, or decoded only as large as covers a square
+/// of `covering` points.
+private struct AlbumImage<Content: View, Placeholder: View>: View {
+    @Environment(\.displayScale) private var displayScale
+    let pictures: AlbumPictures?
+    let pictureID: String
+    var covering: CGFloat?
+    @ViewBuilder let content: (Image) -> Content
+    @ViewBuilder let placeholder: () -> Placeholder
+    @State private var image: CGImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                content(Image(uiImage: UIImage(cgImage: image)))
+            } else {
+                placeholder()
+            }
+        }
+        .task(id: pictureID) {
+            image = await pictures?.image(of: pictureID, covering: covering.map { Int(($0 * displayScale).rounded(.up)) })
+        }
+        // The grid keeps the state of cells that left the screen, which would hold every picture passed.
+        .onDisappear { image = nil }
+    }
+}
+
 /// One picture full screen (V2-FR-45): its details (Guest Name, capture time and Camera), Save, and Remove for its shooter
 /// or the Host, or Report for anyone else (V2-FR-51 to V2-FR-54). Nothing edits, captions or reorders it.
 struct AlbumPictureView: View {
@@ -316,6 +352,7 @@ struct AlbumPictureView: View {
     @Environment(\.dismiss) private var dismiss
     let eventID: String
     let picture: AlbumPicture
+    let pictures: AlbumPictures?
     let isHost: Bool
     let camera: EventCamera
     let save: () -> Void
@@ -327,7 +364,7 @@ struct AlbumPictureView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                AsyncImage(url: picture.viewUrl) { image in
+                AlbumImage(pictures: pictures, pictureID: picture.pictureId) { image in
                     image.resizable().scaledToFit()
                 } placeholder: {
                     ProgressView()
