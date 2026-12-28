@@ -136,7 +136,7 @@ Neither build had a fault.
 Each was run against code it must reject, which was the build before, or a copy with one fault: the discard waiting for the Movie, the next discard not waiting for the rebuild it cancelled, a stopped job freeing the Film, a rebuild going on after the app left or after Delete Film, a failed removal hidden, a capture prepared beside the rebuild, a stop for leaving that is reported and not made up for, a stop heard of after the return that waits for the next one, the clips left on the screen while a discard waits for Photos, no rebuild at all, no discard at all, and a relaunch that leaves the files a kill left.
 Each failed there.
 
-Seven package tests that read the Movie straight after a discard now await its rebuild first, because that order changed on purpose; what they require of the Movie is unchanged.
+Eight package tests that read the Movie straight after a discard now await its rebuild first, because that order changed on purpose; what they require of the Movie is unchanged.
 Two of the app's read a rebuild's failure from the alert, where the discard threw it before.
 
 ## What is not proven
