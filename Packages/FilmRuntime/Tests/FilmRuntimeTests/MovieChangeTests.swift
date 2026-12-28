@@ -118,7 +118,7 @@ final class MovieChangeTests: XCTestCase {
         XCTAssertEqual(try made.files(under: "Staging") + made.files(under: "Work"), [])
 
         do {
-            try await processor.selectMovieSound(filmID: id, choice: .silent, assetID: nil, catalog: nil)
+            try await whileHeld(hold) { try await processor.selectMovieSound(filmID: id, choice: .silent, assetID: nil, catalog: nil) }
             XCTFail("A sound change ran beside the rebuild")
         } catch { XCTAssertEqual(error as? PersistenceError, .operationInProgress) }
         let coordinator = PhotoExportCoordinator(authorizer: UnreachedPhotos(), writer: UnreachedPhotos())
@@ -172,7 +172,7 @@ final class MovieChangeTests: XCTestCase {
         let next = try await Task(priority: .high) { try await processor.discard(filmID: id, sequence: 2) }.value
         _ = await first?.result
         do {
-            try await processor.selectMovieSound(filmID: id, choice: .silent, assetID: nil, catalog: nil)
+            try await whileHeld(hold) { try await processor.selectMovieSound(filmID: id, choice: .silent, assetID: nil, catalog: nil) }
             XCTFail("The stopped rebuild freed the Film")
         } catch { XCTAssertEqual(error as? PersistenceError, .operationInProgress) }
         await hold.letGo()
@@ -273,12 +273,12 @@ final class MovieChangeTests: XCTestCase {
         XCTAssertTrue(after)
     }
 
-    /// What `work` gives while `hold` keeps the rebuild from ending. Work that waits for the Movie would never end, so
-    /// after 20 seconds the rebuild is let go and the test fails.
+    /// What `work` gives while `hold` keeps a rebuild from ending. Work that waits for a Movie would never end, so after 20
+    /// seconds the rebuild is let go and the test fails.
     private func whileHeld<Value>(_ hold: Hold, _ work: () async throws -> Value) async throws -> Value {
         let overdue = Task {
             try await Task.sleep(for: .seconds(20))
-            XCTFail("It waits for the Movie")
+            XCTFail("It waits for a Movie")
             await hold.letGo()
         }
         defer { overdue.cancel() }
