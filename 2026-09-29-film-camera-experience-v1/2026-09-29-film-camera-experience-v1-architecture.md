@@ -14,6 +14,11 @@ the 6×6 Medium Format and 16mm Cinema packages each hold one treatment per Film
 and a shipped package version, including its Film Stock treatments, stays in the app while an unfinished Film needs it (risk RK-11).
 Defaults D1 to D8 are unchanged, and the stored treatment seed in D5 is assigned and stored the same way for either Film Stock.
 
+**Note of 2026-12-26 (ADR 0038).**
+The app may prepare a Roll or Movie Film's saved captures before Develop Film is tapped, so two rows below read with that.
+Default D5 stands: the seed is assigned and stored when Development starts, and it follows from the Film and the capture's number alone, so preparing works out the same seed beforehand and stores none.
+Risk RK-01 stands as the time Development takes on the oldest iPhone, of which preparing moves most to before the tap; its check still measures a Film with nothing prepared.
+
 On 2026-09-30 the captain approved the v1 architecture pack, revision 3, as a whole, and asked for the PRD to be updated from it.
 This document records what that pack establishes, at the level of detail that does not belong in the PRD.
 The pack is a review artifact kept outside this repository, and this document cites it as "pack section N" (sections 1 to 8: system, data flow, entitlement and identity, components, data model, interfaces, decisions, risks).

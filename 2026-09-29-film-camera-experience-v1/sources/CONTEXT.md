@@ -104,6 +104,10 @@
 > **2026-12-21 note (ADR 0037).**
 > The captain asked for "scrolling zoom like native ios camera app" on the Cameras that zoom, which added the terms **Capture Zoom** and **Zoom Dial** and reworded **Zoom Step**: its "Digital zoom, pinch zoom" to avoid is now **Capture Zoom**'s matter, since a pinch and an enlarged picture past the longest lens are both part of it.
 > The Relationships rule on zoom and the Flagged ambiguity on "zoom" were replaced below; read them through [ADR 0037](../adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md).
+>
+> **2026-12-26 note (ADR 0038).**
+> The captain chose that the app may do Development's work before Develop Film is tapped, with nothing shown before the tap ([ADR 0038](../adr/0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md)).
+> Two Relationships rules were edited to match: the one on when a **Roll Film** and a **Movie Film** may be developed, and the one on when their Development begins, which gained the sentence on preparing.
 
 An iOS camera experience built around completing and developing bounded films, rather than applying vintage filters to immediately reviewable captures.
 
@@ -583,8 +587,8 @@ _Avoid_: Draft, incomplete album
 - A personal **Movie Film** becomes a Completed Film when its full Duration Limit is consumed or its owner performs **Stop & Develop Early**.
 - Stop & Develop Early permanently wastes all remaining recording time and requires an **Early Development Warning**.
 - Each **Camera** defines exactly one **Reveal Rule** that reflects its Historical Format.
-- A **Roll Film** and **Movie Film** may be developed only after becoming a **Completed Film**.
-- Development of a completed **Roll Film** or **Movie Film** begins only when the user explicitly chooses to develop, then reveals it after a brief ritual without an artificial waiting period.
+- A **Roll Film** and **Movie Film** may be developed only after becoming a **Completed Film**; its saved captures may be prepared before that.
+- Development of a completed **Roll Film** or **Movie Film** begins only when the user explicitly chooses to develop, then reveals it after a brief ritual without an artificial waiting period; what the app does before then is to prepare saved captures, which shows nothing and reveals nothing.
 - An **Instant Film** develops and reveals each Exposure individually after capture, even while the Film remains unfinished.
 - In v1 the Instant is available only for personal Films; in v2 a **Host** may choose it for a **Group Film**.
 - Captures cannot be previewed or reviewed before their Camera's **Reveal Rule** reveals them.

@@ -118,7 +118,7 @@ final class LowStorageTests: XCTestCase {
 }
 
 /// A free-space reading the test sets; nil is a reading that fails.
-private final class SetFreeSpace: FreeSpaceReading, Sendable {
+final class SetFreeSpace: FreeSpaceReading, Sendable {
     private let state: Mutex<Int64?>
 
     init(bytes: Int64?) { state = Mutex(bytes) }

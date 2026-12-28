@@ -52,6 +52,7 @@ struct FilmDetailView: View {
         }
         .orbitGround()
         .task { await model.storage.refresh() }
+        .onAppear { model.preparation.filmOpened(filmID) }
         .fullScreenCover(isPresented: $capturing, onDismiss: { model.capture.endShootingSession() }) {
             CaptureView(filmID: filmID)
         }

@@ -69,7 +69,7 @@ struct ImmersiaApp: App {
 
     /// Opens the Journal, with the introduction decided before either draws.
     private func open() async {
-        await launcher.open { model in
+        await launcher.open(beside: groupFilms?.rolls) { model in
             introduction.launched(hasFilms: model.filmsAreKnown ? !(model.films.isEmpty && groupFilms?.visiblePlaces.isEmpty != false) : nil,
                                   joining: groupFilms?.joinRequest != nil)
         }
@@ -91,12 +91,15 @@ final class JournalLauncher {
     }
 
     /// `decide` runs on the opened Journal before any view draws it.
-    func open(decide: (JournalModel) -> Void = { _ in }) async {
+    ///
+    /// - Parameter rolls: the Group Films' Journal, whose camera the opened Journal's preparing gives way to too.
+    func open(beside rolls: JournalModel? = nil, decide: (JournalModel) -> Void = { _ in }) async {
         guard !opening, model == nil else { return }
         opening = true
         defer { opening = false }
         do {
             let opened = try makeModel()
+            if let rolls { opened.preparation.giveWay(to: rolls) }
             await opened.recoverAtLaunch()
             decide(opened)
             model = opened

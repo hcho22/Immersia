@@ -101,6 +101,10 @@ Every capture develops, one at a time in the order it was saved, and each previe
 The roll stays sealed and develops as before, the Instant is unchanged, and previews live only in the app's Caches folder, removed once nothing shows them, when the roll develops, when the Film is deleted, when the switch is turned off and at launch.
 The same Release check fails if Release contains any of it.
 
+In every build the app prepares the saved captures of the Roll or Movie Film whose Film screen was opened last (`Sources/DevelopmentPreparation.swift`, ADR 0038), so Develop Film has little left to do.
+It works at low priority behind the camera, a Group Film's too, shows nothing, and waits while the iPhone is hot, in Low Power Mode, short of free space or away from Immersia.
+A reading of less than 2 GB free gives back everything it prepared, for every Film.
+
 The app warns before captures and Development while the iPhone has less than 2 GB free (`Sources/LowStorage.swift`), and stops nothing.
 A Debug build launched with `-ImmersiaDebugFreeSpace <bytes>` reads that many bytes free instead of the iPhone's own, and any other value, such as `unreadable`, is a reading that fails; screen tests and screenshots use it, and the same script fails if Release contains it.
 Launched with `-ImmersiaDebugLoadedFilm <Camera id>` and an empty Journal, it loads a Film in that Camera as the Load screen would, for the screen tests that begin after Load Film.

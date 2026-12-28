@@ -60,6 +60,7 @@ All screens live in [`App/Immersia/Sources`](App/Immersia/Sources).
 - **Early completion.** Disposable, 6×6 and Movie Films can be completed early ("Finish & Develop Early" or "Stop & Develop Early") once they have at least one saved capture; unused capacity is permanently wasted.
   Instant Films have no early completion because each print develops on its own.
 - **Development.** A full or early-completed Film is developed once.
+  While you shoot a Roll or Movie Film the app prepares each saved capture, unseen, so Develop Film has little left to do ([ADR 0038](2026-09-29-film-camera-experience-v1/adr/0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md)).
   Before Development you choose whether original captures are saved to Photos after the reveal or removed after verified Development.
   Photo Films reveal every print; Movie Films assemble their clips, in order, into one silent Movie with a player in the Film screen.
 - **Journal.** The Journal groups Films as On the roll, Ready to develop, Developing, Pack complete and Developed, with progress and up to three revealed thumbnails per photo Film.

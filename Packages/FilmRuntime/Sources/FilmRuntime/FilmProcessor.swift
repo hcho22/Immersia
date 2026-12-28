@@ -65,13 +65,16 @@ public actor FilmProcessor {
     }
     private var jobs: [UUID: Job] = [:]
     private var removing: Set<UUID> = []
+    /// The capture being prepared, one at a time (`prepareNextCapture`).
+    private var preparation: (filmID: UUID, task: Task<Bool, Never>)?
     /// The removal of originals a stop or a failure left behind (`finishRemovingOriginals`).
     private var originalRemovals: Task<Void, Never>?
     /// Films whose originals could not be removed since launch. Their media does not change by itself, and trying again
     /// can decode a whole Movie, so they wait for the next launch.
     private var unremovableOriginals: Set<UUID> = []
-    /// Whether the app is away from the screen, from `appLeftTheScreen` until `appReturnedToTheScreen`.
-    private let away = Mutex(false)
+    /// Whether the app is away from the screen, from `appLeftTheScreen` until `appReturnedToTheScreen`, and how many
+    /// times it has left.
+    private let away = Mutex((now: false, departures: 0))
 
     public init(root: URL, developmentObserver: DevelopmentObserver? = nil) throws {
         self.root = root
@@ -84,19 +87,50 @@ public actor FilmProcessor {
         if let job = jobs[filmID] { return try await outcome(of: job) }
         let root = self.root
         let observer = developmentObserver
-        let job = Job(task: Task.detached { try await DevelopmentWorker.run(root: root, filmID: filmID, observer: observer) },
-                      suspendable: true)
+        // The capture being prepared is one this Development needs, so it waits for it; another Film's gives way.
+        let preparing = preparation?.filmID == filmID ? preparation?.task : nil
+        if preparing == nil { preparation?.task.cancel() }
+        let job = Job(task: Task.detached {
+            try await DevelopmentWorker.run(root: root, filmID: filmID, observer: observer, preparing: preparing)
+        }, suspendable: true)
         jobs[filmID] = job
         defer { jobs[filmID] = nil }
         try await outcome(of: job)
     }
 
+    /// Prepares the next saved capture of a Roll or Movie Film, so Develop Film has less to do (`CapturePreparation`), and
+    /// returns whether it did. It returns false once none is left, while other work on Films runs, away from the screen,
+    /// and where the capture could not be prepared, which Development then develops itself. Cancelling the caller stops it.
+    /// It works at low priority only for a caller of low priority, since Swift lifts work to its caller's.
+    public func prepareNextCapture(filmID: UUID) async -> Bool {
+        guard preparation == nil, jobs.isEmpty, removing.isEmpty, !Task.isCancelled else { return false }
+        let start = away.withLock { $0 }
+        guard !start.now else { return false }
+        let root = self.root
+        let task = Task.detached(priority: .utility) {
+            let hasLeft = { self.away.withLock { $0.departures } != start.departures }
+            return (try? await CapturePreparation.prepareNext(root: root, filmID: filmID, hasLeft: hasLeft)) ?? false
+        }
+        preparation = (filmID, task)
+        defer { preparation = nil }
+        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+    }
+
+    /// Gives the space of every prepared capture back to the iPhone, and stops the one being prepared. Development
+    /// develops each of them as if it had never been prepared, also one already running.
+    public func removePreparedCaptures() async {
+        let preparing = preparation?.task
+        preparing?.cancel()
+        _ = await preparing?.value
+        PreparedCaptures.removeAll(rootURL: root)
+    }
+
     /// Records at once, before `suspendProcessing` can reach the processor, that the app has left the screen. Until
     /// `appReturnedToTheScreen`, a Development's failure is the stop's (`DevelopmentSuspended`), whatever it was doing.
-    public nonisolated func appLeftTheScreen() { away.withLock { $0 = true } }
+    public nonisolated func appLeftTheScreen() { away.withLock { $0 = (true, $0.departures + 1) } }
 
     /// Records that the app is active on the screen again, so a Development's failure is its own once more.
-    public nonisolated func appReturnedToTheScreen() { away.withLock { $0 = false } }
+    public nonisolated func appReturnedToTheScreen() { away.withLock { $0.now = false } }
 
     /// Stops Development and Movie work before the app is suspended. Exports keep running. Each stopped job's callers
     /// get `DevelopmentSuspended`.
@@ -107,8 +141,11 @@ public actor FilmProcessor {
             job.task.cancel()
         }
         originalRemovals?.cancel()
+        let preparing = preparation?.task
+        preparing?.cancel()
         for job in active { _ = await job.task.result }
         await originalRemovals?.value
+        _ = await preparing?.value
     }
 
     /// A job's outcome for its callers, with a failure that is the stop's reported as `DevelopmentSuspended`.
@@ -123,7 +160,7 @@ public actor FilmProcessor {
     /// cancellation the stop did not make is a deletion's or a discard's.
     private func isTheStop(_ error: Error, stopped: Bool) -> Bool {
         guard !OutOfSpace.reported(by: error) else { return false }
-        return stopped || (!(error is CancellationError) && away.withLock { $0 })
+        return stopped || (!(error is CancellationError) && away.withLock { $0.now })
     }
 
     public func discard(filmID: UUID, sequence: Int) async throws {
@@ -144,8 +181,12 @@ public actor FilmProcessor {
         guard !removing.contains(filmID) else { throw PersistenceError.operationInProgress }
         removing.insert(filmID)
         defer { removing.remove(filmID) }
+        // First, since a Development can be waiting for it.
+        let preparing = preparation?.filmID == filmID ? preparation?.task : nil
+        preparing?.cancel()
         if let job = jobs[filmID] { job.task.cancel(); _ = await job.task.result }
         jobs[filmID] = nil
+        _ = await preparing?.value
         try repository.deleteFilm(filmID: filmID)
         try removeWork(filmID: filmID)
     }
@@ -272,7 +313,9 @@ enum CaptureDevelopment {
 }
 
 enum DevelopmentWorker {
-    static func run(root: URL, filmID: UUID, observer: DevelopmentObserver? = nil) async throws {
+    /// - Parameter preparing: the Film's capture being prepared as Development starts, which it waits for in its turn
+    ///   rather than develop it a second time.
+    static func run(root: URL, filmID: UUID, observer: DevelopmentObserver? = nil, preparing: Task<Bool, Never>? = nil) async throws {
         let repository = try FilmRepository(rootURL: root)
         if let observer {
             try await observer(filmID, .beforeBegin)
@@ -286,24 +329,40 @@ enum DevelopmentWorker {
         let film = try repository.film(id: filmID)
         let wasDeveloped = film.developmentState == .developed
         let audioSelection = try repository.movieAudioSelection(filmID: filmID)
-        var work = root.appendingPathComponent("Work/\(filmID)/\(UUID())")
-        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-        var resources = URLResourceValues()
-        resources.isExcludedFromBackup = true
-        try work.setResourceValues(resources)
+        let work = try makeWork(root: root, filmID: filmID)
         defer { try? FileManager.default.removeItem(at: work) }
+        let prepared = PreparedCaptures(rootURL: root, filmID: filmID)
+        var preparing = preparing
         var evidence: [VerifiedMedia] = []
         var clips: [StoredMediaAsset] = []
         for capture in film.captures where !capture.isDiscarded {
             try Task.checkCancellation()
             guard let treatment = run.assignments[capture.sequenceNumber] else { throw PersistenceError.treatmentConflict }
             let kind: StoredAsset.Kind = film.camera.medium == .photo ? .master : .clip
+            var taken: VerifiedMedia?
             if try repository.mediaAsset(filmID: filmID, sequenceNumber: capture.sequenceNumber, kind: kind) == nil {
                 guard run.rendersAssignedTreatment(treatment) else { throw PersistenceError.treatmentConflict }
                 guard let source = try repository.mediaAsset(filmID: filmID, sequenceNumber: capture.sequenceNumber, kind: .source) else {
                     throw PersistenceError.captureNotFound
                 }
-                if kind == .master {
+                let origin = CapturePreparation.origin(of: source, treatment: treatment, run: run)
+                let take = { origin.flatMap { prepared.take(sequenceNumber: capture.sequenceNumber, origin: $0) } }
+                var ready = take()
+                if ready == nil, let running = preparing {
+                    preparing = nil
+                    _ = await running.value
+                    try Task.checkCancellation()
+                    ready = take()
+                }
+                if let ready {
+                    taken = ready.verification
+                    if kind == .master {
+                        try repository.writeDevelopedMaster(filmID: filmID, sequenceNumber: capture.sequenceNumber, data: ready.data)
+                    } else {
+                        try repository.writeDevelopedClip(filmID: filmID, sequenceNumber: capture.sequenceNumber, data: ready.data)
+                    }
+                    try? prepared.remove(sequenceNumber: capture.sequenceNumber)
+                } else if kind == .master {
                     let data = try CaptureDevelopment.master(source: source.url, film: film, treatment: treatment, run: run)
                     if let observer {
                         try await observer(filmID, .afterRendering(sequence: capture.sequenceNumber))
@@ -334,11 +393,10 @@ enum DevelopmentWorker {
                 throw PersistenceError.missingVerifiedMaster
             }
             let verification: VerifiedMedia
-            if kind == .master { verification = try VerifiedMedia.photo(at: asset.url) }
-            else {
-                verification = try await VerifiedMedia.developedClip(asset, of: film)
-                clips.append(asset)
-            }
+            if let taken { verification = taken }
+            else if kind == .master { verification = try VerifiedMedia.photo(at: asset.url) }
+            else { verification = try await VerifiedMedia.developedClip(asset, of: film) }
+            if kind == .clip { clips.append(asset) }
             evidence.append(verification)
             if film.camera.revealRule == .instantPerExposure {
                 if let observer {
@@ -375,6 +433,7 @@ enum DevelopmentWorker {
                 try Task.checkCancellation()
             }
             try repository.finishVerifiedDevelopment(filmID: filmID, verifiedMedia: evidence)
+            try? prepared.removeAll()
         }
         if let observer {
             try await observer(filmID, .beforeRevealOrCleanup(.sourceCleanup))
@@ -386,11 +445,22 @@ enum DevelopmentWorker {
         catch let error where !(error is CancellationError) { throw OriginalsNotRemoved(underlying: error) }
     }
 
+    /// A folder of its own for one piece of unfinished work, out of backups. `FilmRepository.recover` clears what a stopped
+    /// app leaves.
+    static func makeWork(root: URL, filmID: UUID) throws -> URL {
+        var work = root.appendingPathComponent("Work/\(filmID)/\(UUID())")
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        var resources = URLResourceValues()
+        resources.isExcludedFromBackup = true
+        try work.setResourceValues(resources)
+        return work
+    }
+
     /// Removes the originals the person chose to remove from a Film's revealed captures: a photo's on its own, and a Movie
     /// Film's all together, since the Movie stands behind every one of them.
     ///
-    /// - Parameter verified: what the caller has just verified. A clip or Movie among it, known by the hash its record
-    ///   keeps, is not decoded again; the removal still hashes the stored file.
+    /// - Parameter verified: what the caller has just verified. A print, clip or Movie among it, known by the hash its
+    ///   record keeps, is not decoded again; the removal still hashes the stored file.
     static func cleanup(root: URL, filmID: UUID, verified: [VerifiedMedia] = []) async throws {
         let repository = try FilmRepository(rootURL: root)
         let film = try repository.film(id: filmID)
@@ -403,8 +473,9 @@ enum DevelopmentWorker {
             for sequence in sequences {
                 try Task.checkCancellation()
                 let master = try repository.revealedAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)
-                try repository.cleanupSourceAfterVerifiedMaster(filmID: filmID, sequenceNumber: sequence,
-                                                                verifiedMedia: [VerifiedMedia.photo(at: master.url)])
+                let proof = try verified.first { $0.kind == .photo && $0.sha256 == master.record.sha256 }
+                    ?? VerifiedMedia.photo(at: master.url)
+                try repository.cleanupSourceAfterVerifiedMaster(filmID: filmID, sequenceNumber: sequence, verifiedMedia: [proof])
             }
             return
         }

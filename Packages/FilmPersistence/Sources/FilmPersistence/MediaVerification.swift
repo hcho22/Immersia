@@ -118,6 +118,12 @@ public struct VerifiedMedia: Sendable {
         return VerifiedMedia(kind: .audio, sha256: hash, durationSeconds: duration, decodedFrameCount: frames, audioTrackCount: 1)
     }
 
+    /// The proof of a photo or Developed Clip decoded whole before `PreparedCaptures` kept it, given again once its bytes
+    /// have that hash. It has no length, frame count or sound, which nothing asks of either.
+    static func decodedWhenPrepared(kind: Kind, sha256: String) -> VerifiedMedia {
+        VerifiedMedia(kind: kind, sha256: sha256, durationSeconds: nil, decodedFrameCount: 0, audioTrackCount: 0)
+    }
+
     private static func decodeAudio(asset: AVAsset, track: AVAssetTrack) throws -> Int {
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM])

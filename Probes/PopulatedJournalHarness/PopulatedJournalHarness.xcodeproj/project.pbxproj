@@ -28,6 +28,7 @@
 		3C252AA2E53787F521A71D60 /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0353E472543323E10BB6D087 /* CaptureView.swift */; };
 		3E2A41A4D33819C4550FE228 /* WorkflowScenario.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180EA8C32123473E8CAC95A0 /* WorkflowScenario.swift */; };
 		3F1C2BD9A3731CB38F7B78B9 /* RollShop.swift in Sources */ = {isa = PBXBuildFile; fileRef = D61D7BF7FDC74F1FF6555800 /* RollShop.swift */; };
+		3FF63FFBE81D36D8F2940496 /* DevelopmentPreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADA6EFA023D2BD69D23DEA2A /* DevelopmentPreparation.swift */; };
 		4363F8881BB79479203035A5 /* DebugRollStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19A61F7DF26A650EE19281DE /* DebugRollStore.swift */; };
 		43C42CCDE4B42C45BCB57C9F /* SubscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41D46942323019637CC91E2 /* SubscriptionView.swift */; };
 		4534FDD940070DA31181FB32 /* GroupFilmGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8657A2D876843958CC6AD43D /* GroupFilmGate.swift */; };
@@ -171,6 +172,7 @@
 		9C07737AFFDECE551D6E1CF8 /* RenderCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RenderCore; path = ../../Packages/RenderCore; sourceTree = SOURCE_ROOT; };
 		A5A7E6F1C67A383D78890C42 /* TestingUnlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestingUnlock.swift; sourceTree = "<group>"; };
 		A61B1F5C5D0D95284B9A7F60 /* CameraPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPicture.swift; sourceTree = "<group>"; };
+		ADA6EFA023D2BD69D23DEA2A /* DevelopmentPreparation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentPreparation.swift; sourceTree = "<group>"; };
 		B0B53B1288E1A31833CD374C /* GroupFilms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupFilms.swift; sourceTree = "<group>"; };
 		B777934620114D5D2553ED20 /* introduction-6x6-black-and-white.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "introduction-6x6-black-and-white.jpg"; sourceTree = "<group>"; };
 		BACA806F51C52F191067D24F /* SubscriptionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionController.swift; sourceTree = "<group>"; };
@@ -348,6 +350,7 @@
 				BCA941BB5B334282B275C80A /* DebugHosting.swift */,
 				19A61F7DF26A650EE19281DE /* DebugRollStore.swift */,
 				2E2A568BFAFE67C9502B9D0F /* DevelopedPreviews.swift */,
+				ADA6EFA023D2BD69D23DEA2A /* DevelopmentPreparation.swift */,
 				C38D09D081AFC5E6B5CF8CAF /* EventShooting.swift */,
 				27E8ACB31376AA5F1A9E08D2 /* FilmDetailView.swift */,
 				DAAB2B694752974D58F54C7B /* FilmPresentation.swift */,
@@ -534,6 +537,7 @@
 				C87116CB2198C186B54B3EF1 /* DebugHosting.swift in Sources */,
 				4363F8881BB79479203035A5 /* DebugRollStore.swift in Sources */,
 				FF8B8E375E5DDF29A604A63B /* DevelopedPreviews.swift in Sources */,
+				3FF63FFBE81D36D8F2940496 /* DevelopmentPreparation.swift in Sources */,
 				1F36560E54DF01E64BD80609 /* EventShooting.swift in Sources */,
 				09D38255E770B7DA3A752A08 /* FilmDetailView.swift in Sources */,
 				0D3A143D2C068D14C86A7A1E /* FilmPresentation.swift in Sources */,

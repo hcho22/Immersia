@@ -28,6 +28,10 @@ enum LowStorageCopy {
 final class LowStorageCheck {
     private let reader: any FreeSpaceReading
     private(set) var isLow = false
+    /// The last reading, or nil without one.
+    @ObservationIgnored private(set) var availableBytes: Int64?
+    /// Called as each reading that is low is made.
+    @ObservationIgnored var foundLow: @MainActor () async -> Void = {}
 
     init(reader: any FreeSpaceReading) { self.reader = reader }
 
@@ -36,7 +40,9 @@ final class LowStorageCheck {
     /// it could not read. Nothing depends on the warning, so a save that cannot complete still fails honestly.
     func refresh() async {
         let reader = reader
-        isLow = await Task.detached { (try? reader.availableBytes()).map(LowStorage.isLow(availableBytes:)) ?? false }.value
+        availableBytes = await Task.detached { try? reader.availableBytes() }.value
+        isLow = availableBytes.map(LowStorage.isLow(availableBytes:)) ?? false
+        if isLow { await foundLow() }
     }
 
     /// The warning to show before `step`, or nil while there is room or no reading.

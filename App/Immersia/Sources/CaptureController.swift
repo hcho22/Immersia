@@ -18,8 +18,13 @@ final class CaptureController {
     private(set) var position = CapturePosition.rear {
         didSet { if position != oldValue { flash = false } }
     }
-    private(set) var phase = CapturePhase.interrupted
-    private(set) var busy = false
+    private(set) var phase = CapturePhase.interrupted { didSet { restChanged() } }
+    private(set) var busy = false { didSet { restChanged() } }
+    /// Whether the camera leaves the iPhone free for other work: it is not opening, recording, or taking or saving a
+    /// capture.
+    var isAtRest: Bool { !busy && (phase == .idle || phase == .interrupted) }
+    /// Called as `isAtRest` may have changed.
+    @ObservationIgnored var restChanged: @MainActor () -> Void = {}
     private(set) var controls = NativeCameraControls()
     /// The Zoom Steps the iPhone's rear camera offers, read from its camera list as the shooting screen appears, before
     /// any session starts and without asking for the camera, so the 6×6's strip keeps their room while they do not show,
