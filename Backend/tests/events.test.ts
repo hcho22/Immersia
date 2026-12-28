@@ -301,6 +301,25 @@ describe("joining (V2-FR-21 to V2-FR-25)", () => {
     expect(await refusalCode(host.action(api.reads.album, { eventId }))).toBe("sealed");
   });
 
+  // The app asks for the member's view of every Group Film each time it becomes active, for the 12 months an album is
+  // kept: Evidence/NativeApp/member-view-reads-144.md.
+  test("the member's view reads the same rows whatever the Roll holds, and keeps the two lists an installed app requires", async () => {
+    const { t, host } = await maya();
+    const { eventId, joinCode } = await loadFilm(host);
+    const jo = await joinAsGuest(t, joinCode, "Jo");
+    const look = () =>
+      t.run(async (ctx) => {
+        const view = await ctx.runQuery(api.joining.memberView, { eventId, guestToken: jo.token });
+        return { view, documents: (await ctx.meta.getTransactionMetrics()).documentsRead.used };
+      });
+    const before = await look();
+    expect(before.documents).toBeGreaterThan(0);
+    for (const exposureNumber of [1, 2, 3]) await storePicture(t, eventId, exposureNumber, { guestToken: jo.token });
+    const after = await look();
+    expect(after.view).toMatchObject({ exposuresUsed: 3, storedExposures: [], removedExposures: [] });
+    expect(after.documents).toBe(before.documents);
+  });
+
   test("a guest changes their name until the album ends, and it shows on their pictures", async () => {
     const { t, host } = await maya();
     const { eventId, joinCode } = await loadFilm(host);

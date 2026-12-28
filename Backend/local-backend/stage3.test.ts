@@ -227,7 +227,8 @@ describe("the join page and the web album in Cloudflare's runtime, on Convex's l
     // The server's own record: three pictures in the event, no more.
     expect(await maya().mutation("hosting:endEarly", { eventId: handOff.eventId })).toMatchObject({ ok: true });
     const album = await maya().action("reads:album", { eventId: handOff.eventId });
-    expect((album.value as { entries: Array<{ shooterName: string }> }).entries.map((entry) => entry.shooterName)).toEqual(["Lee", "Lee", "Lee"]);
+    const held = (album.value as { entries: Array<{ shooterName: string; exposureNumber: number }> }).entries;
+    expect(held.map((entry) => [entry.shooterName, entry.exposureNumber])).toEqual([["Lee", 1], ["Lee", 2], ["Lee", 3]]);
   }, 900_000);
 
   test("one address opening links too fast is told to wait; the Worker without the deployment's secret shows nothing", async () => {
