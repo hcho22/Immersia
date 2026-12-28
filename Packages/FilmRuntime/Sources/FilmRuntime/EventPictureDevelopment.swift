@@ -12,7 +12,8 @@ import UniformTypeIdentifiers
 /// shown to anyone, its shooter included: it renders through Development's own call (`CaptureDevelopment`) with the
 /// treatment Development assigns the capture, so it is byte for byte what the Roll's Development would make, and it
 /// leaves the Roll's store unchanged and the capture sealed. An Instant print has already developed at the camera, as
-/// in a personal Instant Film, and its print is read back. There is no other render path, and no server-side one.
+/// in a personal Instant Film, and its print is read back, or refused where its file is no longer the one that was
+/// stored. There is no other render path, and no server-side one.
 public enum EventPictureDevelopment {
     /// The developed JPEG of saved capture `sequenceNumber` of the event Roll at `root`.
     public static func developed(root: URL, filmID: UUID, sequenceNumber: Int) throws -> Data {
@@ -24,7 +25,11 @@ public enum EventPictureDevelopment {
             throw PersistenceError.captureNotFound
         }
         if let master = try repository.mediaAsset(filmID: filmID, sequenceNumber: sequenceNumber, kind: .master) {
-            return try Data(contentsOf: master.url)
+            // The server confirms whatever arrives whole, and on its word the original goes: a print damaged since it
+            // developed has to stop here.
+            let print = try Data(contentsOf: master.url)
+            guard master.matchesRecord(print) else { throw PersistenceError.masterChecksumMismatch }
+            return print
         }
         guard film.camera.revealRule != .instantPerExposure else { throw PersistenceError.missingVerifiedMaster }
         guard let source = try repository.mediaAsset(filmID: filmID, sequenceNumber: sequenceNumber, kind: .source) else {

@@ -391,6 +391,43 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertNotNil(groupFilms.ending)
     }
 
+    // MARK: A damaged Instant print
+
+    /// V2-FR-36 and the v2 PRD's case of a picture that can never develop (`Evidence/NativeApp/damaged-instant-print-158.md`):
+    /// the server confirms whatever arrives whole and the original goes on its word, so a print damaged on the phone is
+    /// not sent. Its shooter is told, and the Roll's other pictures go.
+    func testADamagedInstantPrintIsNotSentAndItsOriginalStays() async throws {
+        let inAnHour = (Date.now.timeIntervalSince1970 + 3600) * 1000
+        let event = try backend.call("hosting:create", ["title": "Garden Party", "camera": "instant", "endsAt": .number(inAnHour)],
+                                     signedIn: true, accountName: "Maya")
+        let joined = await groupFilms.join(code: try XCTUnwrap(event?["joinCode"]?.string), guestName: "Jo")
+        XCTAssertTrue(joined, groupFilms.notice ?? "")
+        let filmID = try XCTUnwrap(groupFilms.places.first?.rollFilmID)
+        for _ in 0..<3 {
+            try await shoot(filmID)
+            try await groupFilms.rolls.develop(filmID)
+        }
+        func damage(_ sequence: Int, _ change: (inout Data) -> Void) throws {
+            let print = try XCTUnwrap(groupFilms.rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: sequence, kind: .master))
+            var bytes = try Data(contentsOf: print.url)
+            change(&bytes)
+            try bytes.write(to: print.url)
+        }
+        try damage(1) { $0[$0.count / 2] ^= 0xFF }
+        try damage(2) { $0.removeLast($0.count / 2) }
+
+        // The half-minute timer's turns: the app tries a picture three times before it says so.
+        for _ in 0..<3 {
+            await groupFilms.developPending()
+            await groupFilms.uploadPass()
+        }
+        XCTAssertEqual(network.requested.withLock { $0 }, [3], "Only the whole print is sent")
+        XCTAssertNotNil(try source(filmID, 1), "One byte of its print changed")
+        XCTAssertNotNil(try source(filmID, 2), "Its print was cut in half")
+        XCTAssertNil(try source(filmID, 3), "The server has the third picture whole")
+        XCTAssertEqual(groupFilms.notice, "This iPhone could not develop a picture of Garden Party. It stays on this iPhone and is not sent undeveloped.")
+    }
+
     func testAnEventRollNeverUsesTheTrialAndLivesApartFromPersonalFilms() async throws {
         let (_, filmID) = try await joined()
         // The Group Films' Journal refuses every Trial use (NoTrialStore), so a save that touched the Trial would fail.

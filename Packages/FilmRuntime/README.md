@@ -74,6 +74,11 @@ that it decodes whole, which Development makes before it reveals anything (see
 Movie Proof). An original and an edited print are decoded whole as well
 (`Evidence/NativeApp/movie-export-121.md`).
 
+A Group Film's print is held to its record in the same way before it is queued to
+be sent (`EventPictureDevelopment.developed`), since the server's word that it
+arrived whole is what deletes its original
+(`Evidence/NativeApp/damaged-instant-print-158.md`).
+
 ## Movie Proof
 
 A Film's first Development decodes every Developed Clip and the Movie whole
