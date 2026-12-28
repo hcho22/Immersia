@@ -92,7 +92,8 @@ struct FilmDetailView: View {
     private var pinsActions: Bool { !dynamicTypeSize.isAccessibilitySize }
 
     /// Whether a clip is being discarded from the developed Movie, or was and the Movie is being made again. The rest of
-    /// the screen stays as it is then, so the person goes on where they were.
+    /// the screen stays as it is then, so the person goes on where they were. A discard that waits for a save to Photos is
+    /// not one of these until it is done.
     private var remakesItsMovie: Bool { model.movieRebuilds[filmID] != nil }
 
     // MARK: Header
