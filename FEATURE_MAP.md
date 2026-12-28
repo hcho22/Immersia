@@ -199,6 +199,7 @@ What: opens Movie sound.
 ### Clip list
 Where: bottom of a Movie Film, one row for each clip with its length.
 What: lists the clips, with a trash button at the right of each developed one to discard it.
+The list can be used again at once after a discard, while the Movie player's place says "Preparing Movie" until the Movie is made again.
 
 ## Development sheet
 Where: Film screen > Develop Film, or after finishing a Film early.
