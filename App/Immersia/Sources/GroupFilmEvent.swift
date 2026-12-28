@@ -567,7 +567,8 @@ struct JoinCodeCard: View {
 /// Where this copy of the app came from, as StoreKit's signed app transaction says: `.production` for the App Store,
 /// `.sandbox` for TestFlight and an Xcode install, `.xcode` under a StoreKit configuration file.
 enum AppInstall {
-    @MainActor private(set) static var known: AppStore.Environment?
+    /// Hosted tests that show the card set this first (see `EventTurnTests.setUp`).
+    @MainActor static var known: AppStore.Environment?
 
     /// Asked once per launch; an unverified or failed answer is not remembered, so the next card asks again.
     @MainActor static func environment() async -> AppStore.Environment? {

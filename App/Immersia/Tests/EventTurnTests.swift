@@ -1,5 +1,6 @@
 import FilmDomain
 import ImmersiaServer
+import StoreKit
 import SwiftUI
 import Synchronization
 import XCTest
@@ -87,6 +88,10 @@ final class EventTurnTests: XCTestCase {
     override func setUp() async throws {
         base = FileManager.default.temporaryDirectory.appending(path: "EventTurnTests-\(UUID().uuidString)")
         UIView.setAnimationsEnabled(false)
+        // The Host's join code asks StoreKit where the app came from. Outside a local StoreKit session a simulator then
+        // starts an App Store sign-in that nobody answers, and storekitd, which outlives the test process, answers no
+        // question about the app's transactions after it: every StoreKit test that follows runs out of time.
+        AppInstall.known = .sandbox
     }
 
     override func tearDown() async throws {

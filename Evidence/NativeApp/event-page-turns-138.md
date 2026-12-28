@@ -178,6 +178,16 @@ Each test was seen to fail with the behaviour it names broken:
 | The page does not know of the Host's sheets | It counts itself as uncovered under the Rolls sheet |
 | The Rolls sheet hangs on the Buy Rolls button, as it did | The sheet closes as shooting ends |
 
+### The purchase tests after them
+
+On CI all eight tests of `RollShopStoreKitTests` and `StoreKitSubscriptionTests` first ran out of time after these tests, though each passes without them.
+The Host's page shows the event's join code, which asks StoreKit where the app came from (`AppInstall`), and no hosted test had shown that page before.
+The simulator has no App Store account and no local StoreKit session was open yet, so storekitd logged "Sending authentication request for receipt renewal" and appstored began an interactive sign-in, which nobody answered.
+From then on storekitd logged "Enumerating unfinished transactions" or "Enumerating current transactions" for each purchase test and never answered.
+storekitd outlives the test process, so the new process that XCTest starts after a timeout met the same wait.
+`EventTurnTests` now gives `AppInstall` its answer before a page opens, so these tests never reach the App Store.
+Any other hosted test that shows the join code has to do the same.
+
 ## Not shown
 
 - No iPhone and no real server ran this.
