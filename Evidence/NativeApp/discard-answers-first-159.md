@@ -25,6 +25,9 @@ Three clips discarded in a row therefore made three Movies, and the next discard
 - The Film screen keeps its clips, its place in the list and its header.
   The clip's row says "Discarded" at once, and the Movie's place says "Preparing Movie", which are words the app had before.
   That place is as large as the Movie, so no row moves when the Movie comes back.
+- A rebuild that stopped because Immersia left the screen goes on when Immersia is back, without a word.
+- A discard asked for during Save Developed to Photos still waits for Photos, since nothing can stop that save.
+  The screen says "Removing private media" for that wait, as before, and shows the clips again once the clip is gone.
 
 Photos and Instant prints have no Movie to make again, and their discard is as it was.
 
@@ -98,13 +101,14 @@ That is never more than before, since before it was finished and then thrown awa
 | Originals go only after their clip and the Movie were decoded whole (PRD 2.1 FR-08) | The rebuild, as before; `finishRemovingOriginals` leaves the Film alone while it runs |
 | A sound change, an export, a Development or a choice about originals does not run beside the making of a Movie | The Film is busy until the rebuild ends, and each refuses with the error it had |
 | Delete Film stops what runs and leaves nothing | It stops the rebuild first |
-| Nothing is developed while Immersia is off the screen | The rebuild stops when the app leaves, and at once if the app left during the discard |
+| Nothing is developed while Immersia is off the screen | The rebuild stops when the app leaves, and at once if the app left during the discard; it goes on only once the app is active again |
+| A discard waits for work that is under way on its Film and cannot be stopped | A save to Photos, as before, with the same words on the screen |
 
 ## What is different for a person
 
-- A discard's rebuild now stops when Immersia leaves the screen, as Rebuild Movie does.
-  Before, a discard went on for as long as iOS let it.
-  The alert on return is the one Rebuild Movie has, and so is the button that makes the Movie.
+- A discard's rebuild now stops when Immersia leaves the screen, as Rebuild Movie does, and is made again from the start once Immersia is back.
+  Before, a discard went on for as long as iOS let it, so its Movie could be ready on return.
+  If Immersia is closed while it is away, the Film offers Rebuild Movie at the next launch, as it did before when Immersia was closed during a discard.
 - A rebuild that fails now says so in an alert after the clip is shown as discarded, with the same words as before.
 
 ## Ended in the middle
@@ -120,13 +124,13 @@ Neither build had a fault.
 
 ## What holds it
 
-- `MovieChangeTests` holds a rebuild open and requires that the discard has answered with its clip gone, that ten discards record one Movie, that a stopped rebuild does not free the Film the next one holds, that leaving the screen and Delete Film stop it, that a removal that fails is still reported, and that other Films are not held up while nothing is prepared beside it.
+- `MovieChangeTests` holds a rebuild open and requires that the discard has answered with its clip gone, that ten discards record one Movie, that the next discard answers only after the rebuild it stopped has ended with its files still there, that a stopped rebuild does not free the Film the next one holds, that leaving the screen and Delete Film stop it, that a removal that fails is still reported, and that other Films are not held up while nothing is prepared beside it.
   Counts and order hold these tests, never a clock.
-- `DevelopmentStopTests` requires the same of the app: the Film shows again while its Movie is made, what would touch the Movie is refused, the stopped rebuild leaves the next one's mark and says nothing, leaving offers Rebuild Movie, and Delete Film says nothing.
+- `DevelopmentStopTests` requires the same of the app: the Film shows again while its Movie is made, what would touch the Movie is refused, the stopped rebuild leaves the next one's mark and says nothing, a rebuild stopped by leaving is made on return without a word, a discard during a save to Photos shows its wait, and Delete Film says nothing.
 - `PopulatedWorkflowTests` discards clips on the Film screen while a rebuild is held, and requires the other clips' rows in their place.
 - `DevelopmentProcessExitTests` has the nine points above.
 
-Each was run against code it must reject, which was the build before, or a copy with one fault: the discard waiting for the Movie, a stopped job freeing the Film, a rebuild going on after the app left or after Delete Film, a failed removal hidden, a capture prepared beside the rebuild, no rebuild at all, no discard at all, and a relaunch that leaves the files a kill left.
+Each was run against code it must reject, which was the build before, or a copy with one fault: the discard waiting for the Movie, the next discard not waiting for the rebuild it cancelled, a stopped job freeing the Film, a rebuild going on after the app left or after Delete Film, a failed removal hidden, a capture prepared beside the rebuild, a stop for leaving that is reported and not made up for, a stop heard of after the return that waits for the next one, the clips left on the screen while a discard waits for Photos, no rebuild at all, no discard at all, and a relaunch that leaves the files a kill left.
 Each failed there.
 
 Seven package tests that read the Movie straight after a discard now await its rebuild first, because that order changed on purpose; what they require of the Movie is unchanged.
