@@ -1,5 +1,9 @@
 # Build Beside Boot 132
 
+**Withdrawn on 27 December 2026: it saved nothing.**
+A part again boots its simulator before it builds that simulator's tests.
+The last section, "What all five parts showed", has the measurement; the sections before it are the record as it was when the change went in.
+
 Every part of the validation waited for its new simulator to boot, and only then started to build the tests that run on it.
 Neither step needs the other.
 
@@ -58,3 +62,26 @@ These are single readings, and a first boot alone takes 194 to 365 s, so one of 
 The two savings, 157 s and 50 s, are 1.7 minutes a part on average, which over five parts agrees with the 8 minutes above.
 
 The builds already ran beside a booted simulator, so the runner's 7 GB hold no more than before.
+
+## What all five parts showed
+
+The savings above came from one slow run before the change and two parts after it.
+With the change on `main`, every part has run, and none of them starts its tests sooner.
+The times are from the script's first line to the start of the first test session, or, for the App Clip, from the end of the session before it, in every successful part of 17 full or partial runs from 25 to 27 December:
+
+| Part | Boot, then build: median (range, runs) | Build beside the boot | Difference of the medians |
+| --- | --- | --- | --- |
+| packages | 1,163 s (989 to 1,246, 5) | 1,293, 1,341, 1,351 s | +178 s |
+| harness | 460 s (367 to 564, 10) | 434, 465, 501, 504 s | +22 s |
+| ui-text | 501 s (307 to 747, 11) | 502, 537 s | +18 s |
+| ui-flows | 472 s (362 to 544, 10) | 499, 648 s | +102 s |
+| app, hosted tests | 680 s (501 to 916, 9) | 705, 718 s | +32 s |
+| app, the App Clip's screen tests | 749 s (552 to 997, 9) | 867, 956 s | +162 s |
+
+14 of the 15 readings with the change are above the median without it, and together the differences are 8.6 minutes of a full validation, in the wrong direction.
+The packages row counts only runs that already had the shared package build (record 112).
+
+Two full runs of `main` within three hours of each other, one with the change and one without, say the same: 499 against 423 s in ui-flows, 465 against 459 s in the harness, 1,351 against 1,163 s in packages, and 718 and 956 against 662 and 710 s in the app part.
+
+The likely cause is that a first boot and a build both want the runner's three cores and 7 GB, so each slows the other; that was not measured on its own.
+Before a step is moved beside another here, compare it over several runs of every part, never with one earlier run: the same boot and build took 362 s in one run and 544 s in another.
