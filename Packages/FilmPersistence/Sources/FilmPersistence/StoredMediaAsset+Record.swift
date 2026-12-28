@@ -10,4 +10,9 @@ extension StoredMediaAsset {
     public func matchesRecord(_ file: URL) throws -> Bool {
         try Checksum.sha256Hex(contentsOf: file) == record.sha256
     }
+
+    /// The same of bytes already read, for a caller that hands on what it read and not the file.
+    public func matchesRecord(_ bytes: Data) -> Bool {
+        Checksum.sha256Hex(bytes) == record.sha256
+    }
 }
