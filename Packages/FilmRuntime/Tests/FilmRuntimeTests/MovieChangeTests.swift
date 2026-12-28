@@ -160,6 +160,25 @@ final class MovieChangeTests: XCTestCase {
         XCTAssertEqual(try made.files(under: "Media"), [])
     }
 
+    /// A stopped rebuild ends in its own time, since AVFoundation goes on with a Movie it is writing. The next discard waits
+    /// for that end before it takes the Film's unfinished work, so the rebuild ends as stopped (PRD 2.1 FR-16) and never
+    /// fails for a file that went from under it.
+    func testTheNextDiscardWaitsForTheEndOfTheRebuildItStops() async throws {
+        let made = try await DevelopedMovie()
+        defer { made.remove() }
+        let id = made.film.id, slow = SlowToStop(filesIn: made.root.appendingPathComponent("Work/\(id)"))
+        let processor = try FilmProcessor(root: made.root, developmentObserver: { try await slow.observe($1) })
+        let first = try await processor.discard(filmID: id, sequence: 1)
+        try await slow.waitForItsMovie()
+        let next = try await processor.discard(filmID: id, sequence: 2)
+        let end = await slow.end
+        XCTAssertEqual(end, .withItsMovieStillThere, "The discard answers after the rebuild it stopped has ended")
+        let result = await first?.result
+        XCTAssertThrowsError(try result?.get()) { XCTAssertTrue($0 is CancellationError, "\($0)") }
+        try await next?.value
+        try await made.assertMovieIs(clips: [3, 4], sound: true)
+    }
+
     /// The rebuild a discard stops ends in its own time, after the next one holds the Film. Its end must not free the Film,
     /// or a sound change could run beside the rebuild that is still making the Movie.
     func testAStoppedRebuildDoesNotFreeTheFilmTheNextOneHolds() async throws {
@@ -555,6 +574,40 @@ private actor Hold {
     }
 
     func letGo() { isOpen = true }
+}
+
+/// A rebuild that has written its Movie and goes on for half a second after it is stopped, watching that file.
+private actor SlowToStop {
+    enum End: Equatable { case withItsMovieStillThere, withItsMovieGone }
+    private let work: URL
+    private var hasWritten = false
+    private(set) var end: End?
+
+    init(filesIn work: URL) { self.work = work }
+
+    func observe(_ reached: DevelopmentStage) async throws {
+        guard reached == .beforeRevealOrCleanup(.filmReveal), !hasWritten else { return }
+        hasWritten = true
+        while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<100 where itsMovieIsThere {
+            // A stopped task's own sleep ends at once.
+            await Task.detached { try? await Task.sleep(for: .milliseconds(5)) }.value
+        }
+        end = itsMovieIsThere ? .withItsMovieStillThere : .withItsMovieGone
+    }
+
+    func waitForItsMovie() async throws {
+        let deadline = ContinuousClock.now + .seconds(20)
+        while !hasWritten {
+            guard ContinuousClock.now < deadline else { throw CancellationError() }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
+    private var itsMovieIsThere: Bool {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? []
+        return folders.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent("assembled.mov").path) }
+    }
 }
 
 private struct UnreachedPhotos: PhotoLibraryAuthorizing, PhotoLibraryWriting {
