@@ -6,8 +6,8 @@
 // - `/j/<code>`: what the link shows in a browser. On an iPhone that can shoot, the way into the mini-app or the full
 //   app; for everyone who cannot join here, why, in V2-FR-18's words; after the reveal, the album while the Host shares
 //   it on the web, and only the event's title and the not-shared message while the Host does not.
-// - `/j/<code>/v/<picture>`, `/j/<code>/p/<picture>/view|full` and `/j/<code>/album.zip`: one picture with its
-//   details, its bytes, and the album as a ZIP file, all only while the album is shared.
+// - `/j/<code>/v/<picture>?n=<number>`, `/j/<code>/p/<picture>/view|full` and `/j/<code>/album.zip`: one picture with
+//   its details, its bytes, and the album as a ZIP file, all only while the album is shared.
 // - `/.well-known/apple-app-site-association`: the file Apple reads to let the link open the full app and the App
 //   Clip, made from configuration.
 //
@@ -54,6 +54,7 @@ export interface Env {
 
 const JOIN_CODE = /^[A-Za-z0-9_-]{22}$/;
 const PICTURE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const PICTURE_NUMBER = /^[1-9][0-9]{0,5}$/;
 // A public TestFlight link as App Store Connect makes it. Anything else is left out, so a mistyped setting cannot send
 // a guest to another site.
 const TESTFLIGHT_LINK = /^https:\/\/testflight\.apple\.com\/join\/[A-Za-z0-9]{1,32}$/;
@@ -132,8 +133,12 @@ async function askConvex(env: Env, fetcher: Fetch, path: string, body: unknown):
   }
 }
 
-async function pageFor(env: Env, fetcher: Fetch, code: string): Promise<Page | null> {
-  const response = await askConvex(env, fetcher, "/web/page", { code });
+type OnePicture = { pictureId: string; number: number };
+
+// A deployment older than this Worker ignores `only` and answers with the whole album, so a picture is always looked for
+// by its id in what comes back.
+async function pageFor(env: Env, fetcher: Fetch, code: string, only?: OnePicture): Promise<Page | null> {
+  const response = await askConvex(env, fetcher, "/web/page", { code, ...only });
   if (response === null || !response.ok) return null;
   try {
     return (await response.json()) as Page;
@@ -271,7 +276,10 @@ async function handle(request: Request, env: Env, fetcher: Fetch): Promise<Respo
     }
   }
 
-  const page = await pageFor(env, fetcher, code);
+  const onePicture = parts.length === 4 && parts[2] === "v" && PICTURE_ID.test(parts[3]!) ? parts[3]! : null;
+  const number = url.searchParams.get("n") ?? "";
+  const only = onePicture !== null && PICTURE_NUMBER.test(number) ? { pictureId: onePicture, number: Number(number) } : undefined;
+  const page = await pageFor(env, fetcher, code, only);
   if (page === null) return message(UNREACHABLE, 503, env);
   const device = deviceFor(request.headers.get("user-agent"));
   const scriptNonce = nonce();
@@ -297,10 +305,10 @@ async function handle(request: Request, env: Env, fetcher: Fetch): Promise<Respo
   }
 
   // One picture with its details.
-  if (parts.length === 4 && parts[2] === "v" && PICTURE_ID.test(parts[3]!)) {
-    const entry = shared.album.find((candidate): candidate is Stored => !candidate.removed && candidate.pictureId === parts[3]);
+  if (onePicture !== null) {
+    const entry = shared.album.find((candidate): candidate is Stored => !candidate.removed && candidate.pictureId === onePicture);
     if (entry === undefined) return message("This picture is no longer in the album.", 404, env);
-    return html(picturePage({ code, event: shared.event, album: shared.album, entry, links: links(env), nonce: scriptNonce }), 200, scriptNonce);
+    return html(picturePage({ code, page: shared, entry, links: links(env), nonce: scriptNonce }), 200, scriptNonce);
   }
 
   // The album, or one part of it, as a ZIP file.

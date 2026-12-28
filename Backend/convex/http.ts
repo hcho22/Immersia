@@ -95,7 +95,8 @@ async function fields(request: Request): Promise<Record<string, unknown> | null>
   }
 }
 
-// What a Join Code's link shows in a browser (V2-FR-18), with the album while the Host shares it on the web (V2-FR-47).
+// What a Join Code's link shows in a browser (V2-FR-18), with the album while the Host shares it on the web (V2-FR-47),
+// or one picture of it where the Worker names the picture and its number.
 http.route({
   path: "/web/page",
   method: "POST",
@@ -103,7 +104,9 @@ http.route({
     if (!fromTheWorker(request)) return json({ error: "refused" }, 401);
     const body = await fields(request);
     if (body === null || typeof body.code !== "string") return json({ error: "malformed" }, 400);
-    const page: WebPage = await ctx.runQuery(internal.web.page, { code: body.code });
+    const { pictureId, number } = body;
+    const only = typeof pictureId === "string" && typeof number === "number" ? { pictureId, number } : undefined;
+    const page: WebPage = await ctx.runQuery(internal.web.page, { code: body.code, only });
     return json(page);
   }),
 });
