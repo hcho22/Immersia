@@ -44,6 +44,18 @@ struct LocalPlace: Codable, Equatable, Identifiable {
     var joinCodeGeneration: Int?
 
     var caller: EventCaller.Kind { asGuest ? .guest : .account }
+
+    /// When the event next changes by the clock: it opens, its shooting ends or its album reveals. Nil once none of these
+    /// is left, and where the Host removed this phone's person, who learns nothing more of the event.
+    var nextTurn: Date? {
+        guard place != .removed else { return nil }
+        return switch summary.phase {
+        case .scheduled: summary.opensAt
+        case .open: summary.endsAt
+        case .ended: summary.revealsAt
+        case .revealed, .gone, .deleted: nil
+        }
+    }
 }
 
 extension EventCaller {
@@ -132,6 +144,9 @@ final class GroupFilms {
     /// The event whose shooting screen opens as soon as its page shows: in the mini-app, a guest who has just taken a Roll
     /// goes straight to the camera, with only the name and one tap (V2-FR-21).
     var shootOnArrival: String?
+    /// How `askAtTheTurn` waits; tests hold it. With no tolerance given, iOS may end a wait late by a tenth of its length, up
+    /// to a minute.
+    var pause: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0, tolerance: .milliseconds(100)) }
 
     init(server: EventServer, hosting: HostingSession, rolls: JournalModel, rollsRoot: URL, queue: UploadQueue,
          albumCopies: AlbumCopies, folder: GroupFilmsFolder, identities: any GuestIdentityStoring, miniAppIdentities: (any GuestIdentityStoring)? = nil,
@@ -826,6 +841,24 @@ final class GroupFilms {
             rolls.refresh()
         }
     }
+
+    /// Asks the server about an event when its next turn comes, and again until the answer has turned. The server alone
+    /// decides the phase, so a phone whose clock runs ahead, or that gets no answer, shows nothing early and asks again
+    /// after 1, 2, 4 s and so on, at most every 30 s. The first question comes 0.2 to 2 s after the turn, at random, so
+    /// that an event's guests do not all ask in one instant. The event's page runs this, and ends it
+    /// (`GroupFilmEventView.awaitedTurn`).
+    func askAtTheTurn(_ turn: Date, of eventID: String) async {
+        var wait = max(0, turn.timeIntervalSinceNow) + .random(in: 0.2...2), asked = 0
+        while place(eventID)?.nextTurn == turn, (try? await pause(.seconds(wait))) != nil {
+            // A task of its own: the first of the answers can already end the page's task, which would cut off the rest.
+            await Task<Void, Never> { await sync(eventID) }.value
+            asked += 1
+            wait = Self.waitToAskAgain(after: asked)
+        }
+    }
+
+    /// How long an open page waits before it asks again, in seconds, once it has asked this many times in vain.
+    static func waitToAskAgain(after asked: Int) -> Double { min(pow(2, Double(asked - 1)), 30) }
 
     /// Deletes what this phone keeps for an event up to an exposure: its waiting pictures, which never upload, and its
     /// local captures and Instant prints (V2-FR-50, V2-FR-53, V2-FR-55).
