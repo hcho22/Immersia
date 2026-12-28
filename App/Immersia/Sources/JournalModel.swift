@@ -68,7 +68,13 @@ final class JournalModel {
     var trialState: DeviceTrialState?
     var trialError: String?
     var alert: JournalAlert?
-    var busyFilms: Set<UUID> = []
+    /// The Films something is at work on: a Development, a sound change, an export, a save's recovery, or their Movie's
+    /// rebuild after a discard.
+    var busyFilms: Set<UUID> { workingFilms.union(movieRebuilds.keys) }
+    private var workingFilms: Set<UUID> = []
+    /// The Movies a discarded clip took, each with the discard whose rebuild brings it back, from that discard on. The next
+    /// discard or Delete Film takes the mark over or away, and the rebuild it stops then clears and reports nothing.
+    private(set) var movieRebuilds: [UUID: UUID] = [:]
     var hiddenFilms: Set<UUID> = []
     var mediaRevision = UUID()
     private(set) var pendingFilms: Set<UUID> = []
@@ -156,8 +162,8 @@ final class JournalModel {
 
     func recoverCapture(_ id: UUID) async throws {
         guard !busyFilms.contains(id), !hiddenFilms.contains(id) else { throw JournalError.operationInProgress }
-        busyFilms.insert(id)
-        defer { busyFilms.remove(id); refresh() }
+        workingFilms.insert(id)
+        defer { workingFilms.remove(id); refresh() }
         try await capture.finishSaves(filmID: id)
         try await trial.recoverSavedCaptures(filmID: id)
     }
@@ -219,8 +225,8 @@ final class JournalModel {
     /// - Parameter atTheCamera: whether a failure shows at the camera, away from the Film's screen.
     func develop(_ id: UUID, atTheCamera: Bool = false) async throws {
         guard !busyFilms.contains(id), !hiddenFilms.contains(id), !hasPendingSave(id) else { throw JournalError.operationInProgress }
-        busyFilms.insert(id)
-        defer { busyFilms.remove(id); refresh(); mediaRevision = UUID() }
+        workingFilms.insert(id)
+        defer { workingFilms.remove(id); refresh(); mediaRevision = UUID() }
         #if DEBUG
         developedPreviews.clear(filmID: id)
         #endif
@@ -348,9 +354,9 @@ final class JournalModel {
             throw JournalError.operationInProgress
         }
         guard assetID == nil || mediaCatalog != nil else { throw PersistenceError.invalidMedia }
-        busyFilms.insert(id)
+        workingFilms.insert(id)
         mediaRevision = UUID()
-        defer { busyFilms.remove(id); refresh(); mediaRevision = UUID() }
+        defer { workingFilms.remove(id); refresh(); mediaRevision = UUID() }
         try await developing(id, retry: "Apply sound choice") {
             try await processor.selectMovieSound(filmID: id, choice: choice, assetID: assetID, catalog: mediaCatalog)
         }
@@ -359,15 +365,20 @@ final class JournalModel {
     func remove(_ id: UUID, sequence: Int? = nil) async throws {
         guard !hiddenFilms.contains(id) else { throw JournalError.operationInProgress }
         hiddenFilms.insert(id)
+        let removal = UUID()
+        movieRebuilds[id] = sequence != nil && film(id)?.canPlaybackDevelopedMovie == true ? removal : nil
         mediaRevision = UUID()
         // Clear every app-owned visible image/player before acknowledging removal.
         defer { refresh(); hiddenFilms.remove(id); mediaRevision = UUID() }
         if let sequence {
             // Discard tombstones only this revealed capture, including any staged copy of it.
-            // Another capture's unfinished save stays staged for its retry. A Movie's discard develops its Movie again.
-            do { try await screenAwake.during { try await processor.discard(filmID: id, sequence: sequence) } }
-            catch let error where discardLeftAMovieToRebuild(id, sequence: sequence) {
-                throw developmentFailure(error, filmID: id)
+            // Another capture's unfinished save stays staged for its retry.
+            do {
+                let rebuild = try await screenAwake.during { try await processor.discard(filmID: id, sequence: sequence) }
+                if let rebuild { finish(rebuild, of: id, after: removal) } else { movieRebuilds[id] = nil }
+            } catch {
+                movieRebuilds[id] = nil
+                throw discardLeftAMovieToRebuild(id, sequence: sequence) ? developmentFailure(error, filmID: id) : error
             }
         } else {
             #if DEBUG
@@ -379,8 +390,22 @@ final class JournalModel {
         }
     }
 
-    /// Whether the discard of `sequence` is recorded and the Film has a Movie to make again: the discard develops that
-    /// Movie again (`FilmProcessor.discard`), so its failure is that Development's.
+    /// Follows the rebuild of a Film's Movie behind its screen, once the discard that took the Movie has answered. A
+    /// failure shows in the Journal alert, as a Rebuild Movie's does.
+    private func finish(_ rebuild: Task<Void, Error>, of id: UUID, after removal: UUID) {
+        Task {
+            var failure: Error?
+            do { try await developing(id) { try await rebuild.value } } catch { failure = error }
+            guard movieRebuilds[id] == removal else { return }
+            movieRebuilds[id] = nil
+            refresh()
+            mediaRevision = UUID()
+            if let failure { report(failure) }
+        }
+    }
+
+    /// Whether the discard of `sequence` is recorded and leaves a Movie to make again: a discard that fails then has
+    /// taken the Movie without its rebuild, so its failure names Rebuild Movie.
     private func discardLeftAMovieToRebuild(_ id: UUID, sequence: Int) -> Bool {
         guard let film = try? repository.film(id: id) else { return false }
         return film.canPlaybackDevelopedMovie && film.captures.contains { $0.sequenceNumber == sequence && $0.isDiscarded }
@@ -390,8 +415,8 @@ final class JournalModel {
         guard let film = film(id), !busyFilms.contains(id), !hiddenFilms.contains(id) else {
             throw JournalError.operationInProgress
         }
-        busyFilms.insert(id)
-        defer { busyFilms.remove(id) }
+        workingFilms.insert(id)
+        defer { workingFilms.remove(id) }
         let sequences = try film.captures.filter {
             guard $0.revealState == .revealed else { return false }
             if !originals { return true }
