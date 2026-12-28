@@ -15,7 +15,8 @@ struct GroupFilmEventView: View {
     @State private var shooting = false
     @State private var confirmWithdraw = false
     @State private var confirmLeave = false
-    @State private var editingName = false
+    @State var editingName = false
+    @State private var hostSheetUp = false
     #if APPCLIP
     @State private var inviting = false
     #endif
@@ -40,23 +41,28 @@ struct GroupFilmEventView: View {
                             LowStorageNotice(text: warning)
                         }
                         if place.summary.phase == .revealed {
-                            GroupAlbumSection(eventID: eventID)
+                            GroupAlbumSection(eventID: eventID, covered: editingName || confirmWithdraw || confirmLeave || shooting || hostSheetUp)
                             #if APPCLIP
                             OrbitNote(.info, GroupFilmsCopy.miniAppInstall, identifier: "group-get-immersia")
                             #endif
                         }
                         if place.place == .joined || place.place == .left { roll(place, groupFilms) }
                         #if !APPCLIP
-                        if place.isHost { GroupHostSection(eventID: eventID) }
+                        if place.isHost {
+                            GroupHostSection(eventID: eventID).keepsItsPlace("host")
+                                .onPreferenceChange(HostSheetUp.self) { hostSheetUp = $0 }
+                        }
                         #endif
                     }
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, Orbit.gutter).padding(.vertical, 16)
+                .coordinateSpace(.named(KeepsPlace.page))
             } else {
                 Text("This event is no longer on this iPhone.").orbitFont(.body).foregroundStyle(Orbit.body).padding()
             }
         }
+        .modifier(KeepsPlace())
         .orbitGround()
         .navigationTitle(place?.summary.title ?? "Group Film")
         .toolbarTitleDisplayMode(.inline)
@@ -287,7 +293,51 @@ struct GroupConfirmSheet: View {
     }
 }
 
+/// Holds what a person has scrolled to where it is on the screen while the page above it changes: the album comes in above
+/// the Host's guests. The last block to begin above the top of the screen (`keepsItsPlace`) stays where it was.
+private struct KeepsPlace: ViewModifier {
+    struct Blocks: PreferenceKey {
+        static let defaultValue: [String: CGFloat] = [:]
+        static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
+            value.merge(nextValue()) { $1 }
+        }
+    }
+    static let page = "group-event-page"
+
+    @State private var position = ScrollPosition()
+    @State private var top: CGFloat = 0
+    @State private var blocks: [String: CGFloat] = [:]
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { top = $1 }
+            .onPreferenceChange(Blocks.self) { moved in
+                if let read = blocks.filter({ $0.value <= top }).max(by: { $0.value < $1.value }),
+                   let now = moved[read.key], now != read.value {
+                    position.scrollTo(y: top + now - read.value)
+                }
+                blocks = moved
+            }
+    }
+}
+
+private extension View {
+    /// Names this block of the page for `KeepsPlace`.
+    func keepsItsPlace(_ block: String) -> some View {
+        background {
+            GeometryReader { Color.clear.preference(key: KeepsPlace.Blocks.self, value: [block: $0.frame(in: .named(KeepsPlace.page)).minY]) }
+        }
+    }
+}
+
 #if !APPCLIP
+/// Whether one of the Host's sheets is over the page.
+struct HostSheetUp: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 /// The Host's controls (V2-FR-13 to V2-FR-17, V2-FR-26 to V2-FR-29, V2-FR-40, V2-FR-53 to V2-FR-55): the QR code and
 /// link, the counts and guests, never a picture before the reveal, the reports, the settings allowed before and after
 /// the start, and after the reveal the web album's switch (V2-FR-47). Hosting is the full app's alone.
@@ -299,7 +349,7 @@ struct GroupHostSection: View {
     @State private var confirmDelete = false
     @State private var removing: HostEventView.Guest?
     @State private var adding = 1
-    @State private var editingTimes = false
+    @State var editingTimes = false
     @State var buyingRolls = false
 
     var body: some View {
@@ -326,7 +376,7 @@ struct GroupHostSection: View {
                         .accessibilityIdentifier("group-host-take-roll")
                 }
                 if let guests = view?.guests, !guests.isEmpty {
-                    OrbitSectionLabel("Guests").padding(.leading, 4)
+                    OrbitSectionLabel("Guests").padding(.leading, 4).keepsItsPlace("guests")
                     ForEach(guests) { guest in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -414,6 +464,8 @@ struct GroupHostSection: View {
             }
             .sheet(isPresented: $editingTimes) { GroupTimesEditor(eventID: eventID, summary: place.summary) }
             .sheet(isPresented: $buyingRolls) { RollsSheet() }
+            .preference(key: HostSheetUp.self, value: confirmReplace || confirmEnd || confirmDelete || removing != nil
+                        || editingTimes || buyingRolls)
         }
     }
 
@@ -432,7 +484,9 @@ private struct GroupTimesEditor: View {
     @Environment(\.groupFilms) private var groupFilms
     @Environment(\.dismiss) private var dismiss
     let eventID: String
-    let summary: EventSummary
+    /// The event as it was when the editor opened, so that an event that opens meanwhile takes no change off the form
+    /// unsaid: the server refuses it.
+    @State var summary: EventSummary
     @State private var startsAt = Date.now
     @State private var endsAt = Date.now
     @State private var delayHours = 0

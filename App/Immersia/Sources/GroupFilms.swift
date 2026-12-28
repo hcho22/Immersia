@@ -848,13 +848,17 @@ final class GroupFilms {
     /// that an event's guests do not all ask in one instant. The event's page runs this, and ends it
     /// (`GroupFilmEventView.awaitedTurn`).
     func askAtTheTurn(_ turn: Date, of eventID: String) async {
-        var wait = max(0, turn.timeIntervalSinceNow) + .random(in: 0.2...2), next = 1.0
+        var wait = max(0, turn.timeIntervalSinceNow) + .random(in: 0.2...2), asked = 0
         while place(eventID)?.nextTurn == turn, (try? await pause(.seconds(wait))) != nil {
             // A task of its own: the first of the answers can already end the page's task, which would cut off the rest.
             await Task<Void, Never> { await sync(eventID) }.value
-            (wait, next) = (next, min(next * 2, 30))
+            asked += 1
+            wait = Self.waitToAskAgain(after: asked)
         }
     }
+
+    /// How long an open page waits before it asks again, in seconds, once it has asked this many times in vain.
+    static func waitToAskAgain(after asked: Int) -> Double { min(pow(2, Double(asked - 1)), 30) }
 
     /// Deletes what this phone keeps for an event up to an exposure: its waiting pictures, which never upload, and its
     /// local captures and Instant prints (V2-FR-50, V2-FR-53, V2-FR-55).
