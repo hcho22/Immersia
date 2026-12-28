@@ -19,6 +19,7 @@ struct GroupFilmLoadView: View {
     @State private var revealDelayHours = 0
     @State private var confirming = false
     @State private var sampling: CameraPackage?
+    @State private var buyingRolls = false
 
     private var opens: Date { startsLater ? startsAt : .now }
     private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -63,7 +64,7 @@ struct GroupFilmLoadView: View {
                     Text("Your balance: \(balance) \(balance == 1 ? "Roll" : "Rolls"). Rolls nobody takes come back at the End Time.")
                         .orbitFont(.footnote).foregroundStyle(Orbit.label)
                     // The balance too small for the Rolls wanted: buy Rolls or set aside fewer (section 7).
-                    BuyRollsButton()
+                    BuyRollsButton(buying: $buyingRolls)
                 }
                 field("When") {
                     Toggle(isOn: $startsLater) { Text("Open later, at a Start Time").orbitFont(.body, weight: .semibold) }
@@ -102,6 +103,7 @@ struct GroupFilmLoadView: View {
             if later, endsAt <= startsAt { endsAt = startsAt.addingTimeInterval(6 * 3600) }
         }
         .sheet(item: $sampling) { CameraSamplesView(camera: $0) }
+        .sheet(isPresented: $buyingRolls) { RollsSheet() }
         .orbitConfirmation(isPresented: $confirming, symbol: "film", title: "Load \(trimmedTitle)?", message: summary,
                            confirm: "Load Film", identifier: "confirm-group-load") {
             Task { await load() }
