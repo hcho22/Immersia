@@ -40,8 +40,8 @@ struct GroupAlbumSection: View {
     private var reveals: Bool {
         album != nil && (ritual != nil || (unseen && inSight && !covered && scenePhase == .active))
     }
-    /// The questions in vain after which the album is asked for again, none while the app is away.
-    private var asksAgainAfter: Int? { album == nil && unanswered > 0 && scenePhase == .active ? unanswered : nil }
+    /// Whether the album is to be asked for again: not while the app is away.
+    private var asksAgain: Bool { album == nil && unanswered > 0 && scenePhase == .active }
 
     private enum SaveRequest: Identifiable {
         case one(AlbumPicture)
@@ -75,10 +75,10 @@ struct GroupAlbumSection: View {
             }
         }
         .task { await load() }
-        .task(id: asksAgainAfter) {
-            guard let groupFilms, let asksAgainAfter,
-                  (try? await groupFilms.pause(.seconds(GroupFilms.waitToAskAgain(after: asksAgainAfter)))) != nil else { return }
-            await load()
+        .task(id: asksAgain) {
+            while asksAgain, let groupFilms, (try? await groupFilms.pause(.seconds(GroupFilms.waitToAskAgain(after: unanswered)))) != nil {
+                await load()
+            }
         }
         .task(id: reveals) { if reveals { await reveal() } }
         .onScrollVisibilityChange { inSight = $0 }
