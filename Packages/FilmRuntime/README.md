@@ -17,6 +17,14 @@ discarding still ends with `CancellationError`. Once a Development's result is
 made, a failure to remove the originals chosen to be removed after it is
 `OriginalsNotRemoved`.
 
+`discard` returns once the capture, its copies and every Movie that holds it are
+gone, so a person waits for the removal alone. Where clips are left it has by then
+started the Movie's rebuild, and returns that task for the caller to follow. The
+rebuild is a job like any Development: the Film refuses a sound change or an export
+beside it, and `suspendProcessing`, Delete Film and the next discard stop it. Await
+the task before you read the new Movie
+(`Evidence/NativeApp/discard-answers-first-159.md`).
+
 A Movie Film's originals chosen to be removed go together or not at all, once the
 Movie and each of their clips are proven once
 (`Evidence/NativeApp/movie-cleanup-120.md`); a photo's goes on its own. A removal

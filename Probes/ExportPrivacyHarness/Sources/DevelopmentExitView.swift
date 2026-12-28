@@ -64,7 +64,7 @@ import SwiftUI
                         try snapshot.persist(to: directory.appendingPathComponent("at-exit.json"))
                         _exit(81)
                     })
-                    if discarding { try await processor.discard(filmID: id, sequence: 1) }
+                    if discarding { try await processor.discard(filmID: id, sequence: 1)?.value }
                     else { try await processor.develop(filmID: id) }
                     throw ExportHarnessError.invalidControl
                 case "recover": try repository.recover()

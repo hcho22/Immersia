@@ -23,6 +23,15 @@ six boundaries across all five Cameras, one mixed Instant pack and both Movie
 Discard reassemblies. Histories remain in temporary `DevelopmentProcessExit/`;
 retain newly printed directories and logs with the candidate before cleanup.
 
+`DiscardExit` adds the points of a clip's discard that no observer boundary
+reaches: the discard recorded and none of its files gone, the new Movie being
+written, the new Movie written and not recorded, a second discard stopping the
+first one's rebuild, and the second one recorded with its files still there. The
+worker gets there by wrapping one Foundation and one AVFoundation method for its
+own life. After each, the clips left, their originals and choices are byte for
+byte what they were, a search finds the discarded clip's bytes in no file, and
+the Movie is whole or is made again of exactly the clips left.
+
 The iOS target's explicit `--development-run UUID --camera CAMERA --boundary STAGE`
 branch supplies Prepare, Develop to exit, Recover, Resume and Repeat controls.
 `--discard-first` selects the synthetic Movie reassembly case. Reopening requires

@@ -3,6 +3,7 @@ import FilmDomain
 @testable import FilmPersistence
 import FilmRuntime
 import Foundation
+import NativeAdapters
 import RenderCore
 import XCTest
 
@@ -25,7 +26,7 @@ final class MovieChangeTests: XCTestCase {
         try await made.assertMovieIs(clips: [1, 2, 3, 4], sound: true)
 
         for (discarded, kept) in [(2, [1, 3, 4]), (1, [3, 4]), (4, [3])] {
-            decodes = try await MediaReads.during { try await made.processor.discard(filmID: made.film.id, sequence: discarded) }.decodes
+            decodes = try await MediaReads.during { try await made.processor.discard(filmID: made.film.id, sequence: discarded)?.value }.decodes
             XCTAssertEqual(decodes, onlyItsSound, "Discarding clip \(discarded)")
             try await made.assertMovieIs(clips: kept, sound: true)
         }
@@ -55,7 +56,7 @@ final class MovieChangeTests: XCTestCase {
         for stop in 1...4 {
             MediaReads.reset(atStoredRead: { if $0 == stop { withUnsafeCurrentTask { $0?.cancel() } } })
             let change = Task {
-                if stop == 1 { try await processor.discard(filmID: id, sequence: 2) } else { try await processor.develop(filmID: id) }
+                if stop == 1 { try await processor.discard(filmID: id, sequence: 2)?.value } else { try await processor.develop(filmID: id) }
             }
             let result = await change.result
             XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is CancellationError, "\($0)") }
@@ -90,6 +91,198 @@ final class MovieChangeTests: XCTestCase {
         try whole.write(to: clip)
         try await made.processor.develop(filmID: made.film.id)
         try await made.assertMovieIs(clips: [1, 2, 3, 4], sound: false)
+    }
+
+    // MARK: The rebuild after a discard
+
+    /// A discard once held the Film until its Movie was made again, 1.4 s for a full Super 8 Film of 200 clips. The person
+    /// waits for the removal alone (PRD 2.1 FR-16), so it answers with the rebuild still running, and by then the clip
+    /// and the Movie that held it are gone from the iPhone. The Film refuses what would touch that Movie until it is back.
+    func testADiscardAnswersWithItsClipGoneAndItsMovieStillToMake() async throws {
+        let made = try await DevelopedMovie()
+        defer { made.remove() }
+        let id = made.film.id, hold = Hold(id, at: .beforeBegin)
+        let processor = try FilmProcessor(root: made.root, developmentObserver: { try await hold.observe($0, $1) })
+        let gone = try [(2, StoredAsset.Kind.source), (2, .clip), (0, .movie)].map {
+            try made.repository.revealedAsset(filmID: id, sequenceNumber: $0, kind: $1).url.lastPathComponent
+        }
+        let kept = try made.files(under: "Media").filter { !gone.contains($0) }
+        XCTAssertEqual(kept.count, 6, "The original and the Developed Clip of each clip left")
+
+        let started = try await whileHeld(hold) { try await processor.discard(filmID: id, sequence: 2) }
+        let rebuild = try XCTUnwrap(started, "The clips left make a Movie")
+        let visits = await hold.visits
+        XCTAssertFalse(visits.contains(.beforeRevealOrCleanup(.filmReveal)), "The Movie is still to make")
+        XCTAssertEqual(try made.repository.film(id: id).discardedPlaceholderSequenceNumbers, [2])
+        XCTAssertEqual(try made.files(under: "Media"), kept)
+        XCTAssertEqual(try made.files(under: "Staging") + made.files(under: "Work"), [])
+
+        do {
+            try await processor.selectMovieSound(filmID: id, choice: .silent, assetID: nil, catalog: nil)
+            XCTFail("A sound change ran beside the rebuild")
+        } catch { XCTAssertEqual(error as? PersistenceError, .operationInProgress) }
+        let coordinator = PhotoExportCoordinator(authorizer: UnreachedPhotos(), writer: UnreachedPhotos())
+        do {
+            try await processor.export(filmID: id, sequences: [1, 3, 4], originals: false, coordinator: coordinator)
+            XCTFail("An export ran beside the rebuild")
+        } catch { XCTAssertEqual(error as? PersistenceError, .operationInProgress) }
+
+        await hold.letGo()
+        try await rebuild.value
+        try await made.assertMovieIs(clips: [1, 3, 4], sound: true)
+    }
+
+    /// Each discard stops the rebuild before it, so ten in a row make one Movie, not ten, of exactly the clips left. The
+    /// last clip leaves none to make.
+    func testTenDiscardsInARowMakeOneMovieOfTheClipsLeft() async throws {
+        let made = try await DevelopedMovie(clipSeconds: Array(repeating: 0.1, count: 12))
+        defer { made.remove() }
+        let id = made.film.id, hold = Hold(id, at: .afterAssignments)
+        let processor = try FilmProcessor(root: made.root, developmentObserver: { try await hold.observe($0, $1) })
+        var rebuilds: [Task<Void, Error>] = []
+        for sequence in [5, 1, 12, 7, 2, 9, 3, 10, 6, 11] {
+            let started = try await whileHeld(hold) { try await processor.discard(filmID: id, sequence: sequence) }
+            rebuilds.append(try XCTUnwrap(started))
+        }
+        await hold.letGo()
+        for rebuild in rebuilds.dropLast() {
+            let result = await rebuild.result
+            XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is CancellationError, "\($0)") }
+        }
+        try await rebuilds.last?.value
+        let visits = await hold.visits
+        XCTAssertEqual(visits.filter { $0 == .beforeRevealOrCleanup(.filmReveal) }.count, 1, "One Movie is recorded")
+        try await made.assertMovieIs(clips: [4, 8], sound: true)
+
+        try await processor.discard(filmID: id, sequence: 4)
+        let none = try await processor.discard(filmID: id, sequence: 8)
+        XCTAssertNil(none, "No clip is left to make a Movie of")
+        XCTAssertEqual(try made.files(under: "Media"), [])
+    }
+
+    /// The rebuild a discard stops ends in its own time, after the next one holds the Film. Its end must not free the Film,
+    /// or a sound change could run beside the rebuild that is still making the Movie.
+    func testAStoppedRebuildDoesNotFreeTheFilmTheNextOneHolds() async throws {
+        let made = try await DevelopedMovie()
+        defer { made.remove() }
+        let id = made.film.id, hold = Hold(id, at: .afterAssignments)
+        let processor = try FilmProcessor(root: made.root, developmentObserver: { try await hold.observe($0, $1) })
+        // Its follower takes its turn on the processor behind the next discard's.
+        let first = try await Task(priority: .background) { try await processor.discard(filmID: id, sequence: 1) }.value
+        let next = try await Task(priority: .high) { try await processor.discard(filmID: id, sequence: 2) }.value
+        _ = await first?.result
+        do {
+            try await processor.selectMovieSound(filmID: id, choice: .silent, assetID: nil, catalog: nil)
+            XCTFail("The stopped rebuild freed the Film")
+        } catch { XCTAssertEqual(error as? PersistenceError, .operationInProgress) }
+        await hold.letGo()
+        try await next?.value
+        try await made.assertMovieIs(clips: [3, 4], sound: true)
+    }
+
+    /// Leaving the screen stops the rebuild as it stops Rebuild Movie (`suspendProcessing`), also one whose discard ends
+    /// once the app has left. No Movie is recorded and the next Development makes it.
+    func testARebuildStopsWhenTheAppLeavesTheScreen() async throws {
+        let made = try await DevelopedMovie()
+        defer { made.remove() }
+        let id = made.film.id, hold = Hold(id, at: .afterAssignments)
+        let processor = try FilmProcessor(root: made.root, developmentObserver: { try await hold.observe($0, $1) })
+        func assertStopped(_ rebuild: Task<Void, Error>?, line: UInt = #line) async throws {
+            let result = try await whileHeld(hold) { await rebuild?.result }
+            XCTAssertThrowsError(try result?.get(), line: line) { XCTAssertTrue($0 is DevelopmentSuspended, "\($0)", line: line) }
+            XCTAssertFalse(try made.repository.assembledMovieExists(filmID: id), line: line)
+            XCTAssertEqual(try made.files(under: "Work"), [], line: line)
+        }
+        let rebuild = try await processor.discard(filmID: id, sequence: 1)
+        processor.appLeftTheScreen()
+        await processor.suspendProcessing()
+        try await assertStopped(rebuild)
+
+        try await assertStopped(try await processor.discard(filmID: id, sequence: 2))
+
+        processor.appReturnedToTheScreen()
+        await hold.letGo()
+        try await processor.develop(filmID: id)
+        try await made.assertMovieIs(clips: [3, 4], sound: true)
+    }
+
+    /// Delete Film stops the rebuild and leaves nothing of the Film (PRD 2.1 FR-16).
+    func testDeleteFilmStopsTheRebuildAndLeavesNothing() async throws {
+        let made = try await DevelopedMovie()
+        defer { made.remove() }
+        let id = made.film.id, hold = Hold(id, at: .afterAssignments)
+        let processor = try FilmProcessor(root: made.root, developmentObserver: { try await hold.observe($0, $1) })
+        let rebuild = try await processor.discard(filmID: id, sequence: 1)
+        try await whileHeld(hold) { try await processor.deleteFilm(filmID: id) }
+        let result = await rebuild?.result
+        XCTAssertThrowsError(try result?.get()) { XCTAssertTrue($0 is CancellationError, "\($0)") }
+        XCTAssertEqual(try ["Media", "Staging", "Work", "Temp"].flatMap(made.files(under:)), [])
+        XCTAssertTrue(try made.repository.allFilms().isEmpty)
+    }
+
+    /// A file that cannot be removed fails the discard, as before, and starts no rebuild. The clip never comes back: its
+    /// file goes at the next launch and the Movie is made of the others (PRD 2.1 FR-16).
+    func testADiscardThatCannotRemoveItsFileFailsAndMakesNoMovie() async throws {
+        let made = try await DevelopedMovie()
+        defer { made.remove() }
+        let id = made.film.id, hold = Hold(id, at: .afterAssignments)
+        let processor = try FilmProcessor(root: made.root, developmentObserver: { try await hold.observe($0, $1) })
+        let clip = try made.clips([2])[0].url
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: clip.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: clip.path) }
+        do { try await processor.discard(filmID: id, sequence: 2); XCTFail("The discard succeeded with its file still there") }
+        catch let error as CocoaError { XCTAssertEqual(error.code, .fileWriteNoPermission) }
+        let visits = await hold.visits
+        XCTAssertEqual(visits, [], "No rebuild starts")
+        XCTAssertEqual(try made.repository.film(id: id).discardedPlaceholderSequenceNumbers, [2])
+        XCTAssertThrowsError(try made.repository.revealedAsset(filmID: id, sequenceNumber: 2, kind: .clip))
+        XCTAssertFalse(try made.repository.assembledMovieExists(filmID: id))
+
+        try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: clip.path)
+        try made.repository.recover()
+        XCTAssertFalse(try FileManager.default.itemExists(at: clip))
+        await hold.letGo()
+        try await processor.develop(filmID: id)
+        try await made.assertMovieIs(clips: [1, 3, 4], sound: true)
+    }
+
+    /// The rebuild is its own Film's alone: another Film develops beside it, and captures are prepared only once it ends,
+    /// as beside any Development.
+    func testARebuildHoldsNoOtherFilm() async throws {
+        let made = try await DevelopedMovie()
+        defer { made.remove() }
+        let id = made.film.id, hold = Hold(id, at: .afterAssignments)
+        let processor = try FilmProcessor(root: made.root, developmentObserver: { try await hold.observe($0, $1) })
+        let clip = try Data(contentsOf: made.clips([4])[0].url)
+        func film(_ title: String) throws -> UUID {
+            let film = try made.repository.createFilm(camera: CameraCatalog.super8HomeMovie, title: title, movieOrientation: .landscape)
+            try made.repository.saveMovieClip(filmID: film.id, sourceData: clip, durationSeconds: 0.3, orientation: .landscape)
+            return film.id
+        }
+        let other = try film("Other"), shooting = try film("Shooting")
+        try made.repository.completeEarly(filmID: other)
+
+        let rebuild = try await processor.discard(filmID: id, sequence: 1)
+        try await processor.develop(filmID: other)
+        XCTAssertTrue(try made.repository.assembledMovieExists(filmID: other))
+        let beside = await processor.prepareNextCapture(filmID: shooting)
+        XCTAssertFalse(beside, "A capture is not prepared beside the rebuild")
+        await hold.letGo()
+        try await rebuild?.value
+        let after = await processor.prepareNextCapture(filmID: shooting)
+        XCTAssertTrue(after)
+    }
+
+    /// What `work` gives while `hold` keeps the rebuild from ending. Work that waits for the Movie would never end, so
+    /// after 20 seconds the rebuild is let go and the test fails.
+    private func whileHeld<Value>(_ hold: Hold, _ work: () async throws -> Value) async throws -> Value {
+        let overdue = Task {
+            try await Task.sleep(for: .seconds(20))
+            XCTFail("It waits for the Movie")
+            await hold.letGo()
+        }
+        defer { overdue.cancel() }
+        return try await work()
     }
 
     /// A Movie the comparison does not prove gets the answer of a whole decode, as before: it is not damaged for being
@@ -301,11 +494,11 @@ private struct DevelopedMovie {
     let processor: FilmProcessor
     let film: Film
 
-    init() async throws {
+    init(clipSeconds: [Double] = [0.4, 0.7, 0.5, 0.3]) async throws {
         repository = try FilmRepository(rootURL: root)
         let loaded = try repository.createFilm(camera: CameraCatalog.super8HomeMovie, title: "Synthetic", movieOrientation: .landscape)
-        for seconds in [0.4, 0.7, 0.5, 0.3] {
-            let clip = try await RecordedSound.clip(seconds: seconds, in: root.appendingPathComponent("Fixtures-\(seconds)"))
+        for (index, seconds) in clipSeconds.enumerated() {
+            let clip = try await RecordedSound.clip(seconds: seconds, in: root.appendingPathComponent("Fixtures-\(index)"))
             try repository.saveMovieClip(filmID: loaded.id, sourceData: Data(contentsOf: clip.url), durationSeconds: clip.seconds,
                                          orientation: .landscape)
         }
@@ -324,6 +517,15 @@ private struct DevelopedMovie {
         try sequences.map { try repository.revealedAsset(filmID: film.id, sequenceNumber: $0, kind: .clip) }
     }
 
+    /// The names of the app's files of this Film, or of every Film where the folder is not split by Film.
+    func files(under folder: String) throws -> [String] {
+        let url = root.appendingPathComponent(folder)
+        guard let found = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey]) else { return [] }
+        return try found.compactMap { $0 as? URL }
+            .filter { try $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true }
+            .map(\.lastPathComponent).sorted()
+    }
+
     /// The stored Movie decodes whole, holds the frames of these clips and no others, and has its sound or none.
     func assertMovieIs(clips sequences: [Int], sound: Bool, line: UInt = #line) async throws {
         let movie = try repository.revealedAsset(filmID: film.id, sequenceNumber: 0, kind: .movie).url
@@ -334,4 +536,29 @@ private struct DevelopedMovie {
         let movieFrames = try await compressedSamples(of: movie).map { try $0.bytes }
         XCTAssertTrue(movieFrames == frames, "\(movieFrames.count) frames are not the \(frames.count) of clips \(sequences)", line: line)
     }
+}
+
+/// Holds a Film's rebuild at one stage until it is let go, or stopped.
+private actor Hold {
+    private let filmID: UUID
+    private let stage: DevelopmentStage
+    private var isOpen = false
+    private(set) var visits: [DevelopmentStage] = []
+
+    init(_ filmID: UUID, at stage: DevelopmentStage) { self.filmID = filmID; self.stage = stage }
+
+    func observe(_ film: UUID, _ reached: DevelopmentStage) async throws {
+        guard film == filmID else { return }
+        visits.append(reached)
+        guard reached == stage else { return }
+        while !isOpen { try await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    func letGo() { isOpen = true }
+}
+
+private struct UnreachedPhotos: PhotoLibraryAuthorizing, PhotoLibraryWriting {
+    func authorizationStatus(for accessLevel: PhotoLibraryAccessLevel) -> PhotoLibraryAuthorizationStatus { .authorized }
+    func requestAuthorization(for accessLevel: PhotoLibraryAccessLevel) async -> PhotoLibraryAuthorizationStatus { .authorized }
+    func write(_ request: PhotoExportRequest) async throws -> PhotoExportReceipt { throw CancellationError() }
 }
