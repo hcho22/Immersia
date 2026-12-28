@@ -15,10 +15,16 @@ import SwiftUI
 struct GroupAlbumSection: View {
     @Environment(\.groupFilms) private var groupFilms
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     let eventID: String
+    /// Whether a sheet is over the page.
+    let covered: Bool
     @State private var pictures: AlbumPictures?
     @State private var failure: String?
+    /// How many times in a row the album was asked for and the server did not say its word on it.
+    @State private var unanswered = 0
     @State private var ritual: Double?
+    @State private var inSight = false
     @State private var opened: AlbumPicture?
     @State private var saving: Int?
     /// The note before the first save of the whole album. A single picture's is shown over the picture itself
@@ -28,6 +34,14 @@ struct GroupAlbumSection: View {
     private var album: Album? { pictures?.album }
     /// Why the server gives this person the album no longer, where a picture asked for it again.
     private var refusal: String? { if case .failure(let error) = pictures?.answer { GroupFilmsCopy.words(for: error) } else { nil } }
+
+    private var unseen: Bool { groupFilms?.place(eventID)?.revealSeen == false }
+    /// Whether "Your Film is ready" shows: once, and only where the person can see it.
+    private var reveals: Bool {
+        album != nil && (ritual != nil || (unseen && inSight && !covered && scenePhase == .active))
+    }
+    /// The questions in vain after which the album is asked for again, none while the app is away.
+    private var asksAgainAfter: Int? { album == nil && unanswered > 0 && scenePhase == .active ? unanswered : nil }
 
     private enum SaveRequest: Identifiable {
         case one(AlbumPicture)
@@ -50,7 +64,7 @@ struct GroupAlbumSection: View {
                 }
                 .frame(width: 200, height: 200).frame(maxWidth: .infinity)
                 .accessibilityIdentifier("group-reveal-ritual")
-            } else if let album {
+            } else if let album, !unseen {
                 grid(album)
                 saveAll(album)
             } else if let failure = failure ?? refusal {
@@ -61,6 +75,13 @@ struct GroupAlbumSection: View {
             }
         }
         .task { await load() }
+        .task(id: asksAgainAfter) {
+            guard let groupFilms, let asksAgainAfter,
+                  (try? await groupFilms.pause(.seconds(GroupFilms.waitToAskAgain(after: asksAgainAfter)))) != nil else { return }
+            await load()
+        }
+        .task(id: reveals) { if reveals { await reveal() } }
+        .onScrollVisibilityChange { inSight = $0 }
         .fullScreenCover(item: $opened) { picture in
             AlbumPictureView(eventID: eventID, picture: picture, pictures: pictures, isHost: album?.isHost ?? false, camera: album?.camera ?? .disposable,
                              save: { perform(.one(picture)) }) {
@@ -79,20 +100,22 @@ struct GroupAlbumSection: View {
                 try await groupFilms.album(eventID)
             }
             try await pictures.load()
-            if groupFilms.place(eventID)?.revealSeen == false {
-                groupFilms.markRevealSeen(eventID)
-                if !reduceMotion {
-                    ritual = 0
-                    withAnimation(.easeInOut(duration: 1.6)) { ritual = 1 }
-                    try? await Task.sleep(for: .seconds(1.8))
-                }
-                ritual = nil
-            }
             self.pictures = pictures
             failure = nil
+            unanswered = 0
         } catch {
             failure = GroupFilmsCopy.words(for: error)
+            unanswered = (error as? ServerError)?.isAnswer == true ? 0 : unanswered + 1
         }
+    }
+
+    private func reveal() async {
+        groupFilms?.markRevealSeen(eventID)
+        guard !reduceMotion else { return }
+        ritual = 0
+        withAnimation(.easeInOut(duration: 1.6)) { ritual = 1 }
+        try? await Task.sleep(for: .seconds(1.8))
+        ritual = nil
     }
 
     /// The grid's widest cell on any iPhone, in points: one of two in a row on a 320-point screen (Display Zoom).

@@ -16,6 +16,7 @@ final class EventTurnTests: XCTestCase {
     private final class Connection: ServerFunctions, @unchecked Sendable {
         let server: DebugHostingServer
         let offline = Mutex(false)
+        let failure = Mutex<(path: String, error: ServerError)?>(nil)
         let held = Mutex<String?>(nil)
         let asked = Mutex<[String]>([])
         let answered = Mutex<[String]>([])
@@ -29,6 +30,7 @@ final class EventTurnTests: XCTestCase {
                 await Task { try? await Task.sleep(for: .milliseconds(5)) }.value
             }
             if Task.isCancelled { throw .unreachable }
+            if let failure = failure.withLock({ $0 }), failure.path == path { throw failure.error }
             let reply = try await server.call(kind, path, args)
             answered.withLock { $0.append(path) }
             return reply
@@ -67,9 +69,10 @@ final class EventTurnTests: XCTestCase {
         let front: Front
         let groupFilms: GroupFilms
         let eventID: String
+        let editingName: Bool
 
         var body: some View {
-            NavigationStack { if front.open { GroupFilmEventView(eventID: eventID) } }
+            NavigationStack { if front.open { GroupFilmEventView(eventID: eventID, editingName: editingName) } }
                 .environment(\.groupFilms, groupFilms).environment(groupFilms.rolls)
                 .environment(\.scenePhase, front.phase)
         }
@@ -125,15 +128,33 @@ final class EventTurnTests: XCTestCase {
         return "event-open"
     }
 
-    /// Opens the event's page on a clock the test holds, and returns once it has asked what opening it asks and waits.
-    private func open(_ eventID: String, on clock: HeldClock, front: Front = Front()) async throws {
+    /// Opens the event's page on a clock the test holds, and returns once it has asked what opening it asks and waits. A
+    /// hosted test cannot press the page's buttons, so the page starts with the sheet up where one is to be.
+    private func open(_ eventID: String, on clock: HeldClock, front: Front = Front(), editingName: Bool = false) async throws {
         groupFilms.pause = clock.pause
         let window = UIWindow(windowScene: try await hostWindowScene())
-        window.rootViewController = UIHostingController(rootView: Page(front: front, groupFilms: groupFilms, eventID: eventID))
+        window.rootViewController = UIHostingController(rootView: Page(front: front, groupFilms: groupFilms, eventID: eventID, editingName: editingName))
         window.makeKeyAndVisible()
         self.window = window
         let views = connection.count("joining:memberView")
         try await waitUntil("the page has asked and waits") { connection.count("joining:memberView") > views && clock.waiting == 1 }
+    }
+
+    /// Opens the page of a Host with 20 guests, which is over two screens long.
+    private func openWithGuests(_ eventID: String, on clock: HeldClock) async throws -> UIScrollView {
+        for number in 1...20 { _ = backend.seedMember(of: eventID, guest: .make(), name: "Guest \(number)") }
+        try await open(eventID, on: clock)
+        let list = try XCTUnwrap(Self.scrollView(in: try XCTUnwrap(window?.rootViewController?.view)))
+        try await waitUntil("the page lists its guests") { list.contentSize.height > list.bounds.height + 1_100 }
+        return list
+    }
+
+    /// The event reveals, and the open page has its album.
+    private func reveal(_ eventID: String, on clock: HeldClock) async throws {
+        moveServer(to: try XCTUnwrap(groupFilms.place(eventID)?.summary.revealsAt))
+        clock.pass()
+        try await waitUntil("the album is here") { connection.answered.withLock { $0.contains("reads:album") } }
+        try await settle()
     }
 
     private func moveServer(to date: Date) {
@@ -170,6 +191,76 @@ final class EventTurnTests: XCTestCase {
         XCTAssertEqual(connection.total - before, 5, "The turn asks what a pull asks, and the album comes once")
         XCTAssertEqual(clock.waiting, 0, "Nothing is left to wait for after the reveal")
         XCTAssertEqual(clock.waits.count, 1)
+    }
+
+    /// "The same happens to someone waiting on the page for the event to open": it opens, and waits for its end.
+    func testAPageLeftOpenTurnsAsTheEventOpens() async throws {
+        let eventID = try await enter("scheduled"), clock = HeldClock()
+        try await open(eventID, on: clock)
+        let (opens, ends) = try XCTUnwrap(groupFilms.place(eventID).map { ($0.summary.opensAt, $0.summary.endsAt) })
+        XCTAssertEqual(try XCTUnwrap(clock.waits.first), opens.timeIntervalSinceNow, accuracy: 30)
+        moveServer(to: opens)
+        clock.pass()
+        try await waitUntil("the page waits for the end") { clock.waits.count == 2 && clock.waiting == 1 }
+        XCTAssertEqual(groupFilms.place(eventID)?.summary.phase, .open)
+        XCTAssertEqual(clock.waits[1], ends.timeIntervalSinceNow, accuracy: 30, "By this iPhone's clock, which has not moved")
+    }
+
+    /// An album that every open page asks for at once can be refused by a busy server, and nobody is to press Try Again
+    /// for it: the page asks again by itself, less and less often, only in front, and not once the server has said no.
+    func testAnAlbumThatDoesNotComeIsAskedForAgain() async throws {
+        let eventID = try await enter("ended"), clock = HeldClock(), front = Front()
+        try await open(eventID, on: clock, front: front)
+        connection.failure.withLock { $0 = ("reads:album", .failed("Too many concurrent requests")) }
+        moveServer(to: try XCTUnwrap(groupFilms.place(eventID)?.summary.revealsAt))
+        clock.pass()
+        for (tries, wait) in [1.0, 2, 4, 8, 16, 30, 30].enumerated() {
+            try await waitUntil("the page waits to ask again") { clock.waits.count == tries + 2 && clock.waiting == 1 }
+            XCTAssertEqual(clock.waits.last, wait)
+            XCTAssertEqual(connection.count("reads:album"), tries + 1)
+            if tries < 6 { clock.pass() }
+        }
+        front.phase = .background
+        try await waitUntil("a page whose app is away asks for nothing") { clock.waiting == 0 }
+        connection.failure.withLock { $0 = nil }
+        front.phase = .active
+        try await waitUntil("a page back in front waits again") { clock.waiting == 1 }
+        clock.pass()
+        try await waitUntil("the album is here") { connection.answered.withLock { $0.contains("reads:album") } && clock.waiting == 0 }
+        XCTAssertEqual(connection.count("reads:album"), 8)
+
+        connection.failure.withLock { $0 = ("reads:album", .refused(.notAMember)) }
+        let waits = clock.waits.count
+        front.open = false
+        try await waitUntil("the page is closed") { Self.scrollView(in: window!) == nil }
+        front.open = true
+        try await waitUntil("the album is refused") { connection.count("reads:album") == 9 }
+        try await settle()
+        XCTAssertEqual(clock.waits.count, waits, "The server's no is not asked about again")
+    }
+
+    /// "Your Film is ready" shows the first time a member opens the album (V2-FR-38), so not under the sheet of someone who
+    /// is changing their name as it reveals.
+    func testYourFilmIsReadyWaitsUnderASheet() async throws {
+        let eventID = try await enter("ended"), clock = HeldClock()
+        try await open(eventID, on: clock, editingName: true)
+        let root = try XCTUnwrap(window?.rootViewController)
+        try await waitUntil("the name is being changed") { root.presentedViewController?.view.window != nil }
+        try await reveal(eventID, on: clock)
+        XCTAssertEqual(groupFilms.place(eventID)?.revealSeen, false)
+        root.dismiss(animated: false)
+        try await waitUntil("it has shown") { groupFilms.place(eventID)?.revealSeen == true }
+    }
+
+    /// Nor to a Host who has scrolled away from it, to their guests: it shows once they are back.
+    func testYourFilmIsReadyWaitsUntilItIsOnTheScreen() async throws {
+        let eventID = try await enter("ended", host: true), clock = HeldClock()
+        let list = try await openWithGuests(eventID, on: clock)
+        list.contentOffset.y = 1_100
+        try await reveal(eventID, on: clock)
+        XCTAssertEqual(groupFilms.place(eventID)?.revealSeen, false)
+        list.contentOffset.y = -list.adjustedContentInset.top
+        try await waitUntil("it has shown") { groupFilms.place(eventID)?.revealSeen == true }
     }
 
     /// "Start again when any of the three times changes": the Host brings the End Time forward and puts it back.
@@ -209,45 +300,63 @@ final class EventTurnTests: XCTestCase {
         try await waitUntil("the page waits again once the camera closes") { clock.waiting == 1 }
     }
 
-    /// "No lost scroll place": the Host has scrolled down to their guests as shooting ends, and again at the reveal.
-    func testThePageStaysWhereItWasScrolledToThroughTwoTurns() async throws {
-        let eventID = try await enter("open", host: true), clock = HeldClock()
-        for number in 1...20 { _ = backend.seedMember(of: eventID, guest: .make(), name: "Guest \(number)") }
-        try await open(eventID, on: clock)
-        let page = try XCTUnwrap(window?.rootViewController?.view), list = try XCTUnwrap(Self.scrollView(in: page))
-        try await waitUntil("the page lists its guests") { list.contentSize.height > list.bounds.height + 700 }
-        list.contentOffset.y = 400
-        for (turn, phase) in [(\EventSummary.endsAt, EventPhase.ended), (\.revealsAt, .revealed)] {
-            let height = list.contentSize.height
-            moveServer(to: try XCTUnwrap(groupFilms.place(eventID)?.summary[keyPath: turn]))
-            clock.pass()
-            try await waitUntil("the page shows \(phase)") {
-                groupFilms.place(eventID)?.summary.phase == phase && list.contentSize.height != height
+    /// "No lost scroll place": what the Host reads is where it was on the screen as shooting ends and as the album comes in
+    /// above it, wherever they have scrolled to: their guests, or the event's code. A page at its top stays there.
+    func testWhatIsBeingReadStaysWhereItIsThroughTwoTurns() async throws {
+        for place in [1_100.0, 420, 0] {
+            let eventID = try await enter("open", host: true), clock = HeldClock()
+            let list = try await openWithGuests(eventID, on: clock)
+            list.contentOffset.y = place - list.adjustedContentInset.top
+            try await settle()
+            let read = picture()
+            for (turn, phase) in [(\EventSummary.endsAt, EventPhase.ended), (\.revealsAt, .revealed)] {
+                let height = list.contentSize.height
+                moveServer(to: try XCTUnwrap(groupFilms.place(eventID)?.summary[keyPath: turn]))
+                clock.pass()
+                try await waitUntil("the page shows \(phase)") {
+                    groupFilms.place(eventID)?.summary.phase == phase && list.contentSize.height != height
+                }
+                if phase == .revealed {
+                    try await waitUntil("the album is here") { connection.answered.withLock { $0.contains("reads:album") } }
+                }
+                try await settle()
+                if place > 0 {
+                    XCTAssertEqual(picture(), read, "\(phase), scrolled to \(place)")
+                } else {
+                    XCTAssertEqual(list.contentOffset.y, -list.adjustedContentInset.top, "\(phase)")
+                }
             }
-            XCTAssertEqual(list.contentOffset.y, 400, "\(phase)")
+            window?.isHidden = true
         }
     }
 
-    /// "No sheet or alert closed": the Host is buying Rolls as shooting ends, which takes the sheet's button off the
-    /// page. The Host's section starts with the sheet up, since a hosted test cannot press that button.
-    func testTheRollsSheetStaysUpAsShootingEnds() async throws {
-        let eventID = try await enter("open", host: true)
-        let shop = RollShop(hosting: groupFilms.hosting, functions: connection, store: DebugRollStore(scenario: "onSale"),
-                            subscriptionProductIDs: [], supportAddress: nil)
-        let window = UIWindow(windowScene: try await hostWindowScene())
-        let root = UIHostingController(rootView: GroupHostSection(eventID: eventID, buyingRolls: true)
-            .environment(\.groupFilms, groupFilms).environment(\.rollShop, shop))
-        window.rootViewController = root
-        window.makeKeyAndVisible()
-        self.window = window
-        try await waitUntil("the Rolls sheet is up") { root.presentedViewController?.view.window != nil }
-        let sheet = root.presentedViewController, height = root.sizeThatFits(in: CGSize(width: 402, height: 5_000)).height
-        moveServer(to: try XCTUnwrap(groupFilms.place(eventID)?.summary.endsAt))
-        await groupFilms.sync(eventID)
-        try await waitUntil("the section has taken its controls away") {
-            root.sizeThatFits(in: CGSize(width: 402, height: 5_000)).height < height
+    /// "No sheet or alert closed", and a Host who moves the Start Time as the event opens is told, as before, that it cannot
+    /// be moved: the Rolls sheet stays though its button goes, and the times keep the Start Time they were opened with.
+    func testTheHostsSheetsStayAsTheyWereThroughATurn() async throws {
+        for (scenario, buying, turn) in [("open", true, \EventSummary.endsAt), ("scheduled", false, \.opensAt)] {
+            let eventID = try await enter(scenario, host: true)
+            let shop = RollShop(hosting: groupFilms.hosting, functions: connection, store: DebugRollStore(scenario: "onSale"),
+                                subscriptionProductIDs: [], supportAddress: nil)
+            let window = UIWindow(windowScene: try await hostWindowScene())
+            var sheetUp = false
+            let root = UIHostingController(rootView: GroupHostSection(eventID: eventID, editingTimes: !buying, buyingRolls: buying)
+                .onPreferenceChange(HostSheetUp.self) { up in MainActor.assumeIsolated { sheetUp = up } }
+                .environment(\.groupFilms, groupFilms).environment(\.rollShop, shop))
+            window.rootViewController = root
+            window.makeKeyAndVisible()
+            self.window = window
+            try await waitUntil("the sheet is up") { root.presentedViewController?.view.window != nil }
+            XCTAssertTrue(sheetUp, "The page knows of it")
+            let sheet = try XCTUnwrap(root.presentedViewController), phase = groupFilms.place(eventID)?.summary.phase
+            if !buying { try await waitUntil("both times are there") { Self.datePickers(in: sheet.view) == 2 } }
+            moveServer(to: try XCTUnwrap(groupFilms.place(eventID)?.summary[keyPath: turn]))
+            await groupFilms.sync(eventID)
+            XCTAssertNotEqual(groupFilms.place(eventID)?.summary.phase, phase)
+            try await settle()
+            XCTAssertTrue(root.presentedViewController === sheet && !sheet.isBeingDismissed, scenario)
+            if !buying { XCTAssertEqual(Self.datePickers(in: sheet.view), 2, "The Start Time is still there to be refused") }
+            window.isHidden = true
         }
-        XCTAssertTrue(sheet != nil && root.presentedViewController === sheet && sheet?.isBeingDismissed == false)
     }
 
     // MARK: The questions
@@ -274,20 +383,43 @@ final class EventTurnTests: XCTestCase {
     }
 
     /// "Spread the first question by a random 0.2 to 2 s, so that a whole event does not ask in one instant": the 200
-    /// guests an event can have, all on the page at the reveal.
+    /// guests an event can have, all on the page at the reveal, or all back at it 10 minutes after one they missed.
     func testAnEventsGuestsSpreadTheirFirstQuestion() async throws {
-        let eventID = try await enter("ended"), reveal = groupFilms.place(eventID)!.summary.revealsAt
-        var after: [Double] = []
-        groupFilms.pause = { wait in
-            after.append(wait / .seconds(1) - reveal.timeIntervalSinceNow)
-            throw CancellationError()
+        for ago in [0.0, 600] {
+            let eventID = try await enter("ended")
+            if ago > 0 {
+                _ = try backend.call("hosting:updateTimes", ["eventId": "event-open", "endsAt": .number((Date.now.timeIntervalSince1970 - ago) * 1000),
+                                                             "revealDelayMs": 0], signedIn: true, accountName: "Maya")
+                moveServer(to: .now.addingTimeInterval(-2 * ago))
+                await groupFilms.sync(eventID)
+            }
+            let reveal = try XCTUnwrap(groupFilms.place(eventID)?.nextTurn)
+            XCTAssertEqual(reveal < .now, ago > 0)
+            var after: [Double] = []
+            groupFilms.pause = { wait in
+                after.append(wait / .seconds(1) - max(0, reveal.timeIntervalSinceNow))
+                throw CancellationError()
+            }
+            for _ in 1...200 { await groupFilms.askAtTheTurn(reveal, of: eventID) }
+            XCTAssertEqual(after.count, 200)
+            XCTAssertGreaterThanOrEqual(after.min()!, 0.2)
+            XCTAssertLessThan(after.max()!, 2.1)
+            XCTAssertLessThan(after.min()!, 0.5)
+            XCTAssertGreaterThan(after.max()!, 1.7)
         }
-        for _ in 1...200 { await groupFilms.askAtTheTurn(reveal, of: eventID) }
-        XCTAssertEqual(after.count, 200)
-        XCTAssertGreaterThanOrEqual(after.min()!, 0.2)
-        XCTAssertLessThan(after.max()!, 2.1)
-        XCTAssertLessThan(after.min()!, 0.5)
-        XCTAssertGreaterThan(after.max()!, 1.7)
+    }
+
+    /// The wait the app itself makes, which every other test here replaces: it ends when its time has come, not before,
+    /// and at once with the page.
+    func testTheAppsOwnWaitLastsAndEndsWithThePage() async throws {
+        _ = try await enter("ended")
+        let began = ContinuousClock.now
+        try await groupFilms.pause(.milliseconds(50))
+        XCTAssertGreaterThanOrEqual(ContinuousClock.now - began, .milliseconds(50))
+        let wait = Task { try await groupFilms.pause(.seconds(3_600)) }
+        wait.cancel()
+        let ended = await wait.result
+        XCTAssertThrowsError(try ended.get())
     }
 
     /// The page's task ends as soon as the first answer turns the event, while the rest of a Host's questions is still
@@ -333,4 +465,20 @@ final class EventTurnTests: XCTestCase {
     private static func scrollView(in view: UIView) -> UIScrollView? {
         (view as? UIScrollView) ?? view.subviews.lazy.compactMap(scrollView).first
     }
+
+    private static func datePickers(in view: UIView) -> Int {
+        view is UIDatePicker ? 1 : view.subviews.map(datePickers).reduce(0, +)
+    }
+
+    /// The window under its bar, as drawn now.
+    private func picture() -> Data? {
+        window.flatMap { window in
+            UIGraphicsImageRenderer(bounds: window.bounds.inset(by: UIEdgeInsets(top: 160, left: 0, bottom: 0, right: 0))).image {
+                window.layer.render(in: $0.cgContext)
+            }.pngData()
+        }
+    }
+
+    /// Lets what the page does by itself after an answer happen: SwiftUI's updates, and tasks that have nothing to wait for.
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(300)) }
 }
