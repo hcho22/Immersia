@@ -127,10 +127,25 @@ final class GroupFilmsTests: XCTestCase {
         /// The exposures the server counts as used, as the real server's `reserveUpload` counts them (the stand-in
         /// leaves its count at 0), so a join reply carries where the Roll stands.
         let stored = Mutex(0)
+        /// What happens on the phone while the server is asked for an upload, given the exposure.
+        let duringRequest = Mutex<(@Sendable (Int) async -> Void)?>(nil)
+        /// The exposure of every upload request, in order.
+        let requested = Mutex<[Int]>([])
+        /// The Host deleted the event: every upload is refused and its standing says so.
+        let eventDeleted = Mutex(false)
         init(_ server: DebugHostingServer) { self.server = server }
         func call(_ kind: FunctionKind, _ path: String, _ args: [String: JSONValue]) async throws(ServerError) -> JSONValue {
             if offline.withLock({ $0 }) { throw .unreachable }
             paths.withLock { $0.append(path) }
+            if path == "pictures:requestUpload" {
+                let number = Int(args["exposureNumber"]?.number ?? 0)
+                requested.withLock { $0.append(number) }
+                await duringRequest.withLock { $0 }?(number)
+            }
+            if eventDeleted.withLock({ $0 }) {
+                if path == "joining:standing" { return ["event": "deleted", "place": "none"] }
+                throw .refused(.eventGone)
+            }
             if path.hasPrefix("pictures:"), storage.withLock({ $0 }) { return HeldStorage.answer(path, args) }
             let reply = try await server.call(kind, path, args)
             if path == "pictures:requestUpload" {
@@ -330,6 +345,50 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertEqual(HeldStorage.sent, ["1": 3])
         XCTAssertEqual(groupFilms.waiting[eventID], 1)
         XCTAssertNotNil(try source(filmID, 1), "Nothing leaves the phone's keeping unconfirmed")
+    }
+
+    // MARK: One pass over many pictures
+
+    /// V2-FR-35 and V2-FR-36 (`Evidence/NativeApp/upload-pass-141.md`): the count follows each picture, a stored one's
+    /// original goes at once, and the half-minute timer's Development, coming during a pass, takes no sent picture again.
+    func testEachPictureIsDoneWithBeforeTheNextOneIsSent() async throws {
+        let (eventID, filmID) = try await joined()
+        try await shoot(filmID)
+        try await shoot(filmID)
+        await groupFilms.developPending()
+        network.duringRequest.withLock {
+            $0 = { @MainActor [self] (exposure: Int) async -> Void in
+                guard exposure == 2 else { return }
+                XCTAssertEqual(groupFilms.waiting[eventID], 1)
+                XCTAssertEqual(groupFilms.sent[eventID], 1)
+                XCTAssertNil(try source(filmID, 1), "The server has the first picture whole")
+                XCTAssertNotNil(try source(filmID, 2), "The second is not confirmed yet")
+                await groupFilms.developPending()
+                let queued = await groupFilms.queue.pending().map(\.exposureNumber)
+                XCTAssertEqual(queued, [2], "The first picture is not developed and queued again")
+            }
+        }
+        await groupFilms.uploadPass()
+        XCTAssertEqual(network.requested.withLock { $0 }, [1, 2])
+        XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0)
+        XCTAssertEqual(groupFilms.sent[eventID], 2)
+    }
+
+    /// V2-FR-55 (`Evidence/NativeApp/upload-pass-141.md`): a refusal that ends the event empties the queue in the middle
+    /// of a pass, which then asks for none of the pictures that are gone.
+    func testAnEventDeletedDuringAPassLeavesNothingAndAsksForNoOtherPicture() async throws {
+        let (eventID, filmID) = try await joined()
+        for _ in 0..<3 { try await shoot(filmID) }
+        await groupFilms.developPending()
+        network.duringRequest.withLock { $0 = { [network] exposure in if exposure == 2 { network!.eventDeleted.withLock { $0 = true } } } }
+        await groupFilms.uploadPass()
+        XCTAssertEqual(network.requested.withLock { $0 }, [1, 2])
+        let queued = await groupFilms.queue.pending()
+        XCTAssertEqual(queued, [])
+        XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0)
+        XCTAssertNil(groupFilms.place(eventID))
+        XCTAssertNil(groupFilms.rolls.film(filmID))
+        XCTAssertNotNil(groupFilms.ending)
     }
 
     func testAnEventRollNeverUsesTheTrialAndLivesApartFromPersonalFilms() async throws {
