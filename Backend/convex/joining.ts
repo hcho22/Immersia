@@ -255,16 +255,14 @@ async function currentPlace(ctx: QueryCtx, eventId: Id<"events">, guestToken: st
 }
 
 // The event as a member sees it (V2-FR-29's counterpart for guests, V2-FR-35, V2-FR-38, V2-FR-48): its settings and
-// times, the countdown to the reveal, the album's end notices, the member's own name, exposures and which of their
-// pictures the server holds (so the phone knows what still waits to upload), and never anyone's picture.
+// times, the countdown to the reveal, the album's end notices, the member's own name and exposures, and never anyone's
+// picture. The phone asks each time it becomes active, so this reads no picture rows: what still waits to upload it
+// knows from its own queue. The two picture lists stay, always empty, because an installed app refuses a reply without
+// them.
 export const memberView = query({
   args: { eventId: v.id("events"), guestToken: v.optional(v.string()) },
   handler: async (ctx, { eventId, guestToken }) => {
     const { caller, event, membership } = await currentPlace(ctx, eventId, guestToken);
-    const pictures = await ctx.db
-      .query("pictures")
-      .withIndex("by_shooter_and_exposure", (q) => q.eq("membershipId", membership._id))
-      .collect();
     return {
       event: await eventSummary(ctx, event, Date.now()),
       isHost: isHostOf(event, caller),
@@ -273,8 +271,8 @@ export const memberView = query({
       status: membership.status,
       exposuresUsed: membership.exposuresUsed,
       withdrawnThrough: membership.withdrawnThrough ?? 0,
-      storedExposures: pictures.filter((p) => p.state === "stored").map((p) => p.exposureNumber),
-      removedExposures: pictures.filter((p) => p.state === "removed").map((p) => p.exposureNumber),
+      storedExposures: [] as number[],
+      removedExposures: [] as number[],
     };
   },
 });

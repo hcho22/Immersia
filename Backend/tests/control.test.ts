@@ -8,7 +8,7 @@ import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { readObject, storageConfig } from "../convex/lib/storage";
 import { type Backend, drainStorageDeletions, newBackend, newHost, pictureFile, readAddresses, refusalCode, signedIn } from "./support/convex";
-import { freshToken, joinAsGuest, loadFilm, storePicture } from "./support/events";
+import { freshToken, joinAsGuest, loadFilm, storePicture, storedExposures } from "./support/events";
 import { startSupportRelay } from "./support/webhook-double";
 
 let relay: Awaited<ReturnType<typeof startSupportRelay>>;
@@ -296,7 +296,8 @@ describe("Claim Guest Identity (V2-FR-04)", () => {
     // The Account acts for the place now, on any iPhone; the old guest token stops.
     expect(await refusalCode(t.query(api.joining.memberView, { eventId, guestToken: jo.token }))).toBe("guestTokenRefused");
     const view = await joAccount.query(api.joining.memberView, { eventId });
-    expect(view).toMatchObject({ guestName: "Jo", exposuresUsed: 1, storedExposures: [1] });
+    expect(view).toMatchObject({ guestName: "Jo", exposuresUsed: 1 });
+    expect(await storedExposures(t, view.membershipId)).toEqual([1]);
     expect(await joAccount.query(api.joining.mine, {})).toEqual([expect.objectContaining({ guestName: "Jo", exposuresUsed: 1 })]);
     const file = await pictureFile(8 * 1024);
     expect(

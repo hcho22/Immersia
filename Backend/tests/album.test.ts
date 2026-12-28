@@ -7,7 +7,7 @@ import { api, internal } from "../convex/_generated/api";
 import { storageConfig } from "../convex/lib/storage";
 import { startApnsDouble } from "./support/apns-double";
 import { newBackend, newHost, randomId, readAddresses, refusalCode, signedIn } from "./support/convex";
-import { joinAsGuest, loadFilm, storePicture } from "./support/events";
+import { joinAsGuest, loadFilm, storePicture, storedExposures } from "./support/events";
 
 let apns: Awaited<ReturnType<typeof startApnsDouble>>;
 beforeEach(async () => {
@@ -39,7 +39,7 @@ describe("before the reveal nobody sees a picture, by any route (V2-FR-37)", () 
       expect(await refusalCode(attempt)).toBe("sealed");
     }
     const ownView = await t.query(api.joining.memberView, { eventId, guestToken: jo.token });
-    expect(ownView.storedExposures).toEqual([1]);
+    expect(await storedExposures(t, jo.membershipId)).toEqual([1]);
     expect(JSON.stringify(ownView)).not.toMatch(/url|storageKey/i);
     const keys = await t.run(async (ctx) => {
       const picture = (await ctx.db.query("pictures").first())!;

@@ -74,6 +74,15 @@ export async function storePicture(
   return { file, view };
 }
 
+// The exposures of a place the server holds, from its own rows: no reply lists them.
+export async function storedExposures(t: Backend, membershipId: Id<"memberships">): Promise<number[]> {
+  return t.run(async (ctx) =>
+    (await ctx.db.query("pictures").withIndex("by_shooter_and_exposure", (q) => q.eq("membershipId", membershipId)).collect())
+      .filter((picture) => picture.state === "stored")
+      .map((picture) => picture.exposureNumber),
+  );
+}
+
 // A fresh token from the guest identity's secret, as the app asks for one when its token runs out after an hour.
 export async function freshToken(t: Backend, eventId: Id<"events">, guest: Credentials): Promise<string> {
   return (await t.mutation(api.guests.startSession, { ...guest, eventId })).token;
