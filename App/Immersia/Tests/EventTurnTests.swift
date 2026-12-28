@@ -348,13 +348,14 @@ final class EventTurnTests: XCTestCase {
             try await waitUntil("the sheet is up") { root.presentedViewController?.view.window != nil }
             XCTAssertTrue(sheetUp, "The page knows of it")
             let sheet = try XCTUnwrap(root.presentedViewController), phase = groupFilms.place(eventID)?.summary.phase
-            if !buying { try await waitUntil("both times are there") { Self.datePickers(in: sheet.view) == 2 } }
+            if !buying { try await waitUntil("the times are there") { Self.formRows(in: sheet.view) > 0 } }
+            let rows = Self.formRows(in: sheet.view)
             moveServer(to: try XCTUnwrap(groupFilms.place(eventID)?.summary[keyPath: turn]))
             await groupFilms.sync(eventID)
             XCTAssertNotEqual(groupFilms.place(eventID)?.summary.phase, phase)
             try await settle()
             XCTAssertTrue(root.presentedViewController === sheet && !sheet.isBeingDismissed, scenario)
-            if !buying { XCTAssertEqual(Self.datePickers(in: sheet.view), 2, "The Start Time is still there to be refused") }
+            if !buying { XCTAssertEqual(Self.formRows(in: sheet.view), rows, "The Start Time is still there to be refused") }
             window.isHidden = true
         }
     }
@@ -466,8 +467,10 @@ final class EventTurnTests: XCTestCase {
         (view as? UIScrollView) ?? view.subviews.lazy.compactMap(scrollView).first
     }
 
-    private static func datePickers(in view: UIView) -> Int {
-        view is UIDatePicker ? 1 : view.subviews.map(datePickers).reduce(0, +)
+    /// How many rows the form has. Its views do not say: it keeps a removed row's, hidden, to use again.
+    private static func formRows(in view: UIView) -> Int {
+        guard let list = view as? UICollectionView else { return view.subviews.map(formRows).reduce(0, +) }
+        return (0..<list.numberOfSections).map(list.numberOfItems).reduce(0, +)
     }
 
     /// The window under its bar, as drawn now.
