@@ -1,7 +1,7 @@
 # Discard Answers First 159
 
 Discarding one clip of a developed Movie held the whole Film screen until the Movie was made again without it.
-For a full Super 8 Film that was 0.8 to 1.5 seconds on a fast Mac and 4.8 seconds on its slow cores, once for every clip discarded.
+For a full Super 8 Film that was 0.8 to 1.4 seconds on a fast Mac and 4.9 seconds on its slow cores, once for every clip discarded.
 The screen now comes back after 1 to 5 milliseconds, and the Movie is made again behind it.
 The Movie a person gets is the same, and so is what a discard removes before it answers.
 
@@ -41,15 +41,15 @@ The recordings are synthetic, 1440 x 1080 HEVC at 30 frames a second with stereo
 
 | Discard | Held before, median (spread) | Held after, median (spread) | Times faster | Movie ready before | Movie ready after |
 | --- | --- | --- | --- | --- | --- |
-| The middle of 20 clips | 0.790 s (0.771 to 0.889) | 0.0013 s (0.0011 to 0.0015) | 608 | 0.790 s | 0.779 s |
-| The middle of 60 clips | 0.939 s (0.923 to 0.975) | 0.0018 s (0.0017 to 0.0020) | 522 | 0.939 s | 0.943 s |
-| The middle of 200 clips | 1.531 s (1.455 to 1.541) | 0.0045 s (0.0043 to 0.0049) | 340 | 1.531 s | 1.444 s |
+| The middle of 20 clips | 0.770 s (0.767 to 0.777) | 0.0013 s (0.0012 to 0.0016) | 592 | 0.770 s | 0.771 s |
+| The middle of 60 clips | 0.927 s (0.920 to 0.938) | 0.0020 s (0.0018 to 0.0022) | 464 | 0.927 s | 0.929 s |
+| The middle of 200 clips | 1.418 s (1.412 to 1.425) | 0.0044 s (0.0041 to 0.0046) | 322 | 1.418 s | 1.424 s |
 | The only clip | 0.0008 s (0.0007 to 0.0009) | 0.0008 s (0.0007 to 0.0009) | 1.0 | none | none |
-| Ten of 60 clips, each as soon as the one before answered | 8.25 s (8.25 to 8.26) | 0.019 s (0.019 to 0.020) | 425 | 8.25 s | 0.850 s |
+| Ten of 60 clips, each as soon as the one before answered | 8.53 s (8.37 to 8.99) | 0.021 s (0.020 to 0.024) | 399 | 8.53 s | 0.875 s |
 | Ten of 60 clips, two seconds apart | 8.50 s (8.47 to 8.50) | 0.073 s (0.047 to 0.086) | 116 | 8.50 s | 0.88 s of rebuild after the last |
 
 In the two rows of ten, "held" is the sum of the ten waits.
-The longest single wait among them was 0.016 s after, and 0.97 s before.
+The longest single wait among them was 0.016 s after, and 1.0 s before.
 A single discard does the same work as before, so its Movie is ready at about the same time.
 Ten in a row recorded one Movie in place of ten, a number a busy computer cannot move.
 In every row both builds made the same Movie, frame for frame.
@@ -61,9 +61,9 @@ A screen test discarded three clips one after another, on five Films of 20 clips
 
 | Film | Before, median (spread) | After, median (spread) | Discards |
 | --- | --- | --- | --- |
-| 20 clips of 10 s | 0.861 s (0.804 to 1.129) | 0.013 s (0.012 to 0.049) | 15 each |
-| 60 clips | 1.020 s (1.002 to 1.095) | 0.038 s (0.037 to 0.042) | 3 each |
-| 200 clips | 1.546 s (1.520 to 1.645) | 0.041 s (0.041 to 0.045) | 3 each |
+| 20 clips of 10 s | 0.822 s (0.775 to 0.989) | 0.014 s (0.011 to 0.048) | 15 each |
+| 60 clips | 1.077 s (0.992 to 1.103) | 0.042 s (0.040 to 0.046) | 3 each |
+| 200 clips | 1.687 s (1.619 to 1.702) | 0.032 s (0.029 to 0.049) | 3 each |
 
 A simulator runs on the Mac's processor, so those times say nothing about an iPhone.
 The recordings of the two show the difference: before, the clips gave way to "Removing private media" and the screen came back at its top; after, the list stayed where it was, the clip read "Discarded" and the Movie's place read "Preparing Movie".
@@ -75,17 +75,20 @@ Twenty clips of 10 s unless it says otherwise.
 
 | Condition | Before | After |
 | --- | --- | --- |
-| Background cores (`taskpolicy -c background`), the middle of 200 clips | Held 4.82 s (4.79 to 5.12) | Held 0.014 s (0.008 to 0.014), the Movie ready after 4.79 s (4.65 to 4.88) |
+| Background cores (`taskpolicy -c background`), the middle of 200 clips | Held 4.89 s (4.22 to 4.92) | Held 0.014 s (0.014 to 0.015), the Movie ready after 4.88 s (4.72 to 4.89) |
 | Background cores, ten of 60 clips without a pause, 3 runs | Held 28.0 s (26.4 to 28.4) in all, ten Movies | Held 0.076 s (0.067 to 0.078) in all, one Movie, ready after 2.92 s |
 | Originals chosen to go and still there, 20 different clips | Held 13.6 s (13.4 to 13.7), 6,840 pictures decoded | Held 0.0015 s (0.0012 to 0.0018), the Movie ready after 13.6 s, 6,840 pictures decoded |
 | A Movie the comparison with its clips cannot prove, so it is decoded whole | Held 6.54 s (6.48 to 6.56), 3,420 pictures decoded | Held 0.0013 s (0.0012 to 0.0021), the Movie ready after 6.55 s, 3,420 pictures decoded |
 | No space left while the new Movie is written, 3 runs on a small volume | The discard failed after 0.6 to 1.4 s with the clip gone, the other 19 kept and no Movie; Rebuild Movie made it once there was space | The discard answered after 0.003 to 0.004 s; the rebuild failed with the same words, and the rest is the same |
 | The process killed at 60 moments of two discards in a row | No fault found | No fault found |
+| Immersia left 0.1 s after the discard and back 2 s later, in the simulator, 5 runs | The Movie was there on return, since a simulator lets an app in the background run on | The Movie was ready 0.850 s (0.836 to 0.855) after the return, with no alert |
+| A clip discarded while Photos is still writing the Movie | "Removing private media" until Photos is done, then the new Movie is made, then the clips show | The same words until Photos is done, then the clips show while the new Movie is made |
 
 A next discard now has to stop the rebuild of the one before it, and waits for that.
 How long was measured at 8 moments of a rebuild of 20 clips, at 8 of the two long rebuilds in the table above, and on background cores at 6 of a rebuild of 200 clips and 3 of a long one, two or three runs each.
 Medians were 0.002 to 0.13 s, and 0.009 to 0.22 s on background cores; the longest single one was 0.25 s.
-Nothing measured made a person wait longer than before.
+Apart from the leaving in the table, nothing measured made a person wait longer than before.
+There the person finds "Preparing Movie" where the Movie could have been ready, for as long as one rebuild takes.
 
 A rebuild that is stopped halfway has done work for nothing.
 That is never more than before, since before it was finished and then thrown away.
