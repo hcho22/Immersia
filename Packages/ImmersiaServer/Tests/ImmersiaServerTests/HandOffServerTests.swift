@@ -76,10 +76,10 @@ final class HandOffServerTests: XCTestCase {
         let leftWaiting = await appQueue.pending()
         XCTAssertEqual(leftWaiting, [])
 
-        // The server holds each picture once, under the place the mini-app took.
+        // The full app has the place the mini-app took. That the server holds each picture once is for stage3.test.ts to
+        // read, from the album it reveals after this test.
         let server = EventServer(functions: fullApp)
         let mine = try await server.memberView(eventID: eventID, as: .guest(handedOver))
-        XCTAssertEqual(mine.storedExposures.sorted(), [1, 2, 3])
         XCTAssertEqual(mine.membershipId, place.membershipId)
         XCTAssertEqual(mine.guestName, "Lee")
         // The same link in the full app finds the guest already in, and joining again gives the same place.
@@ -93,7 +93,5 @@ final class HandOffServerTests: XCTestCase {
         let repeated = await appQueue.run(using: Sender(functions: fullApp, identity: handedOver))
         XCTAssertEqual(repeated.count, 1)
         if case .stored = repeated.first {} else { XCTFail("The server did not answer that it holds the picture") }
-        let after = try await server.memberView(eventID: eventID, as: .guest(handedOver))
-        XCTAssertEqual(after.storedExposures.sorted(), [1, 2, 3])
     }
 }

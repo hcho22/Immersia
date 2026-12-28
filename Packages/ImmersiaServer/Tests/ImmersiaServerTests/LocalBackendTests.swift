@@ -87,8 +87,8 @@ final class LocalBackendTests: XCTestCase {
             PictureToSend(eventID: stand.eventID, exposureNumber: 1, captureTime: .now, fileURL: picture, viewFileURL: view,
                           guestToken: guestToken))
         XCTAssertEqual(outcome, .stored)
-        let mine = try await guests.memberView(eventID: stand.eventID, as: .guest(identity))
-        XCTAssertEqual(mine.storedExposures, [1])
+        let arrived = try await host.hostView(eventID: stand.eventID).picturesArrived
+        XCTAssertEqual(arrived, hostView.picturesArrived + 1)
         do {
             _ = try await guests.album(eventID: stand.eventID, as: .guest(identity))
             XCTFail("A sealed album was given to a guest")

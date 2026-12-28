@@ -147,7 +147,8 @@ public struct MemberView: Decodable, Equatable, Sendable {
     public let status: EventPlace
     public let exposuresUsed: Int
     public let withdrawnThrough: Int
-    /// The member's own exposures the server holds whole.
+    /// Both lists are empty: the server reads no pictures for this reply, and keeps the keys because they are required
+    /// here. What still waits to upload is in the phone's own `UploadQueue`.
     public let storedExposures: [Int]
     public let removedExposures: [Int]
 }
