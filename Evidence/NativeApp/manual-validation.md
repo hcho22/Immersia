@@ -4182,12 +4182,13 @@ Any picture, thumbnail or address reaches anyone before the reveal, or a picture
 
 **Steps.**
 
-1. Turn G1's Airplane Mode off with the event's page open and watch "waiting to send".
+1. Turn G1's Airplane Mode off with the event's page open and watch the line that says how many pictures are "waiting to send" and how many "sent".
 2. On G3, shoot 5 pictures offline, go online, and kill the app (swipe it away) while "waiting" is above zero; reopen it.
-3. After all are sent, compare G1's storage for Immersia (iPhone Settings, General, iPhone Storage) before and after, and count the `pictures` rows for G1 in the dashboard.
+3. On G2, with at least 3 pictures waiting and a connection, go to the Home Screen while the first is being sent, wait a minute, and reopen the app without having closed it.
+4. After all are sent, compare G1's storage for Immersia (iPhone Settings, General, iPhone Storage) before and after, and count the `pictures` rows for G1 in the dashboard.
 
 **Expect.**
-"Waiting" falls to zero without the guest doing anything; G3's pictures all arrive after reopening, none twice; each picture is `stored` with its size and checksum; the originals and queued copies are gone from G1 once the server has them (V2-FR-36).
+"Waiting" falls to zero, one picture at a time as each is sent, without the guest doing anything, and "sent" goes up by one each time, also over the time G2 was away; G3's and G2's pictures all arrive after reopening, none twice; each picture is `stored` with its size and checksum; the originals and queued copies are gone from G1 once the server has them (V2-FR-36).
 
 **It fails if.**
 A picture is lost, stored twice, or deleted from a phone before the server confirms it.

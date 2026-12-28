@@ -47,12 +47,24 @@ private final class HandClock: Sendable {
 private final class Pass: Sendable {
     private let result = Mutex<[Int]?>(nil)
     var stored: [Int]? { result.withLock { $0 } }
-    init(_ queue: UploadQueue, _ sender: HeldSender) {
+    init(_ queue: UploadQueue, _ sender: HeldSender, each: @escaping @Sendable (UploadResult) async -> Void = { _ in }) {
         Task {
-            let stored = await queue.run(using: sender).compactMap { if case .stored(let picture) = $0 { picture.exposureNumber } else { nil } }
+            let stored = await queue.run(using: sender, each: each).compactMap { if case .stored(let picture) = $0 { picture.exposureNumber } else { nil } }
             result.withLock { $0 = stored }
         }
     }
+}
+
+/// An app that takes until the test lets it go to deal with what it is told of.
+private final class HeldDealing: Sendable {
+    private let state = Mutex<(told: [Int], held: [CheckedContinuation<Void, Never>])>(([], []))
+    /// The exposures it was told of, one entry each time.
+    var told: [Int] { state.withLock { $0.told } }
+    func deal(with result: UploadResult) async {
+        let picture = switch result { case .stored(let picture), .refused(let picture, _): picture }
+        await withCheckedContinuation { go in state.withLock { $0.told.append(picture.exposureNumber); $0.held.append(go) } }
+    }
+    func letGo() { state.withLock { let held = $0.held; $0.held = []; return held }.forEach { $0.resume() } }
 }
 
 /// Passes of the upload queue side by side, as leaving the app begins them (V2-FR-35). Each used to send every picture
@@ -134,7 +146,7 @@ final class UploadPassesTests: XCTestCase {
     }
 
     /// A picture queued after the running pass has read the queue goes at once in the pass begun on leaving, and so in the
-    /// time iOS gives. The running pass ends without it, since the originals of what it sent wait for its end.
+    /// time iOS gives. The running pass ends without it.
     func testAPictureQueuedWhileAPassRunsGoesInThePassBegunOnLeaving() async throws {
         try await enqueue(1...1)
         let running = pass()
@@ -204,6 +216,54 @@ final class UploadPassesTests: XCTestCase {
         try sender.end(1)
         try await waitUntil { hanging.stored != nil && begunOnLeaving.stored != nil }
         XCTAssertEqual(hanging.stored! + begunOnLeaving.stored!, [1])
+    }
+
+    /// The app counts a sent picture and deletes its original when it is told of the answer, so it is told once of a picture
+    /// that went twice. Until it has dealt with it the picture is still in the queue, or Development would take it up again,
+    /// but no pass sends it a third time or waits for it (V2-FR-36, Evidence/NativeApp/upload-pass-141.md).
+    func testAPictureSentTwiceIsDealtWithOnceAndStaysQueuedMeanwhile() async throws {
+        try await enqueue(1...1)
+        let dealing = HeldDealing()
+        let hanging = Pass(queue, sender) { await dealing.deal(with: $0) }
+        try await waitUntil { sender.onTheirWay == [1] }
+        clock.advance(15)
+        let begunOnLeaving = Pass(queue, sender) { await dealing.deal(with: $0) }
+        try await waitUntil { sender.onTheirWay == [1, 1] }
+        let looking = pass()
+        try await passesHaveLookedAgain()
+        try sender.end(1)
+        try await waitUntil { dealing.told.count == 1 && looking.stored == [] }
+        try sender.end(1, .success(.refused(.eventGone)))
+        try await waitUntil { hanging.stored == [] || begunOnLeaving.stored == [] }
+        let meanwhile = pass()
+        try await waitUntil { meanwhile.stored == [] }
+        XCTAssertEqual(sender.sent, [1, 1])
+        let queued = await queue.contains(eventID: "e", exposureNumber: 1), waiting = await queue.pending()
+        XCTAssertTrue(queued)
+        XCTAssertEqual(waiting, [], "It no longer waits to be sent")
+        dealing.letGo()
+        try await waitUntil { hanging.stored != nil && begunOnLeaving.stored != nil }
+        XCTAssertEqual(dealing.told, [1])
+        XCTAssertEqual(hanging.stored! + begunOnLeaving.stored!, [1])
+        let stillQueued = await queue.contains(eventID: "e", exposureNumber: 1)
+        XCTAssertFalse(stillQueued)
+    }
+
+    /// An event deleted, or a withdrawal, clears a picture the app is still dealing with too, or closing the app then would
+    /// keep it on the phone (V2-FR-50, V2-FR-55).
+    func testClearingAnEventDeletesThePictureBeingDealtWith() async throws {
+        try await enqueue(1...1)
+        let dealing = HeldDealing()
+        let running = Pass(queue, sender) { await dealing.deal(with: $0) }
+        try await waitUntil { sender.onTheirWay == [1] }
+        try sender.end(1, .success(.refused(.eventGone)))
+        try await waitUntil { dealing.told == [1] }
+        let removed = try await queue.removeAll(eventID: "e").map(\.exposureNumber)
+        let queued = await queue.contains(eventID: "e", exposureNumber: 1)
+        dealing.letGo()
+        try await waitUntil { running.stored == [] }
+        XCTAssertEqual(removed, [1])
+        XCTAssertFalse(queued)
     }
 
     /// At 1 Mbit/s a picture takes 35 seconds and more: slow is not hanging.

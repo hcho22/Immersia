@@ -929,28 +929,35 @@ final class GroupFilms {
     }
 
     func uploadPass() async {
-        let sender = QueueSender(owner: self)
-        let results = await queue.run(using: sender)
-        for result in results {
-            switch result {
-            case .stored(let picture):
-                sent[picture.eventID, default: 0] += 1
-                if let filmID = place(picture.eventID)?.rollFilmID {
-                    // Its original goes once the server has it whole (V2-FR-36).
-                    try? rolls.repository.removeEventOriginal(filmID: filmID, sequenceNumber: picture.exposureNumber)
-                }
-            case .refused(let picture, let code):
-                await refused(picture, code: code)
-            }
-        }
+        let results = await queue.run(using: QueueSender(owner: self)) { await self.finished($0) }
         if !results.isEmpty { rolls.refresh() }
         await countWaiting()
+    }
+
+    /// Deals with one picture as soon as the server has answered for it, so a long pass leaves no stored picture to be
+    /// developed, asked for and counted again.
+    private func finished(_ result: UploadResult) async {
+        switch result {
+        case .stored(let picture):
+            if let filmID = place(picture.eventID)?.rollFilmID {
+                // Its original goes once the server has it whole (V2-FR-36).
+                try? rolls.repository.removeEventOriginal(filmID: filmID, sequenceNumber: picture.exposureNumber)
+            }
+            await countWaiting()
+            // Only once the other number is read, so the two change together and no picture shows in both.
+            sent[picture.eventID, default: 0] += 1
+        case .refused(let picture, let code):
+            await countWaiting()
+            await refused(picture, code: code)
+        }
     }
 
     private func refused(_ picture: QueuedPicture, code: RefusalCode) async {
         guard let place = place(picture.eventID) else { return }
         if let filmID = place.rollFilmID {
             try? rolls.repository.retireEventCapture(filmID: filmID, sequenceNumber: picture.exposureNumber)
+            // Its Instant print is deleted, and the page lists prints from here.
+            rolls.refresh()
         }
         switch code {
         case .afterEndTime:

@@ -16,10 +16,10 @@ public struct QueuedPicture: Codable, Equatable, Sendable, Identifiable {
 
 /// What happened to a queued picture in one pass of the queue.
 public enum UploadResult: Equatable, Sendable {
-    /// The server confirmed it whole: the queue deleted its copy, and the phone may delete the original.
+    /// The server confirmed it whole: the phone may delete the original, and the queue deletes its copy.
     case stored(QueuedPicture)
     /// The server will never take it (withdrawn or removed, its shooter removed, taken after the End Time, or the event
-    /// gone): the queue deleted it, and the shooter is told (V2-FR-34).
+    /// gone): the queue deletes it, and the shooter is told (V2-FR-34).
     case refused(QueuedPicture, RefusalCode)
 }
 
@@ -39,6 +39,10 @@ public actor UploadQueue {
     private let now: @Sendable () -> ContinuousClock.Instant
     /// The pictures that passes have on their way: since when, and in how many copies.
     private var onTheirWay: [String: (since: ContinuousClock.Instant, copies: Int)] = [:]
+    /// The pictures the server has answered for and `run`'s caller has still to deal with. They wait for nothing more, but
+    /// are kept until it has: Development takes up any picture that has an original and is not in the queue, so the original
+    /// has to go first.
+    private var answered: Set<String> = []
     /// How long the last picture the server confirmed was on its way.
     private var lastTook: Duration = .zero
 
@@ -84,8 +88,14 @@ public actor UploadQueue {
         fileManager.fileExists(atPath: manifest(QueuedPicture.id(eventID: eventID, exposureNumber: exposureNumber)).path)
     }
 
-    /// Every queued picture, or one event's, in capture order. A folder left half-written by a crash is cleared.
+    /// Every picture that waits to be sent, or one event's, in capture order.
     public func pending(eventID: String? = nil) -> [QueuedPicture] {
+        queued(eventID: eventID).filter { !answered.contains($0.id) }
+    }
+
+    /// Those, and the ones the server has answered for and `each` has still to deal with. A folder left half-written by a
+    /// crash is cleared.
+    private func queued(eventID: String?) -> [QueuedPicture] {
         let names = (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
         var pictures: [QueuedPicture] = []
         for name in names {
@@ -112,7 +122,7 @@ public actor UploadQueue {
     /// event deleted (V2-FR-50, V2-FR-53, V2-FR-55).
     @discardableResult
     public func removeAll(eventID: String, throughExposure: Int = .max) throws -> [QueuedPicture] {
-        let removed = pending(eventID: eventID).filter { $0.exposureNumber <= throughExposure }
+        let removed = queued(eventID: eventID).filter { $0.exposureNumber <= throughExposure }
         for picture in removed { try removeFolder(picture.id) }
         return removed
     }
@@ -123,18 +133,19 @@ public actor UploadQueue {
 
     /// One pass: sends every picture queued as it begins, or one event's, in capture order. A stored or refused picture
     /// leaves the queue; a failure leaves it for the next pass, and the pass goes on with the rest unless the server could
-    /// not be reached, when it stops.
+    /// not be reached, when it stops. `each` is told of every result as it comes, once however many copies of the picture
+    /// went.
     ///
-    /// Pictures queued later are for the next pass: the originals of this one's stay until it ends, and Development would
-    /// develop them again.
+    /// Pictures queued later are for the next pass.
     ///
     /// Passes may run side by side, since leaving the app begins one beside the one that runs. They share the queue: each
     /// goes round what another has on its way, and ends only once that has arrived or failed too.
-    public func run(using sender: some QueuedPictureSending, eventID: String? = nil) async -> [UploadResult] {
+    public func run(using sender: some QueuedPictureSending, eventID: String? = nil,
+                    each: @Sendable (UploadResult) async -> Void = { _ in }) async -> [UploadResult] {
         var results: [UploadResult] = []
         var left = pending(eventID: eventID)
         while !Task.isCancelled {
-            left.removeAll { !contains(eventID: $0.eventID, exposureNumber: $0.exposureNumber) }
+            left.removeAll { answered.contains($0.id) || !contains(eventID: $0.eventID, exposureNumber: $0.exposureNumber) }
             guard !left.isEmpty else { break }
             guard let index = next(of: left) else {
                 try? await Task.sleep(for: .milliseconds(100))
@@ -149,14 +160,19 @@ public actor UploadQueue {
                                                     view: fileManager.fileExists(atPath: viewFile.path) ? viewFile : nil)
                 // Of two copies, the first to arrive is the one that counts.
                 guard onTheirWay.removeValue(forKey: picture.id) != nil else { continue }
-                try? removeFolder(picture.id)
+                answered.insert(picture.id)
+                let result: UploadResult
                 switch outcome {
                 case .stored:
                     lastTook = now() - begun
-                    results.append(.stored(picture))
+                    result = .stored(picture)
                 case .refused(let code):
-                    results.append(.refused(picture, code))
+                    result = .refused(picture, code)
                 }
+                await each(result)
+                try? removeFolder(picture.id)
+                answered.remove(picture.id)
+                results.append(result)
             } catch let error as PictureUploader.UploadError where error == .server(.unreachable) {
                 copyFailed(picture.id)
                 break
