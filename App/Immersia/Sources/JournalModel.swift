@@ -70,11 +70,16 @@ final class JournalModel {
     var alert: JournalAlert?
     /// The Films something is at work on: a Development, a sound change, an export, a save's recovery, or their Movie's
     /// rebuild after a discard.
-    var busyFilms: Set<UUID> { workingFilms.union(movieRebuilds.keys) }
+    var busyFilms: Set<UUID> { workingFilms.union(exportingFilms).union(movieRebuilds.keys) }
     private var workingFilms: Set<UUID> = []
+    /// The Films being saved to Photos. Nothing can stop that, so a discard has to wait for it.
+    private var exportingFilms: Set<UUID> = []
     /// The Movies a discarded clip took, each with the discard whose rebuild brings it back, from that discard on. The next
     /// discard or Delete Film takes the mark over or away, and the rebuild it stops then clears and reports nothing.
     private(set) var movieRebuilds: [UUID: UUID] = [:]
+    /// The rebuilds among them that stopped as Immersia left the screen, to go on with once it is back.
+    @ObservationIgnored private var stoppedRebuilds: [UUID: UUID] = [:]
+    @ObservationIgnored private var isAway = false
     var hiddenFilms: Set<UUID> = []
     var mediaRevision = UUID()
     private(set) var pendingFilms: Set<UUID> = []
@@ -272,6 +277,8 @@ final class JournalModel {
         switch phase {
         case .active:
             processor.appReturnedToTheScreen()
+            isAway = false
+            goOnWithStoppedRebuilds()
             Task { await processor.finishRemovingOriginals() }
             refresh()
             #if DEBUG
@@ -279,6 +286,7 @@ final class JournalModel {
             #endif
         case .background:
             processor.appLeftTheScreen()
+            isAway = true
             capture.suspend()
             Task { await processor.suspendProcessing() }
             #if DEBUG
@@ -366,7 +374,10 @@ final class JournalModel {
         guard !hiddenFilms.contains(id) else { throw JournalError.operationInProgress }
         hiddenFilms.insert(id)
         let removal = UUID()
-        movieRebuilds[id] = sequence != nil && film(id)?.canPlaybackDevelopedMovie == true ? removal : nil
+        // The mark keeps the Film's screen as it is. A discard that has to wait for Photos gets it only once the clip is
+        // gone, so until then the screen says Removing private media, not the clip as if nothing had been asked.
+        let stays = sequence != nil && film(id)?.canPlaybackDevelopedMovie == true && !exportingFilms.contains(id)
+        movieRebuilds[id] = stays ? removal : nil
         mediaRevision = UUID()
         // Clear every app-owned visible image/player before acknowledging removal.
         defer { refresh(); hiddenFilms.remove(id); mediaRevision = UUID() }
@@ -375,7 +386,7 @@ final class JournalModel {
             // Another capture's unfinished save stays staged for its retry.
             do {
                 let rebuild = try await screenAwake.during { try await processor.discard(filmID: id, sequence: sequence) }
-                if let rebuild { finish(rebuild, of: id, after: removal) } else { movieRebuilds[id] = nil }
+                if let rebuild { follow(id, after: removal) { try await rebuild.value } } else { movieRebuilds[id] = nil }
             } catch {
                 movieRebuilds[id] = nil
                 throw discardLeftAMovieToRebuild(id, sequence: sequence) ? developmentFailure(error, filmID: id) : error
@@ -391,16 +402,33 @@ final class JournalModel {
     }
 
     /// Follows the rebuild of a Film's Movie behind its screen, once the discard that took the Movie has answered. A
-    /// failure shows in the Journal alert, as a Rebuild Movie's does.
-    private func finish(_ rebuild: Task<Void, Error>, of id: UUID, after removal: UUID) {
+    /// failure shows in the Journal alert, as a Rebuild Movie's does. A stop for leaving the screen says nothing, since the
+    /// person asked for a discard and started no Development: the rebuild goes on once they are back.
+    private func follow(_ id: UUID, after removal: UUID, _ rebuild: @escaping () async throws -> Void) {
+        movieRebuilds[id] = removal
         Task {
             var failure: Error?
-            do { try await developing(id) { try await rebuild.value } } catch { failure = error }
+            do { try await developing(id, rebuild) } catch { failure = error }
             guard movieRebuilds[id] == removal else { return }
+            if (failure as? DevelopmentFailure)?.underlying is DevelopmentSuspended {
+                stoppedRebuilds[id] = removal
+                return goOnWithStoppedRebuilds()
+            }
             movieRebuilds[id] = nil
             refresh()
             mediaRevision = UUID()
             if let failure { report(failure) }
+        }
+    }
+
+    /// Makes the Movies whose rebuilds leaving the screen stopped, unless Immersia is still away: at its return, and as a
+    /// rebuild ends that was stopped before a return and heard of it after.
+    private func goOnWithStoppedRebuilds() {
+        guard !isAway else { return }
+        let stopped = stoppedRebuilds
+        stoppedRebuilds = [:]
+        for (id, removal) in stopped where movieRebuilds[id] == removal {
+            follow(id, after: removal) { [processor] in try await processor.develop(filmID: id) }
         }
     }
 
@@ -411,21 +439,23 @@ final class JournalModel {
         return film.canPlaybackDevelopedMovie && film.captures.contains { $0.sequenceNumber == sequence && $0.isDiscarded }
     }
 
-    func export(_ id: UUID, originals: Bool) async throws {
+    func export<Authorizer: PhotoLibraryAuthorizing, Writer: PhotoLibraryWriting>(
+        _ id: UUID, originals: Bool,
+        to photos: PhotoExportCoordinator<Authorizer, Writer> = PhotoExportCoordinator(
+            authorizer: PhotoKitAuthorizer(), writer: PhotoKitWriter(), promptPolicy: .requestAtCaptureStart)
+    ) async throws {
         guard let film = film(id), !busyFilms.contains(id), !hiddenFilms.contains(id) else {
             throw JournalError.operationInProgress
         }
-        workingFilms.insert(id)
-        defer { workingFilms.remove(id) }
+        exportingFilms.insert(id)
+        defer { exportingFilms.remove(id) }
         let sequences = try film.captures.filter {
             guard $0.revealState == .revealed else { return false }
             if !originals { return true }
             return try repository.originalDisposition(filmID: id, sequenceNumber: $0.sequenceNumber) == .exportRequested
         }.map(\.sequenceNumber)
         guard !sequences.isEmpty else { throw PersistenceError.captureNotFound }
-        let coordinator = PhotoExportCoordinator(authorizer: PhotoKitAuthorizer(), writer: PhotoKitWriter(),
-                                                promptPolicy: .requestAtCaptureStart)
-        try await processor.export(filmID: id, sequences: sequences, originals: originals, coordinator: coordinator)
+        try await processor.export(filmID: id, sequences: sequences, originals: originals, coordinator: photos)
         // The Journal alert cannot appear over the camera, and would otherwise wait until the camera closes.
         guard !capture.presented else { return }
         alert = JournalAlert(title: "Saved to Photos", message: originals ? "The selected originals were saved." : "The revealed developed result was saved.")
