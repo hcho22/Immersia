@@ -1,6 +1,6 @@
 # Film Camera Experience — V1 Architecture Decision Records
 
-**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
+**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0038 and its reconciliation note added December 26, 2026; ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
 **Status:** Existing recorded decisions, collected for local download.  
 **Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.1](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
 
@@ -51,6 +51,9 @@ It records two decisions the captain made on 2026-12-21, after he found the sky 
 
 ADR 0037 was added on 2026-12-21 and supersedes parts of ADRs 0017 and 0020, whose text stays as written; its reconciliation note says which.
 
+ADR 0038 was added on 2026-12-26.
+It records the captain's decision that the app may prepare a Film's saved captures before Develop Film, with nothing shown before the tap.
+
 PRD version 1.1 (2026-09-30) defers all Group functionality to v2, so v1 ships personal Films only. The original records below are unchanged; the applicability notes in the index and in the reconciliation section say which ADRs now apply only to v2 Groups and which apply partly to v1 personal Films. PRD version 1.2 (2026-09-30) also removes Accounts from v1 (ADR 0012), which adds v2-only notes for ADR 0003 and ADR 0011 and updates the personal-Film notes for ADR 0009.
 
 The PRD supplies the later detailed rules and explicitly labels open engineering choices. The short ADRs do not independently specify all edge cases. Reconciliation notes here are collection commentary, not edits to the original records.
@@ -94,6 +97,7 @@ The PRD supplies the later detailed rules and explicitly labels open engineering
 - [ADR 0035 - The product is named Immersia, and every identifier takes the name before launch](adr/0035-the-product-is-named-immersia-and-every-identifier-takes-the-name-before-launch.md) - applies to v1 and v2; added on 2026-12-01
 - [ADR 0036 - The Disposable exposes for bright light, and prints brighter](adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md) - applies to v1; added on 2026-12-22
 - [ADR 0037 - The Capture Zoom slides between the iPhone's lenses, on a dial and by a pinch, and while a clip records](adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md) - applies to v1; added on 2026-12-21
+- [ADR 0038 - Captures are prepared before Develop Film, and Development still begins and reveals only at the tap](adr/0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md) - applies to v1; added on 2026-12-26
 
 ## Reconciliation with later requirements
 
@@ -175,6 +179,7 @@ Who answers the support address, and how fast, stays open in the v2 PRD.
 | 0035 | Applies to v1 and v2: the product is named Immersia and every live identifier takes the name; earlier records keep the old name. Added on 2026-12-01. |
 | 0036 | Applies to v1: the Disposable takes the phone's automatic exposure at EV 12 or brighter and holds its fixed exposure only in dimmer scenes, on every open Film; its look prints brighter for Films loaded with treatment version 6. Added on 2026-12-22. |
 | 0037 | Applies to v1 personal Films and to a Group Film's Rolls on the 6×6, the Super 8 and the 16mm: a Zoom Dial and a pinch reach every zoom between and past the Zoom Steps, while a clip records too. Supersedes the steps-only, no-pinch and between-clips rules of ADRs 0017 and 0020. Added on 2026-12-21. |
+| 0038 | Applies to v1 personal Roll Films and Movie Films: saved captures are prepared before Develop Film, unseen, and Development begins and reveals only at the tap. The Instant and Group Films keep their own ways. Added on 2026-12-26. |
 
 The per-ADR notes below reconcile later PRD scope and requirements; the original ADR text remains unchanged.
 
@@ -1467,3 +1472,60 @@ Interpret the ADR with PRD version 2.1, whose FR-04 it amends in place ("Decisio
 It supersedes the sentences of ADRs 0017 and 0020 it quotes; both stay as written, and so does ADR 0024's control strip, whose size and place the open dial keeps.
 Its "at most 15x" binds movie clips; a photo reaches five times the phone's longest step, or what the camera reports where that is less.
 "Holding one focus position is a matter for one lens" is how the iPhone behaves on iOS 26; iOS 27's own documentation says a combined camera may hold a lens position too, which the app does not use.
+
+---
+
+### ADR 0038
+
+Standalone source: [0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md](adr/0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md)
+
+# Captures are prepared before Develop Film, and Development still begins and reveals only at the tap
+
+On 2026-12-26 the captain was asked whether the app may do Development's work before a person taps Develop Film, so that the tap has almost nothing left to wait for.
+The person would still see nothing before the tap, and the cost is that the iPhone works, and uses battery, while they shoot.
+The captain chose yes.
+
+**Preparing.**
+A saved capture of a Roll Film or a Movie Film may be **prepared**: rendered ahead by Development's own code, with the treatment Development will assign, and kept sealed on the iPhone.
+Development still begins, and reveals, only at Develop Film.
+It then takes each prepared capture instead of rendering it again, and renders the rest as it always has.
+
+**What a person can tell.**
+Nothing.
+Until the tap no screen, screen reader, notification, thumbnail or Journal entry shows a prepared capture or says that work goes on, and only Development reads one.
+The Film stays as it was saved: its captures sealed, its Development not begun, no treatment recorded.
+
+**When.**
+One capture at a time, in the order they were saved, for the Film whose Film screen was opened last.
+It runs at a lower priority than the screen and the camera, and it gives way to the camera, a Group Film's too: no capture starts being prepared while one opens, records, or takes or saves a capture, and a clip being prepared then stops, to start again later.
+A photo already begun is finished, since its rendering cannot be stopped, but one that was being rendered as Immersia left the screen is not kept.
+Nothing is prepared while Immersia is not on the screen, while the iPhone is hot, in Low Power Mode, or with less free space than half a gigabyte over the low-storage warning's line.
+Once a reading of free space falls under that line, everything prepared is removed, for every Film, so that a new capture has the space.
+What is not prepared, Development develops at the tap.
+
+**What Development takes.**
+A prepared file says which original it came from, by that original's SHA-256, which seed and treatment version it was rendered with, and which build of the renderer and version of iOS rendered it.
+It was decoded whole when it was made, and its own SHA-256 was recorded then.
+Development takes it only where all of that matches at the tap; otherwise it leaves the file and develops the capture, and says nothing of it.
+
+**What stands.**
+Prepared files are private and disposable: outside the Film store's records, out of backups, removed with the Film, once Development has them, when their Film is developed, and when the iPhone runs low on space.
+The seed of a capture has always followed from its Film and its number alone, so the treatment prepared is the one Development assigns.
+The looks, the finished prints and Movies, the choice about originals and the exports do not change.
+An Instant Film keeps developing each Exposure as it is saved, and a Group Film's Rolls keep developing as the event has them.
+Joining the clips into the Movie still waits for the tap.
+
+The alternatives considered were keeping all of the work at the tap, and developing for real at each save, which would have begun Development before the person chose it.
+The accepted costs are the processor time and battery of rendering a capture while a person shoots, the storage of the developed files taken from soon after each save instead of from the tap, and work done for nothing on a capture whose Film is deleted before it is developed.
+
+Decided by the captain on 2026-12-26.
+
+---
+
+### Reconciliation note for ADR 0038
+
+Interpret the ADR with PRD version 2.1, whose explicit Development it keeps: Develop Film is still the only way a Roll Film or a Movie Film develops, and the only moment it reveals.
+It changes how two sentences of the domain vocabulary read (`sources/CONTEXT.md`, its note of 2026-12-26): a Film's captures may be prepared before the Film is complete, though it may be developed only once it is.
+It qualifies default D5 of the architecture document, whose seed is still assigned and stored when Development starts; preparing works out the same seed beforehand and stores nothing.
+ADR 0001's Reveal Rules stand, and so does ADR 0030, whose Group Film pictures develop on the phone that took them and are not prepared.
+No earlier ADR is superseded.

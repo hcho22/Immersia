@@ -25,6 +25,21 @@ that a stop, an exit or a failure cut off leaves the originals stored, and
 screen, finishes it. `suspendProcessing` stops that too. A Film whose removal
 failed there is left alone until the next launch.
 
+## Preparing Captures
+
+`prepareNextCapture` develops one saved capture of a Roll Film or a Movie Film before Develop Film is tapped (ADR 0038), through `CaptureDevelopment` and with `DevelopmentRun.plannedAssignment`, so what it makes is what Development would.
+The app calls it once per capture, in the order they were saved (`App/Immersia/Sources/DevelopmentPreparation.swift`), and it returns false when none is left or other work on Films runs.
+The developed file is decoded whole and kept in the Film's folder of unfinished work under a name that holds the capture's number, its origin and its SHA-256 (`PreparedCaptures` in FilmPersistence).
+The origin is one hash of the original's SHA-256, the seed, the treatment version and the renderer, which is this build of the app on this version of iOS.
+No table of the store knows of these files, and only Development reads them.
+
+Development takes a prepared capture where the origin it works out itself is the same and the file still has its SHA-256, and the decode made when it was prepared is then that capture's proof.
+In every other case it develops the capture.
+A tap while a capture is being prepared waits for that one capture and does not develop it twice.
+`suspendProcessing` and `deleteFilm` stop it; a photo's rendering cannot be stopped, but one that was being rendered as the app left the screen is not kept.
+Development removes each file it took and at its end the folder, `removePreparedCaptures` gives back the space of every Film's while the iPhone is low on it, and `FilmRepository.recover` clears the files of a Film that is gone or developed.
+It works at the priority of its caller, so call it from a task of low priority.
+
 ## Development Observation
 
 The optional `developmentObserver` initializer argument is absent by default.

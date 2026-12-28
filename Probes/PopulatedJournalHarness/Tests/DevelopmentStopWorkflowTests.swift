@@ -6,10 +6,11 @@ import XCTest
 /// storage, the Film still reads Developing, and Resume Development finishes the Movie with its recorded sound. The
 /// simulator keeps the video encoder that iOS takes from an app in the background, so this shows the stop and what the
 /// person sees of it, and `DevelopmentStopTests` the stop's failure as iOS makes it (Evidence/NativeApp/development-stop-079.md).
+/// The iPhone is in Low Power Mode, so the clip is not prepared before Develop Film (ADR 0038) and develops at the tap.
 @MainActor final class DevelopmentStopWorkflowTests: HarnessTestCase {
     func testLockingTheIPhoneDuringDevelopmentSaysSoAndResumeDevelopmentFinishes() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--hide-inspection-bar", "--movie", "--open-film", "--recorded-sound"]
+        app.launchArguments = ["--hide-inspection-bar", "--movie", "--open-film", "--recorded-sound", "--saving-power"]
         app.launch()
         XCTAssertTrue(app.buttons["start-film"].waitForExistence(timeout: 60))
         XCTAssertFalse(app.staticTexts["fixture-failed"].exists)

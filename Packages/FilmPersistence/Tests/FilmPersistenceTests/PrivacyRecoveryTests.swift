@@ -24,6 +24,33 @@ final class PrivacyRecoveryTests: XCTestCase {
         XCTAssertEqual(try repository.film(id: film.id).discardedPlaceholderSequenceNumbers, [1])
     }
 
+    /// ADR 0038: a launch keeps what was prepared for a Film still to develop, and clears what a stop left half made and
+    /// everything prepared for a Film that is developed or gone.
+    func testRecoveryKeepsPreparedCapturesOnlyForAFilmStillToDevelop() async throws {
+        let root = makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = try FilmRepository(rootURL: root)
+        let camera = CameraCatalog.disposable1990s
+        let unfinished = try repository.createFilm(camera: camera, title: "Unfinished")
+        let developed = try repository.createFilm(camera: camera, title: "Developed")
+        for film in [unfinished, developed] { try repository.savePhotoCapture(filmID: film.id, sourceData: Data("source".utf8)) }
+        try repository.completeEarly(filmID: developed.id)
+        try await developTestFilm(repository, filmID: developed.id)
+        for filmID in [unfinished.id, developed.id, UUID()] {
+            let made = root.appendingPathComponent("Work/\(filmID)/\(UUID())/developed.jpg")
+            try FileManager.default.createDirectory(at: made.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try testPhotoData().write(to: made)
+            try await PreparedCaptures(rootURL: root, filmID: filmID).keep(made, sequenceNumber: 1, origin: "origin", camera: camera)
+            try Data("half made".utf8).write(to: made)
+        }
+
+        try FilmRepository(rootURL: root).recover()
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Work").path), ["\(unfinished.id)"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Work/\(unfinished.id)").path), ["Prepared"])
+        let kept = try XCTUnwrap(PreparedCaptures(rootURL: root, filmID: unfinished.id).take(sequenceNumber: 1, origin: "origin"))
+        XCTAssertEqual(kept.data, try testPhotoData())
+    }
+
     func testConcurrentCaptureAndRenderCannotOverwriteDiscardedStateAcrossConnections() async throws {
         let root = makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }

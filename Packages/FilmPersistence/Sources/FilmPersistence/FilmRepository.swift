@@ -606,7 +606,7 @@ public final class FilmRepository {
             let steps: [() throws -> Void] = [
                 { try self.finishPendingDeletions() },
                 { try self.removeChildren(of: self.tempURL) },
-                { try self.removeChildren(of: work) },
+                { try self.removeUnfinishedWork(in: work) },
                 { try self.removeUnreferencedMedia(in: self.mediaRootURL, referenced: Set(try self.database.assets().map(\.relativePath))) }
             ]
             for step in steps {
@@ -690,6 +690,17 @@ public final class FilmRepository {
         }
         if failureInjection == .afterDurableMoveBeforeDebit {
             throw PersistenceError.simulatedFailure(.afterDurableMoveBeforeDebit)
+        }
+    }
+
+    /// Removes all unfinished work but the captures prepared for a Film that has still to develop (`PreparedCaptures`).
+    private func removeUnfinishedWork(in directory: URL) throws {
+        try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: directory)) { work in
+            guard let filmID = UUID(uuidString: work.lastPathComponent), let film = try? film(id: filmID),
+                  film.developmentState != .developed else { return try fileManager.removeItem(at: work) }
+            try attemptEach(fileManager.contentsOfDirectoryIfPresent(at: work)) {
+                if $0.lastPathComponent != PreparedCaptures.folder { try fileManager.removeItem(at: $0) }
+            }
         }
     }
 

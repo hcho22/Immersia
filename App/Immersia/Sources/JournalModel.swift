@@ -60,6 +60,8 @@ final class JournalModel {
     /// Whether this iPhone is low on free space, for the warning before a step that needs space.
     let storage: LowStorageCheck
     let screenAwake: DevelopmentScreenAwake
+    /// Prepares the captures of the Film opened last before its Develop Film.
+    let preparation: DevelopmentPreparation
     var films: [Film] = []
     /// Whether the Films have been read since launch, which an empty `films` alone does not say.
     private(set) var filmsAreKnown = false
@@ -82,9 +84,10 @@ final class JournalModel {
          cameraAuthorizer: any CapturePermissionAuthorizing = AVFoundationCaptureAuthorizer(),
          subscriptions: SubscriptionConfiguration? = SubscriptionController.bundleConfiguration(),
          freeSpace: (any FreeSpaceReading)? = nil, screenAwake: DevelopmentScreenAwake? = nil,
-         developmentObserver: DevelopmentObserver? = nil) throws {
+         preparation: DevelopmentPreparation? = nil, developmentObserver: DevelopmentObserver? = nil) throws {
         self.cameraAuthorizer = cameraAuthorizer
         self.screenAwake = screenAwake ?? DevelopmentScreenAwake()
+        self.preparation = preparation ?? DevelopmentPreparation()
         #if DEBUG
         developedPreviews = DevelopedPreviews(root: root, defaults: nil)
         #endif
@@ -109,10 +112,12 @@ final class JournalModel {
         trial = try TrialCoordinator(root: root, store: trialStore)
         try repository.recover()
         reloadFilms()
+        self.preparation.start(for: self)
     }
 
     func refresh() {
         reloadFilms()
+        preparation.update()
         Task { await storage.refresh() }
         Task {
             await billing.refresh()

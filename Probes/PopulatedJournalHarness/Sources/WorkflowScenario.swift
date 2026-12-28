@@ -54,12 +54,16 @@ private struct FixtureTrialStore: DeviceTrialStoring {
         let evidence = directory.appendingPathComponent("Evidence")
         try FileManager.default.createDirectory(at: evidence, withIntermediateDirectories: true)
         inspectionCount = try FileManager.default.contentsOfDirectory(atPath: evidence.path).filter { $0.hasSuffix(".json") }.count
+        // `--saving-power` runs the app as on an iPhone in Low Power Mode, which prepares no capture before Develop Film.
+        let preparation = ProcessInfo.processInfo.arguments.contains("--saving-power")
+            ? DevelopmentPreparation(isStrained: { true }) : nil
         #if DEBUG
         // `-ImmersiaDebugFreeSpace <bytes>` sets the free-space reading, as in the app's own Debug build.
         model = try JournalModel(root: directory.appendingPathComponent("App"), trialStore: FixtureTrialStore(),
-                                 freeSpace: DebugFreeSpace(defaults: .standard))
+                                 freeSpace: DebugFreeSpace(defaults: .standard), preparation: preparation)
         #else
-        model = try JournalModel(root: directory.appendingPathComponent("App"), trialStore: FixtureTrialStore())
+        model = try JournalModel(root: directory.appendingPathComponent("App"), trialStore: FixtureTrialStore(),
+                                 preparation: preparation)
         #endif
         guard !model.billing.configured else { throw WorkflowError.configuredBilling }
     }
