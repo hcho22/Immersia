@@ -28,3 +28,9 @@ export function deviceFor(userAgent: string | null): Device {
 export function isIPhone(device: Device): boolean {
   return device === "iphone" || device === "iphoneUnknown" || device === "iphoneTooOld";
 }
+
+// Safari and every browser on an iPhone, all built on Apple's WebKit. Chrome and those built on it, which also name
+// AppleWebKit, are not.
+export function isWebKit(userAgent: string | null): boolean {
+  return /\((?:iPhone|iPad|iPod|Macintosh)\b.*AppleWebKit\/(?!.*Chrom)/.test(userAgent ?? "");
+}

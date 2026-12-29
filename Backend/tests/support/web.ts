@@ -47,9 +47,15 @@ export async function askDeployment(t: Backend, path: "/web/page" | "/web/pictur
 }
 
 export function joinPageWorker(t: Backend, overrides: Partial<Env> = {}) {
-  const worker = createWorker((input, init) =>
-    input.startsWith(CONVEX_SITE) ? t.fetch(input.slice(CONVEX_SITE.length), init) : fetch(input, init),
-  );
+  const asked = { convex: 0, storage: 0 };
+  const worker = createWorker((input, init) => {
+    if (input.startsWith(CONVEX_SITE)) {
+      asked.convex += 1;
+      return t.fetch(input.slice(CONVEX_SITE.length), init);
+    }
+    asked.storage += 1;
+    return fetch(input, init);
+  });
   const env: Env = {
     CONVEX_SITE_URL: CONVEX_SITE,
     WEB_GATEWAY_SECRET: process.env.WEB_GATEWAY_SECRET,
@@ -62,6 +68,8 @@ export function joinPageWorker(t: Backend, overrides: Partial<Env> = {}) {
   };
   return {
     env,
+    // How often the Worker has asked the deployment and read from storage so far.
+    asked,
     get: (path: string, userAgent: string = AGENTS.mac, headers: Record<string, string> = {}) =>
       worker.fetch(new Request(`${JOIN_HOST}${path}`, { headers: { "user-agent": userAgent, ...headers } }), env),
     request: (path: string, init: RequestInit) => worker.fetch(new Request(`${JOIN_HOST}${path}`, init), env),

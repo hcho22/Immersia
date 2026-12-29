@@ -445,6 +445,53 @@ describe("the view-only web album (V2-FR-47)", () => {
     expect((await page.get(`/j/${joinCode}/album.zip`)).status).toBe(404);
   });
 
+  // Evidence/NativeApp/web-album-kept-pictures-150.md: a return to the album downloaded every picture again.
+  test("a picture the browser kept is not sent again, and is shown again only once the server grants it", async () => {
+    const { host, eventId, page, joinCode, ids, first } = await revealedAlbum();
+    const view = `/j/${joinCode}/p/${ids[0]}/view`;
+    const inPage = (headers: Record<string, string> = {}) => page.get(view, AGENTS.android, { "sec-fetch-dest": "image", ...headers });
+    const cost = async (request: () => Promise<Response>) => {
+      const before = { ...page.asked };
+      const response = await request();
+      const bytes = (await response.arrayBuffer()).byteLength;
+      return { status: response.status, bytes, convex: page.asked.convex - before.convex, storage: page.asked.storage - before.storage };
+    };
+
+    const whole = await inPage();
+    expect(new Uint8Array(await whole.arrayBuffer())).toEqual(first.view.bytes);
+    const tag = whole.headers.get("etag") ?? "";
+    const sentWhole = { status: 200, bytes: first.view.bytes.length, convex: 1, storage: 1 };
+    const notSent = { status: 304, bytes: 0, convex: 1, storage: 0 };
+    const refused = { status: 404, convex: 1, storage: 0 };
+    expect(await cost(() => inPage({ "if-none-match": tag }))).toEqual(notSent);
+    expect(whole.headers.get("cache-control")).toBe("private, no-cache");
+    // Chrome and Firefox ask only for this on a page reached by going back; WebKit asks anyway, and keeps nothing with it.
+    const vary = async (agent: string) => (await page.get(view, agent, { "sec-fetch-dest": "image", "if-none-match": tag })).headers.get("vary");
+    const edge = `${AGENTS.mac.replace(/Version.*/, "")}Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0`;
+    for (const agent of [AGENTS.android, AGENTS.firefox, edge, ""]) expect(await vary(agent), agent).toBe("*");
+    for (const agent of [AGENTS.mac, AGENTS.iphone26, AGENTS.iphoneInApp]) expect(await vary(agent), agent).toBe("sec-fetch-dest");
+    expect(whole.headers.get("vary")).toBe("*");
+    expect(await cost(() => inPage({ "if-none-match": `W/${tag}` }))).toEqual(notSent);
+    expect(await cost(() => inPage({ "if-none-match": `"${ids[2]}"` }))).toEqual(sentWhole);
+
+    // Opened by its own address, and as the full file, a picture is never kept: the browser's Back would show it unasked.
+    for (const [path, destination] of [[view, "document"], [`/j/${joinCode}/p/${ids[0]}/full`, "image"]] as const) {
+      const response = await page.get(path, AGENTS.android, { "sec-fetch-dest": destination, "if-none-match": tag });
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(response.headers.get("etag")).toBeNull();
+      expect(response.headers.get("vary")).toBe("sec-fetch-dest");
+      await response.arrayBuffer();
+    }
+
+    await host.mutation(api.hosting.setWebAlbum, { eventId, on: false });
+    expect(await cost(() => inPage({ "if-none-match": tag }))).toMatchObject(refused);
+    await host.mutation(api.hosting.setWebAlbum, { eventId, on: true });
+    expect(await cost(() => inPage({ "if-none-match": tag }))).toEqual(notSent);
+    await host.mutation(api.hosting.removePictureAsHost, { eventId, pictureId: ids[0] as Id<"pictures"> });
+    expect(await cost(() => inPage({ "if-none-match": tag }))).toMatchObject(refused);
+  });
+
   test("switched off while someone is viewing, their next picture load fails and the page says the pictures are no longer shared", async () => {
     const { host, eventId, page, joinCode, ids } = await revealedAlbum();
     expect((await page.get(`/j/${joinCode}/p/${ids[0]}/view`)).status).toBe(200);
