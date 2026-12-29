@@ -2,13 +2,14 @@
 // Worker of Backend/worker, asking the in-memory Convex backend what it may show and reading pictures from the R2
 // stand-in. Every row of V2-FR-18's table that a browser can meet has its words here, every route for everyone who can
 // join, and the album only while the Host shares it.
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { crc32 } from "../convex/lib/crc32";
 import { DAY_MS } from "../convex/lib/config";
 import { deviceFor } from "../worker/src/device";
 import { messagePage } from "../worker/src/pages";
+import { zipStream } from "../worker/src/zip";
 import { newBackend, newHost, type Backend } from "./support/convex";
 import { joinAsGuest, loadFilm, storePicture } from "./support/events";
 import { Tab } from "./support/tab";
@@ -391,6 +392,19 @@ describe("the view-only web album (V2-FR-47)", () => {
     expect(entries[1]!.bytes).toEqual(third.file.bytes);
     expect(entries.map((entry) => entry.crc32)).toEqual([crc32(first.file.bytes), crc32(third.file.bytes)]);
     expect(new TextDecoder("latin1").decode(bytes)).not.toMatch(/Sam|Jones/);
+  });
+
+  // Cloudflare's free plan allows a request 10 ms of processor time, and reading a part of 20 pictures piece by piece in
+  // the script takes hundreds (Evidence/NativeApp/web-album-download-146.md).
+  test("the script reads none of a picture's bytes on their way into the download", async () => {
+    const picture = crypto.getRandomValues(new Uint8Array(64 * 1024));
+    const stored = new Blob([picture]).stream();
+    const reads = vi.spyOn(stored, "getReader");
+    const archive = await new Response(
+      zipStream([{ name: "001.jpg", size: picture.length, crc32: crc32(picture), modified: new Date(), body: async () => stored }]),
+    ).arrayBuffer();
+    expect(unzip(new Uint8Array(archive))[0]!.bytes).toEqual(picture);
+    expect(reads).toHaveBeenCalledTimes(0);
   });
 
   test("a large album downloads in parts, each a whole ZIP", async () => {

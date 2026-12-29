@@ -10,6 +10,7 @@ import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
+import { AwsClient } from "aws4fetch";
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest";
 import { AGENTS, unzip, words } from "../tests/support/web";
 import { type JoinPage, startJoinPage } from "./support/join-page";
@@ -181,9 +182,33 @@ describe("the join page and the web album in Cloudflare's runtime, on Convex's l
     expect(details).toContain("Camera Instant");
     const zip = await get(`/j/${joinCode}/album.zip`);
     expect(zip.status).toBe(200);
-    const entries = unzip(new Uint8Array(await zip.arrayBuffer()));
+    const archive = new Uint8Array(await zip.arrayBuffer());
+    // The size a browser shows its progress against. Only Cloudflare's runtime shows this: it drops the header from a body
+    // whose length it does not know, where Node keeps it.
+    expect(zip.headers.get("content-length")).toBe(String(archive.length));
+    const entries = unzip(archive);
     expect(entries.map((entry) => entry.name)).toEqual(["001.jpg", "002.jpg", "003.jpg"]);
     for (const [index, entry] of entries.entries()) expect(Buffer.from(entry.bytes).equals(sent[index]!.bytes)).toBe(true);
+  }, 120_000);
+
+  // Cloudflare's runtime ends a body of unknown length that breaks off as if it had finished
+  // (Evidence/NativeApp/web-album-download-146.md), and Node's does not, so only this run can tell.
+  test("a download whose last picture is damaged or gone in storage fails in the browser, and the damaged one is not saved alone", async () => {
+    const { endpoint, accessKeyId, secretAccessKey, region } = inject("storage");
+    const album = await maya().action("reads:album", { eventId });
+    const address = (album.value as { entries: Array<{ url: string }> }).entries[2]!.url;
+    const object = `${endpoint}${new URL(address).pathname}`;
+    const store = new AwsClient({ accessKeyId, secretAccessKey, service: "s3", region });
+    const download = async () => {
+      const response = await get(`/j/${joinCode}/album.zip`);
+      expect(response.status).toBe(200);
+      return response.arrayBuffer();
+    };
+    expect((await store.fetch(object, { method: "PUT", body: new Uint8Array(sent[2]!.bytes.subarray(0, 48 * 1024)) })).status).toBe(200);
+    await expect(download()).rejects.toThrow("terminated");
+    expect((await get(`/j/${joinCode}/p/${ids[2]}/full?download=1`)).status).toBe(404);
+    expect((await store.fetch(object, { method: "DELETE" })).status).toBe(204);
+    await expect(download()).rejects.toThrow("terminated");
   }, 120_000);
 
   test("switched off again, the next picture load fails at once and the page says the pictures are not shared", async () => {
