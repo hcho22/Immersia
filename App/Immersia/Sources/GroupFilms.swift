@@ -898,8 +898,8 @@ final class GroupFilms {
 
     // MARK: Development and the upload queue
 
-    /// Develops every saved picture not yet queued, one at a time, while the app is on the screen (V2-FR-33): a Disposable
-    /// or 6×6 picture unseen, an Instant print from the one developed at the camera.
+    /// Develops every saved picture not yet queued, or whose queued copy has changed, one at a time, while the app is on the
+    /// screen (V2-FR-33): a Disposable or 6×6 picture unseen, an Instant print from the one developed at the camera.
     func startDevelopment() {
         // Not while the camera is open: developing heats an older iPhone and slows its camera (RK-V2-12).
         guard developing == nil, active, !rolls.capture.presented else { return }
@@ -1135,16 +1135,12 @@ private struct QueueSender: QueuedPictureSending {
         let token = try await owner.sendingCaller(picture.eventID)
         let uploader = await owner.pictureUploader
         do {
-            return try await uploader.send(PictureToSend(eventID: picture.eventID, exposureNumber: picture.exposureNumber,
-                                                         captureTime: picture.captureTime, contentType: picture.contentType,
-                                                         fileURL: file, viewFileURL: view, guestToken: token))
+            return try await uploader.send(PictureToSend(picture, file: file, view: view, guestToken: token))
         } catch .server(.refused(.guestTokenRefused)) where token != nil {
             // The token ran out or the place changed: one fresh token, then the server's word stands.
             if let token { await owner.server.sessions.forget(token, eventID: picture.eventID) }
             let fresh = try await owner.sendingCaller(picture.eventID)
-            return try await uploader.send(PictureToSend(eventID: picture.eventID, exposureNumber: picture.exposureNumber,
-                                                         captureTime: picture.captureTime, contentType: picture.contentType,
-                                                         fileURL: file, viewFileURL: view, guestToken: fresh))
+            return try await uploader.send(PictureToSend(picture, file: file, view: view, guestToken: fresh))
         }
     }
 }
