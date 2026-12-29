@@ -91,15 +91,17 @@ class HarnessTestCase: XCTestCase {
     }
 
     /// A sheet is still rising when its controls first exist, whether the app raised it on its own or a tap of the test's
-    /// did, and iOS ignores a tap sent while it rises. Two looks alike a quarter of a second apart mean it has come to rest.
+    /// did, and iOS ignores a tap sent while it rises. A look like either of the two before it means it has come to rest.
+    /// The one just before is not enough beside a blinking text cursor: its period is a second and a look takes half of one
+    /// on CI, so each look can find the cursor as the last one did not (`Evidence/NativeApp/main-ci-flakes-161.md`).
     func waitUntilStill(_ app: XCUIApplication, timeout: TimeInterval = 15) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
-        var last = app.screenshot().pngRepresentation
+        var lastTwo = [app.screenshot().pngRepresentation]
         while Date() < deadline {
             Thread.sleep(forTimeInterval: 0.25)
             let now = app.screenshot().pngRepresentation
-            if now == last { return true }
-            last = now
+            if lastTwo.contains(now) { return true }
+            lastTwo = [lastTwo[lastTwo.count - 1], now]
         }
         return false
     }
