@@ -278,11 +278,14 @@ export const confirmUpload = action({
     if (picture.storageKey === undefined || picture.size === undefined || picture.sha256 === undefined) {
       return { status: "missing" };
     }
-    const full = await matches(picture.storageKey, picture.size, picture.sha256);
-    const checks = [full];
-    if (picture.viewStorageKey !== undefined && picture.viewSize !== undefined && picture.viewSha256 !== undefined) {
-      checks.push(await matches(picture.viewStorageKey, picture.viewSize, picture.viewSha256));
-    }
+    // The two files are read together, so the action waits for storage once.
+    const [full, ...views] = await Promise.all([
+      matches(picture.storageKey, picture.size, picture.sha256),
+      ...(picture.viewStorageKey !== undefined && picture.viewSize !== undefined && picture.viewSha256 !== undefined
+        ? [matches(picture.viewStorageKey, picture.viewSize, picture.viewSha256)]
+        : []),
+    ]);
+    const checks = [full, ...views];
     if (checks.some((check) => check !== null && !check.whole)) {
       await ctx.runMutation(internal.pictures.rejectObject, { pictureId: picture._id, storageKey: picture.storageKey });
       return { status: "mismatch" };

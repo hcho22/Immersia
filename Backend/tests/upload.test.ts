@@ -1,7 +1,7 @@
 // The upload path of section 9.3 (open check OC-3), against the S3-compatible stand-in for R2: a picture-sized
 // file goes up through a one-time address the server signs, and is stored only after its size and checksum match.
 import { AwsClient } from "aws4fetch";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import { presignUpload, readObject, storageConfig } from "../convex/lib/storage";
 import {
@@ -32,6 +32,17 @@ function uploadArgs(eventId: string, file: Awaited<ReturnType<typeof pictureFile
     size: file.size,
     sha256: file.sha256,
   };
+}
+
+async function requestWithView(host: ReturnType<typeof signedIn>, eventId: string) {
+  const file = await pictureFile(64 * 1024);
+  const view = await pictureFile(8 * 1024);
+  const address = await host.action(api.pictures.requestUpload, {
+    ...uploadArgs(eventId, file),
+    view: { size: view.size, sha256: view.sha256 },
+  });
+  if (address.status !== "upload") throw new Error("expected an address");
+  return { file, view, address };
 }
 
 async function storedState(t: ReturnType<typeof newBackend>, exposureNumber = 1) {
@@ -158,6 +169,65 @@ describe("a picture-sized file reaches R2 through a one-time address", () => {
     const client = new AwsClient({ ...config, service: "s3" });
     await client.fetch(`${config.endpoint}/${config.bucket}/${picture!.storageKey!}`, { method: "PUT", body: "" });
     expect(await host.action(api.pictures.confirmUpload, { eventId, exposureNumber: 1 })).toEqual({ status: "mismatch" });
+  });
+
+  // Evidence/NativeApp/upload-files-checked-together-143.md: one read after the other made every confirmation wait for
+  // storage twice.
+  test("a picture and its viewing copy are read back together", async () => {
+    const { host, eventId } = await setUp();
+    const { file, view, address } = await requestWithView(host, eventId);
+    expect((await put(address, file.bytes)).status).toBe(200);
+    expect((await put(address.view!, view.bytes)).status).toBe(200);
+    // Storage answers no read until the test has seen how many are waiting for it.
+    let waiting = 0;
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const storage = globalThis.fetch;
+    const held = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      if (input instanceof Request && input.method === "GET") {
+        waiting += 1;
+        await answered;
+      }
+      return storage(input, init);
+    });
+    const confirmed = host.action(api.pictures.confirmUpload, { eventId, exposureNumber: 1 });
+    try {
+      await vi.waitFor(() => expect(waiting).toBe(2), { timeout: 5_000 });
+    } finally {
+      answer();
+      await confirmed;
+      held.mockRestore();
+    }
+    expect(await confirmed).toEqual({ status: "stored" });
+  });
+
+  // V2-FR-34: the phone may delete its copy only once the server holds what it sent, both files of it.
+  test("a picture is not stored while its viewing copy is missing", async () => {
+    const { t, host, eventId } = await setUp();
+    const { file, view, address } = await requestWithView(host, eventId);
+    expect((await put(address, file.bytes)).status).toBe(200);
+    expect(await host.action(api.pictures.confirmUpload, { eventId, exposureNumber: 1 })).toEqual({ status: "missing" });
+    expect((await storedState(t))?.state).toBe("uploading");
+    expect((await put(address.view!, view.bytes)).status).toBe(200);
+    expect(await host.action(api.pictures.confirmUpload, { eventId, exposureNumber: 1 })).toEqual({ status: "stored" });
+  });
+
+  // Section 9.3: a file that does not match is deleted, whether or not the other one arrived.
+  test("a viewing copy that does not match is deleted although the picture itself is missing", async () => {
+    const { t, host, eventId } = await setUp();
+    const { view } = await requestWithView(host, eventId);
+    const before = await storedState(t);
+    // Signed without the checksum header, so storage takes a body the phone never named.
+    const config = storageConfig();
+    const response = await new AwsClient({ ...config, service: "s3" }).fetch(
+      `${config.endpoint}/${config.bucket}/${before!.viewStorageKey!}`,
+      { method: "PUT", body: view.bytes.slice(0, 1000) },
+    );
+    expect(response.status).toBe(200);
+    expect(await host.action(api.pictures.confirmUpload, { eventId, exposureNumber: 1 })).toEqual({ status: "mismatch" });
+    expect((await storedState(t))?.viewStorageKey).not.toBe(before?.viewStorageKey);
+    await drainStorageDeletions(t);
+    expect(await readObject(config, before!.viewStorageKey!)).toBeNull();
   });
 
   test("an expired upload address is refused by storage, and asking again gives a fresh one", async () => {
