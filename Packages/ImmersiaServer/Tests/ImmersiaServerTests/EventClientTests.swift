@@ -215,6 +215,14 @@ final class ScriptedSender: QueuedPictureSending, @unchecked Sendable {
     }
 }
 
+/// Sends queued pictures through the real uploader, as the app does, to a server that has every picture it is told of.
+private struct UploaderSender: QueuedPictureSending {
+    let functions = FakeFunctions { _, _, _ in ["status": "stored"] }
+    func send(_ picture: QueuedPicture, file: URL, view: URL?) async throws -> SendOutcome {
+        try await PictureUploader(functions: functions).send(PictureToSend(picture, file: file, view: view, guestToken: nil))
+    }
+}
+
 final class UploadQueueTests: XCTestCase {
     private var directory: URL!
 
@@ -280,6 +288,44 @@ final class UploadQueueTests: XCTestCase {
         XCTAssertEqual(removed.map(\.exposureNumber).sorted(), [1, 2, 3])
         let left = await queue.pending()
         XCTAssertEqual(left.map(\.id).sorted(), ["e1-4", "e2-1"])
+    }
+
+    /// The rest of a picture's copy (`Evidence/NativeApp/damaged-waiting-picture-160.md`): the album shows the viewing
+    /// copy, a file or manifest that cannot be read left its picture on the phone for good, and nothing can be said of a
+    /// copy an earlier build queued without checksums. None is sent as it is, and all go once queued again (V2-FR-34).
+    /// `GroupFilmsTests` holds the developed file, and what the app does with the original.
+    func testAPictureWhoseCopyIsNotAsItWasQueuedIsSentOnlyOnceQueuedAgain() async throws {
+        let flip: (URL) throws -> Void = { file in
+            var bytes = try Data(contentsOf: file)
+            bytes[0] ^= 0xFF
+            try bytes.write(to: file)
+        }
+        let copy = directory.appending(path: "e1-1")
+        let developed = copy.appending(path: "developed.jpg"), view = copy.appending(path: "view.jpg"), manifest = copy.appending(path: "picture.json")
+        let changes: [(what: String, change: () throws -> Void)] = [
+            ("The viewing copy changed", { try flip(view) }),
+            ("The viewing copy is gone", { try FileManager.default.removeItem(at: view) }),
+            ("The developed file is gone", { try FileManager.default.removeItem(at: developed) }),
+            ("The manifest changed", { try flip(manifest) }),
+            ("An earlier build queued it", {
+                var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: manifest)) as? [String: Any])
+                XCTAssertNotNil(fields.removeValue(forKey: "checksums"))
+                try JSONSerialization.data(withJSONObject: fields).write(to: manifest)
+            }),
+        ]
+        for (what, change) in changes {
+            let queue = try await queue(1), sender = UploaderSender()
+            try change()
+            let sent = await queue.run(using: sender)
+            XCTAssertEqual(sent, [], what)
+            XCTAssertEqual(sender.functions.calls.count, 0, what)
+            let contained = await queue.contains(eventID: "e1", exposureNumber: 1)
+            XCTAssertFalse(contained, "\(what): Development has to take the picture up again")
+            // What Development does then.
+            try await queue.enqueue(eventID: "e1", exposureNumber: 1, captureTime: .now, developed: Data("picture 1".utf8), view: Data("view 1".utf8))
+            let sentAgain = await queue.run(using: sender)
+            XCTAssertEqual(sentAgain.count, 1, what)
+        }
     }
 
     func testAHalfWrittenFolderLeftByACrashIsCleared() async throws {
