@@ -42,6 +42,7 @@ async function expectNoPicture(t: Backend, code: string, ids: string[]) {
   expect(page.body.album ?? null).toBeNull();
   expect(JSON.stringify(page.body)).not.toMatch(/storageKey|X-Amz|pictures\//);
   for (const pictureId of ids) {
+    expect((await askDeployment(t, "/web/page", { code, pictureId, number: 1 })).body).toEqual(page.body);
     for (const copy of ["view", "full"]) {
       const grant = await askDeployment(t, "/web/picture", { code, pictureId, copy });
       expect(grant.status).toBe(404);
@@ -195,6 +196,34 @@ describe("no picture reaches the web unless the album is revealed and switched o
     expect((await askDeployment(t, "/web/picture", { code: joinCode, pictureId: ids[1], copy: "full" })).status).toBe(404);
   });
 
+  // The cost this holds is in Evidence/NativeApp/web-picture-page-155.md: an album holds up to 5,400 pictures.
+  test("one picture asked for by itself is the album's own entry, and reads no other picture", async () => {
+    const { t, host, eventId, joinCode, jo, sam } = await party();
+    const start = Date.now() - 60_000;
+    await storePicture(t, eventId, 1, { guestToken: sam.token, captureTime: start + 1_000 });
+    await storePicture(t, eventId, 1, { guestToken: jo.token, captureTime: start + 2_000 });
+    await storePicture(t, eventId, 2, { guestToken: sam.token, captureTime: start + 3_000 });
+    await t.mutation(internal.proofs.revealProofEvent, { eventId });
+    await host.mutation(api.hosting.setWebAlbum, { eventId, on: true });
+    const ids = await pictureIds(t, eventId);
+    const whole = (await askDeployment(t, "/web/page", { code: joinCode })).body;
+    for (const [index, pictureId] of ids.entries()) {
+      const one = await askDeployment(t, "/web/page", { code: joinCode, pictureId, number: index + 1 });
+      expect(one.body).toEqual({ ...whole, album: [whole.album[index]] });
+      const documents = await t.run(async (ctx) => {
+        await ctx.runQuery(internal.web.page, { code: joinCode, only: { pictureId, number: index + 1 } });
+        return (await ctx.meta.getTransactionMetrics()).documentsRead.used;
+      });
+      // The Join Code, the event, its Host, the latest arrival, the latest removal, the picture and its shooter.
+      expect(documents).toBe(7);
+    }
+    // It also tells that the album has changed, here by a picture that is not the latest to have arrived.
+    await t.mutation(api.joining.removeMyPicture, { eventId, guestToken: sam.token, exposureNumber: 1 });
+    const later = (await askDeployment(t, "/web/page", { code: joinCode, pictureId: ids[2], number: 3 })).body;
+    expect(later).toEqual({ ...whole, album: [whole.album[2]], albumVersion: expect.any(String) });
+    expect(later.albumVersion).not.toBe(whole.albumVersion);
+  });
+
   test("switched off again, nothing is listed and no address is signed, at once", async () => {
     const { t, host, eventId, joinCode, jo } = await party();
     await storePicture(t, eventId, 1, { guestToken: jo.token });
@@ -224,7 +253,8 @@ describe("no picture reaches the web unless the album is revealed and switched o
     await host.mutation(api.hosting.removeGuest, { eventId, membershipId: samsPlace });
     const page = await askDeployment(t, "/web/page", { code: joinCode });
     expect(page.body.album).toEqual([1, 2, 3, 4].map((number) => ({ number, removed: true })));
-    for (const pictureId of ids) {
+    for (const [index, pictureId] of ids.entries()) {
+      expect((await askDeployment(t, "/web/page", { code: joinCode, pictureId, number: index + 1 })).body.album).toEqual([]);
       expect((await askDeployment(t, "/web/picture", { code: joinCode, pictureId, copy: "full" })).status).toBe(404);
     }
   });
@@ -245,7 +275,7 @@ describe("no picture reaches the web unless the album is revealed and switched o
     await expectNoPicture(t, joinCode, ids);
   });
 
-  test("a picture is granted only through its own event's current code", async () => {
+  test("a picture is granted, or shown by itself, only through its own event's current code", async () => {
     const { t, host, eventId, joinCode, jo } = await party();
     await storePicture(t, eventId, 1, { guestToken: jo.token });
     await t.mutation(internal.proofs.revealProofEvent, { eventId });
@@ -257,7 +287,9 @@ describe("no picture reaches the web unless the album is revealed and switched o
     await t.mutation(internal.proofs.revealProofEvent, { eventId: second.eventId });
     await sam.mutation(api.hosting.setWebAlbum, { eventId: second.eventId, on: true });
     expect((await askDeployment(t, "/web/picture", { code: second.joinCode, pictureId, copy: "full" })).status).toBe(404);
+    expect((await askDeployment(t, "/web/page", { code: second.joinCode, pictureId, number: 1 })).body.album).toEqual([]);
     for (const wrong of ["", "nonsense", eventId, "x".repeat(200)]) {
+      expect((await askDeployment(t, "/web/page", { code: joinCode, pictureId: wrong, number: 1 })).body.album).toEqual([]);
       expect((await askDeployment(t, "/web/picture", { code: joinCode, pictureId: wrong, copy: "full" })).status).toBe(404);
     }
     expect((await askDeployment(t, "/web/picture", { code: joinCode, pictureId, copy: "full" })).status).toBe(200);

@@ -60,6 +60,19 @@ export type WebAlbumEntry =
       crc32: number | null;
     };
 
+function shownInTheAlbum(picture: Doc<"pictures">, number: number, shooterName: string): WebAlbumEntry {
+  return {
+    number,
+    removed: false,
+    pictureId: picture._id,
+    shooterName,
+    captureTime: picture.captureTime ?? 0,
+    contentType: picture.contentType ?? "image/jpeg",
+    size: picture.size ?? 0,
+    crc32: picture.crc32 ?? null,
+  };
+}
+
 export type WebPage =
   // No event has this code, the event was deleted, or its album has ended: "This event is no longer available."
   | { status: "unknown" | "unavailable" }
@@ -84,11 +97,24 @@ export type WebPage =
       };
       // The album, only while it is revealed and switched on; null means its pictures are not shared on the web.
       album: WebAlbumEntry[] | null;
+      // Beside every album, whole or not: another value once a picture has joined the album or left it.
+      albumVersion?: string;
     };
 
+// The latest arrival and the latest removal, each the end of an index, so one picture's page can tell whether the album
+// changed without reading it.
+async function albumVersionOf(ctx: QueryCtx, eventId: Doc<"events">["_id"]): Promise<string> {
+  const pictures = () => ctx.db.query("pictures");
+  const stored = await pictures().withIndex("by_event_and_stored_at", (q) => q.eq("eventId", eventId)).order("desc").first();
+  const removed = await pictures().withIndex("by_event_and_removed_at", (q) => q.eq("eventId", eventId)).order("desc").first();
+  return `${stored?.storedAt ?? 0}-${removed?.removedAt ?? 0}`;
+}
+
+// `only` asks for one picture in place of the whole album, so a picture's own page does not read every other picture. Its
+// number is the album's, which only a read of the whole album can count, so it comes back as it was asked.
 export const page = internalQuery({
-  args: { code: v.string() },
-  handler: async (ctx, { code }): Promise<WebPage> => {
+  args: { code: v.string(), only: v.optional(v.object({ pictureId: v.string(), number: v.number() })) },
+  handler: async (ctx, { code, only }): Promise<WebPage> => {
     const found = await eventForCode(ctx, code);
     if (found === null) return { status: "unknown" };
     const { event, retired } = found;
@@ -117,6 +143,17 @@ export const page = internalQuery({
     }
     if (phase !== "revealed") return { status: "ended", event: described, album: null };
     if (!sharedOnTheWeb(found, now)) return { status: "revealed", event: described, album: null };
+    const albumVersion = await albumVersionOf(ctx, event._id);
+    if (only !== undefined) {
+      const id = ctx.db.normalizeId("pictures", only.pictureId);
+      const picture = id === null ? null : await ctx.db.get(id);
+      if (picture === null || picture.eventId !== event._id || picture.state !== "stored") {
+        return { status: "revealed", event: described, album: [], albumVersion };
+      }
+      const shooter = await ctx.db.get(picture.membershipId);
+      const entry = shownInTheAlbum(picture, only.number, shooter?.guestName ?? "");
+      return { status: "revealed", event: described, album: [entry], albumVersion };
+    }
     const pictures = (await ctx.db
       .query("pictures")
       .withIndex("by_event", (q) => q.eq("eventId", event._id))
@@ -134,18 +171,9 @@ export const page = internalQuery({
       if (!names.has(picture.membershipId)) {
         names.set(picture.membershipId, (await ctx.db.get(picture.membershipId))?.guestName ?? "");
       }
-      album.push({
-        number,
-        removed: false,
-        pictureId: picture._id,
-        shooterName: names.get(picture.membershipId) ?? "",
-        captureTime: picture.captureTime ?? 0,
-        contentType: picture.contentType ?? "image/jpeg",
-        size: picture.size ?? 0,
-        crc32: picture.crc32 ?? null,
-      });
+      album.push(shownInTheAlbum(picture, number, names.get(picture.membershipId) ?? ""));
     }
-    return { status: "revealed", event: described, album };
+    return { status: "revealed", event: described, album, albumVersion };
   },
 });
 

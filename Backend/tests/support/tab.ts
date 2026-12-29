@@ -1,6 +1,6 @@
 // One tab of a browser, as far as the join page's own script uses it: its history with each entry's state, the elements
 // of its pages as the Worker sent them, what a tap on one of them does, and a clock that moves only when a test moves
-// it. Pages, pictures and the icon come from the Worker, and `asked` lists every address the tab asked it for. An entry
+// it. Pages, pictures and the icon come from the Worker, and `asked` lists the path of each the tab asked it for. An entry
 // of another page tells this one its state but not its address, as Chrome and WebKit answer for pages sent with no
 // referrer (Evidence/NativeApp/web-album-return-134.md has the same cases in the real browsers). Each picture of a page
 // is one screen tall, and one that loads lazily is asked for once it is on the screen or one screen away from it.
@@ -12,7 +12,8 @@ type PageEvent = Record<string, unknown>;
 type Listeners = Map<string, Array<(event: PageEvent) => void>>;
 // `held` once the page was left: whether the browser holds it.
 type Shown = { elements: Element[]; window: Listeners; iconAnswer?: Response; held?: boolean };
-type Entry = { path: string; state: unknown; shown: Shown };
+// `query` is what the address holds after the path, asked for with it.
+type Entry = { path: string; query: string; state: unknown; shown: Shown };
 type Browser = {
   // Whether the browser holds a page that was left, to show it again as it was: Chrome does, Safari never holds this
   // one, and Chrome may say it does and then let the page go.
@@ -59,6 +60,9 @@ class Element {
   }
   get pathname() {
     return new URL(this.getAttribute("href")!, JOIN_HOST).pathname;
+  }
+  get search() {
+    return new URL(this.getAttribute("href")!, JOIN_HOST).search;
   }
   get src() {
     return this.getAttribute("src")!;
@@ -154,9 +158,10 @@ export class Tab {
   }
 
   // An address typed, a link followed: a new entry in place of every one after this.
-  async open(path: string) {
+  async open(address: string) {
     this.leavePage();
-    const entry: Entry = { path, state: undefined, shown: { elements: [], window: new Map() } };
+    const { pathname: path, search: query } = new URL(address, JOIN_HOST);
+    const entry: Entry = { path, query, state: undefined, shown: { elements: [], window: new Map() } };
     this.entries = [...this.entries.slice(0, this.index + 1), entry];
     this.index += 1;
     await this.load(entry);
@@ -201,7 +206,7 @@ export class Tab {
       const elsewhere = keys.metaKey || keys.ctrlKey || keys.shiftKey || keys.altKey;
       if (prevented || elsewhere) continue;
       if (link.matches("a[download]")) this.saved.push(link.getAttribute("href")!);
-      else this.underWay = { open: link.pathname };
+      else this.underWay = { open: link.pathname + link.search };
     }
     await this.finish();
   }
@@ -245,7 +250,7 @@ export class Tab {
   private async load(entry: Entry) {
     const askedAt = this.now;
     this.asked.push(entry.path);
-    const answer = await this.get(entry.path);
+    const answer = await this.get(entry.path + entry.query);
     const html = await answer.text();
     const elements = elementsOf(html);
     const pageListeners: Listeners = new Map();

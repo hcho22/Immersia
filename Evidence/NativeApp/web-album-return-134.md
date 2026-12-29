@@ -18,6 +18,7 @@ In every other case, and always in Safari, it is the link it was.
 - A tap on a picture leaves a word as the state of the album's own history entry (`navigation.updateCurrentEntry`): the picture's id, and how many pictures the album showed out of how many places.
   The picture's page carries the same words for the album as the server had it when the picture was opened.
   The link goes back only when the two agree and the picture's page was asked for at most 60 seconds ago.
+  Since [Web Picture Page 155](web-picture-page-155.md) both words give the album's version, as the server sends it, in place of the two counts.
 - The album takes its word back when the browser says it does not hold the page (`pagehide` with `persisted` false), which Safari always says.
   Going back there would download the same pictures again, so the link stays the link it was.
 - The album ends its own downloads as it is left.

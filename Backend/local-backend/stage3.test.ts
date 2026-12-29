@@ -166,7 +166,7 @@ describe("the join page and the web album in Cloudflare's runtime, on Convex's l
       const html = await response.clone().text();
       const text = await words(response);
       expect(text).toContain("3 pictures, in the order they were taken.");
-      expect([...html.matchAll(/\/v\/([^"]+)">/g)].map((match) => match[1])).toEqual(ids);
+      expect([...html.matchAll(/\/v\/([^"]+)">/g)].map((match) => match[1])).toEqual(ids.map((id, index) => `${id}?n=${index + 1}`));
       expect(text).toContain("Shooting needs an iPhone on iOS 26.");
     }
     for (const [index, id] of ids.entries()) {
@@ -177,7 +177,8 @@ describe("the join page and the web album in Cloudflare's runtime, on Convex's l
       expect(full.headers.get("content-disposition")).toMatch(/^attachment/);
       expect(Buffer.from(await full.arrayBuffer()).equals(sent[index]!.bytes)).toBe(true);
     }
-    const details = await words(await get(`/j/${joinCode}/v/${ids[1]}`, AGENTS.android));
+    const details = await words(await get(`/j/${joinCode}/v/${ids[1]}?n=2`, AGENTS.android));
+    expect(details).toContain("Picture 2");
     expect(details).toContain("Taken by Jo");
     expect(details).toContain("Camera Instant");
     const zip = await get(`/j/${joinCode}/album.zip`);
