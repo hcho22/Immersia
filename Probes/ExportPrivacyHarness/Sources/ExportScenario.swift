@@ -125,7 +125,7 @@ actor ExportScenario {
         guard !removing, let id = manifest.filmID else { throw ExportHarnessError.busy }
         removing = true; defer { removing = false }
         evidence.record("removal-requested", ["operation": discardSequence.map { "discard-\($0)" } ?? "delete"])
-        if let sequence = discardSequence { try await processor.discard(filmID: id, sequence: sequence) }
+        if let sequence = discardSequence { try await processor.discard(filmID: id, sequence: sequence)?.value }
         else { try await processor.deleteFilm(filmID: id) }
         evidence.record("removal-returned")
     }

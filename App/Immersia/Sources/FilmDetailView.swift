@@ -26,7 +26,7 @@ struct FilmDetailView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         header(film)
-                        if model.hiddenFilms.contains(filmID) {
+                        if model.hiddenFilms.contains(filmID), !remakesItsMovie {
                             ProgressView("Removing private media").tint(.white).frame(maxWidth: .infinity).padding(.top, 40)
                         } else {
                             status(film)
@@ -91,6 +91,11 @@ struct FilmDetailView: View {
     /// content instead, before the prints.
     private var pinsActions: Bool { !dynamicTypeSize.isAccessibilitySize }
 
+    /// Whether a clip is being discarded from the developed Movie, or was and the Movie is being made again. The rest of
+    /// the screen stays as it is then, so the person goes on where they were. A discard that waits for a save to Photos is
+    /// not one of these until it is done.
+    private var remakesItsMovie: Bool { model.movieRebuilds[filmID] != nil }
+
     // MARK: Header
 
     /// The Film's state and Camera, its title, and a line of facts (C01, H02).
@@ -120,7 +125,7 @@ struct FilmDetailView: View {
     /// early, white once it is ready to develop; an Instant's small ring of its pack beside what is left; Development as a
     /// turning ring while it runs; and on a developed Film what was left or wasted, in words.
     @ViewBuilder private func status(_ film: Film) -> some View {
-        if model.busyFilms.contains(filmID) {
+        if model.busyFilms.contains(filmID), !remakesItsMovie {
             ProcessingRing()
                 .frame(width: 300, height: 300)
                 .frame(maxWidth: .infinity)
@@ -178,7 +183,7 @@ struct FilmDetailView: View {
     // MARK: Notices and actions
 
     @ViewBuilder private func notices(_ film: Film) -> some View {
-        if film.canPlaybackDevelopedMovie && offersSoundChoice(film) && !model.busyFilms.contains(filmID) {
+        if film.canPlaybackDevelopedMovie && offersSoundChoice(film) && (!model.busyFilms.contains(filmID) || remakesItsMovie) {
             Button { soundtrack = true } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "waveform").font(.system(size: 17, weight: .semibold)).foregroundStyle(.black)
@@ -193,6 +198,7 @@ struct FilmDetailView: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
+            .disabled(remakesItsMovie)
             .accessibilityLabel(movieSoundTitle(film))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("movie-sound-choice")
@@ -779,13 +785,11 @@ private struct DevelopedMovieView: View {
 
     var body: some View {
         Group {
-            if model.hiddenFilms.contains(filmID) { Color.clear }
-            else if model.busyFilms.contains(filmID) {
-                ProgressView("Preparing Movie").tint(.white).frame(maxWidth: .infinity, minHeight: 200)
-            }
+            if model.busyFilms.contains(filmID) { waiting(ProgressView("Preparing Movie")) }
+            else if model.hiddenFilms.contains(filmID) { Color.clear }
             else if let player {
                 VideoPlayer(player: player)
-                    .aspectRatio(model.film(filmID)?.movieOrientation == .portrait ? 0.75 : 4.0 / 3, contentMode: .fit)
+                    .aspectRatio(shape, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .accessibilityIdentifier("developed-movie-player")
             }
@@ -797,9 +801,11 @@ private struct DevelopedMovieView: View {
                 }
                 .padding(24).frame(maxWidth: .infinity, minHeight: 200)
                 .background(Orbit.pressed, in: RoundedRectangle(cornerRadius: 20))
-            } else { ProgressView().tint(.white).frame(maxWidth: .infinity, minHeight: 200) }
+            } else { waiting(ProgressView()) }
         }
-        .task {
+        // Not while the Film is busy: a discard takes the Movie recorded until then, and nothing may open it any more.
+        .task(id: model.busyFilms.contains(filmID)) {
+            guard !model.busyFilms.contains(filmID) else { return }
             do {
                 let asset = try model.repository.revealedAsset(filmID: filmID, sequenceNumber: 0, kind: .movie)
                 MoviePlaybackAudio.prepare()
@@ -810,6 +816,13 @@ private struct DevelopedMovieView: View {
         .onChange(of: model.busyFilms.contains(filmID)) { _, busy in if busy { clear() } }
         .onDisappear { clear() }
     }
+    private var shape: CGFloat { model.film(filmID)?.movieOrientation == .portrait ? 0.75 : 4.0 / 3 }
+
+    /// A wait in the Movie's place, as large as the Movie, so the clips below it stay where they are when it comes back.
+    private func waiting(_ progress: some View) -> some View {
+        progress.tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity).aspectRatio(shape, contentMode: .fit)
+    }
+
     private func clear() {
         if player != nil { MoviePlaybackAudio.finish() }
         player?.pause(); player?.replaceCurrentItem(with: nil); player = nil

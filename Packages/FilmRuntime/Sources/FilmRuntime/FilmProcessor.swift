@@ -85,6 +85,13 @@ public actor FilmProcessor {
     public func develop(filmID: UUID) async throws {
         guard !removing.contains(filmID) else { throw PersistenceError.filmNotFound }
         if let job = jobs[filmID] { return try await outcome(of: job) }
+        let job = startDevelopment(filmID: filmID)
+        defer { clear(job, filmID: filmID) }
+        try await outcome(of: job)
+    }
+
+    /// Starts a Film's Development, or its Movie's rebuild, as the job that holds the Film.
+    private func startDevelopment(filmID: UUID) -> Job {
         let root = self.root
         let observer = developmentObserver
         // The capture being prepared is one this Development needs, so it waits for it; another Film's gives way.
@@ -94,8 +101,7 @@ public actor FilmProcessor {
             try await DevelopmentWorker.run(root: root, filmID: filmID, observer: observer, preparing: preparing)
         }, suspendable: true)
         jobs[filmID] = job
-        defer { jobs[filmID] = nil }
-        try await outcome(of: job)
+        return job
     }
 
     /// Prepares the next saved capture of a Roll or Movie Film, so Develop Film has less to do (`CapturePreparation`), and
@@ -136,16 +142,24 @@ public actor FilmProcessor {
     /// get `DevelopmentSuspended`.
     public func suspendProcessing() async {
         let active = jobs.values.filter(\.suspendable)
-        for job in active {
-            job.suspension.requested = true
-            job.task.cancel()
-        }
+        for job in active { stop(job) }
         originalRemovals?.cancel()
         let preparing = preparation?.task
         preparing?.cancel()
         for job in active { _ = await job.task.result }
         await originalRemovals?.value
         _ = await preparing?.value
+    }
+
+    private func stop(_ job: Job) {
+        job.suspension.requested = true
+        job.task.cancel()
+    }
+
+    /// Ends a job's hold on its Film, unless another job holds it by now: a discard stops the running job, and starts the
+    /// Movie's rebuild before the stopped job's own caller hears of the stop.
+    private func clear(_ job: Job, filmID: UUID) {
+        if jobs[filmID]?.task == job.task { jobs[filmID] = nil }
     }
 
     /// A job's outcome for its callers, with a failure that is the stop's reported as `DevelopmentSuspended`.
@@ -163,7 +177,12 @@ public actor FilmProcessor {
         return stopped || (!(error is CancellationError) && away.withLock { $0.now })
     }
 
-    public func discard(filmID: UUID, sequence: Int) async throws {
+    /// Discards a revealed capture, and returns once it is gone from the iPhone (PRD FR-16): its original, its developed
+    /// file, every Movie that holds it and the Film's unfinished work, whose job is stopped first. Where that leaves a
+    /// Movie to make again, its rebuild has started and is returned, so the person waits for the removal alone. It is a
+    /// Development like any other: it holds the Film, `suspendProcessing` stops it, and so does the next discard.
+    @discardableResult
+    public func discard(filmID: UUID, sequence: Int) async throws -> Task<Void, Error>? {
         guard !removing.contains(filmID) else { throw PersistenceError.operationInProgress }
         removing.insert(filmID)
         defer { removing.remove(filmID) }
@@ -171,9 +190,13 @@ public actor FilmProcessor {
         jobs[filmID] = nil
         let film = try repository.discardRevealedCapture(filmID: filmID, sequenceNumber: sequence)
         try removeWork(filmID: filmID)
-        if film.canPlaybackDevelopedMovie {
-            do { try await DevelopmentWorker.run(root: root, filmID: filmID, observer: developmentObserver) }
-            catch let error where isTheStop(error, stopped: false) { throw DevelopmentSuspended() }
+        guard film.canPlaybackDevelopedMovie else { return nil }
+        let job = startDevelopment(filmID: filmID)
+        // `suspendProcessing` has already stopped what ran as the app left, so it does not come for this one.
+        if away.withLock({ $0.now }) { stop(job) }
+        return Task {
+            defer { clear(job, filmID: filmID) }
+            try await outcome(of: job)
         }
     }
 
@@ -268,7 +291,7 @@ public actor FilmProcessor {
         }
         let movieJob = Job(task: job, suspendable: true)
         jobs[filmID] = movieJob
-        defer { jobs[filmID] = nil }
+        defer { clear(movieJob, filmID: filmID) }
         try await outcome(of: movieJob)
     }
 
@@ -284,13 +307,13 @@ public actor FilmProcessor {
         }
         guard !removing.contains(filmID), jobs[filmID] == nil else { throw PersistenceError.operationInProgress }
         let root = self.root
-        let job = Task.detached {
+        let job = Job(task: Task.detached {
             try await FilmExportWorker.export(root: root, filmID: filmID, sequences: sequences,
                 originals: originals, coordinator: coordinator)
-        }
-        jobs[filmID] = Job(task: job, suspendable: false)
-        defer { jobs[filmID] = nil }
-        try await job.value
+        }, suspendable: false)
+        jobs[filmID] = job
+        defer { clear(job, filmID: filmID) }
+        try await job.task.value
     }
 
     private func removeWork(filmID: UUID) throws {

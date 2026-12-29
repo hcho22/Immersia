@@ -145,7 +145,7 @@ final class FilmExportTests: XCTestCase {
         let coordinator = PhotoExportCoordinator(authorizer: Authorization(status: .authorized), writer: writer)
         let export = Task { try await processor.export(filmID: film.id, sequences: [1, 2, 3], originals: false, coordinator: coordinator) }
         try await waitUntil { await writer.attempts == 1 }
-        let discard = Task { try await processor.discard(filmID: film.id, sequence: 3) }
+        let discard = Task { _ = try await processor.discard(filmID: film.id, sequence: 3) }
         try await Task.sleep(for: .milliseconds(100))
         await writer.release()
         do { try await export.value; XCTFail("A cancelled export cannot report full success") }

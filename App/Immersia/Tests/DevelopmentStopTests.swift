@@ -171,18 +171,167 @@ final class DevelopmentStopTests: XCTestCase {
         XCTAssertEqual(FailureCopy.message(for: soundtrack), "The Soundtrack chosen for this Movie could not be read, so the Movie was not made. Saved captures are unchanged. Choose the Movie's sound again, or tap Apply sound choice.")
 
         failing.arm(writer)
-        let discard = try await failure { try await model.remove(film.id, sequence: 1) }
-        XCTAssertEqual(FailureCopy.message(for: discard), "Immersia could not finish writing this Film's developed photos or clips, so Development stopped. Saved captures are unchanged. Tap Rebuild Movie to try again.")
+        // The discard has answered by the time its Movie's rebuild fails, so the Journal's alert says it.
+        try await model.remove(film.id, sequence: 1)
+        try await waitUntil { model.alert != nil }
+        XCTAssertEqual(model.alert?.message, "Immersia could not finish writing this Film's developed photos or clips, so Development stopped. Saved captures are unchanged. Tap Rebuild Movie to try again.")
         let unbuilt = try XCTUnwrap(model.film(film.id))
         XCTAssertEqual(unbuilt.captures.map(\.isDiscarded), [true, false])
         XCTAssertTrue(unbuilt.canPlaybackDevelopedMovie, "The Film's screen offers Rebuild Movie in the Movie's place")
         XCTAssertNil(try model.repository.mediaAsset(filmID: film.id, sequenceNumber: 0, kind: .movie))
         let unrecorded = try await failure { try await model.remove(film.id, sequence: 9) }
         XCTAssertFalse(unrecorded is DevelopmentFailure, "\(unrecorded)")
+        XCTAssertTrue(model.busyFilms.isEmpty && model.hiddenFilms.isEmpty, "A discard that fails leaves the Film as it was")
 
         // Rebuild Movie.
         try await model.develop(film.id)
         XCTAssertNotNil(try model.repository.mediaAsset(filmID: film.id, sequenceNumber: 0, kind: .movie))
+    }
+
+    /// A clip's discard gives the Film's screen back once the clip is gone (PRD 2.1 FR-16), where it once held the screen
+    /// until the Movie was made again. The Film stays busy meanwhile, so what would touch that Movie waits, as beside a
+    /// Rebuild Movie, and the next discard takes the rebuild over without a word. The last clip leaves nothing to make.
+    func testADiscardGivesTheFilmsScreenBackWhileItsMovieIsMadeAgain() async throws {
+        let screen = ScreenRecord(), rebuild = HeldRebuild()
+        let model = try JournalModel(root: root, trialStore: KeychainDeviceTrialStore(calls: HeldReceiptCalls()),
+                                     screenAwake: DevelopmentScreenAwake(hold: screen.hold),
+                                     developmentObserver: { try await rebuild.observe($1) })
+        await model.recoverAtLaunch()
+        let film = try await reel(model, clips: 4)
+        try await model.develop(film.id)
+        rebuild.arm()
+
+        var answered = 0
+        model.perform { try await model.remove(film.id, sequence: 1); answered = 1 }
+        try await waitUntil { answered == 1 && rebuild.began == 1 }
+        XCTAssertTrue(model.hiddenFilms.isEmpty, "The Film shows again")
+        XCTAssertEqual(model.film(film.id)?.captures.map(\.isDiscarded), [true, false, false, false])
+        XCTAssertEqual(model.busyFilms, [film.id], "Its Movie's place says Preparing Movie")
+        XCTAssertEqual(screen.holds.last, true, "The screen stays on for the rebuild")
+        let changes: [@MainActor () async throws -> Void] = [
+            { try await model.develop(film.id) },
+            { try await model.selectMovieSound(film.id, choice: .silent, assetID: nil) },
+            { try await model.export(film.id, originals: false) }
+        ]
+        for change in changes {
+            let refused = try await failure(change)
+            guard case JournalError.operationInProgress = refused else { XCTFail("\(refused)"); continue }
+        }
+
+        model.perform { try await model.remove(film.id, sequence: 2); answered = 2 }
+        try await waitUntil { answered == 2 && rebuild.began == 2 }
+        // The stopped rebuild's end has had its turn on the main actor by then.
+        for _ in 0..<1_000 { await Task.yield() }
+        XCTAssertEqual(model.busyFilms, [film.id], "The stopped rebuild leaves the next one's mark")
+        XCTAssertNil(model.alert, "and says nothing")
+
+        let revision = model.mediaRevision
+        rebuild.letGo()
+        try await waitUntil { model.busyFilms.isEmpty }
+        XCTAssertNil(model.alert)
+        XCTAssertNotEqual(model.mediaRevision, revision, "The Film's screen opens the new Movie")
+        XCTAssertNoThrow(try model.repository.revealedAsset(filmID: film.id, sequenceNumber: 0, kind: .movie))
+        XCTAssertEqual(screen.holds.last, false)
+
+        try await model.remove(film.id, sequence: 3)
+        try await model.remove(film.id, sequence: 4)
+        XCTAssertTrue(model.busyFilms.isEmpty, "No clip is left to make a Movie of")
+        for _ in 0..<1_000 { await Task.yield() }
+        XCTAssertNil(model.alert)
+        XCTAssertEqual(model.film(film.id)?.canPlaybackDevelopedMovie, false)
+    }
+
+    /// Leaving the screen while a discarded clip's Movie is made again stops that as it stops Rebuild Movie, and nothing is
+    /// made while Immersia is away. The person asked for a discard and started no Development, and a discard once gave them
+    /// its Movie however soon they left, so it goes on without a word once they are back, also when they are back before
+    /// the rebuild has heard of the stop.
+    func testLeavingTheScreenDuringADiscardsRebuildMakesTheMovieOnReturn() async throws {
+        let screen = ScreenRecord(), rebuild = HeldRebuild()
+        let model = try JournalModel(root: root, trialStore: KeychainDeviceTrialStore(calls: HeldReceiptCalls()),
+                                     screenAwake: DevelopmentScreenAwake(hold: screen.hold),
+                                     developmentObserver: { try await rebuild.observe($1) })
+        await model.recoverAtLaunch()
+        let film = try await reel(model, clips: 3)
+        try await model.develop(film.id)
+        rebuild.arm()
+        try await model.remove(film.id, sequence: 1)
+        try await waitUntil { rebuild.began == 1 }
+
+        model.sceneChanged(to: .inactive)
+        model.sceneChanged(to: .background)
+        try await waitUntil { screen.holds.last == false }
+        for _ in 0..<1_000 { await Task.yield() }
+        XCTAssertEqual(rebuild.began, 1, "Nothing is made while Immersia is away")
+        XCTAssertNil(try model.repository.mediaAsset(filmID: film.id, sequenceNumber: 0, kind: .movie))
+        XCTAssertEqual(model.busyFilms, [film.id])
+        model.sceneChanged(to: .active)
+        try await waitUntil { rebuild.began == 2 }
+
+        // Away and back in one turn of the main actor, so the stop's own task comes after the return.
+        model.sceneChanged(to: .background)
+        model.sceneChanged(to: .active)
+        try await waitUntil { rebuild.began == 3 }
+
+        rebuild.letGo()
+        try await waitUntil { model.busyFilms.isEmpty }
+        XCTAssertNil(model.alert)
+        XCTAssertEqual(model.film(film.id)?.captures.map(\.isDiscarded), [true, false, false])
+        XCTAssertNoThrow(try model.repository.revealedAsset(filmID: film.id, sequenceNumber: 0, kind: .movie))
+        XCTAssertEqual(screen.holds.last, false)
+    }
+
+    /// Nothing can stop a save to Photos, so a discard asked for during one waits until Photos has the Movie. The Film's
+    /// screen says Removing private media until then, as it does whenever a discard waits: with its clips still there, the
+    /// one the person discarded among them, the discard would look ignored. It is on the rebuild's screen after.
+    func testADiscardDuringASaveToPhotosShowsItsWaitUntilTheClipIsGone() async throws {
+        let rebuild = HeldRebuild(), photos = SlowPhotos()
+        let model = try JournalModel(root: root, trialStore: KeychainDeviceTrialStore(calls: HeldReceiptCalls()),
+                                     developmentObserver: { try await rebuild.observe($1) })
+        await model.recoverAtLaunch()
+        let film = try await reel(model, clips: 2)
+        try await model.develop(film.id)
+        rebuild.arm()
+        model.perform { try await model.export(film.id, originals: false, to: PhotoExportCoordinator(authorizer: photos, writer: photos)) }
+        try await waitUntil { photos.isWriting }
+
+        var answered = false
+        model.perform { try await model.remove(film.id, sequence: 1); answered = true }
+        try await waitUntil { !model.hiddenFilms.isEmpty }
+        for _ in 0..<1_000 { await Task.yield() }
+        XCTAssertFalse(answered)
+        XCTAssertEqual(model.film(film.id)?.captures.map(\.isDiscarded), [false, false])
+        XCTAssertNil(model.movieRebuilds[film.id], "The clips give way to Removing private media")
+
+        photos.finish()
+        try await waitUntil { answered && rebuild.began == 1 }
+        XCTAssertEqual(model.film(film.id)?.captures.map(\.isDiscarded), [true, false])
+        XCTAssertTrue(model.hiddenFilms.isEmpty)
+        XCTAssertNotNil(model.movieRebuilds[film.id], "The clips show again while the Movie is made")
+        XCTAssertEqual(model.alert?.title, "Saved to Photos")
+        rebuild.letGo()
+        try await waitUntil { model.busyFilms.isEmpty }
+        XCTAssertNoThrow(try model.repository.revealedAsset(filmID: film.id, sequenceNumber: 0, kind: .movie))
+    }
+
+    /// Delete Film while a discarded clip's Movie is made again takes the Film and the rebuild, without a word, and lets
+    /// the screen sleep.
+    func testDeleteFilmDuringADiscardsRebuildSaysNothing() async throws {
+        let screen = ScreenRecord(), rebuild = HeldRebuild()
+        let model = try JournalModel(root: root, trialStore: KeychainDeviceTrialStore(calls: HeldReceiptCalls()),
+                                     screenAwake: DevelopmentScreenAwake(hold: screen.hold),
+                                     developmentObserver: { try await rebuild.observe($1) })
+        await model.recoverAtLaunch()
+        let film = try await reel(model, clips: 2)
+        try await model.develop(film.id)
+        rebuild.arm()
+        try await model.remove(film.id, sequence: 1)
+        try await waitUntil { rebuild.began == 1 }
+        try await model.remove(film.id)
+        try await waitUntil { screen.holds.last == false }
+        for _ in 0..<1_000 { await Task.yield() }
+        XCTAssertNil(model.alert)
+        XCTAssertTrue(model.busyFilms.isEmpty && model.hiddenFilms.isEmpty)
+        XCTAssertNil(model.film(film.id))
     }
 
     /// Once a Movie Film reads Developed and plays its Movie, its originals chosen to be removed go after it. A stop then,
@@ -241,7 +390,8 @@ final class DevelopmentStopTests: XCTestCase {
         try await model.develop(film.id)
         // A discard whose Movie is not made again leaves Rebuild Movie in the Movie's place.
         failing.arm(NativeRenderError.writerFailed(underlying: NSError(domain: AVFoundationErrorDomain, code: -11800)))
-        _ = try await failure { try await model.remove(film.id, sequence: 1) }
+        try await model.remove(film.id, sequence: 1)
+        try await waitUntil { model.alert != nil }
         XCTAssertNil(try model.repository.mediaAsset(filmID: film.id, sequenceNumber: 0, kind: .movie))
         try model.chooseOriginals(film.id, sequences: [2], export: false)
 
@@ -690,4 +840,38 @@ private final class EncoderTakenFirst: Sendable {
     private func hold(_ film: UUID) { holding.insert(film) }
     private func markCancelled(_ film: UUID) { cancelled.insert(film) }
     private func outcome(_ film: UUID) -> Error?? { released[film] }
+}
+
+/// Holds every rebuild of a Movie once its treatments are assigned, from `arm` until the test lets it go or it is stopped.
+@MainActor private final class HeldRebuild {
+    private(set) var began = 0
+    private var holds = false
+
+    func arm() { holds = true }
+    func letGo() { holds = false }
+
+    nonisolated func observe(_ stage: DevelopmentStage) async throws {
+        guard stage == .afterAssignments, await begin() else { return }
+        while await holds { try await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    private func begin() -> Bool {
+        if holds { began += 1 }
+        return holds
+    }
+}
+
+/// Photos taking its time over a Movie handed to it, which cannot be recalled.
+private final class SlowPhotos: PhotoLibraryAuthorizing, PhotoLibraryWriting {
+    private let state = Mutex((writing: false, finished: false))
+    var isWriting: Bool { state.withLock { $0.writing } }
+    func finish() { state.withLock { $0.finished = true } }
+
+    func authorizationStatus(for accessLevel: PhotoLibraryAccessLevel) -> PhotoLibraryAuthorizationStatus { .authorized }
+    func requestAuthorization(for accessLevel: PhotoLibraryAccessLevel) async -> PhotoLibraryAuthorizationStatus { .authorized }
+    func write(_ request: PhotoExportRequest) async throws -> PhotoExportReceipt {
+        state.withLock { $0.writing = true }
+        while !state.withLock({ $0.finished }) { try? await Task.sleep(for: .milliseconds(5)) }
+        return PhotoExportReceipt(localIdentifier: "synthetic")
+    }
 }

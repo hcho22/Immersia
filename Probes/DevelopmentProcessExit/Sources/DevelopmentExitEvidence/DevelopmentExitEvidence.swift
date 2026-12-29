@@ -20,6 +20,20 @@ public enum ExitBoundary: String, CaseIterable, Codable, Sendable {
     }
 }
 
+/// The points of a clip's discard and its Movie's rebuild that no Development boundary reaches.
+public enum DiscardExit: String, CaseIterable, Sendable {
+    /// The discard is recorded and its first file is about to go.
+    case beforeItsFilesGo
+    /// The rebuild has begun to write the new Movie.
+    case asTheMovieIsWritten
+    /// The new Movie is written, and read for its proof before it is recorded.
+    case beforeTheMovieIsRecorded
+    /// A second discard stops the first one's rebuild, before it is recorded itself.
+    case asTheNextStopsTheRebuild
+    /// The second discard is recorded and its first file is about to go.
+    case beforeTheNextsFilesGo
+}
+
 public struct DevelopmentExitSnapshot: Codable, Sendable {
     public let film: Film
     public let run: DevelopmentRun?

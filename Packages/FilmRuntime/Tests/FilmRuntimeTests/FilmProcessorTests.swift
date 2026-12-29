@@ -270,7 +270,7 @@ final class FilmProcessorTests: XCTestCase {
         try repository.completeEarly(filmID: movie.id)
         try await processor.develop(filmID: movie.id)
         try storeAsEarlierRenderer(repository, filmID: movie.id)
-        try await processor.discard(filmID: movie.id, sequence: 1)
+        try await processor.discard(filmID: movie.id, sequence: 1)?.value
         XCTAssertTrue(try repository.film(id: movie.id).canPlaybackDevelopedMovie)
         XCTAssertTrue(try repository.assembledMovieExists(filmID: movie.id))
 
@@ -314,7 +314,7 @@ final class FilmProcessorTests: XCTestCase {
         let clip = try repository.revealedAsset(filmID: film.id, sequenceNumber: 2, kind: .clip)
         let retainedBytes = try Data(contentsOf: clip.url)
         let assignments = try repository.developmentRun(filmID: film.id)?.assignments
-        try await processor.discard(filmID: film.id, sequence: 1)
+        try await processor.discard(filmID: film.id, sequence: 1)?.value
         XCTAssertFalse(FileManager.default.fileExists(atPath: oldMovie.url.path))
         XCTAssertEqual(try Data(contentsOf: clip.url), retainedBytes)
         XCTAssertEqual(try repository.developmentRun(filmID: film.id)?.assignments, assignments)

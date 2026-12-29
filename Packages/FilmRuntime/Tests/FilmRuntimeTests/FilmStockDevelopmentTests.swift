@@ -96,7 +96,7 @@ final class FilmStockDevelopmentTests: XCTestCase {
         try await assertEveryFrameIsGray(movie, "Developed Movie")
 
         // Discarding a clip reassembles from the surviving black-and-white clip, never redeveloping it in color.
-        try await processor.discard(filmID: reel.id, sequence: 1)
+        try await processor.discard(filmID: reel.id, sequence: 1)?.value
         let rebuilt = try repository.revealedAsset(filmID: reel.id, sequenceNumber: 0, kind: .movie).url
         try await assertEveryFrameIsGray(rebuilt, "Reassembled Developed Movie")
 
