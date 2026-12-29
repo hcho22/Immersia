@@ -309,7 +309,8 @@ struct RevealedPhoto: View {
 
 /// The photo view's print, on black, with Print Zoom. It is decoded to the screen's size and, once zoomed in past that,
 /// to the print's own (`ZoomedPicture`). Another print, an edit saved to this one and a return from the Darkroom show it
-/// whole; a change to another Film's media leaves the zoom and the sharp picture as they are.
+/// whole; a change to another Film's media leaves the zoom and the sharp picture as they are. While a person looks at it,
+/// the prints a swipe either way shows next are made ready (`ReadyPrints`).
 private struct ZoomablePrint: View {
     @Environment(JournalModel.self) private var model
     let filmID: UUID
@@ -317,9 +318,11 @@ private struct ZoomablePrint: View {
     /// How many times the Darkroom has closed over the photo view; each shows the print whole, as the Photos app shows
     /// a photo whole after editing it, whether the edit was saved or not.
     let darkroomClosings: Int
+    let darkroomIsOpen: Bool
     let swipe: ((Int) -> Void)?
     @Binding var reading: PrintZoomReading
     @State private var picture = ZoomedPicture()
+    @State private var prints = ReadyPrints()
     @State private var failed = false
 
     private struct Load: Hashable {
@@ -351,21 +354,34 @@ private struct ZoomablePrint: View {
         .task(id: load) {
             // The picture shown stays until the next one is decoded, so a swipe to another print does not flash a spinner.
             failed = false
-            guard !model.hiddenFilms.contains(filmID) else { picture.clear(); return }
+            guard !model.hiddenFilms.contains(filmID) else { picture.clear(); prints.letGo(); return }
+            // At the camera's reveal, which swipes nowhere, no print is made ready.
+            let near = PhotoNavigation(developed: PhotoNavigation.developed(in: model.film(filmID)), shown: sequence)
+            let beside = swipe == nil ? [] : [near.next, near.previous].compactMap { $0 }
             do {
-                let data = try await model.processor.photo(filmID: filmID, sequence: sequence)
+                var print = await prints.ready(sequence, beside: beside, revision: load.revision)
+                if print == nil {
+                    let data = try await model.processor.photo(filmID: filmID, sequence: sequence)
+                    guard !Task.isCancelled else { return }
+                    print = await ReadyPrints.decoded(data)
+                }
                 guard !Task.isCancelled, !model.hiddenFilms.contains(filmID) else { return }
-                let pixels = DisplayPhoto.fullScreenPixels
-                // A screen-sized decode is too slow for the main actor, which it would hold up on every swipe.
-                let decoded = await Task.detached(priority: .userInitiated) {
-                    (DisplayPhoto.image(data, maximumPixels: pixels), DisplayPhoto.pixelSize(data))
-                }.value
-                guard !Task.isCancelled else { return }
-                guard let image = decoded.0, let size = decoded.1 else { failed = true; return }
-                picture.show(data, image: image, printSize: size, reading: PrintZoomReading())
+                guard let print else { failed = true; return }
+                picture.show(print.data, image: print.image, printSize: print.size, reading: PrintZoomReading())
+                prints.keep(print, at: sequence) { [processor = model.processor, filmID] in
+                    guard let data = try? await processor.photoAhead(filmID: filmID, sequence: $0) else { return nil }
+                    return await ReadyPrints.decoded(data)
+                }
             } catch { if !Task.isCancelled { failed = true } }
         }
-        .onDisappear { picture.clear() }
+        .onChange(of: darkroomIsOpen) { prints.waits = darkroomIsOpen }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            prints.letGo()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            prints.letGo()
+        }
+        .onDisappear { picture.clear(); prints.letGo() }
     }
 }
 
@@ -465,7 +481,7 @@ struct PhotoView: View {
                     // Print Zoom (FR-22 with the 2026-10-29 amendment): swiping to the previous or next print only at the
                     // whole print, as in the Photos app, and never at the camera's reveal.
                     ZoomablePrint(filmID: filmID, sequence: shownSequence, darkroomClosings: darkroomClosings,
-                                  swipe: isInstantReveal ? nil : { move(by: $0) }, reading: $zoom)
+                                  darkroomIsOpen: editing, swipe: isInstantReveal ? nil : { move(by: $0) }, reading: $zoom)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background { if isInstantReveal { packRing } }
                         .accessibilityElement(children: .ignore)

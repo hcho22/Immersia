@@ -40,6 +40,14 @@ A tap while a capture is being prepared waits for that one capture and does not 
 Development removes each file it took and at its end the folder, `removePreparedCaptures` gives back the space of every Film's while the iPhone is low on it, and `FilmRepository.recover` clears the files of a Film that is gone or developed.
 It works at the priority of its caller, so call it from a task of low priority.
 
+## Prints Made Ahead
+
+`photoAhead` gives the print `photo` makes, for a view a person will likely want it in
+next, where that is only a read: it refuses an edited print, since the Darkroom, an
+export and every other print would wait behind its render. It refuses while a
+Development, an export or a removal runs too, and a caller that has gone before its
+turn comes makes nothing (`Evidence/NativeApp/prints-in-hand-140.md`).
+
 ## Development Observation
 
 The optional `developmentObserver` initializer argument is absent by default.
