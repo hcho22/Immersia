@@ -105,7 +105,7 @@ final class SoundtrackTests: XCTestCase {
 
         try FileManager.default.removeItem(at: fixture.bundle)
         let reopened = try FilmProcessor(root: fixture.root)
-        try await reopened.discard(filmID: filmID, sequence: 1)
+        try await reopened.discard(filmID: filmID, sequence: 1)?.value
         XCTAssertFalse(FileManager.default.fileExists(atPath: movie.url.path))
         let shorter = try repository.revealedAsset(filmID: filmID, sequenceNumber: 0, kind: .movie)
         let proof = try await VerifiedMedia.movie(at: shorter.url, allowsAudio: true)

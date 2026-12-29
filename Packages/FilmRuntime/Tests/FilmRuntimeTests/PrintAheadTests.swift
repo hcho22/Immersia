@@ -67,7 +67,7 @@ final class PrintAheadTests: XCTestCase {
                                            coordinator: PhotoExportCoordinator(authorizer: Allowed(), writer: GatedWriter(gate: gate)))
             }),
             // The Movie is made anew without the discarded clip.
-            ("a removal", { processor, _ in try await processor.discard(filmID: movie, sequence: 1) })
+            ("a removal", { processor, _ in try await processor.discard(filmID: movie, sequence: 1)?.value })
         ]
         for (name, start) in work {
             let gate = Gate()

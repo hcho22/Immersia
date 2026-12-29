@@ -118,6 +118,44 @@ final class PopulatedWorkflowTests: HarnessTestCase {
         snapshot(app, "empty-Movie-placeholders")
     }
 
+    /// PRD 2.1 FR-16: a discard answers once its clip is gone. Its Movie is made again behind the Film's screen, which
+    /// once showed only "Removing private media" until then. Now the other clips stay where they were and can be
+    /// discarded, and only the Movie's place says it is being made. The first rebuild is held here until the next discard
+    /// stops it.
+    func testAClipsDiscardLeavesTheOtherClipsInPlaceWhileItsMovieIsMadeAgain() throws {
+        try requireTetrahedralReader()
+        let app = launch(arguments: ["--movie", "--three-clips", "--hold-first-rebuild", "--hide-inspection-bar"])
+        openFilm(app)
+        let player = app.descendants(matching: .any)["developed-movie-player"]
+        XCTAssertTrue(player.waitForExistence(timeout: 20))
+        let last = app.buttons["discard-clip-3"]
+        // To the end of the screen, where every clip is in sight.
+        for _ in 0..<2 { app.swipeUp() }
+        XCTAssertTrue(waitUntilStill(app))
+        let place = last.frame
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(place), "\(place)")
+        snapshot(app, "clips-before-a-discard")
+
+        discardClip(1, app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["Preparing Movie"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["Removing private media"].exists)
+        XCTAssertFalse(player.exists, "The Movie that held the clip is off the screen")
+        XCTAssertEqual(last.frame, place, "The clips stay where they were")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Discarded").count, 1)
+        XCTAssertFalse(app.buttons["Save Developed to Photos"].exists)
+        XCTAssertFalse(app.buttons["movie-sound-choice"].isEnabled, "The sound waits for the Movie")
+        snapshot(app, "clips-while-the-Movie-is-made")
+
+        discardClip(2, app: app)
+        XCTAssertTrue(player.waitForExistence(timeout: 40), "The Movie of the clip left")
+        XCTAssertEqual(last.frame, place)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Discarded").count, 2)
+        XCTAssertTrue(app.buttons["Save Developed to Photos"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["movie-sound-choice"].isEnabled)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        snapshot(app, "clips-once-the-Movie-is-back")
+    }
+
     /// S8: a Film loaded before live sound records none, and with no Soundtrack in the catalog it has no choice to make,
     /// so its Film screen offers no Movie sound button, though its Movie plays.
     func testAnEarlierSilentMovieFilmOffersNoSoundChoiceWithoutCatalogSoundtracks() throws {

@@ -191,7 +191,7 @@ private actor DevelopmentGate {
         try await wait { await gate.paused }
         let held = try await fixture.snapshot("instant-second-held")
         XCTAssertEqual(held.film.captures.map(\.revealState), [.revealed, .sealed])
-        let removal = Task { try await owner.discard(filmID: fixture.film.id, sequence: 1) }
+        let removal = Task { _ = try await owner.discard(filmID: fixture.film.id, sequence: 1) }
         try await wait { await gate.cancellations == 1 }
         try await gate.release()
         do { try await job.value; XCTFail("Pending print revealed during Discard") }
@@ -218,7 +218,7 @@ private actor DevelopmentGate {
         let old = try fixture.repository.revealedAsset(filmID: fixture.film.id, sequenceNumber: 0, kind: .movie)
         let gate = DevelopmentGate(.afterAssignments, throwsImmediately: true)
         let owner = try processor(fixture, gate)
-        do { try await owner.discard(filmID: fixture.film.id, sequence: 1); XCTFail("Reassembly observer throw reported success") }
+        do { try await owner.discard(filmID: fixture.film.id, sequence: 1)?.value; XCTFail("Reassembly observer throw reported success") }
         catch ObservationFailure.injected { }
         XCTAssertFalse(FileManager.default.fileExists(atPath: old.url.path))
         try fixture.repository.recover()

@@ -4,6 +4,7 @@ import CryptoKit
 import EntitlementCore
 import FilmDomain
 @testable import FilmPersistence
+import FilmRuntime
 import Foundation
 import ImageIO
 import Observation
@@ -19,11 +20,24 @@ private struct FixtureTrialStore: DeviceTrialStoring {
     func consume(filmID: UUID, captureID: String?, savedAt: Date) throws { throw WorkflowError.unexpectedTrialWrite }
 }
 
+/// Holds the first rebuild of a Movie after `arm` until it is stopped, and none after it.
+private actor HeldRebuild {
+    private var armed = false
+    func arm() { armed = true }
+
+    @Sendable func observe(_ film: UUID, _ stage: DevelopmentStage) async throws {
+        guard armed, stage == .afterAssignments else { return }
+        armed = false
+        while true { try await Task.sleep(for: .milliseconds(50)) }
+    }
+}
+
 @MainActor @Observable final class WorkflowScenario {
     let model: JournalModel
     let directory: URL
     private(set) var inspectionCount: Int
     private(set) var inspecting = false
+    private let heldRebuild: HeldRebuild?
 
     private struct Seed: Codable { let mode: String; let filmID: UUID }
     private struct Snapshot: Codable {
@@ -57,13 +71,17 @@ private struct FixtureTrialStore: DeviceTrialStoring {
         // `--saving-power` runs the app as on an iPhone in Low Power Mode, which prepares no capture before Develop Film.
         let preparation = ProcessInfo.processInfo.arguments.contains("--saving-power")
             ? DevelopmentPreparation(isStrained: { true }) : nil
+        // `--hold-first-rebuild` holds the seeded Movie's first rebuild until a discard or a deletion stops it, so a test
+        // can look at the screen while a Movie is made again.
+        heldRebuild = ProcessInfo.processInfo.arguments.contains("--hold-first-rebuild") ? HeldRebuild() : nil
         #if DEBUG
         // `-ImmersiaDebugFreeSpace <bytes>` sets the free-space reading, as in the app's own Debug build.
         model = try JournalModel(root: directory.appendingPathComponent("App"), trialStore: FixtureTrialStore(),
-                                 freeSpace: DebugFreeSpace(defaults: .standard), preparation: preparation)
+                                 freeSpace: DebugFreeSpace(defaults: .standard), preparation: preparation,
+                                 developmentObserver: heldRebuild?.observe)
         #else
         model = try JournalModel(root: directory.appendingPathComponent("App"), trialStore: FixtureTrialStore(),
-                                 preparation: preparation)
+                                 preparation: preparation, developmentObserver: heldRebuild?.observe)
         #endif
         guard !model.billing.configured else { throw WorkflowError.configuredBilling }
     }
@@ -151,7 +169,8 @@ private struct FixtureTrialStore: DeviceTrialStoring {
                     let data = try Data(contentsOf: clip)
                     let seconds = source("--movie-source") == nil ? manifest.movie.durationSeconds
                         : try await VerifiedMedia.movie(at: clip).durationSeconds ?? 0
-                    for _ in 0..<2 {
+                    // `--three-clips` saves three clips where there are otherwise two.
+                    for _ in 0..<(arguments.contains("--three-clips") ? 3 : 2) {
                         try model.repository.saveMovieClip(filmID: film.id, sourceData: data,
                             durationSeconds: seconds, orientation: .landscape)
                     }
@@ -212,6 +231,7 @@ private struct FixtureTrialStore: DeviceTrialStoring {
         }
         scenario.model.refresh()
         try await scenario.inspect(reason: reopening ? "reopen" : "seeded")
+        await scenario.heldRebuild?.arm()
         // `--recipe-outside-limits` leaves print 1 a stored print exposure of 3.5 stops, which only a build with wider
         // limits or a damaged store can: the app's own writers refuse it, so it goes to the store beside them. It is
         // written after the inspection above, which prints every photo, so such a history is never inspected or reopened.
