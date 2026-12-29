@@ -124,9 +124,9 @@ final class GroupFilmsTests: XCTestCase {
         /// Whether pictures go to `HeldStorage` at an address of their own, as with the real server; the stand-in calls a
         /// picture stored as soon as it is announced.
         let storage = Mutex(false)
-        /// The exposures the server counts as used, as the real server's `reserveUpload` counts them (the stand-in
-        /// leaves its count at 0), so a join reply carries where the Roll stands.
-        let stored = Mutex(0)
+        /// The exposures the server counts as used in each event, as the real server's `reserveUpload` counts them (the
+        /// stand-in leaves its count at 0), so a join reply carries where that event's Roll stands.
+        let stored = Mutex<[String: Int]>([:])
         /// What happens on the phone while the server is asked for an upload, given the exposure.
         let duringRequest = Mutex<(@Sendable (Int) async -> Void)?>(nil)
         /// The exposure of every upload request, in order.
@@ -152,11 +152,12 @@ final class GroupFilmsTests: XCTestCase {
             if path.hasPrefix("pictures:"), storage.withLock({ $0 }) { return HeldStorage.answer(path, args) }
             let reply = try await server.call(kind, path, args)
             if path == "pictures:requestUpload" {
-                let number = Int(args["exposureNumber"]?.number ?? 0)
-                stored.withLock { $0 = max($0, number) }
+                let number = Int(args["exposureNumber"]?.number ?? 0), event = args["eventId"]?.string ?? ""
+                stored.withLock { $0[event] = max($0[event] ?? 0, number) }
             }
             if path == "joining:join" || path == "joining:memberView", case var .object(fields) = reply {
-                fields["exposuresUsed"] = .number(Double(stored.withLock { $0 }))
+                let event = fields["event"]?["eventId"]?.string ?? ""
+                fields["exposuresUsed"] = .number(Double(stored.withLock { $0[event] ?? 0 }))
                 return .object(fields)
             }
             return reply
@@ -524,7 +525,7 @@ final class GroupFilmsTests: XCTestCase {
         await reinstalled.uploadPass()
         let uploads = network.paths.withLock { $0.filter { $0 == "pictures:requestUpload" }.count }
         XCTAssertEqual(uploads, 4)
-        XCTAssertEqual(network.stored.withLock { $0 }, 4, "The fourth picture reached the server as exposure 4")
+        XCTAssertEqual(network.stored.withLock { $0[eventID] }, 4, "The fourth picture reached the server as exposure 4")
     }
 
     /// Review round 1, "develop-continues-with-camera-open": Development stops between pictures while the shooting screen
