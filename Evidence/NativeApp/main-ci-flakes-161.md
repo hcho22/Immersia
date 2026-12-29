@@ -30,3 +30,6 @@ The same test then ran against the real card on an iPhone 17 simulator with iOS 
 | --- | --- | --- |
 | Like the last look | 31 in 15.1 s, both times | Failed at the same line as on CI, both times |
 | Like either of the last two | 3 in 1.1 s, both times | Passed, both times |
+
+With the helper as it is now, that test passed ten rounds in a row, and the 63 other harness tests that use the helper passed three each, on the same kind of simulator and with no retry.
+None of this ran on iOS 26.5, which CI uses.
