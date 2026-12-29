@@ -209,6 +209,15 @@ public actor FilmProcessor {
         return rendered
     }
 
+    /// The print `photo` makes, for a view a person will likely want it in next. Nil for an edited print: making one keeps
+    /// the turn and a whole print's memory as long as a person's own does, and the Darkroom would wait behind it, where an
+    /// unedited one is only read. Nil too while a Development, an export or a removal runs.
+    public func photoAhead(filmID: UUID, sequence: Int) throws -> Data? {
+        guard jobs.isEmpty, removing.isEmpty,
+              try repository.darkroomRecipe(filmID: filmID, sequence: sequence) == .original else { return nil }
+        return try photo(filmID: filmID, sequence: sequence)
+    }
+
     public func cleanupSources(filmID: UUID) async throws {
         try await DevelopmentWorker.cleanup(root: root, filmID: filmID)
     }
