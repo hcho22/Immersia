@@ -124,13 +124,15 @@ final class GroupFilmsTests: XCTestCase {
         /// Whether pictures go to `HeldStorage` at an address of their own, as with the real server; the stand-in calls a
         /// picture stored as soon as it is announced.
         let storage = Mutex(false)
-        /// The exposures the server counts as used, as the real server's `reserveUpload` counts them (the stand-in
-        /// leaves its count at 0), so a join reply carries where the Roll stands.
-        let stored = Mutex(0)
+        /// The exposures the server counts as used in each event, as the real server's `reserveUpload` counts them (the
+        /// stand-in leaves its count at 0), so a join reply carries where that event's Roll stands.
+        let stored = Mutex<[String: Int]>([:])
         /// What happens on the phone while the server is asked for an upload, given the exposure.
         let duringRequest = Mutex<(@Sendable (Int) async -> Void)?>(nil)
         /// The exposure of every upload request, in order.
         let requested = Mutex<[Int]>([])
+        /// The SHA-256 each of them gave for its developed picture, which is all the server can hold the picture to.
+        let announced = Mutex<[String]>([])
         /// The Host deleted the event: every upload is refused and its standing says so.
         let eventDeleted = Mutex(false)
         init(_ server: DebugHostingServer) { self.server = server }
@@ -140,6 +142,7 @@ final class GroupFilmsTests: XCTestCase {
             if path == "pictures:requestUpload" {
                 let number = Int(args["exposureNumber"]?.number ?? 0)
                 requested.withLock { $0.append(number) }
+                announced.withLock { $0.append(args["sha256"]?.string ?? "") }
                 await duringRequest.withLock { $0 }?(number)
             }
             if eventDeleted.withLock({ $0 }) {
@@ -149,11 +152,12 @@ final class GroupFilmsTests: XCTestCase {
             if path.hasPrefix("pictures:"), storage.withLock({ $0 }) { return HeldStorage.answer(path, args) }
             let reply = try await server.call(kind, path, args)
             if path == "pictures:requestUpload" {
-                let number = Int(args["exposureNumber"]?.number ?? 0)
-                stored.withLock { $0 = max($0, number) }
+                let number = Int(args["exposureNumber"]?.number ?? 0), event = args["eventId"]?.string ?? ""
+                stored.withLock { $0[event] = max($0[event] ?? 0, number) }
             }
             if path == "joining:join" || path == "joining:memberView", case var .object(fields) = reply {
-                fields["exposuresUsed"] = .number(Double(stored.withLock { $0 }))
+                let event = fields["event"]?["eventId"]?.string ?? ""
+                fields["exposuresUsed"] = .number(Double(stored.withLock { $0[event] ?? 0 }))
                 return .object(fields)
             }
             return reply
@@ -191,6 +195,23 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertTrue(ok, groupFilms.notice ?? "")
         let place = try XCTUnwrap(groupFilms.places.first)
         return (place.eventID, try XCTUnwrap(place.rollFilmID))
+    }
+
+    /// Joins Garden Party, an event of its own with that Camera.
+    private func joinedGardenParty(camera: String) async throws -> (eventID: String, filmID: UUID) {
+        let inAnHour = (Date.now.timeIntervalSince1970 + 3600) * 1000
+        let event = try backend.call("hosting:create", ["title": "Garden Party", "camera": .string(camera), "endsAt": .number(inAnHour)],
+                                     signedIn: true, accountName: "Maya")
+        let joined = await groupFilms.join(code: try XCTUnwrap(event?["joinCode"]?.string), guestName: "Jo")
+        XCTAssertTrue(joined, groupFilms.notice ?? "")
+        let place = try XCTUnwrap(groupFilms.places.last)
+        return (place.eventID, try XCTUnwrap(place.rollFilmID))
+    }
+
+    private func edit(_ file: URL, _ change: (inout Data) -> Void) throws {
+        var bytes = try Data(contentsOf: file)
+        change(&bytes)
+        try bytes.write(to: file)
     }
 
     /// Saves a capture through the real capture commit path, as the shooting screen's backend does.
@@ -397,21 +418,13 @@ final class GroupFilmsTests: XCTestCase {
     /// the server confirms whatever arrives whole and the original goes on its word, so a print damaged on the phone is
     /// not sent. Its shooter is told, and the Roll's other pictures go.
     func testADamagedInstantPrintIsNotSentAndItsOriginalStays() async throws {
-        let inAnHour = (Date.now.timeIntervalSince1970 + 3600) * 1000
-        let event = try backend.call("hosting:create", ["title": "Garden Party", "camera": "instant", "endsAt": .number(inAnHour)],
-                                     signedIn: true, accountName: "Maya")
-        let joined = await groupFilms.join(code: try XCTUnwrap(event?["joinCode"]?.string), guestName: "Jo")
-        XCTAssertTrue(joined, groupFilms.notice ?? "")
-        let filmID = try XCTUnwrap(groupFilms.places.first?.rollFilmID)
+        let (_, filmID) = try await joinedGardenParty(camera: "instant")
         for _ in 0..<3 {
             try await shoot(filmID)
             try await groupFilms.rolls.develop(filmID)
         }
         func damage(_ sequence: Int, _ change: (inout Data) -> Void) throws {
-            let print = try XCTUnwrap(groupFilms.rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: sequence, kind: .master))
-            var bytes = try Data(contentsOf: print.url)
-            change(&bytes)
-            try bytes.write(to: print.url)
+            try edit(try XCTUnwrap(groupFilms.rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: sequence, kind: .master)).url, change)
         }
         try damage(1) { $0[$0.count / 2] ^= 0xFF }
         try damage(2) { $0.removeLast($0.count / 2) }
@@ -426,6 +439,39 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertNotNil(try source(filmID, 2), "Its print was cut in half")
         XCTAssertNil(try source(filmID, 3), "The server has the third picture whole")
         XCTAssertEqual(groupFilms.notice, "This iPhone could not develop a picture of Garden Party. It stays on this iPhone and is not sent undeveloped.")
+    }
+
+    // MARK: A copy damaged while it waits
+
+    /// V2-FR-34 to V2-FR-36 (`Evidence/NativeApp/damaged-waiting-picture-160.md`): the queue keeps a copy of its own of
+    /// every developed picture until it is sent. One that changed there is not told to the server, which would confirm it
+    /// and have the original deleted. The page goes on counting the picture as waiting, and it goes once developed again.
+    func testACopyDamagedWhileItWaitsIsNotSentAndThePictureGoesOnceDevelopedAgain() async throws {
+        for camera in ["disposable", "instant"] {
+            let (eventID, filmID) = try await joinedGardenParty(camera: camera)
+            network.offline.withLock { $0 = true }
+            try await shoot(filmID)
+            if camera == "instant" { try await groupFilms.rolls.develop(filmID) }
+            await groupFilms.developPending()
+            let waiting = await groupFilms.queue.pending()
+            let copy = await groupFilms.queue.developedFile(of: try XCTUnwrap(waiting.first, camera))
+            let asDeveloped = try PictureUploader.fingerprint(of: copy).sha256
+            try edit(copy) { $0[$0.count / 2] ^= 0xFF }
+
+            network.offline.withLock { $0 = false }
+            network.announced.withLock { $0 = [] }
+            await groupFilms.uploadPass()
+            XCTAssertEqual(network.announced.withLock { $0 }, [], "\(camera): the server hears nothing of the damaged copy")
+            XCTAssertNotNil(try source(filmID, 1), "\(camera): the original stays")
+            XCTAssertEqual(groupFilms.waiting[eventID], 1, camera)
+
+            // The half-minute timer's next turn.
+            await groupFilms.developPending()
+            await groupFilms.uploadPass()
+            XCTAssertEqual(network.announced.withLock { $0 }, [asDeveloped], camera)
+            XCTAssertNil(try source(filmID, 1), "\(camera): the server has the picture as it was developed")
+            XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0, camera)
+        }
     }
 
     func testAnEventRollNeverUsesTheTrialAndLivesApartFromPersonalFilms() async throws {
@@ -479,7 +525,7 @@ final class GroupFilmsTests: XCTestCase {
         await reinstalled.uploadPass()
         let uploads = network.paths.withLock { $0.filter { $0 == "pictures:requestUpload" }.count }
         XCTAssertEqual(uploads, 4)
-        XCTAssertEqual(network.stored.withLock { $0 }, 4, "The fourth picture reached the server as exposure 4")
+        XCTAssertEqual(network.stored.withLock { $0[eventID] }, 4, "The fourth picture reached the server as exposure 4")
     }
 
     /// Review round 1, "develop-continues-with-camera-open": Development stops between pictures while the shooting screen

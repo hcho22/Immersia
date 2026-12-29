@@ -42,6 +42,7 @@ On main it fails on each kind of damage and on the missing notice.
 - With another picture sent, the page says "All your pictures are sent" under the notice, as main does for a Disposable picture that cannot be developed.
 - The upload queue keeps its own copy of each developed picture until it is sent.
   A copy damaged there is still sent, from any Camera, and its original deleted.
+  [Damaged Waiting Picture 160](damaged-waiting-picture-160.md) has since ended that.
 
 ## What is not proven
 
