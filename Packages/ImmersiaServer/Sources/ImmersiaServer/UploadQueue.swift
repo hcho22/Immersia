@@ -8,10 +8,18 @@ public struct QueuedPicture: Codable, Equatable, Sendable, Identifiable {
     public let captureTime: Date
     public let contentType: String
     public let queuedAt: Date
+    /// What its files held as the queue took them; nil for one queued by a build that did not keep this.
+    public let checksums: PictureChecksums?
 
     public var id: String { Self.id(eventID: eventID, exposureNumber: exposureNumber) }
 
     static func id(eventID: String, exposureNumber: Int) -> String { "\(eventID)-\(exposureNumber)" }
+}
+
+/// The base64 SHA-256 of a developed picture and of its viewing copy.
+public struct PictureChecksums: Codable, Equatable, Sendable {
+    public let developed: String
+    public let view: String?
 }
 
 /// What happened to a queued picture in one pass of the queue.
@@ -33,6 +41,9 @@ public protocol QueuedPictureSending: Sendable {
 /// its manifest, its developed file and its viewing copy, written whole before the picture counts as queued. Pictures
 /// go in capture order, and one that fails stays for the next pass; nothing is ever deleted unconfirmed except by
 /// `remove`, which Withdraw Before Reveal, a removal, a deleted event or a server refusal calls.
+///
+/// The server confirms whatever arrives whole, and on its word the original goes, so a copy that is no longer what was
+/// queued is never sent: the picture is developed again from its original and queued in its place.
 public actor UploadQueue {
     private let directory: URL
     private let fileManager = FileManager.default
@@ -43,6 +54,9 @@ public actor UploadQueue {
     /// are kept until it has: Development takes up any picture that has an original and is not in the queue, so the original
     /// has to go first.
     private var answered: Set<String> = []
+    /// The pictures whose copy is no longer what was queued. Each still counts as waiting, or its shooter would read that
+    /// every picture is sent, but `contains` leaves it out, which has Development make it again.
+    private var changed: Set<String> = []
     /// How long the last picture the server confirmed was on its way.
     private var lastTook: Duration = .zero
 
@@ -61,31 +75,36 @@ public actor UploadQueue {
     private func file(_ id: String) -> URL { folder(id).appending(path: "developed.jpg") }
     private func view(_ id: String) -> URL { folder(id).appending(path: "view.jpg") }
 
-    /// Queues a developed picture and its viewing copy, copying both in. Queuing the same exposure again keeps the first.
+    /// Queues a developed picture and its viewing copy, copying both in. Queuing the same exposure again keeps the first,
+    /// unless that has changed since.
     public func enqueue(eventID: String, exposureNumber: Int, captureTime: Date, developed: Data, view viewData: Data?,
                         contentType: String = "image/jpeg") throws {
         let id = QueuedPicture.id(eventID: eventID, exposureNumber: exposureNumber)
-        if fileManager.fileExists(atPath: manifest(id).path) { return }
+        if contains(eventID: eventID, exposureNumber: exposureNumber) { return }
         let staging = directory.appending(path: ".staging-\(UUID().uuidString)", directoryHint: .isDirectory)
         try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
         do {
             try developed.write(to: staging.appending(path: "developed.jpg"), options: .atomic)
             if let viewData { try viewData.write(to: staging.appending(path: "view.jpg"), options: .atomic) }
             let picture = QueuedPicture(eventID: eventID, exposureNumber: exposureNumber, captureTime: captureTime,
-                                        contentType: contentType, queuedAt: .now)
+                                        contentType: contentType, queuedAt: .now,
+                                        checksums: PictureChecksums(developed: PictureUploader.sha256(of: developed),
+                                                                    view: viewData.map(PictureUploader.sha256(of:))))
             try JSONEncoder().encode(picture).write(to: staging.appending(path: "picture.json"), options: .atomic)
             // The folder appears whole or not at all.
             try? fileManager.removeItem(at: folder(id))
             try fileManager.moveItem(at: staging, to: folder(id))
+            changed.remove(id)
         } catch {
             try? fileManager.removeItem(at: staging)
             throw error
         }
     }
 
-    /// Whether an exposure is queued.
+    /// Whether an exposure is queued, with a copy not known to have changed.
     public func contains(eventID: String, exposureNumber: Int) -> Bool {
-        fileManager.fileExists(atPath: manifest(QueuedPicture.id(eventID: eventID, exposureNumber: exposureNumber)).path)
+        let id = QueuedPicture.id(eventID: eventID, exposureNumber: exposureNumber)
+        return fileManager.fileExists(atPath: manifest(id).path) && !changed.contains(id)
     }
 
     /// Every picture that waits to be sent, or one event's, in capture order.
@@ -94,7 +113,7 @@ public actor UploadQueue {
     }
 
     /// Those, and the ones the server has answered for and `each` has still to deal with. A folder left half-written by a
-    /// crash is cleared.
+    /// crash is cleared, and so is one whose manifest no longer says what it holds, for Development to make again.
     private func queued(eventID: String?) -> [QueuedPicture] {
         let names = (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
         var pictures: [QueuedPicture] = []
@@ -103,8 +122,11 @@ public actor UploadQueue {
                 try? fileManager.removeItem(at: directory.appending(path: name))
                 continue
             }
-            guard let data = try? Data(contentsOf: manifest(name)),
-                  let picture = try? JSONDecoder().decode(QueuedPicture.self, from: data) else { continue }
+            guard let data = try? Data(contentsOf: manifest(name)) else { continue }
+            guard let picture = try? JSONDecoder().decode(QueuedPicture.self, from: data) else {
+                try? removeFolder(name)
+                continue
+            }
             if eventID == nil || picture.eventID == eventID { pictures.append(picture) }
         }
         return pictures.sorted { ($0.captureTime, $0.exposureNumber) < ($1.captureTime, $1.exposureNumber) }
@@ -129,6 +151,7 @@ public actor UploadQueue {
 
     private func removeFolder(_ id: String) throws {
         do { try fileManager.removeItem(at: folder(id)) } catch CocoaError.fileNoSuchFile {}
+        changed.remove(id)
     }
 
     /// One pass: sends every picture queued as it begins, or one event's, in capture order. A stored or refused picture
@@ -176,6 +199,9 @@ public actor UploadQueue {
             } catch let error as PictureUploader.UploadError where error == .server(.unreachable) {
                 copyFailed(picture.id)
                 break
+            } catch let error as PictureUploader.UploadError where error == .notAsQueued || error == .unreadableFile {
+                copyFailed(picture.id)
+                changed.insert(picture.id)
             } catch {
                 copyFailed(picture.id)
             }

@@ -12,6 +12,8 @@ public struct PictureToSend: Sendable {
     public let viewFileURL: URL?
     /// The guest's token for this event; nil when the shooter is signed in.
     public let guestToken: String?
+    /// The queue's record of a picture that waited there, which its files have to match; nil for files that did not wait.
+    let queued: QueuedPicture?
 
     public init(eventID: String, exposureNumber: Int, captureTime: Date, contentType: String = "image/jpeg", fileURL: URL,
                 viewFileURL: URL? = nil, guestToken: String? = nil) {
@@ -22,6 +24,19 @@ public struct PictureToSend: Sendable {
         self.fileURL = fileURL
         self.viewFileURL = viewFileURL
         self.guestToken = guestToken
+        queued = nil
+    }
+
+    /// A picture from the upload queue.
+    public init(_ queued: QueuedPicture, file: URL, view: URL?, guestToken: String?) {
+        eventID = queued.eventID
+        exposureNumber = queued.exposureNumber
+        captureTime = queued.captureTime
+        contentType = queued.contentType
+        fileURL = file
+        viewFileURL = view
+        self.guestToken = guestToken
+        self.queued = queued
     }
 }
 
@@ -53,6 +68,8 @@ public struct PictureUploader: Sendable {
     public enum UploadError: Error, Equatable, Sendable {
         case server(ServerError)
         case unreadableFile
+        /// A file is no longer what the queue took, so the picture is not sent.
+        case notAsQueued
         /// Storage or the server kept turning the picture away; it stays on the phone.
         case notConfirmed
     }
@@ -70,6 +87,8 @@ public struct PictureUploader: Sendable {
         return (size, Data(hasher.finalize()).base64EncodedString())
     }
 
+    static func sha256(of bytes: Data) -> String { Data(SHA256.hash(data: bytes)).base64EncodedString() }
+
     public func send(_ picture: PictureToSend) async throws(UploadError) -> SendOutcome {
         let fingerprint: (size: Int, sha256: String)
         let viewFingerprint: (size: Int, sha256: String)?
@@ -77,6 +96,9 @@ public struct PictureUploader: Sendable {
             fingerprint = try Self.fingerprint(of: picture.fileURL)
             viewFingerprint = try picture.viewFileURL.map(Self.fingerprint(of:))
         } catch { throw .unreadableFile }
+        // Here, on the very checksums the server is told, so nothing can change between the check and what is announced.
+        if let queued = picture.queued,
+           queued.checksums != PictureChecksums(developed: fingerprint.sha256, view: viewFingerprint?.sha256) { throw .notAsQueued }
         var base: [String: JSONValue] = [
             "eventId": .string(picture.eventID),
             "exposureNumber": .number(Double(picture.exposureNumber)),
