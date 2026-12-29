@@ -62,6 +62,7 @@ Each is a proposed engineering approach of PRD section 9 or a gap the PRD leaves
   Switching the album off therefore stops the very next picture, also at an address a viewer copied earlier, rather than within the minute an address would have lived.
 - **The album downloads as a ZIP, in parts.**
   The server keeps each picture's CRC-32 when it confirms the upload, having the bytes in hand, so the Worker writes each ZIP entry's header whole and passes the picture through without spending processor time on it.
+  (A later measurement showed the Worker's script did read every byte here, and that a download that broke off looked finished; since [146](web-album-download-146.md) Cloudflare's runtime passes them and such a download fails.)
   A part holds 20 pictures by default, since the Worker makes two requests of its own a picture and Cloudflare's free plan allows 50 a request; the number is configuration.
   File names are picture numbers; no Guest Name is written into the file (V2-FR-46).
 - **The page previews with the title only.**

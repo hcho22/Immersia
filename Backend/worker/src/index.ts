@@ -188,6 +188,9 @@ async function pictureBytes(env: Env, fetcher: Fetch, code: string, pictureId: s
     return { status: 503 as const };
   }
   if (!stored.ok || stored.body === null) return { status: 404 as const };
+  // A file that is not the size on record is damaged, and a download must not carry it as the picture.
+  const length = stored.headers.get("content-length");
+  if (length !== null && granted.size !== undefined && Number(length) !== granted.size) return { status: 404 as const };
   return { status: 200 as const, body: stored.body, contentType: granted.contentType ?? "image/jpeg", size: granted.size ?? 0 };
 }
 
