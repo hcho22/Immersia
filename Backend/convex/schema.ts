@@ -317,6 +317,8 @@ export default defineSchema({
     .index("by_shooter_and_exposure", ["membershipId", "exposureNumber"])
     .index("by_event", ["eventId"])
     .index("by_event_and_state", ["eventId", "state"])
+    .index("by_event_and_stored_at", ["eventId", "storedAt"])
+    .index("by_event_and_removed_at", ["eventId", "removedAt"])
     .index("by_storage_key", ["storageKey"]),
 
   // A report of a picture (V2-FR-54): the picture, the reason, when, and which member reported, never shown to the

@@ -37,6 +37,7 @@ export type LivePage = {
   status: "scheduled" | "open" | "paused" | "full" | "ended" | "revealed";
   event: EventDescription;
   album: AlbumEntry[] | null;
+  albumVersion?: string;
 };
 
 export type Page = { status: "unknown" } | { status: "unavailable" } | { status: "replaced" } | LivePage;
@@ -117,7 +118,7 @@ footer{margin-top:3rem;border-top:1px solid #2c2c2c;padding-top:1rem}
 //
 // A page sent with no referrer is told neither where it was opened from nor the address of the entries beside its own.
 // So each page leaves word for the next as the state of its own history entry, which goes with the tab and holds no Join
-// Code. The album's word is the picture that was opened and how many the album showed. It takes that back where the
+// Code. The album's word is the picture that was opened and the version of the album it showed. It takes that back where the
 // browser says it does not hold the page, as Safari never does: going back there would download the same pictures again.
 //
 // A page shown from memory asks the server nothing, and a switched-off web album goes off the web, and a removed picture
@@ -316,11 +317,14 @@ function megabytes(bytes: number): string {
 }
 
 // Changes with every picture that joins the album or leaves it, so that two pages can tell whether they show the same one.
-function holds(entries: AlbumEntry[]): string {
+// A deployment older than this Worker sends no version, and always the whole album, which can then be counted.
+function holds({ album, albumVersion }: LivePage): string {
+  if (albumVersion !== undefined) return albumVersion;
+  const entries = album ?? [];
   return `${entries.filter((entry) => !entry.removed).length} of ${entries.length}`;
 }
 
-function album(code: string, entries: AlbumEntry[], parts: AlbumPart[]): string {
+function album(code: string, entries: AlbumEntry[], parts: AlbumPart[], holding: string): string {
   const stored = entries.filter((entry) => !entry.removed);
   if (stored.length === 0) {
     return `<p class="quiet">The album has no pictures yet. Pictures still on their way appear here when they arrive.</p>`;
@@ -331,7 +335,7 @@ function album(code: string, entries: AlbumEntry[], parts: AlbumPart[]): string 
     .map((entry) =>
       entry.removed
         ? `<li class="gap" aria-label="Picture ${entry.number}, removed">${pad(entry.number)}</li>`
-        : `<li><a href="/j/${code}/v/${entry.pictureId}"><img src="/j/${code}/p/${entry.pictureId}/view" alt="Picture ${entry.number}" loading="lazy" decoding="async"><span class="number" aria-hidden="true">${pad(entry.number)}</span></a></li>`,
+        : `<li><a href="/j/${code}/v/${entry.pictureId}?n=${entry.number}"><img src="/j/${code}/p/${entry.pictureId}/view" alt="Picture ${entry.number}" loading="lazy" decoding="async"><span class="number" aria-hidden="true">${pad(entry.number)}</span></a></li>`,
     )
     .join("\n");
   const downloads =
@@ -345,7 +349,7 @@ function album(code: string, entries: AlbumEntry[], parts: AlbumPart[]): string 
           .join("\n");
   return `<h2>The album</h2>
 <p class="small">${stored.length} ${stored.length === 1 ? "picture" : "pictures"}, in the order they were taken. Open one to see who took it and to save it.</p>
-<ol class="album" data-holds="${holds(entries)}">
+<ol class="album" data-holds="${holding}">
 ${items}
 </ol>
 ${parts.length === 0 ? "" : `<h2>${parts.length === 1 ? "Save them all" : "Save them all, in parts"}</h2>
@@ -405,7 +409,7 @@ export function joinPage(options: {
         parts.push(deviceNote(device, true));
       } else {
         parts.push(albumNotice(event));
-        parts.push(album(options.code, page.album, options.parts));
+        parts.push(album(options.code, page.album, options.parts, holds(page)));
         parts.push(deviceNote(device, true));
         parts.push(`<p class="small">This page is for looking and saving. To report a picture, write to Immersia's support.</p>`);
       }
@@ -418,13 +422,13 @@ export function joinPage(options: {
 // save it. The name is here and nowhere else: not on the album's grid, not in the saved file.
 export function picturePage(options: {
   code: string;
-  event: EventDescription;
-  album: AlbumEntry[];
+  page: LivePage;
   entry: Extract<AlbumEntry, { removed: false }>;
   links: AppLinks;
   nonce: string;
 }): string {
-  const { code, event, album, entry, links, nonce } = options;
+  const { code, page, entry, links, nonce } = options;
+  const { event } = page;
   const body = `<h1>Picture ${entry.number}</h1>
 <p class="quiet">${escapeHtml(event.title)}</p>
 <figure><img src="/j/${code}/p/${entry.pictureId}/view" alt="Picture ${entry.number}"></figure>
@@ -434,7 +438,7 @@ export function picturePage(options: {
 <dt>Camera</dt><dd>${CAMERAS[event.camera]}</dd>
 </dl>
 <a class="action" href="/j/${code}/p/${entry.pictureId}/full?download=1" download>Save this picture (${megabytes(entry.size)})</a>
-<a class="plain" href="/j/${code}" data-back="${entry.pictureId} in ${holds(album)}">Back to the album</a>
+<a class="plain" href="/j/${code}" data-back="${entry.pictureId} in ${holds(page)}">Back to the album</a>
 <p class="small">A saved picture is your own copy. Removing it from the album later cannot recall it.</p>`;
   return document({ title: event.title, body, links, nonce });
 }

@@ -349,7 +349,7 @@ describe("the view-only web album (V2-FR-47)", () => {
       const order = [...html.matchAll(/<li(?: class="gap" aria-label="Picture (\d+), removed"|><a href="\/j\/[^"]+\/v\/([^"]+)">)/g)].map(
         (match) => match[1] ?? match[2],
       );
-      expect(order).toEqual([ids[0], "2", ids[2]]);
+      expect(order).toEqual([`${ids[0]}?n=1`, "2", `${ids[2]}?n=3`]);
       // Guest Names are in each picture's details, not on the album.
       expect(text).not.toMatch(/Sam|Jones/);
       if (agent !== AGENTS.iphone26) expect(text).toContain("Shooting needs an iPhone on iOS 26.");
@@ -375,6 +375,29 @@ describe("the view-only web album (V2-FR-47)", () => {
     expect(text).toContain("Camera Disposable");
     expect(html).toContain(`href="/j/${joinCode}/p/${ids[0]}/full?download=1" download`);
     expect((await page.get(`/j/${joinCode}/v/${ids[1]}`)).status).toBe(404);
+  });
+
+  // The cost this holds is in Evidence/NativeApp/web-picture-page-155.md. Links from before the number stay good.
+  test("a picture opened from the album asks for that picture alone, and one with no number, or a wrong one, shows the same page", async () => {
+    const { t, joinCode, ids } = await revealedAlbum();
+    const answered: number[] = [];
+    const counted = async (path: string, init?: RequestInit) => {
+      const response = await t.fetch(path, init);
+      answered.push((await response.clone().json()).album.length);
+      return response;
+    };
+    const page = joinPageWorker({ ...t, fetch: counted } as Backend);
+    const album = await (await page.get(`/j/${joinCode}`)).text();
+    const links = [...album.matchAll(/<a href="(\/j\/[^"]+\/v\/[^"]+)">/g)].map((match) => match[1]!);
+    expect(links).toHaveLength(2);
+    expect(await words(await page.get(links[0]!))).toContain("Picture 1 Ana & Leo Taken by Sam");
+    expect(await words(await page.get(links[1]!))).toContain("Picture 3 Ana & Leo Taken by Jo &lt;Jones&gt;");
+    expect(answered.splice(0)).toEqual([3, 1, 1]);
+    for (const n of ["", "?n=", "?n=x", "?n=0", "?n=-1", "?n=1.5", "?n=1e3", "?n=9999999"]) {
+      expect(await words(await page.get(`/j/${joinCode}/v/${ids[2]}${n}`))).toContain("Picture 3 Ana & Leo Taken by Jo &lt;Jones&gt;");
+      expect(answered.splice(0)).toEqual([3]);
+    }
+    expect(await words(await page.get(`/j/${joinCode}/v/${ids[1]}?n=2`))).toContain("This picture is no longer in the album.");
   });
 
   test("the album downloads as a ZIP of the pictures as uploaded, named by number and carrying no Guest Name", async () => {
@@ -569,6 +592,21 @@ describe("going back from a picture to the web album (V2-FR-47)", () => {
     await tab.tapPicture(pictures[1]!);
     await tab.reload();
     await returns();
+  });
+
+  test("the link goes back too while the deployment is older than the Worker, and sends the whole album and no version", async () => {
+    const { t, album, pictures } = await visit();
+    const older = async (path: string, init?: RequestInit) => {
+      const { code } = JSON.parse(String(init!.body));
+      if (path !== "/web/page") return t.fetch(path, init);
+      return Response.json({ ...(await (await t.fetch(path, { ...init, body: JSON.stringify({ code }) })).json()), albumVersion: undefined });
+    };
+    const page = joinPageWorker({ ...t, fetch: older } as Backend);
+    const tab = new Tab((path) => page.get(path));
+    await tab.open(album);
+    await tab.tapPicture(pictures[1]!);
+    await tab.tapBack();
+    expect(tab.shownFromMemory).toEqual([{ path: album, at: tab.now }]);
   });
 
   // Safari asked for the pictures again when it went back, and showed its first full screen later than the link did.
