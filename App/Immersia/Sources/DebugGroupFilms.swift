@@ -170,13 +170,15 @@ final class DebugEventBackend: @unchecked Sendable {
         return try! summary(event).decoded()
     }
 
-    /// A picture file for the album, a colour of its own per number.
+    /// A picture file for the album, a colour of its own per number: every fourth is upright and white, as an Instant
+    /// print's card is, and the others are wide.
     private static func picture(number: Int) -> URL {
         let url = FileManager.default.temporaryDirectory.appending(path: "debug-album-\(number).jpg")
-        let hues: [CGFloat] = [0.08, 0.55, 0.3, 0.75]
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 180)).image { context in
-            UIColor(hue: hues[(number - 1) % hues.count], saturation: 0.5, brightness: 0.8, alpha: 1).setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 240, height: 180))
+        let colors = [0.08, 0.55, 0.3].map { UIColor(hue: $0, saturation: 0.5, brightness: 0.8, alpha: 1) } + [.white]
+        let size = number.isMultiple(of: 4) ? CGSize(width: 180, height: 240) : CGSize(width: 240, height: 180)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            colors[(number - 1) % colors.count].setFill()
+            context.fill(CGRect(origin: .zero, size: size))
         }
         try? image.jpegData(compressionQuality: 0.8)?.write(to: url)
         return url
