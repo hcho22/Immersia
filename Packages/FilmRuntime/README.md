@@ -67,7 +67,9 @@ No shipping setting or launch argument installs one.
 assignments, after rendering before persistence, after persisted master/clip,
 and before reveal/cleanup. The last distinguishes an individual Instant reveal,
 whole-Film reveal and source cleanup. Rendering/persistence callbacks occur only
-for newly produced master/clip assets, not already-persisted ones. The Movie
+for newly produced master/clip assets, not already-persisted ones, and an Instant
+reveal's only for a print not yet revealed: one already revealed is not checked
+again (`Evidence/NativeApp/instant-pack-checks-147.md`). The Movie
 assembly is not an additional checkpoint. Standalone export/cleanup operations
 do not acquire an observer; the hooks belong only to the Development worker.
 
@@ -110,7 +112,7 @@ waiting for their removal decodes every clip and the Movie first
 ## Affected Checks
 
 ```sh
-swift test --package-path Packages/FilmRuntime --filter 'DevelopmentObserverTests|DevelopmentSuspensionTests|FilmProcessorTests|FilmExportTests|MovieChangeTests|OriginalRemovalTests|SoundtrackTests'
+swift test --package-path Packages/FilmRuntime --filter 'DevelopmentObserverTests|DevelopmentSuspensionTests|FilmProcessorTests|FilmExportTests|InstantPackDevelopmentTests|MovieChangeTests|OriginalRemovalTests|SoundtrackTests'
 SIMULATOR_ID=AA6AD12A-9D0E-4948-ABD2-760AA97B6A60 sh Probes/ExportPrivacyHarness/run-simulator.sh development UNIQUE-LABEL
 ```
 
