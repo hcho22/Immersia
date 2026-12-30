@@ -335,6 +335,17 @@ final class EventTurnTests: XCTestCase {
         }
     }
 
+    /// The page's text keeps its place when the album appears (Evidence/NativeApp/album-squares-162.md): a guest's page,
+    /// whose longest line is not as wide as the screen.
+    func testThePagesTextKeepsItsPlaceAsTheAlbumComesIn() async throws {
+        let eventID = try await enter("ended"), clock = HeldClock()
+        try await open(eventID, on: clock)
+        try await settle()
+        let before = try textEdge()
+        try await reveal(eventID, on: clock)
+        XCTAssertEqual(try textEdge(), before, accuracy: 1)
+    }
+
     /// "No sheet or alert closed", and a Host who moves the Start Time as the event opens is told, as before, that it cannot
     /// be moved: the Rolls sheet stays though its button goes, and the times keep the Start Time they were opened with.
     func testTheHostsSheetsStayAsTheyWereThroughATurn() async throws {
@@ -485,6 +496,18 @@ final class EventTurnTests: XCTestCase {
                 window.layer.render(in: $0.cgContext)
             }.pngData()
         }
+    }
+
+    /// Where the page's text begins, in points from the window's left side: its first column with anything as bright as text.
+    private func textEdge() throws -> CGFloat {
+        let picture = try XCTUnwrap(UIImage(data: try XCTUnwrap(picture()))?.cgImage), window = try XCTUnwrap(window)
+        let width = picture.width, height = picture.height
+        var levels = [UInt8](repeating: 0, count: width * height)
+        let gray = CGContext(data: &levels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                             space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        try XCTUnwrap(gray).draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let column = try XCTUnwrap((0..<width).first { column in (0..<height).contains { levels[$0 * width + column] > 0x80 } })
+        return CGFloat(column) * window.bounds.width / CGFloat(width)
     }
 
     /// Lets what the page does by itself after an answer happen: SwiftUI's updates, and tasks that have nothing to wait for.
