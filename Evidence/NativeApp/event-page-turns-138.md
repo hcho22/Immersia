@@ -152,6 +152,8 @@ A small app in front on the same simulator slept once for each length:
 - Until the album shows, the event's page sits about 5 points right of its margin, since its column is only as wide as its longest line and is centred.
   It moves to the margin when the album comes, at a pull too.
 
+[Album Squares 162](album-squares-162.md) has since ended the last two.
+
 ## Tests
 
 `EventTurnTests` (the app) holds each condition with a clock and a stand-in server that the tests move, and waits for no turn.
