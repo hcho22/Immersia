@@ -110,20 +110,82 @@ final class GroupFilmUITests: ScreenTestCase {
         keep(app, "GroupFilm-guest-page")
     }
 
-    func testTheRevealedAlbumShowsEveryPictureInOrderWithANumberedGap() {
+    /// Every picture also keeps to a square of its own whatever its shape, with its number and its tap area on it
+    /// (Evidence/NativeApp/album-squares-162.md): picture 4 is upright, and 1 and 2 are wide.
+    func testTheRevealedAlbumShowsEveryPictureInOrderWithANumberedGap() throws {
         let app = app(hosting: "signedOut", scenario: "revealed")
         app.launch()
         let row = app.buttons.matching(identifier: "journal-group-film").element(boundBy: 0)
         XCTAssertTrue(row.exists(within: 10))
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam’s Birthday' OR label BEGINSWITH \"Sam's Birthday\"")).firstMatch.tap()
         XCTAssertTrue(app.buttons.matching(identifier: "group-album-picture").firstMatch.exists(within: 10))
-        XCTAssertEqual(app.buttons.matching(identifier: "group-album-picture").count, 3)
+        let squares = app.buttons.matching(identifier: "group-album-picture").allElementsBoundByIndex.map(\.frame)
+        XCTAssertEqual(squares.count, 3)
         XCTAssertTrue(app.descendants(matching: .any)["group-album-gap"].exists)
+        try assertEachPictureIsOnItsOwnSquare(squares, of: app)
         keep(app, "GroupFilm-album")
+        // The corner of picture 1 that picture 2 reaches past its square's side and picture 4 past its top.
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: squares[0].maxX - 4, dy: squares[0].maxY - 4)).tap()
+        XCTAssertTrue(app.navigationBars["Picture 1"].exists(within: 5), "A tap on picture 1's square opens picture 1")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["group-picture-name"].isGone(within: 5))
         app.buttons["Picture 2, by Jo"].tap()
         XCTAssertTrue(app.staticTexts["group-picture-name"].exists(within: 5))
         XCTAssertTrue(app.buttons["group-picture-remove"].exists, "A guest removes their own picture")
         keep(app, "GroupFilm-picture")
+    }
+
+    /// The album as drawn: the pictures' squares are as large as each other and inside the window, each shows its own
+    /// picture out to its corners with its number standing out from it, and the space between them is empty.
+    private func assertEachPictureIsOnItsOwnSquare(_ squares: [CGRect], of app: XCUIApplication) throws {
+        let window = app.frame, side = squares[0].width
+        // The pictures come one after another, so their squares are read once all have.
+        var screen = try Drawn(app.screenshot())
+        for _ in 0..<20 where squares.contains(where: { screen.brightness(at: CGPoint(x: $0.midX, y: $0.midY)) < 300 }) {
+            Thread.sleep(forTimeInterval: 0.25)
+            screen = try Drawn(app.screenshot())
+        }
+        for (number, square) in zip([1, 2, 4], squares) {
+            XCTAssertEqual(square.width, side, accuracy: 1, "Picture \(number)")
+            XCTAssertEqual(square.height, side, accuracy: 1, "Picture \(number)")
+            XCTAssertTrue(window.contains(square), "Picture \(number) is at \(square)")
+            let picture = CGPoint(x: square.midX, y: square.midY), inside = square.insetBy(dx: 3, dy: 3)
+            XCTAssertGreaterThan(screen.brightness(at: picture), 300, "Picture \(number) has come")
+            for corner in [CGPoint(x: inside.minX, y: inside.minY), CGPoint(x: inside.maxX, y: inside.minY), CGPoint(x: inside.maxX, y: inside.maxY)] {
+                XCTAssertLessThan(screen.difference(corner, picture), 30, "Picture \(number) at \(corner)")
+            }
+            for outside in [CGPoint(x: square.maxX + 3, y: square.midY), CGPoint(x: square.midX, y: square.maxY + 3)] {
+                XCTAssertLessThan(screen.brightness(at: outside), 60, "Nothing beside picture \(number) at \(outside)")
+            }
+            let digits = (0..<20).flatMap { x in (4..<18).map { CGPoint(x: square.minX + CGFloat(x), y: square.maxY - CGFloat($0)) } }
+            XCTAssertGreaterThan(digits.map { screen.difference($0, picture) }.max() ?? 0, 200, "Picture \(number)'s number can be read")
+        }
+    }
+
+    /// The colours on the screen, read at points of the window.
+    private struct Drawn {
+        private let pixels: [UInt8], width: Int, height: Int, scale: CGFloat
+
+        init(_ screenshot: XCUIScreenshot) throws {
+            let image = try XCTUnwrap(screenshot.image.cgImage)
+            let width = image.width, height = image.height
+            var pixels = [UInt8](repeating: 0, count: width * height * 4)
+            let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            try XCTUnwrap(context).draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            (self.pixels, self.width, self.height, scale) = (pixels, width, height, screenshot.image.scale)
+        }
+
+        private func color(at point: CGPoint) -> [Int] {
+            let x = min(max(Int(point.x * scale), 0), width - 1), y = min(max(Int(point.y * scale), 0), height - 1)
+            return (0..<3).map { Int(pixels[(y * width + x) * 4 + $0]) }
+        }
+
+        /// From 0 for black to 765 for white.
+        func brightness(at point: CGPoint) -> Int { color(at: point).reduce(0, +) }
+
+        /// From 0 for the same colour to 765 for black against white.
+        func difference(_ one: CGPoint, _ other: CGPoint) -> Int { zip(color(at: one), color(at: other)).map { abs($0 - $1) }.reduce(0, +) }
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {

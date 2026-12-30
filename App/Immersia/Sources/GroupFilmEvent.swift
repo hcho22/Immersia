@@ -55,6 +55,8 @@ struct GroupFilmEventView: View {
                         #endif
                     }
                 }
+                // A column narrower than the screen is centred, and would move to the margin once the album fills the width.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .foregroundStyle(.white)
                 .padding(.horizontal, Orbit.gutter).padding(.vertical, 16)
                 .coordinateSpace(.named(KeepsPlace.page))

@@ -127,13 +127,19 @@ struct GroupAlbumSection: View {
                 switch entry {
                 case .picture(let picture):
                     Button { opened = picture } label: {
-                        AlbumImage(pictures: pictures, pictureID: picture.pictureId, covering: Self.widestCell) { image in
-                            image.resizable().scaledToFill()
-                        } placeholder: {
-                            Orbit.surface
-                        }
-                        .frame(minWidth: 0, maxWidth: .infinity).aspectRatio(1, contentMode: .fill).clipped()
-                        .overlay(alignment: .bottomLeading) { number(picture.number) }
+                        // The square is laid out before the picture and never by it, so no shape of picture changes it.
+                        Color.clear.aspectRatio(1, contentMode: .fit)
+                            .overlay {
+                                AlbumImage(pictures: pictures, pictureID: picture.pictureId, covering: Self.widestCell) { image in
+                                    image.resizable().scaledToFill()
+                                } placeholder: {
+                                    Orbit.surface
+                                }
+                            }
+                            .clipped()
+                            // Clipping cuts only what is drawn: the part cut off would still take the neighbours' taps.
+                            .contentShape(.rect)
+                            .overlay(alignment: .bottomLeading) { number(picture.number) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Picture \(picture.number), by \(picture.shooterName)")
@@ -149,8 +155,10 @@ struct GroupAlbumSection: View {
         }
     }
 
+    /// The shadow, as the web album's numbers have, keeps the number readable on an Instant print's white card.
     private func number(_ value: Int) -> some View {
-        Text(String(format: "%02d", value)).orbitFont(.footnote).foregroundStyle(.white).padding(4)
+        Text(String(format: "%02d", value)).orbitFont(.footnote).foregroundStyle(.white)
+            .shadow(color: .black, radius: 1).shadow(color: .black, radius: 2).padding(4)
     }
 
     @ViewBuilder private func saveAll(_ album: Album) -> some View {
