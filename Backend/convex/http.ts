@@ -107,7 +107,9 @@ http.route({
     const { pictureId, number } = body;
     const only = typeof pictureId === "string" && typeof number === "number" ? { pictureId, number } : undefined;
     const page: WebPage = await ctx.runQuery(internal.web.page, { code: body.code, only });
-    return json(page);
+    if (page.status !== "revealed" || typeof page.album !== "string") return json(page);
+    const list = await ctx.runQuery(internal.web.pictures, { eventId: page.album });
+    return json({ ...list, event: page.event, status: page.status });
   }),
 });
 

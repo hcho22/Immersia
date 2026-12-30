@@ -10,14 +10,15 @@
 // - The album's pictures are listed, and a read address is signed for one of them, only while the event is revealed,
 //   its web album is switched on, the code in the link is the event's current one and the picture is stored. Before the
 //   reveal, with the switch off, after it is switched off again, for a withdrawn or removed picture, a removed guest's
-//   pictures, and a deleted or gone event, nothing is listed and no address is signed.
+//   pictures, and a deleted or gone event, nothing is listed and no address is signed. `page` decides this at every
+//   request; `pictures` only lists, once `page` has said yes.
 // - A read address is given to the Worker, never to a browser: the Worker fetches the picture and passes its bytes on,
 //   so switching the album off stops the very next picture, also at an address a viewer copied earlier.
 //
 // The page has no viewer to identify, so it shows what anyone with the link may see; members reach the album in the
 // app or the mini-app (reads.ts).
 import { v } from "convex/values";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import { albumEndsAt, albumNotice, isLive, opensAt, phaseOf } from "./lib/phase";
 import { JOIN_CODE, joinCodeVerifier } from "./lib/joinCode";
@@ -95,8 +96,9 @@ export type WebPage =
         albumEndsAt: number;
         albumNotice: "none" | "month" | "week";
       };
-      // The album, only while it is revealed and switched on; null means its pictures are not shared on the web.
-      album: WebAlbumEntry[] | null;
+      // The album, only while it is revealed and switched on; null means its pictures are not shared on the web. `page`
+      // names the event in place of a whole album, and the route answers with what `pictures` lists for it.
+      album: WebAlbumEntry[] | Id<"events"> | null;
       // Beside every album, whole or not: another value once a picture has joined the album or left it.
       albumVersion?: string;
     };
@@ -143,8 +145,8 @@ export const page = internalQuery({
     }
     if (phase !== "revealed") return { status: "ended", event: described, album: null };
     if (!sharedOnTheWeb(found, now)) return { status: "revealed", event: described, album: null };
-    const albumVersion = await albumVersionOf(ctx, event._id);
     if (only !== undefined) {
+      const albumVersion = await albumVersionOf(ctx, event._id);
       const id = ctx.db.normalizeId("pictures", only.pictureId);
       const picture = id === null ? null : await ctx.db.get(id);
       if (picture === null || picture.eventId !== event._id || picture.state !== "stored") {
@@ -154,9 +156,19 @@ export const page = internalQuery({
       const entry = shownInTheAlbum(picture, only.number, shooter?.guestName ?? "");
       return { status: "revealed", event: described, album: [entry], albumVersion };
     }
+    return { status: "revealed", event: described, album: event._id };
+  },
+});
+
+// The whole album of an event `page` has just said may be shown. It checks nobody, so only the /web/page route may ask
+// it, with the id that answer named. It takes no code and reads no clock, or Convex could not answer every visitor and
+// every part of a download from one cached read until a picture or a name changes.
+export const pictures = internalQuery({
+  args: { eventId: v.id("events") },
+  handler: async (ctx, { eventId }): Promise<{ album: WebAlbumEntry[]; albumVersion: string }> => {
     const pictures = (await ctx.db
       .query("pictures")
-      .withIndex("by_event", (q) => q.eq("eventId", event._id))
+      .withIndex("by_event", (q) => q.eq("eventId", eventId))
       .collect())
       .filter((picture) => picture.state === "stored" || picture.everStored === true)
       .sort(captureOrder);
@@ -173,7 +185,7 @@ export const page = internalQuery({
       }
       album.push(shownInTheAlbum(picture, number, names.get(picture.membershipId) ?? ""));
     }
-    return { status: "revealed", event: described, album, albumVersion };
+    return { album, albumVersion: await albumVersionOf(ctx, eventId) };
   },
 });
 

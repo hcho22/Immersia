@@ -14,7 +14,7 @@ import { AwsClient } from "aws4fetch";
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest";
 import { AGENTS, unzip, words } from "../tests/support/web";
 import { type JoinPage, startJoinPage } from "./support/join-page";
-import { deployFunctions, httpApi, type LocalBackend, startClerkIssuer, startConvexBackend } from "./support/stack";
+import { deployFunctions, functionLog, httpApi, type LocalBackend, startClerkIssuer, startConvexBackend } from "./support/stack";
 
 let backend: LocalBackend;
 let clerk: Awaited<ReturnType<typeof startClerkIssuer>>;
@@ -190,6 +190,39 @@ describe("the join page and the web album in Cloudflare's runtime, on Convex's l
     const entries = unzip(archive);
     expect(entries.map((entry) => entry.name)).toEqual(["001.jpg", "002.jpg", "003.jpg"]);
     for (const [index, entry] of entries.entries()) expect(Buffer.from(entry.bytes).equals(sent[index]!.bytes)).toBe(true);
+  }, 120_000);
+
+  // Intent: a part of a download after the first page reads 3 records however many pictures the album holds, and the
+  // switch still stops the next page (Evidence/NativeApp/web-album-list-164.md). Only Convex's own backend has the cache
+  // this rests on.
+  test("a later part of the download finds the album's list in Convex's cache, and switched off the next page lists nothing", async () => {
+    const log = functionLog(backend);
+    const queriesFor = async (path: string) => {
+      const response = await get(path);
+      const body = await response.clone().text();
+      return { status: response.status, body, queries: await log.queriesBehind("POST /web/page") };
+    };
+    await log.skip();
+    await queriesFor(`/j/${joinCode}`);
+    // Convex reuses even an answer that read the clock for up to 17 seconds, so only a part asked later than that tells
+    // whether the list is kept for good.
+    await new Promise((resolve) => setTimeout(resolve, 18_000));
+    const later = await queriesFor(`/j/${joinCode}/album.zip?part=1`);
+    expect(later.status).toBe(200);
+    expect(later.queries).toEqual([
+      // The Join Code, the event and its Host.
+      { name: "web:page", cached: false, documents: 3 },
+      { name: "web:pictures", cached: true, documents: 0 },
+    ]);
+
+    expect(await maya().mutation("hosting:setWebAlbum", { eventId, on: false })).toMatchObject({ ok: true });
+    const off = await queriesFor(`/j/${joinCode}`);
+    expect(off.body).not.toMatch(/<img|album\.zip|\/p\//);
+    expect(off.queries.map((query) => query.name)).toEqual(["web:page"]);
+    expect(await maya().mutation("hosting:setWebAlbum", { eventId, on: true })).toMatchObject({ ok: true });
+
+    // The list checks nobody, so nobody outside the deployment may ask it.
+    expect(await api.as(undefined).query("web:pictures", { eventId })).toMatchObject({ ok: false });
   }, 120_000);
 
   // Cloudflare's runtime ends a body of unknown length that breaks off as if it had finished
