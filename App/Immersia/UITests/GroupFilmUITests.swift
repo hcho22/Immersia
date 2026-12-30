@@ -141,8 +141,9 @@ final class GroupFilmUITests: ScreenTestCase {
     /// picture out to its corners with its number standing out from it, and the space between them is empty. Returns the
     /// squares.
     private func assertEachPictureIsOnItsOwnSquare(_ pictures: XCUIElementQuery, of app: XCUIApplication) throws -> [CGRect] {
-        // The pictures come one after another, and until its own has, a button's frame is its number's alone, narrower
-        // than the grid's narrowest column (104 points). So squares and screen are read again, together, until all have.
+        // The pictures come one after another, and on iOS 26.5 a button's frame is its number's alone until its own has,
+        // narrower than the grid's narrowest column (104 points). So squares and screen are read again, together, until
+        // all have.
         func read() throws -> (squares: [CGRect], screen: Drawn) {
             (pictures.allElementsBoundByIndex.map(\.frame), try Drawn(app.screenshot()))
         }
