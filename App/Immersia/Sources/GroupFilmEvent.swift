@@ -87,6 +87,7 @@ struct GroupFilmEventView: View {
         .fullScreenCover(isPresented: $shooting, onDismiss: {
             groupFilms?.rolls.capture.endShootingSession()
             groupFilms?.startDevelopment()
+            Task { await groupFilms?.countWaiting() }
         }) {
             if let groupFilms, let filmID = place?.rollFilmID {
                 CaptureView(filmID: filmID)
@@ -181,16 +182,14 @@ struct GroupFilmEventView: View {
                     .accessibilityIdentifier("group-open-camera")
             }
         }
-        let waiting = groupFilms.waiting[eventID] ?? 0
-        let sent = groupFilms.sent[eventID] ?? 0
-        if waiting > 0 || sent > 0 {
-            Text(waiting > 0 ? "\(waiting) waiting to send, \(sent) sent" : "All your pictures are sent")
+        if let count = groupFilms.uploadCount(eventID) {
+            Text(count)
                 .orbitFont(.footnote).foregroundStyle(Orbit.label)
                 .accessibilityIdentifier("group-upload-count")
         }
         #if APPCLIP
         // The mini-app sends only while it is open (V2-FR-35), and says so while anything waits.
-        if waiting > 0 {
+        if (groupFilms.waiting[eventID] ?? 0) > 0 {
             OrbitNote(.info, GroupFilmsCopy.miniAppKeepOpen, identifier: "group-keep-open")
         }
         #endif

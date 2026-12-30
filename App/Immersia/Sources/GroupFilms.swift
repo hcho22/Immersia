@@ -105,8 +105,10 @@ final class GroupFilms {
     private(set) var places: [LocalPlace] = [] {
         didSet { if albumsToKeep(of: places) != albumsToKeep(of: oldValue) { keepAlbumCopies() } }
     }
-    /// Pictures waiting to upload, by event (V2-FR-35).
+    /// Pictures waiting to be sent, by event (V2-FR-35): those in the upload queue and those still to develop.
     private(set) var waiting: [String: Int] = [:]
+    /// Pictures this iPhone could not develop, by event: they stay here and are not sent.
+    private(set) var staying: [String: Int] = [:]
     /// Pictures of each event this phone sent since it was opened, for "12 sent".
     private(set) var sent: [String: Int] = [:]
     /// The Host's latest view of each event they host.
@@ -124,7 +126,9 @@ final class GroupFilms {
     /// ends every Roll reads as finishing a save, and a save cut off mid-way is carried on.
     private var recovering: Task<Void, Never>?
     private var uploading: Task<Void, Never>?
-    private var developmentFailures: [String: Int] = [:]
+    /// How often each picture failed to develop since the app was opened, by event and exposure. After the third time it is
+    /// left alone until the app is opened again.
+    private var developmentFailures: [String: [Int: Int]] = [:]
     private var pathMonitor: NWPathMonitor?
     private var timer: Task<Void, Never>?
     private var active = true
@@ -919,8 +923,7 @@ final class GroupFilms {
             let instant = film.camera.revealRule == .instantPerExposure
             for capture in film.captures where !capture.isDiscarded {
                 guard active, !rolls.capture.presented, !Task.isCancelled else { return }
-                let key = "\(place.eventID)-\(capture.sequenceNumber)"
-                guard (developmentFailures[key] ?? 0) < 3,
+                guard !couldNotDevelop(place.eventID, capture.sequenceNumber),
                       await !queue.contains(eventID: place.eventID, exposureNumber: capture.sequenceNumber),
                       (try? rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: capture.sequenceNumber, kind: .source)) != nil
                 else { continue }
@@ -945,8 +948,10 @@ final class GroupFilms {
                         }
                     }
                 case .failure:
-                    developmentFailures[key, default: 0] += 1
-                    if developmentFailures[key] == 3 {
+                    developmentFailures[place.eventID, default: [:]][sequence, default: 0] += 1
+                    if couldNotDevelop(place.eventID, sequence) {
+                        // First, so the page never says beside the notice that the picture waits to be sent.
+                        await countWaiting()
                         notice = "This iPhone could not develop a picture of \(place.summary.title). It stays on this iPhone and is not sent undeveloped."
                     }
                 }
@@ -983,7 +988,6 @@ final class GroupFilms {
             // Only once the other number is read, so the two change together and no picture shows in both.
             sent[picture.eventID, default: 0] += 1
         case .refused(let picture, let code):
-            await countWaiting()
             await refused(picture, code: code)
         }
     }
@@ -995,6 +999,7 @@ final class GroupFilms {
             // Its Instant print is deleted, and the page lists prints from here.
             rolls.refresh()
         }
+        await countWaiting()
         switch code {
         case .afterEndTime:
             notice = "A picture taken after shooting ended in \(place.summary.title) was not added to the album."
@@ -1005,10 +1010,32 @@ final class GroupFilms {
         }
     }
 
+    private func couldNotDevelop(_ eventID: String, _ exposure: Int) -> Bool {
+        (developmentFailures[eventID]?[exposure] ?? 0) >= 3
+    }
+
+    /// Counts the pictures this iPhone still holds unsent. The queue alone does not know them all: a picture is not in it
+    /// before it has developed, and never if it cannot.
     func countWaiting() async {
-        var counts: [String: Int] = [:]
-        for picture in await queue.pending() { counts[picture.eventID, default: 0] += 1 }
-        waiting = counts
+        var unsent: [String: Set<Int>] = [:]
+        for picture in await queue.pending() { unsent[picture.eventID, default: []].insert(picture.exposureNumber) }
+        for place in places {
+            guard let filmID = place.rollFilmID, let film = rolls.film(filmID) else { continue }
+            let queued = unsent[place.eventID] ?? []
+            for capture in film.captures where !capture.isDiscarded && !queued.contains(capture.sequenceNumber) {
+                // Its original goes only once the server has the picture (V2-FR-36).
+                guard (try? rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: capture.sequenceNumber, kind: .source)) != nil
+                else { continue }
+                unsent[place.eventID, default: []].insert(capture.sequenceNumber)
+            }
+        }
+        waiting = Dictionary(uniqueKeysWithValues: unsent.map { event, exposures in (event, exposures.count { !couldNotDevelop(event, $0) }) })
+        staying = Dictionary(uniqueKeysWithValues: unsent.map { event, exposures in (event, exposures.count { couldNotDevelop(event, $0) }) })
+    }
+
+    /// What the event's page says of the pictures taken on this iPhone; nil while there is none to speak of.
+    func uploadCount(_ eventID: String) -> String? {
+        GroupFilmsCopy.uploadCount(waiting: waiting[eventID] ?? 0, sent: sent[eventID] ?? 0, staying: staying[eventID] ?? 0)
     }
 
     /// The token or session a queued picture is sent with.
