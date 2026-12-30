@@ -368,6 +368,9 @@ enum DevelopmentWorker {
         var evidence: [VerifiedMedia] = []
         var clips: [StoredMediaAsset] = []
         for capture in film.captures where !capture.isDiscarded {
+            // An Instant print is revealed in the transaction that proves its stored master, so a revealed one is finished;
+            // checking it again would make each print wait for every one before it.
+            if film.camera.revealRule == .instantPerExposure, capture.revealState == .revealed { continue }
             try Task.checkCancellation()
             guard let treatment = run.assignments[capture.sequenceNumber] else { throw PersistenceError.treatmentConflict }
             let kind: StoredAsset.Kind = film.camera.medium == .photo ? .master : .clip
