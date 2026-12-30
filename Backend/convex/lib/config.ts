@@ -1,8 +1,7 @@
 // The limits and numbers Group Films run by (v2 PRD sections 5.2 to 5.5), in one place.
 //
-// The limits are product rules the PRD fixes. The free amounts are the open pricing decision (V2-FR-64, OC-5): the
-// server holds them as deployment configuration, never the app, and the defaults below stand until the captain sets
-// them.
+// The limits are product rules the PRD fixes. The free amounts are the server's deployment configuration, never the
+// app's (V2-FR-64); everyone's default is the captain's (ADR 0039), and a subscriber's stays 0 until DEC-02 sets it.
 
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
@@ -43,9 +42,10 @@ function wholeNumber(name: string, fallback: number): number {
   return value;
 }
 
-// Everyone's once-ever free Rolls, "about 3" (V2-FR-62). FREE_ROLLS_EVERYONE on the deployment overrides it.
+// Everyone's once-ever free Rolls: the Host and four friends (V2-FR-62, ADR 0039). FREE_ROLLS_EVERYONE on the deployment
+// overrides it.
 export function freeRollsForEveryone(): number {
-  return wholeNumber("FREE_ROLLS_EVERYONE", 3);
+  return wholeNumber("FREE_ROLLS_EVERYONE", 5);
 }
 
 // A subscriber's larger once-ever free Rolls (V2-FR-62, V2-FR-63). Stage 4 credits it once the server has confirmed the

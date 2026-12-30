@@ -224,7 +224,7 @@ describe("the join page and the web album in Cloudflare's runtime, on Convex's l
 
   test("a mini-app guest's place and waiting pictures go on from the full app, and the server holds each picture once", async () => {
     // The hand-off on the phone's own Swift client and upload queue (Packages/ImmersiaServer, HandOffServerTests),
-    // against this backend: an event of its own, with the one Roll the Host's free Rolls still hold.
+    // against this backend: an event of its own, with a Roll the Host's free Rolls still hold.
     const created = await maya().mutation("hosting:create", {
       requestId: randomBytes(16).toString("base64url"), title: "Hand-off", camera: "disposable", rolls: 1,
       endsAt: Date.now() + 3_600_000, revealDelayMs: 0, treatmentVersion: "film-look-5",

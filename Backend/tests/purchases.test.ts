@@ -86,7 +86,11 @@ describe("what is on sale", () => {
     }
     process.env.ROLL_PACKS = apple.settings.ROLL_PACKS;
     delete process.env.APP_STORE_PRIVATE_KEY;
-    expect(await host.query(api.purchases.catalog, {})).toEqual({ packs: [], subscriber: { offered: false, credited: null } });
+    expect(await host.query(api.purchases.catalog, {})).toEqual({
+      packs: [],
+      testLimit: null,
+      subscriber: { offered: false, credited: null },
+    });
     const signedTransaction = await apple.purchase({ transactionId: transactionId(), productId: PACK_SMALL });
     expect(await refusalCode(host.action(api.appStore.creditPurchase, { signedTransaction }))).toBe("purchasesUnavailable");
     process.env.APP_STORE_PRIVATE_KEY = apple.settings.APP_STORE_PRIVATE_KEY!;
@@ -258,7 +262,18 @@ describe("only what Apple signed for this app counts", () => {
       appAccountToken: token,
       environment: "Production",
     });
+    const before = await balance(host);
     expect(await refusalCode(host.action(api.appStore.creditPurchase, { signedTransaction: production }))).toBe("purchaseRefused");
+    // Apple's notification of it, the other way a purchase arrives, adds nothing either: the public sale is held
+    // (the captain, 2026-12-30, ADR 0039).
+    const charge = await apple.notification("ONE_TIME_CHARGE", {
+      transactionId: transactionId(),
+      productId: PACK_SMALL,
+      appAccountToken: token,
+      environment: "Production",
+    });
+    expect(await notify(t, charge)).toEqual({ status: 200, body: { handled: "otherEnvironment" } });
+    expect(await balance(host)).toBe(before);
     // Production needs the app's Apple ID.
     process.env.APPLE_ENVIRONMENTS = "Production,Sandbox";
     delete process.env.APPLE_APP_APPLE_ID;
@@ -441,6 +456,123 @@ describe("Apple's server notifications", () => {
     const notification = await apple.notification("ONE_TIME_CHARGE", fields);
     delete process.env.APPLE_BUNDLE_ID;
     expect((await notify(t, notification)).status).toBe(503);
+  });
+});
+
+// The captain's plan of 2026-12-30 (ADR 0039, V2-FR-64): while testers buy for nothing, each Account can add at most 200
+// Rolls that way, with the four packs of that decision and no limit configured, as the beta's deployment has it.
+describe("the limit on test purchases", () => {
+  const pack = (rolls: number) => `app.immersiacamera.FilmJournal.rolls.${rolls}`;
+
+  beforeEach(() => {
+    process.env.APPLE_ENVIRONMENTS = "Sandbox";
+    process.env.ROLL_PACKS = [10, 25, 50, 100].map((rolls) => `${pack(rolls)}:${rolls}`).join(",");
+  });
+  afterEach(() => {
+    delete process.env.TEST_PURCHASE_ROLL_LIMIT;
+  });
+
+  async function tester() {
+    const t = newBackend();
+    const { host, token } = await hostWithToken(t);
+    const buy = async (rolls: number, environment: "Production" | "Sandbox" = "Sandbox") => {
+      const id = transactionId();
+      const fields = { transactionId: id, productId: pack(rolls), appAccountToken: token, environment };
+      const signedTransaction = await apple.purchase(fields);
+      const report = () => host.action(api.appStore.creditPurchase, { signedTransaction });
+      return { id, fields, report, reply: await report() };
+    };
+    const offered = async () => {
+      const { packs, testLimit } = await host.query(api.purchases.catalog, {});
+      return { packs: packs.map((entry) => entry.rolls), testLimit };
+    };
+    // Apple refunds a purchase, or reverses its refund, and says so.
+    const refund = async ({ id, fields }: Awaited<ReturnType<typeof buy>>, refunded: boolean, at: number) => {
+      const revocationDate = refunded ? at : undefined;
+      await apple.update(id, { revocationDate, signedDate: at });
+      const type = refunded ? "REFUND" : "REFUND_REVERSED";
+      expect((await notify(t, await apple.notification(type, { ...fields, revocationDate, signedDate: at }))).status).toBe(200);
+    };
+    return { t, host, buy, offered, refund };
+  }
+
+  test("only packs that still fit are offered, up to exactly 200 Rolls, and free Rolls do not count", async () => {
+    const { host, buy, offered } = await tester();
+    const free = await balance(host);
+    expect(free).toBeGreaterThan(0);
+    expect(await offered()).toEqual({ packs: [10, 25, 50, 100], testLimit: { rolls: 200, reached: false } });
+    await buy(100);
+    await buy(50);
+    expect(await offered()).toEqual({ packs: [10, 25, 50], testLimit: { rolls: 200, reached: false } });
+    expect((await buy(50)).reply).toMatchObject({ state: "credited", rolls: 50, balance: free + 200 });
+    expect(await offered()).toEqual({ packs: [], testLimit: { rolls: 200, reached: true } });
+    // An empty shop is not the limit's doing.
+    delete process.env.ROLL_PACKS;
+    expect(await offered()).toEqual({ packs: [], testLimit: { rolls: 200, reached: false } });
+  });
+
+  test("a purchase past the limit adds nothing, for good, and is answered as settled so the app does not report it again", async () => {
+    const { t, host, buy, offered, refund } = await tester();
+    const first = await buy(100);
+    await buy(50);
+    await buy(25);
+    const before = await balance(host);
+    const over = await buy(50);
+    // Build 3 finishes a purchase only on "credited" or "refunded".
+    expect(over.reply).toEqual({ state: "credited", rolls: 0, toCaller: true, overTestLimit: true, balance: before });
+    expect(await notify(t, await apple.notification("ONE_TIME_CHARGE", over.fields))).toMatchObject({ status: 200 });
+    expect(await ledgerFor(t, over.id)).toEqual([]);
+    // It takes no room: a pack that fits still does.
+    expect((await offered()).packs).toEqual([10, 25]);
+    // Room made later does not bring it back: the tester was told it added nothing.
+    await refund(first, true, Date.now());
+    expect(await over.report()).toMatchObject({ rolls: 0, overTestLimit: true });
+    expect(await balance(host)).toBe(before - 100);
+    // Refunded in its turn, it takes nothing away.
+    await refund(over, true, Date.now());
+    expect(await balance(host)).toBe(before - 100);
+  });
+
+  test("a refund frees its Rolls for another purchase, and reversing it cannot pass the limit", async () => {
+    const { t, host, buy, offered, refund } = await tester();
+    const first = await buy(100);
+    await buy(100);
+    const full = await balance(host);
+    const refundedAt = Date.now();
+    await refund(first, true, refundedAt);
+    expect(await offered()).toEqual({ packs: [10, 25, 50, 100], testLimit: { rolls: 200, reached: false } });
+    // Reversed while there is room, it comes back.
+    await refund(first, false, refundedAt + 1_000);
+    expect(await balance(host)).toBe(full);
+    await refund(first, true, refundedAt + 2_000);
+    expect((await buy(50)).reply).toMatchObject({ rolls: 50, balance: full - 50 });
+    // Reversed when its room is taken, it stays out.
+    await refund(first, false, refundedAt + 3_000);
+    expect(await balance(host)).toBe(full - 50);
+    expect((await ledgerFor(t, first.id)).map((row) => row.rolls)).toEqual([100, -100, 100, -100]);
+  });
+
+  test("once Production is accepted too, test purchases stay limited and a paid purchase is not", async () => {
+    process.env.APPLE_ENVIRONMENTS = "Production,Sandbox";
+    const { buy, offered } = await tester();
+    await buy(100);
+    await buy(100);
+    // A Host who tested can still pay, so every pack is offered.
+    expect(await offered()).toEqual({ packs: [10, 25, 50, 100], testLimit: null });
+    expect((await buy(10)).reply).toMatchObject({ rolls: 0, overTestLimit: true });
+    expect((await buy(100, "Production")).reply).toMatchObject({ state: "credited", rolls: 100 });
+  });
+
+  test("the deployment sets the limit, and one it cannot read sells nothing", async () => {
+    const { buy, offered } = await tester();
+    process.env.TEST_PURCHASE_ROLL_LIMIT = "30";
+    expect(await offered()).toEqual({ packs: [10, 25], testLimit: { rolls: 30, reached: false } });
+    expect((await buy(50)).reply).toMatchObject({ rolls: 0, overTestLimit: true });
+    for (const limit of ["REPLACE_ME", "-1", "2.5"]) {
+      process.env.TEST_PURCHASE_ROLL_LIMIT = limit;
+      expect(await offered()).toEqual({ packs: [], testLimit: null });
+      expect(await refusalCode(buy(10))).toBe("purchasesUnavailable");
+    }
   });
 });
 

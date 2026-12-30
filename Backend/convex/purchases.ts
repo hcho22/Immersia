@@ -8,9 +8,9 @@
 // reversed. Repeating a report, or two reports at once, changes nothing further (V2-FR-81).
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, internalQuery, mutation, query, type MutationCtx } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireAccount } from "./lib/callers";
-import { appStoreApiCredentials, appStoreSettings, rollPacks } from "./lib/appStoreConfig";
+import { acceptsOnlyTestPurchases, appStoreApiCredentials, appStoreSettings, rollPacks } from "./lib/appStoreConfig";
 import { freeRollsForSubscribers } from "./lib/config";
 import { randomUuid } from "./lib/crypto";
 import { refuse } from "./lib/errors";
@@ -37,9 +37,23 @@ export const shoppingToken = mutation({
   },
 });
 
+// The Rolls that test purchases have in an Account's balance now (V2-FR-64). Free Rolls and refunded purchases are not
+// among them. `applyTransaction` reads this in the transaction that credits, so of two purchases at once the second is
+// run again and counts the first.
+async function testRollsOf(ctx: QueryCtx, accountId: Id<"accounts">): Promise<number> {
+  const purchases = await ctx.db
+    .query("purchases")
+    .withIndex("by_account", (q) => q.eq("accountId", accountId))
+    .collect();
+  return purchases
+    .filter((purchase) => purchase.environment === "Sandbox" && !purchase.revoked && purchase.overTestLimit !== true)
+    .reduce((total, purchase) => total + (purchase.rolls ?? 0), 0);
+}
+
 // What the signed-in Host can buy (V2-FR-60, V2-FR-64): each Roll pack's App Store product and its Rolls, from the
 // deployment's configuration. The prices are the App Store's, which the app shows from StoreKit; nothing here is a
-// price. Also whether this deployment gives a subscriber's free Rolls, and whether this Account has had them.
+// price. While every purchase is a test purchase, only the packs that still fit the Account's limit are offered. Also
+// whether this deployment gives a subscriber's free Rolls, and whether this Account has had them.
 export const catalog = query({
   args: {},
   handler: async (ctx) => {
@@ -57,8 +71,16 @@ export const catalog = query({
       .first();
     const subscriberRolls = freeRollsForSubscribers();
     const subscriberOffered = ready && subscriberRolls > 0 && settings.value.subscriptionProductIds.length > 0;
+    const onSale = ready && packs.ok ? packs.value : [];
+    const testLimit =
+      ready && acceptsOnlyTestPurchases(settings.value) ? settings.value.testPurchaseRollLimit : null;
+    const room = testLimit === null ? Infinity : testLimit - (await testRollsOf(ctx, account._id));
+    const offered = onSale.filter((pack) => pack.rolls <= room);
     return {
-      packs: ready && packs.ok ? packs.value : [],
+      packs: offered,
+      // The limit on test Rolls while every purchase is a test purchase, or null, and whether it, rather than an empty
+      // shop, is why no pack is offered.
+      testLimit: testLimit === null ? null : { rolls: testLimit, reached: onSale.length > 0 && offered.length === 0 },
       subscriber: {
         // Whether this deployment gives subscribers free Rolls at all (the pricing decision, OC-5).
         offered: subscriberOffered,
@@ -103,6 +125,9 @@ export const verifiedTransaction = v.object({
 export type PurchaseOutcome =
   // Its Rolls are in an Account's balance.
   | { state: "credited"; rolls: number; toCaller: boolean }
+  // A test purchase past the Account's limit: settled, and it adds no Rolls. It keeps the state "credited" because the
+  // app finishes a purchase only on "credited" or "refunded", and reports any other again at every launch.
+  | { state: "credited"; rolls: 0; toCaller: boolean; overTestLimit: true }
   // Apple refunded it: its Rolls are out of the balance, which may be below zero (V2-FR-65).
   | { state: "refunded"; rolls: number; toCaller: boolean }
   // No Account to credit yet: a notification for a token no Account holds. The next report from a signed-in Account
@@ -136,6 +161,8 @@ async function liveAccount(ctx: MutationCtx, accountId: Id<"accounts"> | undefin
 // - The purchase's ledger rows always add up to its Rolls while it stands and to nothing while it is refunded. A
 //   refund only lowers the balance: Rolls set aside or taken in events stay as they are, and the balance may go
 //   below zero.
+// - A test purchase that would take its Account's test Rolls past the limit adds none, for good, whichever other
+//   environments the deployment accepts. That holds for a reversed refund too.
 export const applyTransaction = internalMutation({
   args: { transaction: verifiedTransaction, reporterAccountId: v.optional(v.id("accounts")) },
   handler: async (ctx, { transaction, reporterAccountId }): Promise<PurchaseOutcome> => {
@@ -189,6 +216,9 @@ export const applyTransaction = internalMutation({
     if (purchase.assignedAt === undefined) return { state: "unassigned" };
     const toCaller = reporterAccountId !== undefined && purchase.accountId === reporterAccountId;
 
+    const rolls = purchase.rolls;
+    let overTestLimit = purchase.overTestLimit === true;
+
     // The ledger, made to agree with the purchase's current state. A deleted Account's rows stay without it, and
     // nothing more is written for it.
     if (purchase.accountId !== undefined) {
@@ -197,7 +227,16 @@ export const applyTransaction = internalMutation({
         .withIndex("by_transaction", (q) => q.eq("appleTransactionId", purchase.transactionId))
         .collect();
       const current = rows.reduce((total, row) => total + row.rolls, 0);
-      const target = purchase.revoked ? 0 : purchase.rolls;
+      if (purchase.environment === "Sandbox" && current === 0 && !purchase.revoked && !overTestLimit) {
+        const settings = appStoreSettings();
+        if (!settings.ok) throw new Error(settings.problem);
+        // This purchase is already among the Account's own, so the sum is what the credit would bring it to.
+        if ((await testRollsOf(ctx, purchase.accountId)) > settings.value.testPurchaseRollLimit) {
+          overTestLimit = true;
+          await ctx.db.patch(purchase._id, { overTestLimit });
+        }
+      }
+      const target = purchase.revoked || overTestLimit ? 0 : rolls;
       const delta = target - current;
       if (delta !== 0) {
         await ctx.db.insert("rollLedger", {
@@ -209,9 +248,9 @@ export const applyTransaction = internalMutation({
         });
       }
     }
-    return purchase.revoked
-      ? { state: "refunded", rolls: purchase.rolls, toCaller }
-      : { state: "credited", rolls: purchase.rolls, toCaller };
+    if (purchase.revoked) return { state: "refunded", rolls, toCaller };
+    if (overTestLimit) return { state: "credited", rolls: 0, toCaller, overTestLimit: true };
+    return { state: "credited", rolls, toCaller };
   },
 });
 

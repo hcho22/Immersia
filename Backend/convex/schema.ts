@@ -132,6 +132,9 @@ export default defineSchema({
     revoked: v.boolean(),
     revokedAt: v.optional(v.number()),
     stateSignedAt: v.number(),
+    // A test purchase that would have taken its Account past the limit on test Rolls (V2-FR-64). Decided once: the app
+    // was told it adds nothing and finished it, so it adds nothing later either, even when a refund makes room.
+    overTestLimit: v.optional(v.boolean()),
     firstSeenAt: v.number(),
   })
     .index("by_transaction", ["transactionId"])

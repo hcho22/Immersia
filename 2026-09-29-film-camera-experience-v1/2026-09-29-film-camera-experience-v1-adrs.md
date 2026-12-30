@@ -1,8 +1,8 @@
 # Film Camera Experience — V1 Architecture Decision Records
 
-**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0038 and its reconciliation note added December 26, 2026; ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
+**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0039 and its reconciliation note added December 30, 2026; ADR 0038 and its reconciliation note added December 26, 2026; ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
 **Status:** Existing recorded decisions, collected for local download.  
-**Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.1](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
+**Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.4](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
 
 ## Reading this collection
 
@@ -54,6 +54,9 @@ ADR 0037 was added on 2026-12-21 and supersedes parts of ADRs 0017 and 0020, who
 ADR 0038 was added on 2026-12-26.
 It records the captain's decision that the app may prepare a Film's saved captures before Develop Film, with nothing shown before the tap.
 
+ADR 0039 was added on 2026-12-30.
+It records what the captain settled when they asked to implement buying Rolls: four Roll Packs at provisional prices, five free Rolls for every new Account, test purchases up to 200 Rolls for each Account, and no public sale until they confirm the prices.
+
 PRD version 1.1 (2026-09-30) defers all Group functionality to v2, so v1 ships personal Films only. The original records below are unchanged; the applicability notes in the index and in the reconciliation section say which ADRs now apply only to v2 Groups and which apply partly to v1 personal Films. PRD version 1.2 (2026-09-30) also removes Accounts from v1 (ADR 0012), which adds v2-only notes for ADR 0003 and ADR 0011 and updates the personal-Film notes for ADR 0009.
 
 The PRD supplies the later detailed rules and explicitly labels open engineering choices. The short ADRs do not independently specify all edge cases. Reconciliation notes here are collection commentary, not edits to the original records.
@@ -98,6 +101,7 @@ The PRD supplies the later detailed rules and explicitly labels open engineering
 - [ADR 0036 - The Disposable exposes for bright light, and prints brighter](adr/0036-the-disposable-exposes-for-bright-light-and-prints-brighter.md) - applies to v1; added on 2026-12-22
 - [ADR 0037 - The Capture Zoom slides between the iPhone's lenses, on a dial and by a pinch, and while a clip records](adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md) - applies to v1; added on 2026-12-21
 - [ADR 0038 - Captures are prepared before Develop Film, and Development still begins and reveals only at the tap](adr/0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md) - applies to v1; added on 2026-12-26
+- [ADR 0039 - Rolls are sold in four packs, and free to testers until the prices are confirmed](adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md) - applies to v2; added on 2026-12-30
 
 ## Reconciliation with later requirements
 
@@ -180,6 +184,7 @@ Who answers the support address, and how fast, stays open in the v2 PRD.
 | 0036 | Applies to v1: the Disposable takes the phone's automatic exposure at EV 12 or brighter and holds its fixed exposure only in dimmer scenes, on every open Film; its look prints brighter for Films loaded with treatment version 6. Added on 2026-12-22. |
 | 0037 | Applies to v1 personal Films and to a Group Film's Rolls on the 6×6, the Super 8 and the 16mm: a Zoom Dial and a pinch reach every zoom between and past the Zoom Steps, while a clip records too. Supersedes the steps-only, no-pinch and between-clips rules of ADRs 0017 and 0020. Added on 2026-12-21. |
 | 0038 | Applies to v1 personal Roll Films and Movie Films: saved captures are prepared before Develop Film, unseen, and Development begins and reveals only at the tap. The Instant and Group Films keep their own ways. Added on 2026-12-26. |
+| 0039 | Applies to v2: Rolls are sold in Roll Packs of 10, 25, 50 and 100 at provisional prices; every new Account is credited five free Rolls; test purchases add at most 200 Rolls to an Account; nothing is sold to the public until the captain confirms the prices, and then in the United States first. Settles the numbers ADR 0026 left open, except a subscriber's. Added on 2026-12-30. |
 
 The per-ADR notes below reconcile later PRD scope and requirements; the original ADR text remains unchanged.
 
@@ -1528,4 +1533,71 @@ Interpret the ADR with PRD version 2.1, whose explicit Development it keeps: Dev
 It changes how two sentences of the domain vocabulary read (`sources/CONTEXT.md`, its note of 2026-12-26): a Film's captures may be prepared before the Film is complete, though it may be developed only once it is.
 It qualifies default D5 of the architecture document, whose seed is still assigned and stored when Development starts; preparing works out the same seed beforehand and stores nothing.
 ADR 0001's Reveal Rules stand, and so does ADR 0030, whose Group Film pictures develop on the phone that took them and are not prepared.
+No earlier ADR is superseded.
+
+---
+
+### ADR 0039
+
+Standalone source: [0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md](adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)
+
+# Rolls are sold in four packs, and free to testers until the prices are confirmed
+
+ADR 0026 fixed how a Host pays for a Group Film: in Rolls, bought through in-app purchase, with a small free event for everyone.
+It left the numbers to the pricing decision.
+On 2026-12-30 the captain asked to implement buying Rolls and settled them, for a beta first.
+
+**Four packs.**
+Rolls are sold in Roll Packs of 10, 25, 50 and 100.
+They reach from a dinner to a wedding, and an event of 200 guests, the most a Group Film holds, takes two packs of 100.
+Rolls left over stay in the Host's balance and never expire.
+
+**The prices, held as provisional.**
+The packs cost $3.99, $8.99, $16.99 and $29.99 in the United States.
+One Roll costs less in every larger pack: 40, 36, 34 and 30 cents.
+The largest matches what the Once app asks for 100 guests, and the small packs cost more than Once does for a small party.
+The captain confirms or changes these prices after the beta, and until then nothing is sold to the public.
+
+**Five free Rolls.**
+Every new Account is credited five Rolls, once ever, in place of the three the server gave until now.
+Five is the Host and four friends, a small real event.
+An Account that was already credited keeps what it had.
+
+**Testers buy for nothing, up to a limit.**
+Every tester in TestFlight may buy Roll Packs, and Apple charges them nothing.
+The purchase sheet still shows the pack's price, so the beta also shows whether a price puts people off.
+Each Account may add at most 200 Rolls this way.
+The limit is there because a test purchase gives real Rolls, whose pictures the server stores for twelve months, and because anyone with the public beta link can become a tester.
+
+**What keeps the public sale shut.**
+The server accepts only Apple's sandbox, the environment TestFlight uses, and refuses a purchase made in the App Store.
+The four products are not submitted for App Review.
+Both change only when the captain has confirmed the prices.
+
+**Where Rolls go on public sale first.**
+The United States alone.
+It is one market to learn from, and the choice with the fewest buyers.
+Immersia is in English only, and an app with paid content in the European Union must show its seller's address, phone number and email on its App Store page.
+More countries can be added at any time.
+During the beta the packs are available in every country, so that no tester is shut out.
+
+**The subscriber's larger amount waits.**
+Rolls go on sale without it.
+It is decided with the subscription's price (DEC-02).
+
+**Load Film stays as it is.**
+Load Film shows the Host's balance and offers to buy Rolls, and the Host works out how many to buy.
+
+The alternatives considered were fewer or other pack sizes; prices below Once's at every size; three or ten free Rolls; selling only once the subscription's price is set; keeping the beta without a sale; a beta sale without a limit; Load Film working out the packs an event needs; and a public sale in five English-speaking countries outside the European Union or in every country at once.
+The accepted costs are that a Host of a small party pays more than on Once; that every new Account may cost the storage of five Rolls with nothing sold; that a tester's purchase stands for Rolls nobody paid for; and that a Host outside the United States cannot buy at first.
+
+Decided by the captain on 2026-12-30.
+
+---
+
+### Reconciliation note for ADR 0039
+
+It settles the numbers ADR 0026 and the v2 PRD's V2-FR-64 left open (OC-5), except the subscriber's free amount and the subscription's own price (DEC-02), which stay open.
+ADR 0034's rule that Free Rolls are given once ever per Account stands, for five as it did for three.
+No price, pack size or free amount is written into the app: App Store Connect holds the prices, and the server's configuration holds the rest, the tester's limit included.
 No earlier ADR is superseded.

@@ -244,13 +244,13 @@ describe("the Host deletes the event (V2-FR-55)", () => {
     const { t, host, eventId, joinCode, jo } = await eventWithGuests();
     await storePicture(t, eventId, 1, { guestToken: jo.token });
     const keys = await keysOf(t, eventId);
-    expect((await host.query(api.rolls.balance, {})).rolls).toBe(0);
+    const before = (await host.query(api.rolls.balance, {})).rolls;
     await host.mutation(api.hosting.deleteEvent, { eventId });
     await host.mutation(api.hosting.deleteEvent, { eventId });
     await t.finishAllScheduledFunctions(() => undefined);
     await drainStorageDeletions(t);
     await gone(keys);
-    expect((await host.query(api.rolls.balance, {})).rolls).toBe(1);
+    expect((await host.query(api.rolls.balance, {})).rolls).toBe(before + 1);
     expect(await t.query(api.joining.preview, { code: joinCode })).toEqual({ status: "unavailable" });
     expect(await t.query(api.joining.standing, { eventId, guest: jo.guest })).toEqual({ event: "deleted", place: "none" });
     expect(await host.query(api.hosting.hosted, {})).toEqual([]);
