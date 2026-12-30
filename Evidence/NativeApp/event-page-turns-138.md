@@ -147,6 +147,7 @@ A small app in front on the same simulator slept once for each length:
 ## Seen on the way, and not changed
 
 - The shooting screen waits for the event's End Time with no tolerance, so it can stop shooting late by as much.
+  Measured since, it stopped on time while the header counts, and it no longer depends on that ([165](end-time-on-time-165.md)).
 - The album's grid lets a picture that is taller than wide out of its square, over its neighbours.
   Its cells take such a picture's own height, and the tests' pictures are all square.
 - Until the album shows, the event's page sits about 5 points right of its margin, since its column is only as wide as its longest line and is centred.

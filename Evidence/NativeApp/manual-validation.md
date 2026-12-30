@@ -4202,10 +4202,10 @@ A picture is lost, stored twice, or deleted from a phone before the server confi
 3. Set G3's clock an hour ahead (Date & Time, off Automatic), go online once, and shoot until the End Time.
 
 **Expect.**
-At the moved End Time G1's shooting screen says shooting has ended and takes no more; G2's pictures taken after the server's End Time are refused when they arrive and G2 says so, while those before it arrive; G3 stops at the server's End Time as last learned online, and pictures stamped after it are refused.
+At the moved End Time G1's shooting screen says shooting has ended and, within about a second, its shutter goes ([165](end-time-on-time-165.md)); G2's pictures taken after the server's End Time are refused when they arrive and G2 says so, while those before it arrive; G3 stops at the server's End Time as last learned online, and pictures stamped after it are refused.
 
 **It fails if.**
-A phone that has been online keeps shooting past the server's End Time, or a refused picture is kept silently.
+A phone that has been online keeps shooting past the server's End Time, its shutter stays while its count already reads "Shooting ended", or a refused picture is kept silently.
 
 ### S06 - A whole event: the reveal on time with every phone off, the alert, and late arrivals (M-1, M-3)
 
