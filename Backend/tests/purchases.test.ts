@@ -560,6 +560,8 @@ describe("the limit on test purchases", () => {
     // A Host who tested can still pay, so every pack is offered.
     expect(await offered()).toEqual({ packs: [10, 25, 50, 100], testLimit: null });
     expect((await buy(10)).reply).toMatchObject({ rolls: 0, overTestLimit: true });
+    // Lowered below the test Rolls the Account already holds, the limit still takes nothing from a paid purchase.
+    process.env.TEST_PURCHASE_ROLL_LIMIT = "50";
     expect((await buy(100, "Production")).reply).toMatchObject({ state: "credited", rolls: 100 });
   });
 
