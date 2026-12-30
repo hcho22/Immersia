@@ -64,6 +64,34 @@ On the version offered for merge, in the same simulator:
   The fifth, `testAGuestGoesFromTheLinkToTheShootingScreenWithANameAndOneTapAndIsNeverAskedToSignIn`, stops at iOS 27.2's camera question, which has two buttons named Allow there.
   It shows no album and fails the same way on main.
 
+## The album test read a square before its picture had come
+
+The first check of this change together with another failed on GitHub in `testTheRevealedAlbumShowsEveryPictureInOrderWithANumberedGap` (run 52822367893, the ui-flows part, iOS 26.5).
+The test measured picture 1 as 16.3 by 18 points and pictures 2 and 4 as 119.3 by 119.3, and eleven of its assertions failed.
+
+Every square was drawn right: the test's own recording shows all of them at their full size, before the pictures came and after.
+Picture 1's measured frame is its number's, exactly: it starts 4 points inside the square's left edge and ends 4 points above its bottom edge, as the number 01 does.
+The test read the three frames once, one after another, as soon as the first button existed.
+By the recording's clock, it asked for picture 1's frame about 0.2 seconds before pictures 1 and 2 came, and for the other two after theirs had.
+So on iOS 26.5 a square's button gives its number's frame alone until its picture has come.
+The test then waited for the pictures, but at the frames it already had.
+
+iOS 27.2 gives the full frame from the start: with picture 1 held back 3 seconds there, the earlier test passed.
+So the failure cannot be shown there with the app as it is.
+In a throwaway copy that held picture 1 back and gave each square its number's frame until its picture came, the earlier test failed there with the same sizes and colours as on GitHub.
+
+The test now waits until the Journal has left the screen, since the page moves until its push ends.
+It then reads the squares and the screen together, again and again, until every square is as wide as a column and shows its picture.
+What it asserts about the album is unchanged.
+
+On iOS 27.2, in new iPhone 17 simulators:
+
+- The corrected test passed ten times in a row.
+- It passed with picture 1 held back 3 seconds, and in the throwaway copy above.
+- It failed on the album as it was before this change, with 15 failed assertions.
+
+No Mac with iOS 26.5 was at hand, so there the corrected test runs only on GitHub.
+
 ## What is not proven
 
 No physical iPhone was used.
