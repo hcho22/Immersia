@@ -26,6 +26,7 @@ On that word the phone deletes the original (V2-FR-36), the only copy the pictur
 - A copy whose manifest cannot be read is cleared and made again.
   Until then it is not counted as waiting, as no picture is before it is queued.
   Before, it was neither sent nor counted, for good.
+  [Pictures That Stay 164](pictures-that-stay-164.md) has since had it counted meanwhile too: a picture counts as waiting from the moment it is saved.
 
 A file that changes after the comparison, while it leaves the phone, differs from what was announced, and the server refuses it as before.
 
