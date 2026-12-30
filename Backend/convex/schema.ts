@@ -132,8 +132,9 @@ export default defineSchema({
     revoked: v.boolean(),
     revokedAt: v.optional(v.number()),
     stateSignedAt: v.number(),
-    // A test purchase that would have taken its Account past the limit on test Rolls (V2-FR-64). Decided once: the app
-    // was told it adds nothing and finished it, so it adds nothing later either, even when a refund makes room.
+    // A test purchase that would have taken its Account past the limit on test Rolls (V2-FR-64). Once set
+    // it stays, even when a refund makes room: the app may already have been told that the purchase adds nothing, and
+    // then it has finished it and never reports it again, so Rolls added later would come unannounced.
     overTestLimit: v.optional(v.boolean()),
     firstSeenAt: v.number(),
   })

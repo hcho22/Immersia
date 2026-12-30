@@ -3,7 +3,7 @@
 This is the list of what the captain creates, in the order to create it, before Stages 1 to 4 can be proved on iPhones and the real services ([the v2 PRD](../2026-09-29-film-camera-experience-v1/2026-11-22-film-camera-experience-v2-prd.md), section 12).
 Services set up before the rename are carried over by the guided script ([rename PRD](../2026-09-29-film-camera-experience-v1/2026-12-01-immersia-rename-prd.md), sections 4.3 and 4.4).
 Every value below goes into the Convex deployment's environment or the untracked `App/Immersia/Config/Server.local.xcconfig`, never into the repository.
-`Backend/.env.example`, `App/Immersia/Config/Server.local.xcconfig.example` and `Backend/worker/wrangler.example.jsonc` hold placeholders only.
+`Backend/.env.example`, `App/Immersia/Config/Server.local.xcconfig.example` and `Backend/worker/wrangler.example.jsonc` hold no key or secret, only placeholders for them; the first also names the four Roll Packs and the server's defaults, commented out.
 Stage 3 adds steps 1a (the App Clip's identifiers), 4a (the join page's Worker), the Worker's secret in step 5, the mini-app's lines in step 7 and step 9 (the App Clip experience); Stages 1 and 2 can be proved without them.
 Stage 4 adds step 10 (App Store Connect: the Roll packs, the In-App Purchase key and the server notifications) and its values in step 5.
 **Step 10 is for the beta until the captain confirms the prices ([ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md))**: the four Roll Packs sell in TestFlight alone, where Apple charges nothing, and what the public sale changes is at the end of the step.

@@ -973,7 +973,8 @@ Decided by the captain on 2026-11-22 (v2 PRD, version 1.0).
 ### Reconciliation note for ADR 0026
 
 Interpret the ADR with the v2 PRD, V2-FR-60 to V2-FR-65.
-Free Rolls, both amounts, are given once per Account (ADR 0034), and a subscriber's credited Rolls stay when the subscription lapses (the v2 PRD's answers to its open questions OQ-2 and OQ-10); the numbers are its open check OC-5.
+Free Rolls, both amounts, are given once per Account (ADR 0034), and a subscriber's credited Rolls stay when the subscription lapses (the v2 PRD's answers to its open questions OQ-2 and OQ-10).
+ADR 0039 settles the numbers (its open check OC-5), except a subscriber's free amount, which waits for the subscription's price (DEC-02).
 
 ---
 

@@ -619,7 +619,7 @@ _Avoid_: Draft, incomplete album
 - Hosting needs no **Subscription**; the Host pays for the event's **Rolls** from their **Roll Balance**.
 - **Free Rolls** are given once ever per **Account**, both the small amount for everyone and a Subscription's larger amount; Subscription Rolls already credited stay if the Subscription lapses.
 - A **Host** buys **Rolls** only in **Roll Packs**; an event larger than the largest pack takes more than one, and Rolls left over stay in the **Roll Balance**.
-- **Test Purchases** add at most 200 Rolls to one **Account** in all; a Roll Pack that no longer fits is not offered, and **Free Rolls** do not count toward the limit.
+- **Test Purchases** add at most 200 Rolls to one **Account** in all, and **Free Rolls** do not count toward the limit; while the server accepts nothing but Test Purchases, a Roll Pack that no longer fits is not offered.
 - Start a Film offers Personal or Group, with Personal selected by default.
 - The Host picks one **Camera** for a Group Film from the Disposable, the 6×6 and the Instant, and on the 6×6 the **Film Stock**, for everyone; the Super 8 and the 16mm are not offered, and no Group Film records video.
 - The Host must give a Group Film a **Film Title** before **Load Film** and may change it until the **Event Album** ends.
