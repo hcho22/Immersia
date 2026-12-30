@@ -2,9 +2,10 @@
 // pictures follow the person to any iPhone they sign in on, and deleting it, which removes all its pictures from every
 // event it joined, as Delete Account does for an Account.
 import { v } from "convex/values";
-import { mutation } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation } from "./_generated/server";
 import { endSessionsIn } from "./guests";
-import { removeShooter } from "./deletion";
+import { BATCH, removeShooter } from "./deletion";
 import { guestCredentials, identityForCredentials, requireAccount } from "./lib/callers";
 import { refuse } from "./lib/errors";
 
@@ -48,34 +49,52 @@ export const claim = mutation({
 // Delete Guest Identity (V2-FR-57): a guest who never signed in removes every picture of theirs from every event the
 // identity joined, each leaving a numbered gap, and the identity itself, its tokens and its push token. The phone
 // deletes what waits on it and the Instant prints it keeps. A claimed identity is deleted with its Account instead.
+// What one mutation cannot hold is removed right after the answer.
 export const deleteGuestIdentity = mutation({
   args: { guest: guestCredentials },
   handler: async (ctx, { guest }) => {
     const identity = await identityForCredentials(ctx, guest);
     if (identity === null) return { deleted: true };
     if (identity.accountId !== undefined) refuse("identityClaimed");
-    const now = Date.now();
-    for (const membership of await ctx.db
-      .query("memberships")
-      .withIndex("by_guest_identity", (q) => q.eq("guestIdentityId", identity._id))
-      .collect()) {
-      // A guest identity holds at most one Roll per event, of at most 27 exposures, so one pass removes them all.
-      await removeShooter(ctx, membership, now);
-    }
-    for (const session of await ctx.db
+    // No secret matches an empty verifier, so the identity can no longer join, claim or start a session while the rest
+    // of it is removed.
+    await ctx.db.patch(identity._id, { secretVerifier: "" });
+    await ctx.runMutation(internal.identities.removeGuestIdentity, { guestIdentityId: identity._id });
+    return { deleted: true };
+  },
+});
+
+// One step of a guest identity's removal, which schedules the next one until nothing of the identity is left. Its
+// tokens go first, since they work without the secret.
+export const removeGuestIdentity = internalMutation({
+  args: { guestIdentityId: v.id("guestIdentities") },
+  handler: async (ctx, { guestIdentityId }): Promise<void> => {
+    if ((await ctx.db.get(guestIdentityId)) === null) return;
+    const next = async (): Promise<void> => {
+      await ctx.scheduler.runAfter(0, internal.identities.removeGuestIdentity, { guestIdentityId });
+    };
+    const sessions = await ctx.db
       .query("guestSessions")
-      .withIndex("by_guest_identity", (q) => q.eq("guestIdentityId", identity._id))
-      .collect()) {
-      await ctx.db.delete(session._id);
-    }
-    for (const row of await ctx.db
+      .withIndex("by_guest_identity", (q) => q.eq("guestIdentityId", guestIdentityId))
+      .take(BATCH);
+    for (const session of sessions) await ctx.db.delete(session._id);
+    if (sessions.length === BATCH) return next();
+    const memberships = await ctx.db
+      .query("memberships")
+      .withIndex("by_guest_identity", (q) => q.eq("guestIdentityId", guestIdentityId))
+      .take(BATCH);
+    const now = Date.now();
+    for (const membership of memberships) if (!(await removeShooter(ctx, membership, now))) return next();
+    if (memberships.length === BATCH) return next();
+    const tokens = await ctx.db
       .query("pushTokens")
-      .withIndex("by_guest_identity", (q) => q.eq("guestIdentityId", identity._id))
-      .collect()) {
+      .withIndex("by_guest_identity", (q) => q.eq("guestIdentityId", guestIdentityId))
+      .take(BATCH);
+    for (const row of tokens) {
       if (row.accountId === undefined) await ctx.db.delete(row._id);
       else await ctx.db.patch(row._id, { guestIdentityId: undefined });
     }
-    await ctx.db.delete(identity._id);
-    return { deleted: true };
+    if (tokens.length === BATCH) return next();
+    await ctx.db.delete(guestIdentityId);
   },
 });

@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { readObject, storageConfig } from "../convex/lib/storage";
-import { type Backend, drainStorageDeletions, newBackend, newHost, pictureFile, readAddresses, refusalCode, signedIn } from "./support/convex";
+import {
+  type Backend, drainStorageDeletions, everyRow, fillRolls, newBackend, newEvent, newGuest, newHost, pictureFile, readAddresses, refusalCode, signedIn,
+} from "./support/convex";
 import { freshToken, joinAsGuest, loadFilm, storePicture, storedExposures } from "./support/events";
 import { startSupportRelay } from "./support/webhook-double";
 
@@ -37,6 +39,12 @@ async function keysOf(t: Backend, eventId: Id<"events">) {
     (await ctx.db.query("pictures").withIndex("by_event", (q) => q.eq("eventId", eventId)).collect()).flatMap((picture) =>
       [picture.storageKey, picture.viewStorageKey].filter((key): key is string => key !== undefined),
     ),
+  );
+}
+
+async function storedIn(t: Backend, eventId: Id<"events">) {
+  return t.run(async (ctx) =>
+    (await ctx.db.query("pictures").withIndex("by_event", (q) => q.eq("eventId", eventId)).collect()).filter((picture) => picture.state === "stored").length,
   );
 }
 
@@ -347,5 +355,32 @@ describe("Delete Guest Identity (V2-FR-57)", () => {
     await gone(keys);
     expect(await t.run((ctx) => ctx.db.query("guestIdentities").withIndex("by_public_id", (q) => q.eq("publicId", jo.guest.publicId)).unique())).toBeNull();
     expect((await host.query(api.hosting.view, { eventId })).guests.map((guest) => guest.name)).toEqual(["Sam"]);
+  });
+
+  test("of a guest with a full Roll in more Group Films than one step holds ends its access at once and removes it whole", async () => {
+    const t = newBackend();
+    await newHost(t, "user_maya", "Maya");
+    let eventId = await newEvent(t, "user_maya");
+    const { publicId, secret } = await newGuest(t, eventId, "Jo");
+    const guest = { publicId, secret };
+    for (let index = 1; index < 40; index += 1) {
+      eventId = await newEvent(t, "user_maya");
+      await t.mutation(internal.proofs.addProofGuest, { eventId, ...guest, guestName: "Jo" });
+    }
+    const { token } = await t.mutation(api.guests.startSession, { ...guest, eventId });
+    await newGuest(t, eventId, "Sam");
+    await fillRolls(t, "Jo");
+    await fillRolls(t, "Sam");
+    expect(await t.mutation(api.identities.deleteGuestIdentity, { guest })).toEqual({ deleted: true });
+    // The Group Film joined last still waits for its step, and neither the token nor the secret works there any more.
+    expect(await storedIn(t, eventId)).toBe(54);
+    expect(await refusalCode(t.query(api.joining.memberView, { eventId, guestToken: token }))).toBe("guestTokenRefused");
+    expect(await refusalCode(t.mutation(api.guests.startSession, { ...guest, eventId }))).toBe("guestTokenRefused");
+    expect(await t.mutation(api.identities.deleteGuestIdentity, { guest })).toEqual({ deleted: true });
+    await t.finishAllScheduledFunctions(() => undefined, 1000);
+    const rows = await everyRow(t);
+    expect(JSON.stringify(rows)).not.toContain(publicId);
+    expect(rows.filter((r) => r.table === "memberships" && r.row.guestIdentityId !== undefined)).toMatchObject([{ row: { guestName: "Sam" } }]);
+    expect(rows.filter((r) => r.table === "pictures" && r.row.state !== "removed")).toHaveLength(27);
   });
 });

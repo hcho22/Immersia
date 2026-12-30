@@ -1,7 +1,7 @@
 // Delete Account (V2-FR-05, V2-FR-06, section 8, section 9.8): the server removes exactly what section 8 says,
 // keeps a deleted Host's events running, keeps purchase records for accounting without the person, deletes the
 // Clerk user, and every step repeats safely.
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { queueStorageDeletion } from "../convex/deletion";
@@ -11,6 +11,7 @@ import {
   type Backend,
   drainStorageDeletions,
   everyRow,
+  fillRolls,
   newBackend,
   newEvent,
   newGuest,
@@ -254,24 +255,39 @@ describe("Delete Account", () => {
     expect(JSON.stringify(await everyRow(t)).includes(accountId)).toBe(false);
   });
 
-  test("an Account with more records than one batch holds is removed whole", async () => {
+  test("a removal nobody waits for any more still ends with Clerk's user deleted", async () => {
+    const { t, accountId } = await mayaWithEverything();
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    try {
+      // The step the action starts with, after which the action is lost.
+      await t.mutation(internal.deletion.removeAccount, { clerkUserId: "user_maya" });
+      expect(clerk.requests).toHaveLength(0);
+      vi.advanceTimersByTime(61_000);
+      await t.finishInProgressScheduledFunctions();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(JSON.stringify(await everyRow(t)).includes(accountId)).toBe(false);
+    expect(clerk.requests.map((request) => request.path)).toEqual(["/v1/users/user_maya"]);
+    expect(await t.run((ctx) => ctx.db.query("clerkDeletions").collect())).toHaveLength(0);
+  });
+
+  test("an Account with a full Roll in more Group Films than one step holds is removed whole, and only it", { timeout: 60_000 }, async () => {
     const t = newBackend();
     const { host, accountId } = await newHost(t, "user_busy", "Busy");
     const eventIds: Id<"events">[] = [];
     for (let index = 0; index < 70; index += 1) eventIds.push(await newEvent(t, "user_busy"));
-    await t.run(async (ctx) => {
-      for (const eventId of eventIds) {
-        const membership = await ctx.db.query("memberships").withIndex("by_event_and_account", (q) => q.eq("eventId", eventId).eq("accountId", accountId)).unique();
-        for (let exposure = 1; exposure <= 2; exposure += 1) {
-          await ctx.db.insert("pictures", { eventId, membershipId: membership!._id, exposureNumber: exposure, state: "stored", storageKey: `pictures/${eventId}/${exposure}`, size: 1, sha256: "x", contentType: "image/jpeg", captureTime: 1, requestedAt: 1 });
-        }
-      }
-    });
+    await newGuest(t, eventIds[0]!, "Jo");
+    await fillRolls(t, "Busy");
+    await fillRolls(t, "Jo");
     expect(await host.action(api.deletion.deleteAccount, {})).toEqual({ deleted: true });
+    await t.finishAllScheduledFunctions(() => undefined, 1000);
     const rows = await everyRow(t);
     expect(JSON.stringify(rows).includes(accountId)).toBe(false);
-    expect(rows.filter((r) => r.table === "pictures" && r.row.state !== "removed")).toHaveLength(0);
-    expect(rows.filter((r) => r.table === "storageDeletions")).toHaveLength(140);
+    expect(rows.filter((r) => r.table === "memberships" && r.row.guestName !== "")).toMatchObject([{ row: { guestName: "Jo" } }]);
+    expect(rows.filter((r) => r.table === "pictures" && r.row.state !== "removed")).toHaveLength(27);
+    // No file is left waiting to leave storage.
+    expect(rows.filter((r) => r.table === "storageDeletions")).toHaveLength(0);
   });
 });
 
@@ -295,6 +311,15 @@ describe("The storage deletion queue", () => {
     expect(claimed).toHaveLength(64);
     expect(new Set(claimed).size).toBe(64);
     expect(await t.mutation(internal.storageQueue.claim, {})).toEqual([]);
+  });
+
+  // A mutation that looked at the rows a drain is moving would conflict with it (queueStorageDeletion), and a drain that
+  // was lost before it claimed anything would leave every later key waiting.
+  test("a mutation starts a drain of its own while earlier keys wait", async () => {
+    const t = newBackend();
+    await t.run((ctx) => ctx.db.insert("storageDeletions", { storageKey: "pictures/earlier/1", queuedAt: 1, attempts: 0, nextAttemptAt: 1 }));
+    await t.run((ctx) => queueStorageDeletion(ctx, "pictures/later/1", Date.now()));
+    expect(await pendingDrains(t)).toHaveLength(1);
   });
 
   test("keys still backing off after failures do not hold newer keys back", async () => {

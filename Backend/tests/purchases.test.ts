@@ -453,7 +453,7 @@ describe("Delete Account and purchases", () => {
     const signedTransaction = await apple.purchase(fields);
     await host.action(api.appStore.creditPurchase, { signedTransaction });
     // The server's own removal, as Delete Account and Clerk's webhook run it.
-    await t.action(internal.deletion.userDeletedAtClerk, { clerkUserId: "user_maya" });
+    await t.mutation(internal.deletion.userDeletedAtClerk, { clerkUserId: "user_maya" });
     expect(await t.run((ctx) => ctx.db.get(accountId))).toBeNull();
     const later = await hostWithToken(t, "user_maya_again");
     const before = await balance(later.host);
