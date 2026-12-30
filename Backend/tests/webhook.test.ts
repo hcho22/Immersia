@@ -4,7 +4,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { verifySvixSignature } from "../convex/http";
 import { startClerkDouble } from "./support/clerk-double";
-import { everyRow, newBackend, newEvent, newHost } from "./support/convex";
+import { everyRow, fillRolls, newBackend, newEvent, newHost } from "./support/convex";
 
 const secret = `whsec_${randomBytes(24).toString("base64")}`;
 
@@ -68,6 +68,20 @@ describe("the webhook endpoint", () => {
     // Delivered again, as Svix retries, it changes nothing.
     expect((await t.fetch("/clerk/webhook", { method: "POST", headers: signed(body), body })).status).toBe(200);
     expect(await everyRow(t)).toEqual(rows);
+  });
+
+  test("a person with a full Roll in more Group Films than one step holds is removed whole after the answer", async () => {
+    const t = newBackend();
+    const { accountId } = await newHost(t, "user_busy", "Busy");
+    for (let index = 0; index < 40; index += 1) await newEvent(t, "user_busy");
+    await fillRolls(t, "Busy");
+    const body = JSON.stringify({ type: "user.deleted", data: { id: "user_busy" } });
+    expect((await t.fetch("/clerk/webhook", { method: "POST", headers: signed(body), body })).status).toBe(200);
+    await t.finishAllScheduledFunctions(() => undefined, 1000);
+    const rows = await everyRow(t);
+    expect(JSON.stringify(rows).includes(accountId)).toBe(false);
+    expect(rows.filter((r) => r.table === "pictures" && r.row.state !== "removed")).toHaveLength(0);
+    expect(rows.filter((r) => r.table === "clerkDeletions")).toHaveLength(0);
   });
 
   test("an unsigned or wrongly signed request is refused and changes nothing", async () => {

@@ -5,14 +5,16 @@ import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import schema from "../../convex/schema";
 import type { AlbumPicture } from "../../convex/reads";
+import { EXPOSURES_PER_ROLL } from "../../convex/lib/config";
 import { sha256Base64 } from "../../convex/lib/crypto";
 
 export const modules = import.meta.glob("../../convex/**/*.*s");
 
 export const ISSUER = "https://clerk.immersia.test";
 
+// With Convex's own limits on each function, so a function that reads or writes too much fails here as it would there.
 export function newBackend() {
-  return convexTest(schema, modules);
+  return convexTest({ schema, modules, transactionLimits: true });
 }
 
 export type Backend = ReturnType<typeof newBackend>;
@@ -57,6 +59,23 @@ export async function newGuest(t: Backend, eventId: Id<"events">, guestName = "J
   await t.mutation(internal.proofs.addProofGuest, { eventId, publicId, secret, guestName });
   const { token } = await t.mutation(api.guests.startSession, { publicId, secret, eventId });
   return { publicId, secret, token };
+}
+
+// A full Disposable Roll in every place held under this name, each picture stored with its viewing copy. The rows are
+// written directly, since sending every file of a large Account through the upload path would take minutes.
+export async function fillRolls(t: Backend, guestName: string) {
+  await t.run(async (ctx) => {
+    const places = await ctx.db.query("memberships").collect();
+    for (const place of places.filter((membership) => membership.guestName === guestName)) {
+      for (let exposureNumber = 1; exposureNumber <= EXPOSURES_PER_ROLL.disposable; exposureNumber += 1) {
+        const storageKey = `pictures/${place.eventId}/${randomId()}`;
+        await ctx.db.insert("pictures", {
+          eventId: place.eventId, membershipId: place._id, exposureNumber, state: "stored", storageKey, size: 4_000_000, sha256: "x",
+          viewStorageKey: `${storageKey}-view`, viewSize: 400_000, viewSha256: "x", contentType: "image/jpeg", captureTime: Date.now(), requestedAt: Date.now(),
+        });
+      }
+    }
+  });
 }
 
 // A picture-sized file of random bytes.

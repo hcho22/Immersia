@@ -17,7 +17,7 @@ Stage 1 is not proved until the checks in section V of [the manual validation pl
 | `convex/auth.config.ts` | Clerk's sign-in, linked to Convex: Convex verifies each Clerk session token against the instance's issuer and the `convex` audience. |
 | `convex/lib/callers.ts` | Who is asking, resolved on the server for every public function: a verified Clerk session, or a guest token for one event. |
 | `convex/accounts.ts` | The Account: `me`, `createAccount` behind the age 16-or-over confirmation, `setDisplayName`. |
-| `convex/deletion.ts`, `convex/clerk.ts`, `convex/storageQueue.ts` | Delete Account: the server removes what section 8 says, in batches, deletes the Clerk user through Clerk's Backend API, and deletes the R2 objects. |
+| `convex/deletion.ts`, `convex/clerk.ts`, `convex/storageQueue.ts` | Delete Account: the server removes what section 8 says, in steps that each stay well inside Convex's limits however much a person has, deletes the Clerk user through Clerk's Backend API, and deletes the R2 objects. |
 | `convex/http.ts` | Clerk's `user.deleted` webhook, verified with Svix's signature. |
 | `convex/guests.ts` | The guest identity's secret exchanged for a short-lived token in one event (section 9.2). |
 | `convex/pictures.ts`, `convex/lib/storage.ts` | The upload path (section 9.3): a one-time presigned R2 PUT, then confirmation by size and SHA-256. |
@@ -30,7 +30,7 @@ Stage 1 is not proved until the checks in section V of [the manual validation pl
 | `convex/purchases.ts` | Buying Rolls (Stage 4): what is on sale from the deployment's configuration, each Account's purchase token, a purchase credited once from Apple's latest signed view of it with refunds and reversals in Apple's order, and the subscription linked to one Account for its once-ever free Rolls. |
 | `convex/appStore.ts`, `convex/lib/appleSigned.ts`, `convex/lib/appStoreApi.ts`, `convex/lib/appStoreConfig.ts` | Where the server meets Apple (Stage 4), in Convex's Node runtime: the App Store's signed transactions and notifications verified against the pinned Apple Root CA - G3, the App Store Server API asked for a purchase's and a subscription's current state with the In-App Purchase key, and Apple's server notifications at `/apple/notifications`. |
 | `convex/lib/joinCode.ts` | The 128-bit Join Code, derived under `JOIN_CODE_SECRET` and stored only as a verifier. |
-| `convex/identities.ts` | Claim Guest Identity and Delete Guest Identity. |
+| `convex/identities.ts` | Claim Guest Identity and Delete Guest Identity, which removes in the same steps as Delete Account. |
 | `convex/reports.ts`, `convex/support.ts`, `convex/crons.ts` | Reports to the Host and through the signed support relay, support's own functions, and the expiry of resolved reports. |
 | `convex/alerts.ts` | "Your Film is ready" at the reveal, once per event, to every member with the full app. |
 | `convex/measures.ts` | The server's own counts for success measures M-1, M-3 and M-8 and open check OC-2. |
@@ -73,6 +73,7 @@ Each is a proposed engineering approach of PRD section 9, which can change witho
 - **Sealing needs no encryption with a key the reveal releases (open check OC-4).** The bucket is private, no read address exists before the reveal, and a removed picture's object is deleted; the only reader left before the reveal is someone holding the R2 credentials or Cloudflare itself, and a key held in Convex would protect against the first only. The captain approved leaving it out for now (2026-11-23); `reads.ts` stays the one place a key could be released later.
 - **Push runs in a Convex Node action over `node:http2` (open check OC-7).** No relay is built; Cloudflare's relay stays the fallback if the real check fails.
 - **The server deletes the Clerk user itself, through Clerk's Backend API, during Delete Account.** Deletion then completes even if the app closes halfway, repeats safely, and `user.deleted` from Clerk covers a deletion made anywhere else.
+- **A removal runs in scheduled steps, each well inside Convex's limits on one function.** Delete Account, the clean-up after Clerk's `user.deleted` and Delete Guest Identity stop a step once it has used an eighth of any limit and schedule the next, so they end however many Group Films and pictures a person has. Convex repeats a scheduled mutation it refused, as for writing too fast, where an action would end halfway; the call the app makes for Delete Account only waits for the last step ([record 163](../Evidence/NativeApp/large-removals-163.md)).
 
 - **The Join Code is derived, not kept (Stage 2).** Section 8 stores the code as a verifier; the Host still needs the current code on any iPhone, so it is an HMAC of the event and the code's generation under a deployment secret. A database leak gives no code; the secret must never change once events exist.
 - **Every rule reads the event's state from its times (Stage 2).** The scheduled steps only do what comes with a change (returning Rolls, the alert, the purge), so a step that runs late, as when the server was unreachable, never lets anyone join after the End Time or holds the reveal back.
