@@ -1,6 +1,6 @@
 // Delete Account (V2-FR-05, V2-FR-06, section 9.8), done on the server and safe to repeat.
 //
-// The app calls `deleteAccount`. The server then removes, in batches, everything section 8 holds that names the
+// The app calls `deleteAccount`. The server then removes, in steps, everything section 8 holds that names the
 // person: every picture they took in any event (its marker first, then its media), their Guest Names, the guest
 // identities claimed into the Account and their tokens, their push tokens, their subscription link and their Roll
 // ledger, keeping only purchase records and rows for accounting with the Account taken off them, and the subscription's
@@ -12,11 +12,22 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { action, type ActionCtx, internalAction, internalMutation, type MutationCtx } from "./_generated/server";
+import { action, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { refuse } from "./lib/errors";
 
-// Rows each batch handles per kind of record, well inside Convex's limits on one mutation.
-const BATCH = 64;
+// The most rows a removal's step reads of one kind of record at a time.
+export const BATCH = 64;
+
+// How much of any limit Convex sets on one mutation a removal's step may use before it leaves the rest to the next
+// step. A person's pictures have no upper bound, and one picture can take five of a mutation's 4,096 reads, so the
+// step counts what it has used rather than its rows. The rest is room for what a step does between two counts, up to
+// `BATCH` rows of one kind.
+const STEP_SHARE = 1 / 8;
+
+async function stepIsFull(ctx: MutationCtx): Promise<boolean> {
+  const metrics = await ctx.meta.getTransactionMetrics();
+  return Object.values(metrics).some(({ used, remaining }) => used > (used + remaining) * STEP_SHARE);
+}
 
 export type RemovedBy = NonNullable<Doc<"pictures">["removedBy"]>;
 
@@ -50,26 +61,30 @@ export async function queueStorageDeletion(ctx: MutationCtx, storageKey: string,
     .withIndex("by_storage_key", (q) => q.eq("storageKey", storageKey))
     .unique();
   if (queued !== null) return;
-  // A row already waiting has a drain on its way, which takes this one too, so a mutation that queues many keys
-  // starts one drain.
+  // The first key a mutation queues starts a drain, which takes its other keys too. Only keys queued at this very
+  // time are looked for, which are this mutation's own: a drain at work moves the earlier rows, so a mutation that read
+  // those would conflict with it, and Convex gives up after a few conflicts in a row.
   const waiting = await ctx.db
     .query("storageDeletions")
-    .withIndex("by_next_attempt", (q) => q.lte("nextAttemptAt", now))
+    .withIndex("by_next_attempt", (q) => q.eq("nextAttemptAt", now))
     .first();
   await ctx.db.insert("storageDeletions", { storageKey, queuedAt: now, attempts: 0, nextAttemptAt: now });
   if (waiting === null) await ctx.scheduler.runAfter(0, internal.storageQueue.drain, {});
 }
 
 // Removes a shooter's pictures and their name, keeping the membership row with no person on it as the marker that
-// their exposures are gone. Returns false when it stopped at the batch limit.
+// their exposures are gone. Returns false when the step is full and some of them are left.
 export async function removeShooter(ctx: MutationCtx, membership: Doc<"memberships">, now: number): Promise<boolean> {
   const pictures = await ctx.db
     .query("pictures")
     .withIndex("by_shooter_and_exposure", (q) => q.eq("membershipId", membership._id))
     .filter((q) => q.neq(q.field("state"), "removed"))
     .take(BATCH);
-  for (const picture of pictures) await removePicture(ctx, picture, now, "deletion");
-  if (pictures.length === BATCH) return false;
+  for (const picture of pictures) {
+    if (await stepIsFull(ctx)) return false;
+    await removePicture(ctx, picture, now, "deletion");
+  }
+  if (pictures.length === BATCH || (await stepIsFull(ctx))) return false;
   await ctx.db.patch(membership._id, {
     status: "deleted",
     guestName: "",
@@ -79,22 +94,19 @@ export async function removeShooter(ctx: MutationCtx, membership: Doc<"membershi
   return true;
 }
 
-export const requestClerkDeletion = internalMutation({
-  args: { clerkUserId: v.string() },
-  handler: async (ctx, { clerkUserId }) => {
-    const pending = await ctx.db
-      .query("clerkDeletions")
-      .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", clerkUserId))
-      .unique();
-    if (pending === null) await ctx.db.insert("clerkDeletions", { clerkUserId, requestedAt: Date.now(), attempts: 0 });
-  },
-});
-
-// One batch of an Account's removal. Returns `done` once nothing that names the person is left.
+// One step of an Account's removal. Returns `done` once nothing that names the person is left.
 export const deleteAccountBatch = internalMutation({
   args: { clerkUserId: v.string() },
   handler: async (ctx, { clerkUserId }): Promise<{ done: boolean }> => {
     const now = Date.now();
+    // The sign-in goes too, even for a person signed in with no Account yet (V2-FR-05).
+    const pendingClerkDeletion = await ctx.db
+      .query("clerkDeletions")
+      .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", clerkUserId))
+      .unique();
+    if (pendingClerkDeletion === null) {
+      await ctx.db.insert("clerkDeletions", { clerkUserId, requestedAt: now, attempts: 0 });
+    }
     const account = await ctx.db
       .query("accounts")
       .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", clerkUserId))
@@ -103,13 +115,6 @@ export const deleteAccountBatch = internalMutation({
     if (account.deletionRequestedAt === undefined) {
       // From here on the Account can do nothing but finish its deletion (requireAccount refuses it).
       await ctx.db.patch(account._id, { deletionRequestedAt: now });
-    }
-    const pendingClerkDeletion = await ctx.db
-      .query("clerkDeletions")
-      .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", clerkUserId))
-      .unique();
-    if (pendingClerkDeletion === null) {
-      await ctx.db.insert("clerkDeletions", { clerkUserId, requestedAt: now, attempts: 0 });
     }
 
     // The guest identities claimed into the Account act as the Account does (V2-FR-04), so their places go too.
@@ -150,6 +155,7 @@ export const deleteAccountBatch = internalMutation({
 
     // 3. Push tokens, of the Account and of its claimed identities.
     for (const owner of owners) {
+      if (await stepIsFull(ctx)) return { done: false };
       const tokens =
         "accountId" in owner
           ? await ctx.db
@@ -172,6 +178,7 @@ export const deleteAccountBatch = internalMutation({
 
     // 4. The claimed guest identities and their tokens.
     for (const identity of claimed) {
+      if (await stepIsFull(ctx)) return { done: false };
       const sessions = await ctx.db
         .query("guestSessions")
         .withIndex("by_guest_identity", (q) => q.eq("guestIdentityId", identity._id))
@@ -226,12 +233,30 @@ export const deleteAccountBatch = internalMutation({
   },
 });
 
-async function removeEverything(ctx: Pick<ActionCtx, "runMutation">, clerkUserId: string) {
-  for (;;) {
+// Removes an Account to its end, one step at a time, each scheduling the next. Convex runs a scheduled mutation until
+// it succeeds, where an action that calls mutations ends at the first one refused, as when the deployment writes more
+// a second than it may, and leaves the person half removed.
+export const removeAccount = internalMutation({
+  args: { clerkUserId: v.string() },
+  handler: async (ctx, { clerkUserId }): Promise<{ done: boolean }> => {
     const { done } = await ctx.runMutation(internal.deletion.deleteAccountBatch, { clerkUserId });
-    if (done) return;
-  }
-}
+    if (!done) await ctx.scheduler.runAfter(0, internal.deletion.removeAccount, { clerkUserId });
+    // `deleteAccount` asks Clerk itself; this is for when it no longer waits.
+    else await ctx.scheduler.runAfter(60_000, internal.clerk.deleteUser, { clerkUserId });
+    return { done };
+  },
+});
+
+export const isRemoved = internalQuery({
+  args: { clerkUserId: v.string() },
+  handler: async (ctx, { clerkUserId }): Promise<boolean> => {
+    const account = await ctx.db
+      .query("accounts")
+      .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", clerkUserId))
+      .unique();
+    return account === null;
+  },
+});
 
 // Delete Account, for the signed-in person. Returns once the server holds nothing that names them and Clerk has
 // deleted the user. When Clerk cannot be reached it throws after the server's own removal; the server keeps
@@ -241,20 +266,25 @@ export const deleteAccount = action({
   handler: async (ctx): Promise<{ deleted: true }> => {
     const identity = await ctx.auth.getUserIdentity();
     if (identity === null) refuse("unauthenticated");
-    // The sign-in goes too, even for a person signed in with no Account yet (V2-FR-05).
-    await ctx.runMutation(internal.deletion.requestClerkDeletion, { clerkUserId: identity.subject });
-    await removeEverything(ctx, identity.subject);
-    const clerk = await ctx.runAction(internal.clerk.deleteUser, { clerkUserId: identity.subject });
+    const clerkUserId = identity.subject;
+    let { done } = await ctx.runMutation(internal.deletion.removeAccount, { clerkUserId });
+    while (!done) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      done = await ctx.runQuery(internal.deletion.isRemoved, { clerkUserId });
+    }
+    const clerk = await ctx.runAction(internal.clerk.deleteUser, { clerkUserId });
     if (!clerk.deleted) throw new Error("Clerk could not delete the user yet; the server will keep trying");
     return { deleted: true };
   },
 });
 
-// Clerk deleted the user (its `user.deleted` webhook): remove what the server holds, and stop asking Clerk.
-export const userDeletedAtClerk = internalAction({
+// Clerk deleted the user (its `user.deleted` webhook): remove what the server holds, and stop asking Clerk. Each step
+// schedules the next, as in `removeAccount`, so Clerk has its answer after the first.
+export const userDeletedAtClerk = internalMutation({
   args: { clerkUserId: v.string() },
   handler: async (ctx, { clerkUserId }) => {
-    await removeEverything(ctx, clerkUserId);
-    await ctx.runMutation(internal.clerk.forgetDeletion, { clerkUserId });
+    const { done } = await ctx.runMutation(internal.deletion.deleteAccountBatch, { clerkUserId });
+    if (done) await ctx.runMutation(internal.clerk.forgetDeletion, { clerkUserId });
+    else await ctx.scheduler.runAfter(0, internal.deletion.userDeletedAtClerk, { clerkUserId });
   },
 });

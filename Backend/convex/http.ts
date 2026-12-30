@@ -63,7 +63,7 @@ http.route({
       return new Response("Malformed body", { status: 400 });
     }
     if (event.type === "user.deleted" && typeof event.data?.id === "string") {
-      await ctx.runAction(internal.deletion.userDeletedAtClerk, { clerkUserId: event.data.id });
+      await ctx.runMutation(internal.deletion.userDeletedAtClerk, { clerkUserId: event.data.id });
     }
     // Other events need nothing; answering 200 stops Clerk retrying them.
     return new Response(null, { status: 200 });

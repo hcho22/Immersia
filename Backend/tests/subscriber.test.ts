@@ -130,7 +130,7 @@ describe("a subscriber's free Rolls", () => {
     const maya = await subscriber(t, "user_maya");
     const subscription = await apple.subscribe({ transactionId: transactionId(), productId: MONTHLY });
     await link(maya.host, subscription);
-    await t.action(internal.deletion.userDeletedAtClerk, { clerkUserId: "user_maya" });
+    await t.mutation(internal.deletion.userDeletedAtClerk, { clerkUserId: "user_maya" });
     const again = await subscriber(t, "user_maya_new");
     const before = await balance(again.host);
     expect(await link(again.host, subscription)).toMatchObject({ state: "linkedElsewhere" });
