@@ -118,11 +118,13 @@ final class GroupFilmUITests: ScreenTestCase {
         let row = app.buttons.matching(identifier: "journal-group-film").element(boundBy: 0)
         XCTAssertTrue(row.exists(within: 10))
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam’s Birthday' OR label BEGINSWITH \"Sam's Birthday\"")).firstMatch.tap()
-        XCTAssertTrue(app.buttons.matching(identifier: "group-album-picture").firstMatch.exists(within: 10))
-        let squares = app.buttons.matching(identifier: "group-album-picture").allElementsBoundByIndex.map(\.frame)
-        XCTAssertEqual(squares.count, 3)
+        // The squares are measured, and the page moves until its push has ended (Evidence/NativeApp/push-audit-055.md).
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10), "The event's page covers the Journal")
+        let pictures = app.buttons.matching(identifier: "group-album-picture")
+        XCTAssertTrue(pictures.firstMatch.exists(within: 10))
+        XCTAssertEqual(pictures.count, 3)
         XCTAssertTrue(app.descendants(matching: .any)["group-album-gap"].exists)
-        try assertEachPictureIsOnItsOwnSquare(squares, of: app)
+        let squares = try assertEachPictureIsOnItsOwnSquare(pictures, of: app)
         keep(app, "GroupFilm-album")
         // The corner of picture 1 that picture 2 reaches past its square's side and picture 4 past its top.
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: squares[0].maxX - 4, dy: squares[0].maxY - 4)).tap()
@@ -136,15 +138,20 @@ final class GroupFilmUITests: ScreenTestCase {
     }
 
     /// The album as drawn: the pictures' squares are as large as each other and inside the window, each shows its own
-    /// picture out to its corners with its number standing out from it, and the space between them is empty.
-    private func assertEachPictureIsOnItsOwnSquare(_ squares: [CGRect], of app: XCUIApplication) throws {
-        let window = app.frame, side = squares[0].width
-        // The pictures come one after another, so their squares are read once all have.
-        var screen = try Drawn(app.screenshot())
-        for _ in 0..<20 where squares.contains(where: { screen.brightness(at: CGPoint(x: $0.midX, y: $0.midY)) < 300 }) {
-            Thread.sleep(forTimeInterval: 0.25)
-            screen = try Drawn(app.screenshot())
+    /// picture out to its corners with its number standing out from it, and the space between them is empty. Returns the
+    /// squares.
+    private func assertEachPictureIsOnItsOwnSquare(_ pictures: XCUIElementQuery, of app: XCUIApplication) throws -> [CGRect] {
+        // The pictures come one after another, and until its own has, a button's frame is its number's alone, narrower
+        // than the grid's narrowest column (104 points). So squares and screen are read again, together, until all have.
+        func read() throws -> (squares: [CGRect], screen: Drawn) {
+            (pictures.allElementsBoundByIndex.map(\.frame), try Drawn(app.screenshot()))
         }
+        var (squares, screen) = try read()
+        for _ in 0..<20 where squares.contains(where: { $0.width < 104 || screen.brightness(at: CGPoint(x: $0.midX, y: $0.midY)) < 300 }) {
+            Thread.sleep(forTimeInterval: 0.25)
+            (squares, screen) = try read()
+        }
+        let window = app.frame, side = squares[0].width
         for (number, square) in zip([1, 2, 4], squares) {
             XCTAssertEqual(square.width, side, accuracy: 1, "Picture \(number)")
             XCTAssertEqual(square.height, side, accuracy: 1, "Picture \(number)")
@@ -160,6 +167,7 @@ final class GroupFilmUITests: ScreenTestCase {
             let digits = (0..<20).flatMap { x in (4..<18).map { CGPoint(x: square.minX + CGFloat(x), y: square.maxY - CGFloat($0)) } }
             XCTAssertGreaterThan(digits.map { screen.difference($0, picture) }.max() ?? 0, 200, "Picture \(number)'s number can be read")
         }
+        return squares
     }
 
     /// The colours on the screen, read at points of the window.

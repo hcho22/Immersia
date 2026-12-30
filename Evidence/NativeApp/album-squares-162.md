@@ -64,6 +64,21 @@ On the version offered for merge, in the same simulator:
   The fifth, `testAGuestGoesFromTheLinkToTheShootingScreenWithANameAndOneTapAndIsNeverAskedToSignIn`, stops at iOS 27.2's camera question, which has two buttons named Allow there.
   It shows no album and fails the same way on main.
 
+## The album test read a square before its picture had come
+
+The first check of this change together with another failed on GitHub in `testTheRevealedAlbumShowsEveryPictureInOrderWithANumberedGap` (run 52822367893, the ui-flows part, iOS 26.5).
+The test measured picture 1 as 16.3 by 18 points and pictures 2 and 4 as 119.3 by 119.3, and eleven of its assertions failed.
+
+The app was not at fault: the test's own recording shows every square at its full size, before its picture came and after.
+Until its picture has come, a square's button gives its number's frame alone, and 16.3 by 18 points is the number 01.
+The test read the three frames once, one after another, as soon as the first button existed.
+Picture 1's was read before its picture had come, and the other two after theirs had.
+The test then waited for the pictures, but at the frames it already had.
+
+The test now waits until the Journal has left the screen, since the page moves until its push ends.
+It then reads the squares and the screen together, again and again, until every square is as wide as a column and shows its picture.
+What it asserts about the album is unchanged.
+
 ## What is not proven
 
 No physical iPhone was used.
