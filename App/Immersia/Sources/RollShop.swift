@@ -171,8 +171,11 @@ final class RollShop {
     private let store: RollStore
     private let subscriptionProductIDs: Set<String>
     private let supportAddress: String?
-    /// Told when the balance may have changed, so the Group Films' screens read it again.
-    @ObservationIgnored var balanceChanged: (@MainActor () async -> Void)?
+    /// Given each balance read here, which the Group Films' screens show too.
+    @ObservationIgnored var balanceChanged: (@MainActor (Int) -> Void)?
+    /// Counts the server's answers to a credit. A balance or history asked for before one may arrive after it, as on a
+    /// slow connection, and would hide the Rolls it added, so it is not kept; it is read again after every credit.
+    @ObservationIgnored private var credits = 0
     @ObservationIgnored private var reporting: Set<UInt64> = []
     // Written once in init and only cancelled in deinit; see SubscriptionController for why it is not isolated.
     @ObservationIgnored private nonisolated(unsafe) var listener: Task<Void, Never>?
@@ -213,6 +216,8 @@ final class RollShop {
         guard hosting.isSignedIn else { return }
         let session = hosting.accountSession
         await reportUnfinished()
+        // Beside the catalog, so the balance never waits for the App Store's prices.
+        async let firstRead: Void = readBalance()
         do {
             let catalog = try await server.catalog()
             hold(session) {
@@ -232,13 +237,19 @@ final class RollShop {
             if shelf == .loading { shelf = .couldNotLoad }
         }
         await linkSubscriptionIfNeeded()
-        await readBalance(session)
+        await firstRead
     }
 
-    private func readBalance(_ session: Int) async {
-        if let balance = try? await EventServer(functions: hosting.functions).balance() { hold(session) { $0.balance = balance } }
-        if let history = try? await server.history() { hold(session) { $0.history = history } }
-        await balanceChanged?()
+    /// For whoever is signed in now, who after a credit may not be who bought: their own reading was dropped for it.
+    private func readBalance() async {
+        let session = hosting.accountSession, creditsBefore = credits
+        async let entries = server.history()
+        if let balance = try? await EventServer(functions: hosting.functions).balance(), creditsBefore == credits,
+           session == hosting.accountSession {
+            hold(session) { $0.balance = balance }
+            balanceChanged?(balance)
+        }
+        if let history = try? await entries, creditsBefore == credits { hold(session) { $0.history = history } }
     }
 
     /// Buys a pack (V2-FR-60). A signed-out person is asked to sign in first; the Rolls screen shows sign-in instead.
@@ -288,6 +299,7 @@ final class RollShop {
         let session = hosting.accountSession
         do {
             let answer = try await server.creditPurchase(signedTransaction: transaction.signedTransaction)
+            credits += 1
             if answer.credit.settled { await transaction.finish() }
             if let balance = answer.balance { hold(session) { $0.balance = balance } }
             switch answer.credit {
@@ -306,7 +318,7 @@ final class RollShop {
             case .notOnSale:
                 if fromPurchase { hold(session) { $0.notice = Notice(kind: .info, text: RollShopCopy.safeWithApple) } }
             }
-            await readBalance(session)
+            await readBalance()
         } catch .refused(.purchaseRefused) {
             // Kept unfinished: the purchase stays with Apple, and support can look into it.
             if fromPurchase {
@@ -339,6 +351,10 @@ final class RollShop {
                 break
             }
         }
+        // Only where Rolls came: a subscription linked elsewhere is sent at every opening and changes nothing here.
+        guard subscriberRolls != nil else { return }
+        credits += 1
+        await readBalance()
     }
 }
 

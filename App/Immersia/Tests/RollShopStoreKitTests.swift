@@ -52,15 +52,6 @@ final class RollShopStoreKitTests: XCTestCase {
         return ids
     }
 
-    private func eventually(_ what: String, timeout: TimeInterval = 15, _ condition: () async -> Bool) async throws {
-        let deadline = Date.now.addingTimeInterval(timeout)
-        while Date.now < deadline {
-            if await condition() { return }
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        XCTFail("Timed out waiting for \(what)")
-    }
-
     private func onSale(_ shop: RollShop) throws -> [RollShop.OnSale] {
         guard case .onSale(let packs) = shop.shelf else { throw XCTSkip("Nothing on sale: \(shop.shelf)") }
         return packs
@@ -159,19 +150,47 @@ final class RollShopStoreKitTests: XCTestCase {
     }
 }
 
-/// The parts of buying StoreKit's test session cannot show: a cancelled purchase, a signed-out buyer, and a purchase the
-/// server refuses, which stays unfinished.
+@MainActor
+private extension XCTestCase {
+    func eventually(_ what: String, timeout: TimeInterval = 15, _ condition: () async -> Bool) async throws {
+        let deadline = Date.now.addingTimeInterval(timeout)
+        while Date.now < deadline {
+            if await condition() { return }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTFail("Timed out waiting for \(what)")
+    }
+}
+
+/// The parts of buying StoreKit's test session cannot show: a cancelled purchase, a signed-out buyer, a purchase the
+/// server refuses, which stays unfinished, and what the app asks the server for the balance and when it shows it
+/// (`Evidence/NativeApp/roll-balance-149.md`).
 @MainActor
 final class RollShopTests: XCTestCase {
-    private func shop(_ server: RollStandInServer, store: ScriptedRollStore, signedIn: Bool = true) -> RollShop {
+    private func shop(_ server: RollStandInServer, store: ScriptedRollStore, signedIn: Bool = true,
+                      signIn: RollShopSignIn? = nil) -> RollShop {
         let defaults = UserDefaults(suiteName: "RollShopTests-\(UUID().uuidString)")!
         if signedIn { defaults.set("Maya", forKey: "ImmersiaHostDisplayName") }
-        let hosting = HostingSession(signIn: RollShopSignIn(session: signedIn), functions: server, defaults: defaults)
+        let hosting = HostingSession(signIn: signIn ?? RollShopSignIn(session: signedIn), functions: server, defaults: defaults)
         return RollShop(hosting: hosting, functions: server, store: store, subscriptionProductIDs: ["test.immersia.monthly"],
                         supportAddress: "support@immersia.test")
     }
 
     private let sale = RollShop.OnSale(pack: RollPack(productId: "test.immersia.rolls.small", rolls: 5), price: "$0.01")
+    private let purchase = RollTransaction(
+        id: 7, productID: "test.immersia.rolls.small",
+        signedTransaction: "e30.\(Data(#"{"transactionId":"7","productId":"test.immersia.rolls.small"}"#.utf8).base64EncodedString()).sig",
+        finish: {})
+
+    /// Group Films beside the shop, given its balance as `HostingSetup.rollShop` gives it.
+    private func groupFilms(showingTheBalanceOf shop: RollShop) throws -> GroupFilms {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "RollShopTests-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let groupFilms = try GroupFilmsSetup.make(hosting: shop.hosting, folder: GroupFilmsFolder(url: folder, isShared: false),
+                                                  identities: MemoryGuestIdentityStore(), joinHost: nil, supportAddress: nil)
+        shop.balanceChanged = { groupFilms.keepBalance($0) }
+        return groupFilms
+    }
 
     func testACancelledPurchaseChangesNothingAndSaysNothing() async {
         let server = RollStandInServer()
@@ -214,8 +233,74 @@ final class RollShopTests: XCTestCase {
         XCTAssertEqual(server.links, 1)
         XCTAssertEqual(shop.subscriberRolls, 20)
         XCTAssertEqual(shop.notice?.text, RollShopCopy.subscriberCredited(20))
+        XCTAssertEqual(shop.history.map(\.rolls), [20, 3], "Read again after the credit, which came after the first reading")
         await shop.refresh()
         XCTAssertEqual(server.links, 1, "Not sent again once its Rolls are credited")
+    }
+
+    func testOpeningAndBuyingAskForTheBalanceOnceEachAndGroupFilmsShowIt() async throws {
+        let server = RollStandInServer()
+        let shop = shop(server, store: ScriptedRollStore(result: .purchased(purchase)))
+        let groupFilms = try groupFilms(showingTheBalanceOf: shop)
+        await shop.refresh()
+        XCTAssertEqual(server.asked.sorted(), ["purchases:catalog", "rolls:balance", "rolls:history"])
+        XCTAssertEqual(shop.balance, 3)
+        XCTAssertEqual(groupFilms.balance, 3)
+        await shop.buy(sale)
+        XCTAssertEqual(server.asked.dropFirst(3).sorted(),
+                       ["appStore:creditPurchase", "purchases:shoppingToken", "rolls:balance", "rolls:history"])
+        XCTAssertEqual(shop.balance, 8)
+        XCTAssertEqual(groupFilms.balance, 8)
+        XCTAssertEqual(shop.history.map(\.rolls), [5, 3])
+    }
+
+    func testTheBalanceShowsBeforeWhatIsOnSale() async throws {
+        let server = RollStandInServer()
+        let shop = shop(server, store: ScriptedRollStore(result: .cancelled))
+        server.keepBackTheNextAnswer(to: "purchases:catalog")
+        async let opened: Void = shop.refresh()
+        try await eventually("the balance and its history", timeout: 5) {
+            server.isKeepingBackAnAnswer && shop.balance == 3 && shop.history.map(\.rolls) == [3]
+        }
+        XCTAssertEqual(shop.shelf, .loading)
+        server.sendTheAnswerKeptBack()
+        await opened
+        XCTAssertEqual(shop.shelf, .onSale([sale, RollShop.OnSale(pack: RollPack(productId: "test.immersia.rolls.large", rolls: 25),
+                                                                  price: "$0.01")]))
+    }
+
+    func testAnAnswerFromBeforeAPurchaseNeverHidesItsRolls() async throws {
+        for late in ["rolls:balance", "rolls:history"] {
+            let server = RollStandInServer()
+            let shop = shop(server, store: ScriptedRollStore(result: .purchased(purchase)))
+            let groupFilms = try groupFilms(showingTheBalanceOf: shop)
+            server.keepBackTheNextAnswer(to: late)
+            async let opened: Void = shop.refresh()
+            try await eventually("\(late) to be asked", timeout: 5) { server.isKeepingBackAnAnswer }
+            await shop.buy(sale)
+            server.sendTheAnswerKeptBack()
+            await opened
+            XCTAssertEqual(shop.balance, 8, late)
+            XCTAssertEqual(groupFilms.balance, 8, late)
+            XCTAssertEqual(shop.history.map(\.rolls), [5, 3], late)
+        }
+    }
+
+    func testACreditAnsweredAfterItsAccountLeftReadsTheBalanceOfTheOneSignedIn() async throws {
+        let server = RollStandInServer()
+        let signIn = RollShopSignIn(session: true)
+        let shop = shop(server, store: ScriptedRollStore(result: .purchased(purchase)), signIn: signIn)
+        server.keepBackTheNextAnswer(to: "appStore:creditPurchase")
+        let bought = Task { await shop.buy(sale) }
+        try await eventually("the purchase to be reported", timeout: 5) { server.isKeepingBackAnAnswer }
+        await shop.hosting.signOut()
+        signIn.hasSession = true
+        await shop.hosting.refresh()
+        server.sendTheAnswerKeptBack()
+        await bought.value
+        XCTAssertEqual(shop.balance, 8, "A reading begun before the credit was dropped, whoever it was for")
+        XCTAssertEqual(shop.history.map(\.rolls), [5, 3])
+        XCTAssertNil(shop.notice, "What the purchase said was for the Account that left")
     }
 
     func testAnotherAccountSignedInOfflineSeesNothingOfTheFirstAccountsRolls() async {
@@ -298,12 +383,16 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
     static let token = UUID(uuidString: "0F1E2D3C-4B5A-4987-A654-3210FEDCBA98")!
     private let lock = NSLock()
     private var state = (balance: 3, credited: [String: Int](), reported: [String](), tokens: [String](), links: 0,
-                         unreachable: false, offline: false, refuseAll: false, subscriberOffered: false, subscriberRolls: Int?.none)
+                         unreachable: false, offline: false, refuseAll: false, subscriberOffered: false, subscriberRolls: Int?.none,
+                         history: [(kind: "free", rolls: 3)], asked: [String](), keepBack: String?.none,
+                         keptBack: CheckedContinuation<Void, Never>?.none)
 
     var balance: Int { lock.withLock { state.balance } }
     var credited: [String: Int] { lock.withLock { state.credited } }
     var reported: [String] { lock.withLock { state.reported } }
     var tokens: [String] { lock.withLock { state.tokens } }
+    /// Every function called, in order.
+    var asked: [String] { lock.withLock { state.asked } }
     var links: Int { lock.withLock { state.links } }
     var unreachable: Bool {
         get { lock.withLock { state.unreachable } }
@@ -323,10 +412,30 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
         set { lock.withLock { state.subscriberOffered = newValue } }
     }
 
+    /// Keeps back the next answer to `path`, already made, as a slow connection does.
+    func keepBackTheNextAnswer(to path: String) { lock.withLock { state.keepBack = path } }
+    var isKeepingBackAnAnswer: Bool { lock.withLock { state.keptBack != nil } }
+    func sendTheAnswerKeptBack() {
+        lock.withLock {
+            state.keptBack?.resume()
+            state.keptBack = nil
+        }
+    }
+
     private static let packs = ["test.immersia.rolls.small": 5, "test.immersia.rolls.large": 25]
 
     func call(_ kind: FunctionKind, _ path: String, _ args: [String: JSONValue]) async throws(ServerError) -> JSONValue {
-        let result: Result<JSONValue, ServerError> = lock.withLock { Result { () throws(ServerError) -> JSONValue in try answer(path, args) } }
+        let result: Result<JSONValue, ServerError> = lock.withLock {
+            state.asked.append(path)
+            return Result { () throws(ServerError) -> JSONValue in try answer(path, args) }
+        }
+        await withCheckedContinuation { continuation in
+            lock.withLock {
+                guard state.keepBack == path else { return continuation.resume() }
+                state.keepBack = nil
+                state.keptBack = continuation
+            }
+        }
         return try result.get()
     }
 
@@ -346,11 +455,12 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
         case "rolls:balance":
             return ["rolls": .number(Double(state.balance))]
         case "rolls:history":
-            return []
+            return .array(state.history.map { ["kind": .string($0.kind), "rolls": .number(Double($0.rolls)), "at": 1] })
         case "appStore:linkSubscription":
             state.links += 1
             state.subscriberRolls = 20
             state.balance += 20
+            state.history.insert((kind: "free", rolls: 20), at: 0)
             return ["state": "credited", "rolls": 20, "balance": .number(Double(state.balance))]
         case "appStore:creditPurchase":
             if state.unreachable { throw .unreachable }
@@ -373,6 +483,7 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
             if state.credited[id] == nil {
                 state.credited[id] = rolls
                 state.balance += rolls
+                state.history.insert((kind: "purchase", rolls: rolls), at: 0)
             }
             return ["state": "credited", "rolls": .number(Double(rolls)), "toCaller": true,
                     "balance": .number(Double(state.balance))]

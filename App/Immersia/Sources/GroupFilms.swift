@@ -267,6 +267,9 @@ final class GroupFilms {
         balance = try? await server.balance()
     }
 
+    /// Keeps the balance `RollShop` just read, so the server is not asked twice.
+    func keepBalance(_ rolls: Int) { balance = rolls }
+
     /// Load Film (V2-FR-13): the event is made on the server, its Rolls set aside and its Join Code issued at once.
     func loadFilm(_ setup: EventSetup) async -> Bool {
         let requestID = loadRequestID ?? GuestIdentity.make().publicId

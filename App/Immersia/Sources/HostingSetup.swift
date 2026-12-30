@@ -29,7 +29,7 @@ extension HostingSetup {
         let shop = RollShop(hosting: hosting, functions: hosting.functions, store: store,
                             subscriptionProductIDs: SubscriptionController.bundleConfiguration()?.productIDs ?? [],
                             supportAddress: groupFilms?.supportAddress ?? ServerConfiguration.main?.supportAddress)
-        shop.balanceChanged = { [weak groupFilms] in await groupFilms?.refreshBalance() }
+        shop.balanceChanged = { [weak groupFilms] in groupFilms?.keepBalance($0) }
         return shop
     }
 }
