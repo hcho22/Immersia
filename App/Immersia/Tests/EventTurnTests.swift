@@ -9,7 +9,7 @@ import XCTest
 /// A Group Film's page left open when the event opens, ends shooting or reveals (v2 PRD V2-FR-31, V2-FR-38;
 /// Evidence/NativeApp/event-page-turns-138.md): it asks the server at that moment and shows what pulling it down shows,
 /// and only the server's answer turns it. The waits are the tests' own and the server's clock is moved instead, so no
-/// test waits for a turn.
+/// test waits for a turn. The shooting screen over the page ends shooting by the iPhone's own clock.
 @MainActor
 final class EventTurnTests: XCTestCase {
     /// The stand-in server behind a connection the test takes away or holds an answer on. A question its task gave up on
@@ -58,6 +58,28 @@ final class EventTurnTests: XCTestCase {
         }
 
         func pass() { for passes in held.values { passes.yield() } }
+    }
+
+    /// An iPhone with the shooting screen open, whose time goes on only by the screen's own waits, each as late as iOS may
+    /// end one with no tolerance given: by a tenth of its length, up to a minute.
+    @MainActor private final class IPhoneLeftOpen {
+        /// How long the screen has been open.
+        private(set) var open = 0.0
+        private let clockSet: (after: Double, by: Double)?
+        private let cameraRuns: () -> Bool
+        init(clockSet: (after: Double, by: Double)?, cameraRuns: @escaping () -> Bool) {
+            (self.clockSet, self.cameraRuns) = (clockSet, cameraRuns)
+        }
+
+        /// What its clock shows.
+        var now: Date {
+            Date(timeIntervalSinceReferenceDate: open + (clockSet.map { open >= $0.after ? $0.by : 0 } ?? 0))
+        }
+
+        func pause(_ wait: Duration) async throws {
+            while !cameraRuns() { try await Task.sleep(for: .milliseconds(5)) }
+            open += wait / .seconds(1) + min(wait / .seconds(10), 60)
+        }
     }
 
     /// The page as the app shows it: open or closed, in front or away.
@@ -131,6 +153,13 @@ final class EventTurnTests: XCTestCase {
         }
         XCTAssertNotNil(groupFilms.place("event-open")?.rollFilmID, groupFilms.notice ?? "")
         return "event-open"
+    }
+
+    /// Joins the open event on a phone whose camera runs, and returns the Roll's Film.
+    private func enterWithACamera() async throws -> UUID {
+        let eventID = try await enter("open")
+        groupFilms.rolls.capture.setForTesting(standIn: .threeLenses)
+        return try XCTUnwrap(groupFilms.place(eventID)?.rollFilmID)
     }
 
     /// Opens the event's page on a clock the test holds, and returns once it has asked what opening it asks and waits. A
@@ -363,6 +392,57 @@ final class EventTurnTests: XCTestCase {
             if !buying { XCTAssertEqual(Self.formRows(in: sheet.view), rows, "The Start Time is still there to be refused") }
             window.isHidden = true
         }
+    }
+
+    // MARK: The shooting screen
+
+    /// "On an event Roll the shooting screen stops within about a second of the event's End Time, however long it has been
+    /// open" (V2-FR-31; Evidence/NativeApp/end-time-on-time-165.md), also where the iPhone's clock is set right meanwhile.
+    func testTheShootingScreenStopsAtTheEndTimeHoweverLongItHasBeenOpen() async throws {
+        let filmID = try await enterWithACamera(), capture = groupFilms.rolls.capture, minute = 60.0, hour = 3_600.0
+        // The End Time on the iPhone's clock, how far that is set after how long, and when the End Time then comes.
+        for (ends, clockSet, comes) in [
+            (10 * minute, nil, 10 * minute), (6 * hour, nil, 6 * hour),
+            (65 * minute, (10 * minute, hour), 10 * minute), (10 * minute, (5 * minute, -5 * minute), 15 * minute),
+        ] as [(Double, (after: Double, by: Double)?, Double)] {
+            let phone = IPhoneLeftOpen(clockSet: clockSet) { capture.phase == .idle }, probe = CaptureLayoutProbe()
+            var screen = CaptureView(filmID: filmID)
+            screen.clock = ShootingClock(now: { phone.now }, pause: phone.pause)
+            screen.probe = probe
+            let window = UIWindow(windowScene: try await hostWindowScene())
+            window.rootViewController = UIHostingController(rootView: screen.environment(groupFilms.rolls)
+                .environment(\.eventShooting, EventShooting(endsAt: Date(timeIntervalSinceReferenceDate: ends))))
+            window.makeKeyAndVisible()
+            self.window = window
+            try await waitUntil("the camera has stopped") { phone.open > 0 && capture.phase == .interrupted }
+            try await waitUntil("the shutter has gone") { !probe.offersShutter }
+            XCTAssertGreaterThanOrEqual(phone.open, comes, "It never stops early")
+            XCTAssertLessThan(phone.open - comes, 1.2, "Open for \(phone.open) s")
+            window.isHidden = true
+            window.rootViewController = nil
+            try await waitUntil("the screen is closed") { !capture.shootingSessionActive }
+        }
+    }
+
+    /// "Moving the End Time while a guest is online stops their shooting at the new time" (V2-FR-31), by the iPhone's own
+    /// clock and for a guest who opened the camera from the event's page.
+    func testAnOpenCameraStopsAtAnEndTimeTheHostMoved() async throws {
+        _ = try await enterWithACamera()
+        let eventID = "event-open", capture = groupFilms.rolls.capture
+        groupFilms.shootOnArrival = eventID
+        let window = UIWindow(windowScene: try await hostWindowScene())
+        window.rootViewController = UIHostingController(
+            rootView: Page(front: Front(), groupFilms: groupFilms, eventID: eventID, editingName: false))
+        window.makeKeyAndVisible()
+        self.window = window
+        try await waitUntil("the camera runs") { capture.phase == .idle }
+        let ends = Date.now.addingTimeInterval(2)
+        _ = try backend.call("hosting:updateTimes", ["eventId": .string(eventID), "endsAt": .number(ends.timeIntervalSince1970 * 1000)],
+                             signedIn: true, accountName: "Maya")
+        await groupFilms.sync(eventID)
+        try await waitUntil("the camera has stopped") { capture.phase == .interrupted }
+        XCTAssertGreaterThanOrEqual(Date.now, ends)
+        XCTAssertTrue(capture.shootingSessionActive, "The screen stays, to say that shooting has ended")
     }
 
     // MARK: The questions

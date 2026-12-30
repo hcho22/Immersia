@@ -22,6 +22,7 @@ struct CaptureView: View {
     @Environment(\.eventShooting) private var eventShooting
     /// Whether the event's End Time has passed while this screen is open.
     @State private var shootingEnded = false
+    var clock = ShootingClock()
     let filmID: UUID
     @State private var error: String?
     @State private var cameraDenied = false
@@ -131,9 +132,13 @@ struct CaptureView: View {
         // An event Roll stops shooting at the event's End Time, as this phone last learned it (V2-FR-31).
         .task(id: eventShooting?.endsAt) {
             guard let endsAt = eventShooting?.endsAt else { return }
-            let wait = endsAt.timeIntervalSinceNow
-            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-            guard !Task.isCancelled, Date.now >= endsAt else { return }
+            // At most a second at a time: the iPhone's clock can be set meanwhile, and iOS may end one long wait late by a
+            // tenth of its length, up to a minute, where no count on the screen wakes the app
+            // (Evidence/NativeApp/end-time-on-time-165.md).
+            while clock.now() < endsAt {
+                let left = endsAt.timeIntervalSince(clock.now())
+                do { try await clock.pause(.seconds(min(left, 1))) } catch { return }
+            }
             shootingEnded = true
             capture.suspend()
         }
@@ -768,6 +773,8 @@ struct CaptureView: View {
             .frame(maxWidth: .infinity).background(Self.ground)
             #if DEBUG
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { probe?.shutterBar = $0 }
+            .onAppear { probe?.offersShutter = true }
+            .onDisappear { probe?.offersShutter = false }
             #endif
         } else if let film = model.film(filmID) {
             // The Film is complete (E01): a full ring where the shutter was.
@@ -870,6 +877,8 @@ enum StripSlider: Equatable {
     var focusSwitch: CGRect?
     var shutter = CGRect.zero
     var shutterBar = CGRect.zero
+    /// Whether the shutter shows, since `shutter` keeps its last place once it has gone.
+    var offersShutter = false
 }
 #endif
 
