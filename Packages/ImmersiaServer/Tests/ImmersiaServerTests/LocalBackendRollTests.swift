@@ -62,9 +62,10 @@ final class LocalBackendRollTests: XCTestCase {
 
         let catalog = try await rolls.catalog()
         XCTAssertEqual(catalog.packs, [])
+        XCTAssertEqual(catalog.testLimit, TestPurchaseLimit(rolls: 200, reached: true))
         let before = try await EventServer(functions: functions).balance()
         let answer = try await rolls.creditPurchase(signedTransaction: purchase)
-        XCTAssertEqual(answer.credit, .credited(rolls: 0, toThisAccount: true))
+        XCTAssertEqual(answer.credit, .overTestLimit(toThisAccount: true))
         XCTAssertTrue(answer.credit.settled)
         XCTAssertEqual(answer.balance, before)
     }

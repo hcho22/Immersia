@@ -163,8 +163,8 @@ private extension XCTestCase {
 }
 
 /// The parts of buying StoreKit's test session cannot show: a cancelled purchase, a signed-out buyer, a purchase the
-/// server refuses, which stays unfinished, and what the app asks the server for the balance and when it shows it
-/// (`Evidence/NativeApp/roll-balance-149.md`).
+/// server refuses, which stays unfinished, what the app asks the server for the balance and when it shows it
+/// (`Evidence/NativeApp/roll-balance-149.md`), and the limit on test purchases (the captain's plan of 2026-12-30).
 @MainActor
 final class RollShopTests: XCTestCase {
     private func shop(_ server: RollStandInServer, store: ScriptedRollStore, signedIn: Bool = true,
@@ -248,7 +248,7 @@ final class RollShopTests: XCTestCase {
         XCTAssertEqual(groupFilms.balance, 3)
         await shop.buy(sale)
         XCTAssertEqual(server.asked.dropFirst(3).sorted(),
-                       ["appStore:creditPurchase", "purchases:shoppingToken", "rolls:balance", "rolls:history"])
+                       ["appStore:creditPurchase", "purchases:catalog", "purchases:shoppingToken", "rolls:balance", "rolls:history"])
         XCTAssertEqual(shop.balance, 8)
         XCTAssertEqual(groupFilms.balance, 8)
         XCTAssertEqual(shop.history.map(\.rolls), [5, 3])
@@ -269,9 +269,48 @@ final class RollShopTests: XCTestCase {
                                                                   price: "$0.01")]))
     }
 
-    func testAnAnswerFromBeforeAPurchaseNeverHidesItsRolls() async throws {
-        for late in ["rolls:balance", "rolls:history"] {
+    func testAPackThatNoLongerFitsTheTestLimitGoesWithThePurchase() async throws {
+        let server = RollStandInServer()
+        server.testLimit = 25
+        let shop = shop(server, store: ScriptedRollStore(result: .purchased(purchase)))
+        await shop.refresh()
+        guard case .onSale(let packs) = shop.shelf else { return XCTFail("Both packs fit: \(shop.shelf)") }
+        XCTAssertEqual(packs.map(\.pack.rolls), [5, 25])
+        await shop.buy(sale)
+        XCTAssertEqual(shop.shelf, .onSale([sale]), "25 Rolls do not fit in the 20 left")
+        XCTAssertEqual(shop.notice, RollShop.Notice(kind: .done, text: "5 Rolls added to your balance."))
+    }
+
+    /// A pack still on screen when another phone's purchase takes the last of the limit.
+    func testATestPurchasePastTheLimitSaysSoAndIsFinished() async throws {
+        let server = RollStandInServer()
+        server.testLimit = 4
+        let finished = FinishRecord()
+        let store = ScriptedRollStore(result: .purchased(RollTransaction(
+            id: purchase.id, productID: purchase.productID, signedTransaction: purchase.signedTransaction, finish: { finished.mark() })))
+        let shop = shop(server, store: store)
+        await shop.buy(sale)
+        XCTAssertEqual(shop.notice, RollShop.Notice(kind: .info, text: RollShopCopy.overTestLimit))
+        XCTAssertEqual(shop.shelf, .testLimitReached(rolls: 4))
+        XCTAssertEqual(shop.balance, 3)
+        XCTAssertTrue(finished.marked, "Left unfinished, it would be reported again at every launch")
+    }
+
+    /// Only a TestFlight install, which StoreKit reports as the sandbox, says either.
+    func testOnlyATestFlightInstallSpeaksOfTestPurchases() {
+        XCTAssertEqual(RollShopCopy.noCharge(installedFrom: .sandbox), "Apple's sheet shows a price and charges nothing.")
+        XCTAssertEqual(RollShopCopy.testLimitReached(200, installedFrom: .sandbox),
+                       "The beta lets you buy up to 200 Rolls in all, and no pack fits in what is left.")
+        for other in [AppStore.Environment.production, .xcode, nil] {
+            XCTAssertNil(RollShopCopy.noCharge(installedFrom: other))
+            XCTAssertNil(RollShopCopy.testLimitReached(200, installedFrom: other))
+        }
+    }
+
+    func testAnAnswerFromBeforeAPurchaseNeverHidesWhatItChanged() async throws {
+        for late in ["rolls:balance", "rolls:history", "purchases:catalog"] {
             let server = RollStandInServer()
+            server.testLimit = 25
             let shop = shop(server, store: ScriptedRollStore(result: .purchased(purchase)))
             let groupFilms = try groupFilms(showingTheBalanceOf: shop)
             server.keepBackTheNextAnswer(to: late)
@@ -283,6 +322,7 @@ final class RollShopTests: XCTestCase {
             XCTAssertEqual(shop.balance, 8, late)
             XCTAssertEqual(groupFilms.balance, 8, late)
             XCTAssertEqual(shop.history.map(\.rolls), [5, 3], late)
+            XCTAssertEqual(shop.shelf, .onSale([sale]), late)
         }
     }
 
@@ -318,6 +358,7 @@ final class RollShopTests: XCTestCase {
         XCTAssertEqual(shop.balance, 23)
         XCTAssertEqual(shop.subscriberRolls, 20)
         XCTAssertNotNil(shop.notice)
+        guard case .onSale = shop.shelf else { return XCTFail("The first Account is offered packs: \(shop.shelf)") }
 
         await hosting.signOut()
         XCTAssertNil(shop.balance, "Nobody is signed in")
@@ -332,6 +373,7 @@ final class RollShopTests: XCTestCase {
         XCTAssertEqual(hosting.phase, .signedIn(displayName: "Maya"))
         await shop.refresh()
         XCTAssertNil(shop.balance)
+        XCTAssertEqual(shop.shelf, .couldNotLoad, "What fits one Account's limit says nothing of another's")
         XCTAssertEqual(shop.history, [])
         XCTAssertNil(shop.subscriberRolls)
         XCTAssertNil(shop.notice)
@@ -385,7 +427,7 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
     private var state = (balance: 3, credited: [String: Int](), reported: [String](), tokens: [String](), links: 0,
                          unreachable: false, offline: false, refuseAll: false, subscriberOffered: false, subscriberRolls: Int?.none,
                          history: [(kind: "free", rolls: 3)], asked: [String](), keepBack: String?.none,
-                         keptBack: CheckedContinuation<Void, Never>?.none)
+                         keptBack: CheckedContinuation<Void, Never>?.none, testLimit: Int?.none)
 
     var balance: Int { lock.withLock { state.balance } }
     var credited: [String: Int] { lock.withLock { state.credited } }
@@ -410,6 +452,12 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
     var subscriberOffered: Bool {
         get { lock.withLock { state.subscriberOffered } }
         set { lock.withLock { state.subscriberOffered = newValue } }
+    }
+
+    /// The most Rolls purchases may add, as the server holds test purchases to; nil for no limit.
+    var testLimit: Int? {
+        get { lock.withLock { state.testLimit } }
+        set { lock.withLock { state.testLimit = newValue } }
     }
 
     /// Keeps back the next answer to `path`, already made, as a slow connection does.
@@ -447,7 +495,11 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
         if state.offline { throw .unreachable }
         switch path {
         case "purchases:catalog":
-            return ["packs": [["productId": "test.immersia.rolls.small", "rolls": 5], ["productId": "test.immersia.rolls.large", "rolls": 25]],
+            let room = state.testLimit.map { $0 - state.credited.values.reduce(0, +) } ?? .max
+            let packs = Self.packs.filter { $0.value <= room }.sorted { $0.value < $1.value }
+            let limit: JSONValue = state.testLimit.map { ["rolls": .number(Double($0)), "reached": .bool(packs.isEmpty)] } ?? .null
+            return ["packs": .array(packs.map { ["productId": .string($0.key), "rolls": .number(Double($0.value))] }),
+                    "testLimit": limit,
                     "subscriber": ["offered": .bool(state.subscriberOffered),
                                    "credited": state.subscriberRolls.map { .number(Double($0)) } ?? .null]]
         case "purchases:shoppingToken":
@@ -478,6 +530,10 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
             if revoked {
                 if state.credited.removeValue(forKey: id) != nil { state.balance -= rolls }
                 return ["state": "refunded", "rolls": .number(Double(rolls)), "toCaller": true,
+                        "balance": .number(Double(state.balance))]
+            }
+            if state.credited[id] == nil, let limit = state.testLimit, state.credited.values.reduce(rolls, +) > limit {
+                return ["state": "credited", "rolls": 0, "toCaller": true, "overTestLimit": true,
                         "balance": .number(Double(state.balance))]
             }
             if state.credited[id] == nil {

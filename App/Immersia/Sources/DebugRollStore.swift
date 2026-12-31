@@ -6,7 +6,8 @@ import Synchronization
 /// Debug builds only: a stand-in for StoreKit and the server's Roll functions, for screen tests of the Rolls sheet with
 /// no App Store and no Convex deployment. `-ImmersiaDebugRollStore` takes `onSale` (two synthetic packs whose purchases
 /// complete), `pending` (each purchase waits for Ask to Buy and is approved two seconds later), `fail` (each purchase
-/// fails) or `notOnSale` (nothing on sale). It needs `-ImmersiaDebugHosting` and `-ImmersiaDebugGroupFilm`, whose
+/// fails), `notOnSale` (nothing on sale) or `testFlight` (`onSale` in a TestFlight install, to an Account whose test
+/// purchases are 30 Rolls short of the server's limit). It needs `-ImmersiaDebugHosting` and `-ImmersiaDebugGroupFilm`, whose
 /// stand-in holds the balance. The server's own tests hold the rules (Backend/tests/purchases.test.ts), and the real
 /// StoreKit path is held by `RollShopStoreKitTests`. `Scripts/verify-release-excludes-testing-unlock.sh` holds it out of
 /// Release.
@@ -27,7 +28,11 @@ final class DebugRollStore: RollStore {
         guard let index = arguments.firstIndex(of: "-ImmersiaDebugRollStore"), index + 1 < arguments.count,
               let server = hosting.functions as? DebugHostingServer else { return nil }
         let scenario = arguments[index + 1]
-        server.rolls = DebugRollBackend(onSale: scenario != "notOnSale", events: { server.events })
+        let testFlight = scenario == "testFlight"
+        // StoreKit is not asked where the app came from: with no App Store account a simulator then raises a sign-in.
+        AppInstall.known = testFlight ? .sandbox : .production
+        server.rolls = DebugRollBackend(onSale: scenario != "notOnSale", testLimit: testFlight ? 200 : nil,
+                                        events: { server.events })
         return DebugRollStore(scenario: scenario)
     }
 
@@ -65,18 +70,27 @@ final class DebugRollStore: RollStore {
     func subscriptionTransaction(productIDs: Set<String>) async -> String? { nil }
 }
 
-/// The server's Roll functions held in memory (Debug only): what is on sale, a purchase credited once by its id, and the
-/// history.
+/// The server's Roll functions held in memory (Debug only): what is on sale, a purchase credited once by its id, the limit
+/// on test purchases, and the history.
 final class DebugRollBackend: Sendable {
     private let onSale: Bool
+    private let testLimit: Int?
     private let events: @Sendable () -> DebugEventBackend?
-    private let state = Mutex<(credited: Set<String>, history: [JSONValue])>(([], []))
+    private let state = Mutex<(credited: Set<String>, bought: Int, history: [JSONValue])>(([], 0, []))
 
-    init(onSale: Bool, events: @escaping @Sendable () -> DebugEventBackend?) {
+    init(onSale: Bool, testLimit: Int? = nil, events: @escaping @Sendable () -> DebugEventBackend?) {
         self.onSale = onSale
+        self.testLimit = testLimit
         self.events = events
         let at = (Date.now.timeIntervalSince1970 * 1000).rounded() - 86_400_000
-        state.withLock { $0.history = [["kind": "free", "freeGrant": "everyone", "rolls": 3, "at": .number(at)]] }
+        let earlier = testLimit == nil ? [] : [10, 10, 50, 100]
+        state.withLock { state in
+            state.bought = earlier.reduce(0, +)
+            state.history = earlier.enumerated().map { ["kind": "purchase", "rolls": .number(Double($1)),
+                                                        "at": .number(at + Double(4 - $0) * 60_000)] }
+                + [["kind": "free", "freeGrant": "everyone", "rolls": 3, "at": .number(at)]]
+        }
+        events()?.credit(earlier.reduce(0, +))
     }
 
     /// Answers a Roll function, or nil when the path is not one.
@@ -84,9 +98,12 @@ final class DebugRollBackend: Sendable {
         switch path {
         case "purchases:catalog":
             guard signedIn else { throw .refused(.unauthenticated) }
+            let room = testLimit.map { limit in limit - state.withLock { $0.bought } } ?? .max
             let packs: [JSONValue] = onSale
-                ? DebugRollStore.packs.map { ["productId": .string($0.id), "rolls": .number(Double($0.rolls))] } : []
-            return ["packs": .array(packs), "subscriber": ["offered": false, "credited": .null]]
+                ? DebugRollStore.packs.filter { $0.rolls <= room }
+                    .map { ["productId": .string($0.id), "rolls": .number(Double($0.rolls))] } : []
+            let limit: JSONValue = testLimit.map { ["rolls": .number(Double($0)), "reached": .bool(onSale && packs.isEmpty)] } ?? .null
+            return ["packs": .array(packs), "testLimit": limit, "subscriber": ["offered": false, "credited": .null]]
         case "purchases:shoppingToken":
             guard signedIn else { throw .refused(.unauthenticated) }
             return ["appAccountToken": "00000000-0000-4000-8000-000000000001"]
@@ -98,6 +115,7 @@ final class DebugRollBackend: Sendable {
             let id = parts[3]
             let first = state.withLock { state in
                 guard state.credited.insert(id).inserted else { return false }
+                state.bought += pack.rolls
                 state.history.insert(["kind": "purchase", "rolls": .number(Double(pack.rolls)),
                                       "at": .number((Date.now.timeIntervalSince1970 * 1000).rounded())], at: 0)
                 return true

@@ -12,17 +12,32 @@ public struct RollPack: Equatable, Sendable, Decodable {
     }
 }
 
+/// The most Rolls test purchases may add to one Account, which Apple charges nothing for (V2-FR-64).
+public struct TestPurchaseLimit: Equatable, Sendable {
+    public let rolls: Int
+    /// Whether the limit, rather than an empty shop, is why no pack is offered.
+    public let reached: Bool
+
+    public init(rolls: Int, reached: Bool) {
+        self.rolls = rolls
+        self.reached = reached
+    }
+}
+
 /// What the signed-in Host can buy, and where they stand with the subscriber's free Rolls (`purchases:catalog`).
 public struct RollCatalog: Equatable, Sendable {
-    /// The packs on sale. Empty while the server sells none, as before the pricing decision (OC-5).
+    /// The packs on sale to this Account. Empty while the server sells none, or while none fits `testLimit`.
     public let packs: [RollPack]
+    /// Nil unless every purchase the server accepts is a test purchase.
+    public let testLimit: TestPurchaseLimit?
     /// Whether the server gives a subscriber's free Rolls at all.
     public let subscriberOffered: Bool
     /// The subscriber Rolls this Account has had, once ever (V2-FR-62), or nil when it has had none.
     public let subscriberRollsCredited: Int?
 
-    public init(packs: [RollPack], subscriberOffered: Bool, subscriberRollsCredited: Int?) {
+    public init(packs: [RollPack], testLimit: TestPurchaseLimit? = nil, subscriberOffered: Bool, subscriberRollsCredited: Int?) {
         self.packs = packs
+        self.testLimit = testLimit
         self.subscriberOffered = subscriberOffered
         self.subscriberRollsCredited = subscriberRollsCredited
     }
@@ -32,6 +47,8 @@ public struct RollCatalog: Equatable, Sendable {
 public enum PurchaseCredit: Equatable, Sendable {
     /// Its Rolls are in an Account's balance: this one's, or the Account that bought it when that is another.
     case credited(rolls: Int, toThisAccount: Bool)
+    /// A test purchase past its Account's `TestPurchaseLimit`: it adds no Rolls, for good.
+    case overTestLimit(toThisAccount: Bool)
     /// Apple refunded it, so its Rolls are not in the balance (V2-FR-65).
     case refunded(rolls: Int)
     /// No Account to credit yet; a report while signed in credits it.
@@ -42,7 +59,7 @@ public enum PurchaseCredit: Equatable, Sendable {
     /// Whether the app can finish the StoreKit transaction: the server holds the purchase for good.
     public var settled: Bool {
         switch self {
-        case .credited, .refunded: true
+        case .credited, .overTestLimit, .refunded: true
         case .unassigned, .notOnSale: false
         }
     }
@@ -104,8 +121,9 @@ public struct RollServer: Sendable {
             }
             packs.append(RollPack(productId: id, rolls: Int(rolls)))
         }
-        let subscriber = reply["subscriber"]
-        return RollCatalog(packs: packs, subscriberOffered: subscriber?["offered"]?.bool ?? false,
+        let subscriber = reply["subscriber"], limit = reply["testLimit"]
+        let testLimit = limit?["rolls"]?.number.map { TestPurchaseLimit(rolls: Int($0), reached: limit?["reached"]?.bool ?? false) }
+        return RollCatalog(packs: packs, testLimit: testLimit, subscriberOffered: subscriber?["offered"]?.bool ?? false,
                            subscriberRollsCredited: subscriber?["credited"]?.number.map { Int($0) })
     }
 
@@ -125,7 +143,10 @@ public struct RollServer: Sendable {
         let rolls = reply["rolls"]?.number.map { Int($0) } ?? 0
         let credit: PurchaseCredit
         switch reply["state"]?.string {
-        case "credited": credit = .credited(rolls: rolls, toThisAccount: reply["toCaller"]?.bool ?? false)
+        case "credited":
+            let toThisAccount = reply["toCaller"]?.bool ?? false
+            credit = reply["overTestLimit"]?.bool == true
+                ? .overTestLimit(toThisAccount: toThisAccount) : .credited(rolls: rolls, toThisAccount: toThisAccount)
         case "refunded": credit = .refunded(rolls: rolls)
         case "unassigned": credit = .unassigned
         case "notOnSale": credit = .notOnSale

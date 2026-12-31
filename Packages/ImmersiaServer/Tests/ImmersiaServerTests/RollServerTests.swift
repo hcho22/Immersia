@@ -23,6 +23,22 @@ final class RollServerTests: XCTestCase {
         XCTAssertEqual(none, RollCatalog(packs: [], subscriberOffered: false, subscriberRollsCredited: 20))
     }
 
+    /// The captain's plan of 2026-12-30: the app says when the limit on test purchases is why no pack shows, with the
+    /// server's number. A server from before the limit, as above, sends none.
+    func testTheCatalogSaysWhatTheLimitOnTestPurchasesIsAndWhetherItIsReached() async throws {
+        let answers: [(JSONValue, TestPurchaseLimit?)] = [
+            (.null, nil),
+            (["rolls": 200, "reached": false], TestPurchaseLimit(rolls: 200, reached: false)),
+            (["rolls": 200, "reached": true], TestPurchaseLimit(rolls: 200, reached: true)),
+        ]
+        for (reply, limit) in answers {
+            let catalog = try await RollServer(functions: FakeFunctions { _, _, _ in
+                ["packs": [], "testLimit": reply, "subscriber": ["offered": false, "credited": .null]]
+            }).catalog()
+            XCTAssertEqual(catalog.testLimit, limit)
+        }
+    }
+
     func testTheShoppingTokenIsTheServersUUID() async throws {
         let functions = FakeFunctions { kind, path, _ in
             XCTAssertEqual(kind, .mutation)
@@ -37,6 +53,7 @@ final class RollServerTests: XCTestCase {
         let replies: [JSONValue] = [
             ["state": "credited", "rolls": 5, "toCaller": true, "balance": 8],
             ["state": "credited", "rolls": 5, "toCaller": false, "balance": 3],
+            ["state": "credited", "rolls": 0, "toCaller": true, "overTestLimit": true, "balance": 200],
             ["state": "refunded", "rolls": 5, "toCaller": true, "balance": 3],
             ["state": "unassigned", "balance": .null],
             ["state": "notOnSale", "balance": 3],
@@ -44,6 +61,7 @@ final class RollServerTests: XCTestCase {
         let expected: [(PurchaseCredit, Int?, Bool)] = [
             (.credited(rolls: 5, toThisAccount: true), 8, true),
             (.credited(rolls: 5, toThisAccount: false), 3, true),
+            (.overTestLimit(toThisAccount: true), 200, true),
             (.refunded(rolls: 5), 3, true),
             (.unassigned, nil, false),
             (.notOnSale, 3, false),

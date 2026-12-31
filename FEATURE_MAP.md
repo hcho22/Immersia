@@ -502,7 +502,7 @@ What: name the event and choose what everyone shoots with.
 
 ### Rolls and Buy Rolls
 Where: middle, a plus-minus counter with Buy Rolls under it.
-What: set how many guests can join, or buy more Rolls.
+What: set how many guests can join, or buy more Rolls; it opens at 3, or at your balance when you have fewer.
 
 ### When
 Where: under Rolls.
@@ -523,7 +523,7 @@ What: shows how many Rolls you have.
 
 ### Roll packs
 Where: under "Buy Rolls", one row for each pack with its price.
-What: buys that pack.
+What: buys that pack; in a TestFlight install one line above the packs says Apple charges nothing, or that the beta's limit on bought Rolls was reached.
 
 ## Group Film invitation
 Where: opens from an event's link or QR code (server builds and the App Clip).
