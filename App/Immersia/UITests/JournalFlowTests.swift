@@ -160,16 +160,17 @@ final class JournalFlowTests: ScreenTestCase {
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         for page in ["Privacy policy", "Terms of use"] {
-            scrollUpUntilWhole(app, app.buttons[page])
-            XCTAssertTrue(app.buttons[page].isHittable, "Settings links to the \(page)")
+            scrollUpUntilWhole(app, app.links[page])
+            XCTAssertTrue(app.links[page].isHittable, "Settings links to the \(page)")
         }
         let subscription = app.buttons["Subscription"]
         scrollUpUntilWhole(app, subscription)
         tapWhole(app, subscription)
         XCTAssertTrue(app.navigationBars["Subscription"].waitForExistence(timeout: 5))
         for page in ["Privacy policy", "Terms of use"] {
-            scrollUpUntilWhole(app, app.buttons[page])
-            XCTAssertTrue(app.buttons[page].isHittable, "The subscription screen links to the \(page)")
+            scrollUpUntilWhole(app, app.links[page])
+            XCTAssertTrue(app.links[page].isHittable, "The subscription screen links to the \(page)")
+            XCTAssertGreaterThanOrEqual(app.links[page].frame.height, 44, "The link to the \(page) takes a tap over 44 points")
         }
         retainScreenshot(name: "Subscription-legal-links")
     }

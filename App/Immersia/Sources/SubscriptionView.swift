@@ -13,6 +13,14 @@ struct SubscriptionView: View {
         dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 24))
     }
 
+    /// The height is the label's: outside the link it takes room but no tap.
+    private func pageLink(_ title: String, to page: URL) -> some View {
+        Link(destination: page) {
+            Text(title).font(.orbit(size: 14, weight: .bold, relativeTo: .callout)).underline().foregroundStyle(.white)
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
@@ -48,15 +56,9 @@ struct SubscriptionView: View {
                 }
                 Text("Existing Films remain capture-completable, developable, editable, viewable and exportable after expiration. Deleting Films or the app does not cancel a subscription.")
                     .orbitFont(.footnote).foregroundStyle(Orbit.label).multilineTextAlignment(.center).padding(.top, 20)
-                Link("Manage Apple Subscriptions", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
-                    .font(.orbit(size: 14, weight: .bold, relativeTo: .callout)).underline().foregroundStyle(.white)
-                    .frame(minHeight: 44)
+                pageLink("Manage Apple Subscriptions", to: URL(string: "https://apps.apple.com/account/subscriptions")!)
                 legalLinks {
-                    ForEach(LegalPage.allCases, id: \.self) { page in
-                        Link(page.title, destination: page.url)
-                            .font(.orbit(size: 14, weight: .bold, relativeTo: .callout)).underline().foregroundStyle(.white)
-                            .frame(minHeight: 44)
-                    }
+                    ForEach(LegalPage.allCases, id: \.self) { pageLink($0.title, to: $0.url) }
                 }
             }
             .foregroundStyle(.white)
