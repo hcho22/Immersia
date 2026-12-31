@@ -1,0 +1,3 @@
+// Debug builds use the development services: the beta's, or a local server's.
+#include "Server.xcconfig"
+#include? "Server.local.xcconfig"

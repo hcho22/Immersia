@@ -1,0 +1,20 @@
+// The support relay's Worker (Backend/relay/src), as Cloudflare hosts it. Copy this file to wrangler.jsonc (ignored by
+// git), fill it in from Backend/SETUP.md, step 5a, and deploy with `npx wrangler deploy` from this folder. Every value
+// here is a placeholder: no domain or address of the operator's belongs in the repository.
+{
+  "name": "immersia-support-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  // The host of SUPPORT_REPORT_WEBHOOK_URL. Its secret is set apart: `npx wrangler secret put
+  // SUPPORT_REPORT_WEBHOOK_SECRET`, with the same value as the deployment's.
+  "routes": [{ "pattern": "reports.example.com", "custom_domain": true }],
+  "workers_dev": false,
+  "vars": {
+    // The sender, on a domain with Cloudflare Email Routing on.
+    "REPORT_FROM": "reports@example.com",
+    // The support inbox, one of the account's verified destination addresses.
+    "REPORT_TO": "inbox@example.net"
+  },
+  // The binding refuses any other recipient, so the Worker can write to nobody else.
+  "send_email": [{ "name": "EMAIL", "destination_address": "inbox@example.net" }]
+}

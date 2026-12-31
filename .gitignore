@@ -11,9 +11,13 @@ xcuserdata/
 # Python bytecode from the scripts' tests
 __pycache__/
 
-# The server configuration a Mac builds v2 against (App/Immersia/Config/Server.xcconfig, Backend/SETUP.md)
+# The server configurations a Mac builds v2 against (App/Immersia/Config/Server.xcconfig, Backend/SETUP.md)
 App/Immersia/Config/Server.local.xcconfig
+App/Immersia/Config/Server.public.xcconfig
 
-# The join page Worker's deployment configuration (Backend/worker/wrangler.example.jsonc, Backend/SETUP.md)
+# The two Workers' deployment configurations, the public join page's among them (Backend/SETUP.md, steps 4a, 5a and 11)
 Backend/worker/wrangler.jsonc
+Backend/worker/wrangler.public.jsonc
 Backend/worker/.wrangler/
+Backend/relay/wrangler.jsonc
+Backend/relay/.wrangler/
