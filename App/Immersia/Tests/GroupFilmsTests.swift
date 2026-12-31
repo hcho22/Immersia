@@ -474,6 +474,60 @@ final class GroupFilmsTests: XCTestCase {
         }
     }
 
+    // MARK: What the page says of the pictures
+
+    /// The page said "All your pictures are sent" beside the notice that one could not be developed
+    /// (`Evidence/NativeApp/pictures-that-stay-164.md`). One still on the iPhone waits while Development has yet to make it
+    /// or tries it again, as the v2 PRD's case of a picture that cannot develop has it, and is counted as staying after that.
+    func testThePageNeverSaysAllAreSentWhileAPictureStaysOnTheIPhone() async throws {
+        let (eventID, filmID) = try await joinedGardenParty(camera: "disposable")
+        try await shoot(filmID)
+        await groupFilms.developPending()
+        await groupFilms.uploadPass()
+        XCTAssertEqual(groupFilms.uploadCount(eventID), "All your pictures are sent")
+
+        try await shoot(filmID)
+        try edit(try XCTUnwrap(source(filmID, 2)).url) { $0 = Data(count: $0.count) }
+        await groupFilms.countWaiting()
+        XCTAssertEqual(groupFilms.uploadCount(eventID), "1 waiting to send, 1 sent", "Still to develop")
+
+        // The half-minute timer's turns.
+        for turn in 1...3 {
+            XCTAssertNil(groupFilms.notice)
+            XCTAssertEqual(groupFilms.uploadCount(eventID), "1 waiting to send, 1 sent", "Before turn \(turn)")
+            await groupFilms.developPending()
+            await groupFilms.uploadPass()
+        }
+        XCTAssertEqual(groupFilms.notice, "This iPhone could not develop a picture of Garden Party. It stays on this iPhone and is not sent undeveloped.")
+        XCTAssertEqual(groupFilms.uploadCount(eventID), "1 sent, 1 stays on this iPhone")
+        XCTAssertNotNil(try source(filmID, 2))
+        XCTAssertEqual(network.requested.withLock { $0 }, [1])
+    }
+
+    /// A picture can also stay with a copy in the upload queue: an Instant whose waiting copy and stored print are both
+    /// damaged (`Evidence/NativeApp/damaged-waiting-picture-160.md`). It is counted once, as staying.
+    func testAPictureThatStaysWithACopyInTheQueueIsNotCountedAsWaiting() async throws {
+        let (eventID, filmID) = try await joinedGardenParty(camera: "instant")
+        network.offline.withLock { $0 = true }
+        for _ in 0..<2 {
+            try await shoot(filmID)
+            try await groupFilms.rolls.develop(filmID)
+        }
+        await groupFilms.developPending()
+        for picture in await groupFilms.queue.pending() {
+            let print = try groupFilms.rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: picture.exposureNumber, kind: .master)
+            for file in [await groupFilms.queue.developedFile(of: picture), try XCTUnwrap(print).url] {
+                try edit(file) { $0[$0.count / 2] ^= 0xFF }
+            }
+        }
+        network.offline.withLock { $0 = false }
+        await groupFilms.uploadPass()
+        XCTAssertEqual(groupFilms.uploadCount(eventID), "2 waiting to send, 0 sent")
+        for _ in 0..<3 { await groupFilms.developPending() }
+        XCTAssertEqual(groupFilms.uploadCount(eventID), "2 stay on this iPhone")
+        XCTAssertEqual(network.requested.withLock { $0 }, [])
+    }
+
     func testAnEventRollNeverUsesTheTrialAndLivesApartFromPersonalFilms() async throws {
         let (_, filmID) = try await joined()
         // The Group Films' Journal refuses every Trial use (NoTrialStore), so a save that touched the Trial would fail.
@@ -531,16 +585,18 @@ final class GroupFilmsTests: XCTestCase {
     /// Review round 1, "develop-continues-with-camera-open": Development stops between pictures while the shooting screen
     /// is up (RK-V2-12) and picks up again when it closes.
     func testDevelopmentWaitsWhileTheCameraIsOpenAndResumesWhenItCloses() async throws {
-        let (eventID, filmID) = try await joined()
+        let (_, filmID) = try await joined()
         network.offline.withLock { $0 = true }
         try await shoot(filmID)
         try await shoot(filmID)
         groupFilms.rolls.capture.presented = true
         await groupFilms.developPending()
-        XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0, "Nothing develops while the camera is open")
+        let whileOpen = await groupFilms.queue.pending().map(\.exposureNumber)
+        XCTAssertEqual(whileOpen, [], "Nothing develops while the camera is open")
         groupFilms.rolls.capture.presented = false
         await groupFilms.developPending()
-        XCTAssertEqual(groupFilms.waiting[eventID], 2, "Both develop once the camera closes")
+        let onceClosed = await groupFilms.queue.pending().map(\.exposureNumber)
+        XCTAssertEqual(onceClosed, [1, 2], "Both develop once the camera closes")
     }
 }
 
