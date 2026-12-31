@@ -370,6 +370,32 @@ The bucket, the join host, the relay, the push key and every generated secret ar
 **What the beta's people have stays on the beta's services.**
 Accounts, events, pictures and Rolls are rows and files of the development services, and a Clerk user of one instance is unknown to another.
 
+### The open event for App Review
+
+App Review needs a link to an event it can still join.
+An event stays open for 7 days at most, so make one just before the build is submitted, and another if review runs longer.
+Its Host is the made-up Account that hosts the revealed "Review album", never the reviewer's own, because a Host sees no Report button in their own event.
+From `Backend`, with that Account's Clerk user id from the production instance's dashboard:
+
+1. Make the event; it opens at once, ends 7 days later, holds 10 Rolls and spends none of anyone's.
+   The answer holds its `eventId`.
+
+   ```sh
+   npx convex run --prod proofs:createProofEvent '{"clerkUserId": "<the Host's Clerk user id>", "title": "Review party"}'
+   ```
+
+2. Read its Join Code as that Host; the answer's `joinCode` is the code and `endsAt` the time it stops taking guests, in milliseconds.
+
+   ```sh
+   npx convex run --prod hosting:view '{"eventId": "<the event id>"}' \
+     --identity '{"subject": "<the Host's Clerk user id>", "issuer": "https://clerk.<the domain>", "tokenIdentifier": "https://clerk.<the domain>|<the Host's Clerk user id>"}'
+   ```
+
+3. The link is `https://<the public join host>/j/<the join code>`.
+   Open it in a browser with no app: it must show the event's name and offer to join.
+4. Put the link in the review notes, in place of an earlier one.
+   A replaced event ends by itself; leave it, since a reviewer may already be in it.
+
 ## What each value is
 
 | Value | Where it goes | Secret | Comes from |
