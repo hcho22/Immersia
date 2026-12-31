@@ -12,7 +12,9 @@ struct GroupFilmLoadView: View {
     @State private var title = ""
     @State private var camera: EventCamera = .disposable
     @State private var filmStock: EventFilmStock = .color
-    @State private var rolls = 3
+    /// The Rolls the Host set on the Stepper; until then the number follows the balance, which can arrive or grow while the
+    /// screen is open.
+    @State private var chosenRolls: Int?
     @State private var startsLater = false
     @State private var startsAt = Date.now.addingTimeInterval(7 * 24 * 3600)
     @State private var endsAt = Date.now.addingTimeInterval(6 * 3600)
@@ -24,6 +26,7 @@ struct GroupFilmLoadView: View {
     private var opens: Date { startsLater ? startsAt : .now }
     private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var balance: Int { groupFilms?.balance ?? 0 }
+    private var rolls: Int { chosenRolls ?? Self.openingRolls(balance: groupFilms?.balance) }
     private var problem: String? {
         if trimmedTitle.isEmpty { return "Give the Film a title." }
         if startsLater && startsAt <= .now { return "The Start Time is in the past." }
@@ -57,7 +60,7 @@ struct GroupFilmLoadView: View {
                     }
                 }
                 field("Rolls") {
-                    Stepper(value: $rolls, in: 1...max(1, min(200, max(balance, 1)))) {
+                    Stepper(value: Binding(get: { rolls }, set: { chosenRolls = $0 }), in: 1...max(1, min(200, max(balance, 1)))) {
                         Text("\(rolls) \(rolls == 1 ? "Roll" : "Rolls"), one for each guest").orbitFont(.body, weight: .semibold)
                     }
                     .accessibilityIdentifier("group-rolls")
@@ -109,6 +112,10 @@ struct GroupFilmLoadView: View {
             Task { await load() }
         }
     }
+
+    /// 3, or what the balance holds when that is less; 3 while the balance is not read. Never below 1, which an empty
+    /// balance does not cover either, so the screen still says to buy Rolls.
+    static func openingRolls(balance: Int?) -> Int { max(1, min(3, balance ?? 3)) }
 
     /// Load Film's confirmation (V2-FR-13): every setting, the sharing rule, and that the Camera is fixed for good.
     private var summary: String {
