@@ -52,7 +52,7 @@ final class MiniAppUITests: ScreenTestCase {
         // The one tap.
         app.buttons["join-take-roll"].tap()
         // iOS asks for the camera the first time, as for any camera; the question is the system's, not a step of joining.
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 5) { allow.tap() }
         // The shooting screen of the event's Camera is up; the simulator has no camera to show in it.
         XCTAssertTrue(app.buttons["capture-shutter"].exists(within: 20), "Taking a Roll opens the shooting screen")
