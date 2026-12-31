@@ -218,3 +218,34 @@ export function httpApi(backend: LocalBackend) {
     },
   };
 }
+
+export type QueryRun = { name: string; cached: boolean; documents: number };
+
+// The deployment's own log of what each function read, which is what Convex bills from. The request waits until the log
+// holds something newer than the cursor.
+export function functionLog(backend: LocalBackend) {
+  type Entry = { kind: string; requestId: string; identifier: string; udfType: string; cachedResult?: boolean; usageStats?: { databaseReadDocuments: number } };
+  let cursor = 0;
+  async function next(): Promise<Entry[]> {
+    const response = await fetch(`${backend.url}/api/stream_function_logs?cursor=${cursor}`, { headers: { authorization: `Convex ${backend.adminKey}` } });
+    if (!response.ok) throw new Error(`The function log answered HTTP ${response.status}`);
+    const page = (await response.json()) as { entries: Entry[]; newCursor: number };
+    cursor = page.newCursor;
+    return page.entries.filter((entry) => entry.kind === "Completion");
+  }
+  return {
+    skip: next,
+    // The queries the next request to this HTTP route asked, in order, once the route has answered.
+    async queriesBehind(route: string): Promise<QueryRun[]> {
+      const seen: Entry[] = [];
+      let request: string | undefined;
+      while (request === undefined) {
+        seen.push(...(await next()));
+        request = seen.find((entry) => entry.identifier === route)?.requestId;
+      }
+      return seen
+        .filter((entry) => entry.requestId === request && entry.udfType === "Query")
+        .map((entry) => ({ name: entry.identifier.replace(".js:", ":"), cached: entry.cachedResult ?? false, documents: entry.usageStats?.databaseReadDocuments ?? 0 }));
+    },
+  };
+}

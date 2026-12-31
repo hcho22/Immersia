@@ -186,6 +186,8 @@ describe("no picture reaches the web unless the album is revealed and switched o
       expect.objectContaining({ number: 3, removed: false, pictureId: ids[2], shooterName: "Sam" }),
     ]);
     expect(JSON.stringify(page.body)).not.toMatch(/storageKey|X-Amz|sha256/);
+    // The route lists by the event's id (web.ts), which the Worker is never told.
+    expect(JSON.stringify(page.body)).not.toContain(eventId);
     const full = await askDeployment(t, "/web/picture", { code: joinCode, pictureId: ids[0], copy: "full" });
     expect(full.body).toMatchObject({ granted: true, contentType: "image/jpeg", size: first.file.size, expiresInSeconds: 60 });
     expect(new Uint8Array(await (await fetch(full.body.url)).arrayBuffer())).toEqual(first.file.bytes);
