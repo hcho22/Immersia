@@ -17,8 +17,8 @@ async function maya() {
 describe("Load Film", () => {
   test("makes the event, sets its Rolls aside from the free Rolls, and issues its Join Code at once", async () => {
     const { t, host } = await maya();
-    expect(await host.query(api.rolls.balance, {})).toEqual({ rolls: 3 });
-    const { eventId, joinCode } = await loadFilm(host, { rolls: 3 });
+    expect(await host.query(api.rolls.balance, {})).toEqual({ rolls: 5 });
+    const { eventId, joinCode } = await loadFilm(host, { rolls: 5 });
     expect(joinCode).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(await host.query(api.rolls.balance, {})).toEqual({ rolls: 0 });
     const view = await host.query(api.hosting.view, { eventId });
@@ -29,7 +29,7 @@ describe("Load Film", () => {
       exposuresPerRoll: 27,
       phase: "open",
       joinCode,
-      rolls: { setAside: 3, taken: 0, free: 3, limit: 200 },
+      rolls: { setAside: 5, taken: 0, free: 5, limit: 200 },
       picturesArrived: 0,
       guests: [],
     });
@@ -41,14 +41,28 @@ describe("Load Film", () => {
 
   test("free Rolls are credited once ever, however many events the Account hosts (V2-FR-62)", async () => {
     const { t, host } = await maya();
+    await loadFilm(host, { rolls: 3 });
     await loadFilm(host, { rolls: 2 });
-    await loadFilm(host, { rolls: 1 });
     expect(await host.query(api.rolls.balance, {})).toEqual({ rolls: 0 });
     expect(await refusalCode(loadFilm(host, { rolls: 1 }))).toBe("balanceTooLow");
     const free = await t.run(async (ctx) => (await ctx.db.query("rollLedger").collect()).filter((row) => row.kind === "free"));
-    expect(free).toHaveLength(1);
+    // Five, the captain's number (2026-12-30, ADR 0039).
+    expect(free.map((row) => row.rolls)).toEqual([5]);
     const history = await host.query(api.rolls.history, {});
     expect(history.map((row) => row.kind).sort()).toEqual(["free", "setAside", "setAside"]);
+  });
+
+  // The captain's plan of 2026-12-30: Accounts already credited keep theirs, since free Rolls come once ever.
+  test("an Account credited before the free amount changed keeps what it had", async () => {
+    process.env.FREE_ROLLS_EVERYONE = "3";
+    const { t, host } = await maya();
+    // Credited here, by the first Load Film.
+    await loadFilm(host, { rolls: 1 }).finally(() => delete process.env.FREE_ROLLS_EVERYONE);
+    expect(await host.query(api.rolls.balance, {})).toEqual({ rolls: 2 });
+    await loadFilm(host, { rolls: 2 });
+    expect(await host.query(api.rolls.balance, {})).toEqual({ rolls: 0 });
+    const free = await t.run(async (ctx) => (await ctx.db.query("rollLedger").collect()).filter((row) => row.kind === "free"));
+    expect(free.map((row) => row.rolls)).toEqual([3]);
   });
 
   test("a repeated Load Film with the same request id makes one event (V2-FR-81)", async () => {
@@ -58,7 +72,7 @@ describe("Load Film", () => {
     const second = await loadFilm(host, { requestId, rolls: 2 });
     expect(second).toEqual(first);
     expect(await t.run((ctx) => ctx.db.query("events").collect())).toHaveLength(1);
-    expect(await host.query(api.rolls.balance, {})).toEqual({ rolls: 1 });
+    expect(await host.query(api.rolls.balance, {})).toEqual({ rolls: 3 });
   });
 
   test("refuses a Start Time or End Time in the past, more than 7 days of shooting, and a Reveal Delay above 24 hours", async () => {
@@ -231,10 +245,10 @@ describe("the Join Code and its link (V2-FR-15 to V2-FR-18)", () => {
 
   test("adding Rolls is refused after the End Time, needs the balance, and repeats safely", async () => {
     const { t, host } = await maya();
-    const { eventId } = await loadFilm(host, { rolls: 2 });
+    const { eventId } = await loadFilm(host, { rolls: 4 });
     const requestId = randomId();
-    expect(await host.mutation(api.hosting.addRolls, { eventId, rolls: 1, requestId })).toEqual({ rollsSetAside: 3 });
-    expect(await host.mutation(api.hosting.addRolls, { eventId, rolls: 1, requestId })).toEqual({ rollsSetAside: 3 });
+    expect(await host.mutation(api.hosting.addRolls, { eventId, rolls: 1, requestId })).toEqual({ rollsSetAside: 5 });
+    expect(await host.mutation(api.hosting.addRolls, { eventId, rolls: 1, requestId })).toEqual({ rollsSetAside: 5 });
     expect(await refusalCode(host.mutation(api.hosting.addRolls, { eventId, rolls: 1, requestId: randomId() }))).toBe("balanceTooLow");
     await t.run((ctx) => ctx.db.patch(eventId, { endsAt: Date.now() - 1, revealsAt: Date.now() + HOUR_MS }));
     expect(await refusalCode(host.mutation(api.hosting.addRolls, { eventId, rolls: 1, requestId: randomId() }))).toBe("shootingEnded");

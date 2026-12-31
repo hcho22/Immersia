@@ -42,8 +42,9 @@ describe("an event's life on the server's clock", () => {
     const { host } = await newHost(t, "user_maya", "Maya");
     const startsAt = Date.now() + 3 * DAY_MS;
     const endsAt = startsAt + 6 * HOUR_MS;
+    const before = await balance(host);
     const { eventId, joinCode } = await loadFilm(host, { rolls: 3, startsAt, endsAt, revealDelayMs: 10 * HOUR_MS });
-    expect(await balance(host)).toBe(0);
+    expect(await balance(host)).toBe(before - 3);
 
     await advance(t, 3 * DAY_MS - MINUTE_MS);
     expect(await refusalCode(joinAsGuest(t, joinCode))).toBe("notYetOpen");
@@ -54,7 +55,7 @@ describe("an event's life on the server's clock", () => {
     await advance(t, 6 * HOUR_MS);
     expect((await stored(t, eventId)).state).toBe("ended");
     // The two Rolls nobody took return to the Host's balance, without the Host doing anything (V2-FR-28).
-    expect(await balance(host)).toBe(2);
+    expect(await balance(host)).toBe(before - 1);
     expect(await refusalCode(joinAsGuest(t, joinCode, "Sam"))).toBe("shootingEnded");
     expect(await refusalCode(host.action(api.reads.album, { eventId }))).toBe("sealed");
     expect(await refusalCode(t.action(api.reads.album, { eventId, guestToken: await freshToken(t, eventId, jo.guest) }))).toBe("sealed");
@@ -72,7 +73,7 @@ describe("an event's life on the server's clock", () => {
     // Repeating the steps changes nothing (V2-FR-81).
     await t.mutation(internal.schedule.endEvent, { eventId });
     await t.mutation(internal.schedule.revealEvent, { eventId });
-    expect(await balance(host)).toBe(2);
+    expect(await balance(host)).toBe(before - 1);
   });
 
   test("the reveal does not wait for anyone, and nothing but the time reveals: not every Roll finished (V2-FR-42)", async () => {
@@ -102,6 +103,7 @@ describe("an event's life on the server's clock", () => {
   test("ending early stops shooting and reveals at once whatever the Reveal Delay, and returns unclaimed Rolls (V2-FR-40)", async () => {
     const t = newBackend();
     const { host } = await newHost(t, "user_maya", "Maya");
+    const before = await balance(host);
     const { eventId, joinCode } = await loadFilm(host, { rolls: 3, revealDelayMs: 24 * HOUR_MS });
     const jo = await joinAsGuest(t, joinCode, "Jo");
     await advance(t, HOUR_MS);
@@ -109,7 +111,7 @@ describe("an event's life on the server's clock", () => {
     await advance(t, 0);
     const event = await stored(t, eventId);
     expect(event).toMatchObject({ state: "revealed", endsAt: event.revealsAt });
-    expect(await balance(host)).toBe(2);
+    expect(await balance(host)).toBe(before - 1);
     const token = await freshToken(t, eventId, jo.guest);
     expect((await t.action(api.reads.album, { eventId, guestToken: token })).entries).toEqual([]);
     // A picture taken after the early end is refused (V2-FR-31).
@@ -129,7 +131,7 @@ describe("an event's life on the server's clock", () => {
     // Ending early again changes nothing; the old reveal step finds the event revealed.
     expect(await host.mutation(api.hosting.endEarly, { eventId })).toEqual({ revealedAt: event.revealsAt });
     await advance(t, 25 * HOUR_MS);
-    expect(await balance(host)).toBe(2);
+    expect(await balance(host)).toBe(before - 1);
   });
 
   test("the album's end notices show one month and one week before, and 12 months after the reveal the event is gone", async () => {

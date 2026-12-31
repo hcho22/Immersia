@@ -108,6 +108,12 @@
 > **2026-12-26 note (ADR 0038).**
 > The captain chose that the app may do Development's work before Develop Film is tapped, with nothing shown before the tap ([ADR 0038](../adr/0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md)).
 > Two Relationships rules were edited to match: the one on when a **Roll Film** and a **Movie Film** may be developed, and the one on when their Development begins, which gained the sentence on preparing.
+>
+> **2026-12-30 note (ADR 0039).**
+> The captain asked to implement buying Rolls and settled what is sold and what is free ([ADR 0039](../adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)).
+> New terms: **Roll Pack** and **Test Purchase**.
+> **Roll Balance** now names the Roll Pack, and **Free Rolls**, which read "a very small number for every **Account**", now says five.
+> Two Relationships rules were added and one Flagged ambiguity on "pack".
 
 An iOS camera experience built around completing and developing bounded films, rather than applying vintage filters to immediately reviewable captures.
 
@@ -370,12 +376,20 @@ One **Guest**'s set of **Exposures** in a **Group Film**: the normal **Exposure 
 _Avoid_: Shared pool, load, Roll Film (a personal Film), shot bundle
 
 **Roll Balance**:
-The **Rolls** a **Host**'s **Account** holds, bought through in-app purchase, credited as **Free Rolls** or returned unclaimed from an event, from which the Host sets Rolls aside for events; it never expires.
+The **Rolls** a **Host**'s **Account** holds, bought in **Roll Packs**, credited as **Free Rolls** or returned unclaimed from an event, from which the Host sets Rolls aside for events; it never expires.
 _Avoid_: Wallet of exposures, subscription credit, per-event purchase receipt
 
+**Roll Pack**:
+A set number of **Rolls** sold together in one App Store purchase and added to the **Host**'s **Roll Balance**; there are four, of 10, 25, 50 and 100 Rolls.
+_Avoid_: Bundle, credits, tokens, plan, film pack or bare "pack" (the Instant's ten Exposures)
+
 **Free Rolls**:
-**Rolls** credited to a **Roll Balance** at no charge, once ever: a very small number for every **Account**, and a clearly larger number, also once, for an Account linked to a **Subscription** once the server has confirmed it with Apple.
+**Rolls** credited to a **Roll Balance** at no charge, once ever: five for every **Account**, and a clearly larger number, also once, for an Account linked to a **Subscription** once the server has confirmed it with Apple.
 _Avoid_: Trial Film, Host Load, free subscription
+
+**Test Purchase**:
+A **Roll Pack** bought in a beta build, which Apple charges nothing for; its Rolls are added like any bought Rolls, up to the limit for one **Account**.
+_Avoid_: Free Rolls, sandbox purchase (in product copy), Trial Film
 
 **Join Code**:
 The one random code, carried by a link and a QR code, that lets people join one **Group Film** for its whole life; the **Host** can **Pause Joining** or **Replace Join Code**.
@@ -604,6 +618,8 @@ _Avoid_: Draft, incomplete album
 - Only hosting needs an **Account**; joining, shooting, saving and every personal Film action never ask anyone to sign in, and an Account is for people 16 or over.
 - Hosting needs no **Subscription**; the Host pays for the event's **Rolls** from their **Roll Balance**.
 - **Free Rolls** are given once ever per **Account**, both the small amount for everyone and a Subscription's larger amount; Subscription Rolls already credited stay if the Subscription lapses.
+- A **Host** buys **Rolls** only in **Roll Packs**; an event larger than the largest pack takes more than one, and Rolls left over stay in the **Roll Balance**.
+- **Test Purchases** add at most 200 Rolls to one **Account** in all, and **Free Rolls** do not count toward the limit; while the server accepts nothing but Test Purchases, a Roll Pack that no longer fits is not offered.
 - Start a Film offers Personal or Group, with Personal selected by default.
 - The Host picks one **Camera** for a Group Film from the Disposable, the 6×6 and the Instant, and on the 6×6 the **Film Stock**, for everyone; the Super 8 and the 16mm are not offered, and no Group Film records video.
 - The Host must give a Group Film a **Film Title** before **Load Film** and may change it until the **Event Album** ends.
@@ -1171,3 +1187,4 @@ No Camera's name carries a decade; the Disposable's, the Instant's and the Super
 - "Album link" was to be avoided as a name for the **Join Code**, yet the **Web Album** is reached by the event's link - resolved (2026-11-22): the Web Album lives on the **Join Page** that the Join Code's link opens, so there is still one link and no separate album link.
 - **Leave Film** and **Remove Guest** both end a Guest's shooting, and in the parked design both kept the Guest's pictures - resolved (2026-11-22, ADR 0034): a Guest who leaves keeps their pictures, the Event Album and the right to rejoin while the Group Film is open, while a removed Guest loses all three.
 - "The event opens" could mean **Load Film** or the time guests can start - resolved (2026-11-22, ADR 0034): the Join Code exists from Load Film, and the Group Film opens for joining and shooting at Load Film or at the **Start Time** the Host set.
+- "Pack" could mean the Instant's ten Exposures or what a Host buys - resolved (2026-12-30, ADR 0039): a **Roll Pack** is a number of Rolls sold together, and an Instant's ten Exposures stay a film pack.

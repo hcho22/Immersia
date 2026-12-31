@@ -23,8 +23,8 @@ function hasEveryonesFreeRolls(rows: Doc<"rollLedger">[]): boolean {
   return rows.some((row) => row.kind === "free" && row.freeGrant !== "subscriber");
 }
 
-// Credits everyone's free Rolls to an Account once ever (V2-FR-62): at Account creation, and before any set-aside for
-// an Account made before free Rolls were credited. Repeating it credits nothing more.
+// Credits everyone's free Rolls to an Account once ever (V2-FR-62), before its first set-aside. Until then
+// `shownBalance` counts them. Repeating it credits nothing more.
 export async function ensureFreeRolls(ctx: MutationCtx, accountId: Id<"accounts">, now: number) {
   if (hasEveryonesFreeRolls(await ledgerOf(ctx, accountId))) return;
   const rolls = freeRollsForEveryone();

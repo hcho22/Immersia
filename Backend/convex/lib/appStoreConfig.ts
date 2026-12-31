@@ -1,7 +1,7 @@
 // What the server needs to sell Rolls and confirm the subscription (v2 PRD V2-FR-60 to V2-FR-65, section 9.7), read from
-// the deployment's environment. Nothing here is a number of the pricing decision (V2-FR-64, open check OC-5): the Roll
-// packs and their sizes, the subscription's products and the subscriber's free Rolls are configuration, and a
-// deployment without them sells nothing and links no subscription. Backend/SETUP.md says where each value comes from.
+// the deployment's environment. No price or pack size is here (V2-FR-64): the Roll packs and their sizes, the
+// subscription's products and the subscriber's free Rolls are configuration, and a deployment without them sells
+// nothing and links no subscription. Backend/SETUP.md says where each value comes from.
 //
 // This file has no Node import, so both the default runtime's functions and the Node actions read it.
 import { MAX_ROLLS_PER_EVENT } from "./config";
@@ -12,8 +12,12 @@ export const APPLE_ENVIRONMENTS: readonly AppleEnvironment[] = ["Production", "S
 // A pack of Rolls on sale: an App Store Connect consumable and how many Rolls it adds.
 export type RollPack = { productId: string; rolls: number };
 
-// The most Rolls one pack may add. It only guards against a mistyped configuration: the pack sizes are OC-5's.
+// The most Rolls one pack may add. It only guards against a mistyped configuration: the pack sizes are ADR 0039's.
 export const MAX_ROLLS_PER_PACK = 50 * MAX_ROLLS_PER_EVENT;
+
+// The most Rolls test purchases may add to one Account in all (V2-FR-64, ADR 0039), unless TEST_PURCHASE_ROLL_LIMIT says
+// otherwise. It has a default so that a deployment that forgets it is still limited.
+export const DEFAULT_TEST_PURCHASE_ROLL_LIMIT = 200;
 
 const PRODUCT_ID = /^[A-Za-z0-9._-]{1,100}$/;
 
@@ -25,8 +29,8 @@ function setting(name: string): string | undefined {
 }
 
 // The Roll packs on sale, from ROLL_PACKS: "<product id>:<Rolls>" entries separated by commas. A placeholder, a
-// malformed entry, a repeated product or a size out of range leaves nothing on sale and says why, so a configuration
-// copied from `.env.example` can never sell a pack.
+// malformed entry, a repeated product or a size out of range leaves nothing on sale and says why, so a
+// half-filled configuration never sells a wrong pack.
 export function rollPacks(): Configured<RollPack[]> {
   const raw = setting("ROLL_PACKS");
   if (raw === undefined) return { ok: false, problem: "ROLL_PACKS is not set" };
@@ -60,12 +64,19 @@ export type AppStoreSettings = {
   bundleId: string;
   // The app's Apple ID in App Store Connect, which a production notification must carry.
   appAppleId?: number;
-  // The environments whose transactions this deployment credits: Sandbox for a development deployment, both for the
-  // production one, where App Review buys in the sandbox.
+  // The environments whose transactions this deployment credits: Sandbox alone while the public sale is
+  // held (ADR 0039), then both on the production one, where App Review buys in the sandbox.
   environments: AppleEnvironment[];
   // The v1 subscription's products (the monthly and the yearly), whose transactions confirm a subscriber.
   subscriptionProductIds: string[];
+  // The most Rolls one Account may add through test purchases, which Apple's sandbox charges nothing for.
+  testPurchaseRollLimit: number;
 };
+
+// Whether every purchase this deployment accepts is a test purchase, as while the public sale is held.
+export function acceptsOnlyTestPurchases(settings: AppStoreSettings): boolean {
+  return settings.environments.every((environment) => environment === "Sandbox");
+}
 
 export function appStoreSettings(): Configured<AppStoreSettings> {
   const bundleId = setting("APPLE_BUNDLE_ID");
@@ -91,9 +102,20 @@ export function appStoreSettings(): Configured<AppStoreSettings> {
   if (!subscriptionProductIds.every((id) => PRODUCT_ID.test(id))) {
     return { ok: false, problem: "SUBSCRIPTION_PRODUCT_IDS has a malformed product id" };
   }
+  const limit = setting("TEST_PURCHASE_ROLL_LIMIT") ?? String(DEFAULT_TEST_PURCHASE_ROLL_LIMIT);
+  const testPurchaseRollLimit = Number(limit);
+  if (!/^\d+$/.test(limit) || !Number.isSafeInteger(testPurchaseRollLimit)) {
+    return { ok: false, problem: "TEST_PURCHASE_ROLL_LIMIT must be a whole number of Rolls" };
+  }
   return {
     ok: true,
-    value: { bundleId, appAppleId, environments: environments as AppleEnvironment[], subscriptionProductIds },
+    value: {
+      bundleId,
+      appAppleId,
+      environments: environments as AppleEnvironment[],
+      subscriptionProductIds,
+      testPurchaseRollLimit,
+    },
   };
 }
 
