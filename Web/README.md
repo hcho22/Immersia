@@ -1,7 +1,8 @@
 # Immersia's product site
 
-The landing page served at `immersiacamera.app`: one static page in `public/`, in the app's Orbit look (`taste/immersia-app` holds its values and rules).
-It is plain HTML, CSS and one small script, with no framework, build step or package of its own.
+The site served at `immersiacamera.app`: a landing page, the privacy policy and the terms of use, static pages in `public/` in the app's Orbit look (`taste/immersia-app` holds its values and rules).
+It is plain HTML, CSS and one small script, with no framework or package of its own.
+Its one build step puts the support address into the privacy policy and the terms ("Deploying" below).
 Cloudflare serves it as a Worker with static assets and no code of its own (`wrangler.example.jsonc`).
 
 ## What it holds
@@ -18,9 +19,12 @@ Cloudflare serves it as a Worker with static assets and no code of its own (`wra
 - Seven of the nine pictures below the first screen are `loading="lazy"`, so a first visit sends about half the page.
   The other two are the 16mm's in color, which the scroll story also shows: made lazy, it was sent again on later visits in Safari's engine ([record 142](../Evidence/NativeApp/site-first-visit-142.md)).
 - The three places for a download link (the top bar, the first screen and the end) say "Coming soon to the App Store" and link nowhere until the App Store page exists ("When the App Store page exists" below).
+- `public/privacy.html` and `public/terms.html`: the privacy policy at `/privacy` and the terms of use at `/terms`, which the app links to.
+  They say what [`Privacy/README.md`](../Privacy/README.md) lists, so change that list first, and change the "Last updated" date with the words.
+  They hold `{{SUPPORT_ADDRESS}}` where the support address goes.
 - `public/404.html`: the page for an address the site does not have.
 
-The page shows no price, no maker or film name, and nothing Immersia v1 does not do (no Group Films).
+No page shows a price or a maker or film name, and the landing page shows nothing Immersia v1 does not do (no Group Films).
 It sets no cookie, runs no analytics and asks nothing of any other site.
 `sh Scripts/verify-web.sh` checks those rules and runs in validation's documents part.
 
@@ -35,12 +39,16 @@ A pull request that changes only `Web/` and documents runs validation's document
 ## Deploying
 
 1. Copy `wrangler.example.jsonc` to `wrangler.jsonc` (git ignores it).
-2. Log in to the Cloudflare account that holds `immersiacamera.app` with `npx wrangler login`.
-3. From the repository's root:
+2. Set `IMMERSIA_SUPPORT_ADDRESS` in `App/Immersia/Config/Server.local.xcconfig`, once mail to that address reaches an inbox.
+3. Log in to the Cloudflare account that holds `immersiacamera.app` with `npx wrangler login`.
+4. From the repository's root:
 
 ```sh
-sh Scripts/verify-web.sh --deploy && (cd Web && npx wrangler deploy)
+sh Scripts/build-web.sh && (cd Web && npx wrangler deploy)
 ```
+
+`build-web.sh` runs `verify-web.sh --deploy`, then makes `dist/` (git ignores it), the copy of `public/` with the support address that Cloudflare serves.
+It refuses to build without the address.
 
 `wrangler` is not a dependency of the repository.
 The first deploy also makes the address's DNS record and certificate, so it can take a few minutes to answer.
@@ -49,10 +57,12 @@ Only the live site shows what Cloudflare does to the files, so look once it is u
 
 ```sh
 curl -s -o /dev/null -D - -H 'Accept-Encoding: br' https://immersiacamera.app/styles.css | grep -i content-encoding
-curl -s -H 'User-Agent: Mozilla/5.0' https://immersiacamera.app/ | cmp - Web/public/index.html
+curl -s -H 'User-Agent: Mozilla/5.0' https://immersiacamera.app/ | cmp - Web/dist/index.html
+curl -s -H 'User-Agent: Mozilla/5.0' https://immersiacamera.app/privacy | cmp - Web/dist/privacy.html
+curl -s -H 'User-Agent: Mozilla/5.0' https://immersiacamera.app/terms | cmp - Web/dist/terms.html
 ```
 
-The first answers `content-encoding: br`, and the second nothing: Cloudflare compresses the style and has added no script to the page.
+The first answers `content-encoding: br`, and the others nothing: Cloudflare compresses the style and has added no script to a page.
 
 ## When the App Store page exists
 

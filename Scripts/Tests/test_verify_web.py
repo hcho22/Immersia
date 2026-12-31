@@ -19,7 +19,7 @@ class VerifyWebTests(unittest.TestCase):
         self.root = pathlib.Path(self.directory.name)
         (self.root / "Scripts").mkdir()
         shutil.copy(pathlib.Path(ROOT) / "Scripts/verify-web.sh", self.root / "Scripts")
-        shutil.copytree(pathlib.Path(ROOT) / "Web", self.root / "Web", ignore=shutil.ignore_patterns("wrangler.jsonc", ".wrangler"))
+        shutil.copytree(pathlib.Path(ROOT) / "Web", self.root / "Web", ignore=shutil.ignore_patterns("wrangler.jsonc", ".wrangler", "dist"))
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
 
     def tearDown(self):
@@ -185,6 +185,29 @@ class VerifyWebTests(unittest.TestCase):
         page = self.root / "Web/public/index.html"
         page.write_text(page.read_text().replace("Coming soon to the App Store", "Immersia"))
         self.assertFails("neither links to the App Store nor says", "--deploy")
+
+    # The privacy policy and terms need a contact that works, and the address stays out of the repository.
+    def build(self, address):
+        shutil.copy(pathlib.Path(ROOT) / "Scripts/build-web.sh", self.root / "Scripts")
+        config = self.root / "App/Immersia/Config/Server.local.xcconfig"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text(f"IMMERSIA_JOIN_HOST = join.immersia.test\nIMMERSIA_SUPPORT_ADDRESS = {address}\n")
+        return subprocess.run(["sh", "Scripts/build-web.sh"], cwd=self.root, capture_output=True, text=True)
+
+    def test_the_built_site_gives_the_support_address_on_the_privacy_policy_and_the_terms(self):
+        result = self.build("help@immersia.test")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for page in ("privacy", "terms"):
+            text = (self.root / f"Web/dist/{page}.html").read_text()
+            self.assertIn('<a href="mailto:help@immersia.test">help@immersia.test</a>', text)
+            self.assertNotIn("{{", text)
+
+    def test_the_site_is_not_built_without_a_real_support_address(self):
+        for address in ("", "support@example.com", "not an address"):
+            with self.subTest(address):
+                result = self.build(address)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertFalse((self.root / "Web/dist").exists())
 
 
 if __name__ == "__main__":

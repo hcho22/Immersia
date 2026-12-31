@@ -4,9 +4,14 @@ import StoreKit
 import SwiftUI
 
 /// The Subscription (A05): the five Cameras on a small dial, All Cameras, the plans as circles with the yearly one in
-/// cream, Restore Purchases, and what happens to Films after expiry.
+/// cream with how they renew, Restore Purchases, what happens to Films after expiry, and the privacy policy and terms.
 struct SubscriptionView: View {
     @Environment(JournalModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var legalLinks: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 24))
+    }
 
     var body: some View {
         ScrollView {
@@ -24,6 +29,9 @@ struct SubscriptionView: View {
                 status
                 if model.billing.configured {
                     plans
+                    // What Apple's guideline 3.1.2 asks to stand beside the plans: how they renew and end.
+                    Text("Apple charges your Apple Account when you subscribe. The subscription renews at the same price each month or year, until you cancel at least 24 hours before the period ends.")
+                        .orbitFont(.footnote).foregroundStyle(Orbit.body).multilineTextAlignment(.center).frame(maxWidth: 320)
                     Button { Task { await model.billing.restore() } } label: {
                         Label("Restore Purchases", systemImage: "arrow.clockwise")
                             .labelStyle(SubscriptionLabelStyle())
@@ -43,6 +51,13 @@ struct SubscriptionView: View {
                 Link("Manage Apple Subscriptions", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
                     .font(.orbit(size: 14, weight: .bold, relativeTo: .callout)).underline().foregroundStyle(.white)
                     .frame(minHeight: 44)
+                legalLinks {
+                    ForEach(LegalPage.allCases, id: \.self) { page in
+                        Link(page.title, destination: page.url)
+                            .font(.orbit(size: 14, weight: .bold, relativeTo: .callout)).underline().foregroundStyle(.white)
+                            .frame(minHeight: 44)
+                    }
+                }
             }
             .foregroundStyle(.white)
             .fixedSize(horizontal: false, vertical: true)

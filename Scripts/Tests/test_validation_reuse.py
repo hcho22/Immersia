@@ -38,7 +38,7 @@ json.dump({"total_count": len(found), "artifacts": found}, sys.stdout)
 FILES = [
     ".github/workflows/native.yml", ".github/workflows/native-reruns.yml", "AGENTS.md", "README.md",
     "2026-09-29-film-camera-experience-v1-documents.zip", "2026-09-29-film-camera-experience-v1/adr/0016.md",
-    "Evidence/NativeApp/dial.png", "Web/public/index.html", "Backend/convex/reads.ts",
+    "Evidence/NativeApp/dial.png", "Web/public/index.html", "Privacy/README.md", "Backend/convex/reads.ts",
     "App/Immersia/Sources/Orbit.swift", "App/Immersia/Sources/Resources/Notes.md", "App/Immersia/project.yml",
     "App/Immersia/Clip/ClipApp.swift", "App/Immersia/Tests/OrbitTests.swift", "App/Immersia/UITests/ContentSizeTests.swift",
     "App/Immersia/UITests/RollsUITests.swift", "App/Immersia/UITests/JournalFlowTests.swift",
@@ -137,6 +137,7 @@ class ValidationReuseTests(unittest.TestCase):
                 ("Packages/RenderCore/Tests/RenderCoreTests/FilmLookTests.swift", ["documents", "packages"]),
                 ("Backend/convex/reads.ts", ["documents", "packages"]),
                 ("Web/public/index.html", ["documents", "packages"]),
+                ("Privacy/README.md", ["documents", "packages"]),
                 ("Scripts/verify-web.sh", ["documents", "packages"]),
                 ("Scripts/on-simulator.sh", ["documents", "packages"]),
                 ("Evals/AgentTooling/failures.py", ["documents", "packages"]),

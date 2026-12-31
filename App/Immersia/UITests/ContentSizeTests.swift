@@ -189,6 +189,8 @@ final class ContentSizeTests: ScreenTestCase {
         Target(name: "Microphone", type: .staticText, labelPrefix: "Microphone, "),
         Target(name: "No accounts", type: .staticText, labelPrefix: "No Accounts, sign-in"),
         Target(name: "Open iPhone Settings", type: .button, label: "Open iPhone Settings"),
+        Target(name: "Privacy policy", type: .button, label: "Privacy policy"),
+        Target(name: "Terms of use", type: .button, label: "Terms of use"),
     ]
 
     private static let settingsBottom: [Target] = [
@@ -739,7 +741,7 @@ final class ContentSizeTests: ScreenTestCase {
                     return nil
                 }.first
             let distance = missed.map { max(-step, min(step, (top + bottom) / 2 - $0)) } ?? (upward ? step : -step)
-            let leaving = ["Subscription", "Show the introduction again"]
+            let leaving = ["Privacy policy", "Terms of use", "Subscription", "Show the introduction again"]
                 .compactMap { Target(name: "", type: .button, label: $0).find(in: root)?.frame }
             drag(app, by: distance, landscape: window.width > window.height, clearOf: leaving, within: top ... bottom)
         }

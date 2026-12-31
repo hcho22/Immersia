@@ -134,6 +134,8 @@ targets:
           # lists none.
           - Resources/Introduction
           - Resources/MediaCatalog.json
+          # The full app's answers to Apple, which name an Account's email address and purchases; the mini-app has its own.
+          - PrivacyInfo.xcprivacy
     dependencies:
       - package: FilmDomain
       - package: FilmPersistence

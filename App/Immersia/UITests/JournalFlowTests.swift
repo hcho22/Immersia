@@ -152,6 +152,28 @@ final class JournalFlowTests: ScreenTestCase {
         retainScreenshot(name: "Settings-landscape-accessibility-largest")
     }
 
+    /// Settings and the subscription screen each link to the privacy policy and the terms, which Apple asks of an app that
+    /// sells a subscription (App Review guidelines 3.1.2 and 5.1.1).
+    func testSettingsAndTheSubscriptionScreenLinkToThePrivacyPolicyAndTheTerms() {
+        let app = XCUIApplication.shippingGate()
+        app.launch()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        for page in ["Privacy policy", "Terms of use"] {
+            scrollUpUntilWhole(app, app.buttons[page])
+            XCTAssertTrue(app.buttons[page].isHittable, "Settings links to the \(page)")
+        }
+        let subscription = app.buttons["Subscription"]
+        scrollUpUntilWhole(app, subscription)
+        tapWhole(app, subscription)
+        XCTAssertTrue(app.navigationBars["Subscription"].waitForExistence(timeout: 5))
+        for page in ["Privacy policy", "Terms of use"] {
+            scrollUpUntilWhole(app, app.buttons[page])
+            XCTAssertTrue(app.buttons[page].isHittable, "The subscription screen links to the \(page)")
+        }
+        retainScreenshot(name: "Subscription-legal-links")
+    }
+
     /// At an accessibility text size a press on Start a Film longer than about 0.15 s brings up the Large Content Viewer,
     /// and lifting the finger over the button opens the catalog, as lifting it over a UIKit control acts on that control
     /// (Evidence/NativeApp/large-content-viewer-lift-090.md, which also has the CI run where a tap read late did nothing).
