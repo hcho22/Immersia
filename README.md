@@ -232,7 +232,7 @@ The scripts have their own tests: `python3 -m unittest discover -s Scripts/Tests
 | [`Evidence`](Evidence) | Dated test results, diagnoses and validation handoffs that back each requirement |
 | [`Scripts`](Scripts) | Local validation and document, requirement-map, product site, privacy and Release checks, and helpers for joining and comparing pictures, running with a simulator of one's own and numbering a new record |
 | [`Evals/AgentTooling`](Evals/AgentTooling/README.md) | An eval that runs Claude Code on failures agents kept running into here, to score a change of `AGENTS.md`, a skill or a script |
-| [`Web`](Web/README.md) | The product site: a static landing page, the privacy policy, the terms and the Cloudflare deploy configuration |
+| [`Web`](Web/README.md) | The product site: a static landing page, support, the privacy policy, the terms and the Cloudflare deploy configuration |
 | [`Privacy`](Privacy/README.md) | What the app, App Clip, website and server collect, and the answers for the App Store's privacy label |
 | [`taste/immersia-app`](taste/immersia-app/index.html) | The app's look as a canvas of values, rules and pieces, which the product site is built from |
 | [`2026-09-29-film-camera-experience-v1`](2026-09-29-film-camera-experience-v1/README.md) | The v1 product package: PRD, ADRs, architecture, task tracker, evidence map and open-decision recommendations |

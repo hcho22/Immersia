@@ -1,6 +1,7 @@
 #!/bin/sh
-# Makes Web/dist, the copy of Web/public that Cloudflare serves, with the support address in the privacy policy and the
-# terms. The repository holds {{SUPPORT_ADDRESS}} in its place, since the address stays out of it (Backend/SETUP.md, 5a).
+# Makes Web/dist, the copy of Web/public that Cloudflare serves, with the support address on the support page, the
+# privacy policy and the terms. The repository holds {{SUPPORT_ADDRESS}} in its place, since the address stays out of
+# it (Backend/SETUP.md, 5a).
 # The address is the one the app shows, IMMERSIA_SUPPORT_ADDRESS in App/Immersia/Config/Server.local.xcconfig, so a page
 # never goes out without an address or with another one.
 #
@@ -22,4 +23,4 @@ cp -R Web/public Web/dist
 for page in Web/public/*.html; do
     sed "s/{{SUPPORT_ADDRESS}}/$address/g" "$page" > "Web/dist/${page##*/}"
 done
-echo "build-web: Web/dist is ready, with $address on the privacy policy and the terms"
+echo "build-web: Web/dist is ready, with $address on the support page, the privacy policy and the terms"

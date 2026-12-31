@@ -186,7 +186,7 @@ class VerifyWebTests(unittest.TestCase):
         page.write_text(page.read_text().replace("Coming soon to the App Store", "Immersia"))
         self.assertFails("neither links to the App Store nor says", "--deploy")
 
-    # The privacy policy and terms need a contact that works, and the address stays out of the repository.
+    # The support page, privacy policy and terms need a contact that works, and the address stays out of the repository.
     def build(self, address):
         shutil.copy(pathlib.Path(ROOT) / "Scripts/build-web.sh", self.root / "Scripts")
         config = self.root / "App/Immersia/Config/Server.local.xcconfig"
@@ -194,10 +194,10 @@ class VerifyWebTests(unittest.TestCase):
         config.write_text(f"IMMERSIA_JOIN_HOST = join.immersia.test\nIMMERSIA_SUPPORT_ADDRESS = {address}\n")
         return subprocess.run(["sh", "Scripts/build-web.sh"], cwd=self.root, capture_output=True, text=True)
 
-    def test_the_built_site_gives_the_support_address_on_the_privacy_policy_and_the_terms(self):
+    def test_the_built_site_gives_the_support_address_on_every_page_that_names_it(self):
         result = self.build("help@immersia.test")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for page in ("privacy", "terms"):
+        for page in ("support", "privacy", "terms"):
             text = (self.root / f"Web/dist/{page}.html").read_text()
             self.assertIn('<a href="mailto:help@immersia.test">help@immersia.test</a>', text)
             self.assertNotIn("{{", text)

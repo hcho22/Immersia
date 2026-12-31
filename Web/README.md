@@ -1,8 +1,8 @@
 # Immersia's product site
 
-The site served at `immersiacamera.app`: a landing page, the privacy policy and the terms of use, static pages in `public/` in the app's Orbit look (`taste/immersia-app` holds its values and rules).
+The site served at `immersiacamera.app`: a landing page, support, the privacy policy and the terms of use, static pages in `public/` in the app's Orbit look (`taste/immersia-app` holds its values and rules).
 It is plain HTML, CSS and one small script, with no framework or package of its own.
-Its one build step puts the support address into the privacy policy and the terms ("Deploying" below).
+Its one build step puts the support address into those last three ("Deploying" below).
 Cloudflare serves it as a Worker with static assets and no code of its own (`wrangler.example.jsonc`).
 
 ## What it holds
@@ -21,7 +21,9 @@ Cloudflare serves it as a Worker with static assets and no code of its own (`wra
 - The three places for a download link (the top bar, the first screen and the end) say "Coming soon to the App Store" and link nowhere until the App Store page exists ("When the App Store page exists" below).
 - `public/privacy.html` and `public/terms.html`: the privacy policy at `/privacy` and the terms of use at `/terms`, which the app links to.
   They say what [`Privacy/README.md`](../Privacy/README.md) lists, so change that list first, and change the "Last updated" date with the words.
-  They hold `{{SUPPORT_ADDRESS}}` where the support address goes.
+- `public/support.html`: how to reach support, at `/support`, the App Store page's support address.
+  Its times are the terms' and the privacy policy's: a report looked at within 48 hours, a privacy request answered within 45 days.
+- Those three pages hold `{{SUPPORT_ADDRESS}}` where the support address goes.
 - `public/404.html`: the page for an address the site does not have.
 
 No page shows a price or a maker or film name, and the landing page shows nothing Immersia v1 does not do (no Group Films).
@@ -60,6 +62,7 @@ curl -s -o /dev/null -D - -H 'Accept-Encoding: br' https://immersiacamera.app/st
 curl -s -H 'User-Agent: Mozilla/5.0' https://immersiacamera.app/ | cmp - Web/dist/index.html
 curl -s -H 'User-Agent: Mozilla/5.0' https://immersiacamera.app/privacy | cmp - Web/dist/privacy.html
 curl -s -H 'User-Agent: Mozilla/5.0' https://immersiacamera.app/terms | cmp - Web/dist/terms.html
+curl -s -H 'User-Agent: Mozilla/5.0' https://immersiacamera.app/support | cmp - Web/dist/support.html
 ```
 
 The first answers `content-encoding: br`, and the others nothing: Cloudflare compresses the style and has added no script to a page.
