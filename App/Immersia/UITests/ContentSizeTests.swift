@@ -742,6 +742,7 @@ final class ContentSizeTests: ScreenTestCase {
                 }.first
             let distance = missed.map { max(-step, min(step, (top + bottom) / 2 - $0)) } ?? (upward ? step : -step)
             let leaving: [CGRect] = [
+                Target(name: "", type: .button, label: "Open iPhone Settings"),
                 Target(name: "", type: .link, label: "Privacy policy"), Target(name: "", type: .link, label: "Terms of use"),
                 Target(name: "", type: .button, label: "Subscription"),
                 Target(name: "", type: .button, label: "Show the introduction again"),
@@ -763,9 +764,10 @@ final class ContentSizeTests: ScreenTestCase {
     /// beside the Dynamic Island, where a drag 17 pt from the edge did not scroll, so it starts 44 pt in.
     ///
     /// In landscape that margin holds Settings' full-width rows. The list follows the finger, so a drag that began on a row
-    /// lifts on it, and on iOS 27.2 one begun on Subscription opened it. A drag that would begin on one of `rows`, which
-    /// leave Settings, begins in the space below it instead, or above it where that space is off the list, and is
-    /// shortened to end within `list`: one that ended 4 points from the screen's bottom edge did not scroll.
+    /// lifts on it, and on iOS 27.2 one begun on Subscription opened it, as one begun on Open iPhone Settings did. A drag
+    /// that would begin on one of `rows`, which leave Settings, begins in the space below it instead, or above it where that
+    /// space is off the list, and is shortened to end within `list`: one that ended 4 points from the screen's bottom edge
+    /// did not scroll.
     private func drag(_ app: XCUIApplication, by distance: CGFloat, landscape: Bool = false, clearOf rows: [CGRect] = [],
                       within list: ClosedRange<CGFloat> = -.infinity ... .infinity) {
         let (dx, dy) = (landscape ? 0.05 : 0.02, distance < 0 ? 0.7 : 0.25)
