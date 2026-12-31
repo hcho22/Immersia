@@ -40,6 +40,7 @@ On main it fails on each kind of damage and on the missing notice.
 
 - The damaged print is not made again from its original.
 - With another picture sent, the page says "All your pictures are sent" under the notice, as main does for a Disposable picture that cannot be developed.
+  [Pictures That Stay 164](pictures-that-stay-164.md) has since ended that.
 - The upload queue keeps its own copy of each developed picture until it is sent.
   A copy damaged there is still sent, from any Camera, and its original deleted.
   [Damaged Waiting Picture 160](damaged-waiting-picture-160.md) has since ended that.

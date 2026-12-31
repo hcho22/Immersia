@@ -100,6 +100,16 @@ enum GroupFilmsCopy {
         }
     }
 
+    /// The count of a person's pictures on the event's page (V2-FR-35). Those that stay on the iPhone could not be developed.
+    static func uploadCount(waiting: Int, sent: Int, staying: Int) -> String? {
+        if waiting == 0, staying == 0 { return sent > 0 ? "All your pictures are sent" : nil }
+        var parts: [String] = []
+        if waiting > 0 { parts.append("\(waiting) waiting to send") }
+        if waiting > 0 || sent > 0 { parts.append("\(sent) sent") }
+        if staying > 0 { parts.append("\(staying) \(staying == 1 ? "stays" : "stay") on this iPhone") }
+        return parts.joined(separator: ", ")
+    }
+
     static let savedCopiesNote = "A saved picture is your own copy, outside Immersia. Removing it from the album later cannot recall it."
     static let withdraw = "Every picture you took in this event is removed for good, unseen, including any still waiting on this iPhone. Nobody can bring them back, and no exposures come back. You can keep shooting with what is left of your Roll until shooting ends."
     static let removeMine = "This picture leaves the album for everyone, for good. No exposure comes back. Copies others already saved to Photos cannot be recalled."

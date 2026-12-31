@@ -194,9 +194,12 @@ final class MiniAppHandOffTests: XCTestCase {
 
         let app = try fullApp()
         await app.countWaiting()
-        XCTAssertEqual(app.waiting[place.eventID] ?? 0, 0)
+        XCTAssertEqual(app.waiting[place.eventID], 1, "A picture waits from the moment it is saved")
+        let before = await app.queue.pending().map(\.exposureNumber)
+        XCTAssertEqual(before, [])
         await app.developPending()
-        XCTAssertEqual(app.waiting[place.eventID], 1, "The full app develops the picture the mini-app saved")
+        let after = await app.queue.pending().map(\.exposureNumber)
+        XCTAssertEqual(after, [1], "The full app develops the picture the mini-app saved")
         await app.uploadPass()
         XCTAssertEqual(network.uploads(), [1])
     }
