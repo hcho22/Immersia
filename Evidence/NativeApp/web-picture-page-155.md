@@ -53,6 +53,7 @@ Someone who edits their link sees their own number on that page's heading and on
 A link kept from before a late picture arrived keeps the number it had then, where before it was counted again.
 
 The album's page and its download still read the whole album, and 2 documents more than before, 705 for 675 pictures.
+Since [Web Album List 164](web-album-list-164.md) only the first of them does, and each later one reads 3 documents.
 The page shows all of it, and a part of the download gains too little to notice and would need an index.
 
 ## Going back to the album at once
