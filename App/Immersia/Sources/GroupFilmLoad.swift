@@ -31,7 +31,7 @@ struct GroupFilmLoadView: View {
         if trimmedTitle.isEmpty { return "Give the Film a title." }
         if startsLater && startsAt <= .now { return "The Start Time is in the past." }
         if endsAt <= opens { return "The End Time comes after the event opens." }
-        if endsAt.timeIntervalSince(opens) > 7 * 24 * 3600 { return "Shooting lasts at most 7 days from the event's opening." }
+        if endsAt.timeIntervalSince(opens) > EndTime.longestShooting { return "Shooting lasts at most 7 days from the event's opening." }
         if rolls > balance { return RollsCopy.tooFew(balance) }
         return nil
     }
@@ -78,7 +78,7 @@ struct GroupFilmLoadView: View {
                         Text("The link and QR code work at once, so you can print them ahead; nobody can join before the Start Time.")
                             .orbitFont(.footnote).foregroundStyle(Orbit.label)
                     }
-                    DatePicker("End Time", selection: $endsAt, in: opens...opens.addingTimeInterval(7 * 24 * 3600),
+                    DatePicker("End Time", selection: $endsAt, in: EndTime.offered(opening: opens),
                                displayedComponents: [.date, .hourAndMinute])
                         .accessibilityIdentifier("group-end-time")
                     Stepper(value: $revealDelayHours, in: 0...24) {
@@ -101,10 +101,8 @@ struct GroupFilmLoadView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .task { await groupFilms?.refreshBalance() }
-        .onChange(of: startsLater) { _, later in
-            // The End Time follows the opening, within its 7 days.
-            if later, endsAt <= startsAt { endsAt = startsAt.addingTimeInterval(6 * 3600) }
-        }
+        .onChange(of: startsLater) { endsAt = EndTime.following(endsAt, opening: opens) }
+        .onChange(of: startsAt) { endsAt = EndTime.following(endsAt, opening: opens) }
         .sheet(item: $sampling) { CameraSamplesView(camera: $0) }
         .sheet(isPresented: $buyingRolls) { RollsSheet() }
         .orbitConfirmation(isPresented: $confirming, symbol: "film", title: "Load \(trimmedTitle)?", message: summary,
@@ -171,5 +169,25 @@ struct GroupFilmLoadView: View {
             OrbitSectionLabel(label).padding(.leading, 4)
             content()
         }
+    }
+}
+
+/// The End Times V2-FR-12 allows, for Load Film and The Times: after the opening and at most 7 days after it, 7 days
+/// exactly included, as the server counts them (`checkTimes` in Backend/convex/lib/events.ts).
+enum EndTime {
+    static let longestShooting: TimeInterval = 7 * 24 * 3600
+
+    /// What the End Time's picker offers. An event's 7 days can pass while its picker is up, and a range that ends
+    /// before it starts would stop the app.
+    static func offered(opening: Date) -> ClosedRange<Date> {
+        let last = opening.addingTimeInterval(longestShooting)
+        return min(max(opening, .now), last)...last
+    }
+
+    /// The End Time once the opening has moved: as it was where it is still allowed, or else 6 hours after the opening.
+    /// A `DatePicker` shows a time outside its range as the nearest one inside and leaves the stored time alone, so the
+    /// Host would read an allowed End Time while the app held another.
+    static func following(_ endsAt: Date, opening: Date) -> Date {
+        endsAt > opening && endsAt.timeIntervalSince(opening) <= longestShooting ? endsAt : opening.addingTimeInterval(6 * 3600)
     }
 }

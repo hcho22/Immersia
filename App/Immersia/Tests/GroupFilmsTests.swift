@@ -241,6 +241,21 @@ final class GroupFilmsTests: XCTestCase {
         }
     }
 
+    /// Shooting lasts at most 7 days from the opening, and 7 days exactly are allowed (V2-FR-12).
+    func testTheEndTimeStaysWithin7DaysOfAnOpeningThatMoved() {
+        let opening = Date(timeIntervalSince1970: 1_798_761_600), sixHours: TimeInterval = 21_600, sevenDays: TimeInterval = 604_800
+        for (after, expected) in [(sevenDays, sevenDays), (sevenDays + 1, sixHours), (1, 1), (0, sixHours), (-86_400, sixHours)] {
+            XCTAssertEqual(EndTime.following(opening.addingTimeInterval(after), opening: opening).timeIntervalSince(opening), expected,
+                           "An End Time \(after) seconds after the opening")
+        }
+    }
+
+    /// The Times can stay open past the end of an event of 7 days; its picker's range then has nothing left to offer.
+    func testTheEndTimesOfferedAreStillARangeOnceThe7DaysHavePassed() {
+        let opening = Date.now.addingTimeInterval(-8 * 86_400)
+        XCTAssertEqual(EndTime.offered(opening: opening).upperBound.timeIntervalSince(opening), 604_800)
+    }
+
     func testAGuestShootsOfflineAndEveryPictureUploadsAndItsOriginalGoesOnceStored() async throws {
         let (eventID, filmID) = try await joined()
         network.offline.withLock { $0 = true }
