@@ -81,7 +81,7 @@ The Host's switch for the view-only web album is on the event's page after the r
 
 ## Product Configuration
 
-Live product IDs and prices are intentionally unconfigured. Supply the Info.plist
+The v1 subscription's live product IDs and prices are intentionally unconfigured. Supply the Info.plist
 keys `ImmersiaMonthlyProductID` and `ImmersiaYearlyProductID` only after approved
 Apple setup and DEC-02 decisions. The adapter validates a monthly and yearly
 auto-renewable subscription in one group. UI displays only StoreKit's localized

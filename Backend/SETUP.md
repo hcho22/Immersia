@@ -37,7 +37,8 @@ Step 8 (after the Host signs up), step 9 (after a build of the **ImmersiaWithCli
    One Account can add at most 200 Rolls through test purchases.
    A subscriber's larger free amount is still open with the subscription's price (DEC-02), so the server gives none.
    Until step 10 is done on a deployment, that deployment sells nothing (`purchases:catalog` lists no pack, and the app says Rolls are not on sale yet), and Stage 4's sandbox and App Review proofs (section K of `Evidence/NativeApp/manual-validation.md`) cannot run against it.
-   It was done for the beta's development deployment on 2026-12-30 (`Evidence/NativeApp/roll-packs-at-apple-166.md`).
+   For the beta's development deployment, items 1 and 3 to 5 were done on 2026-12-30 (`Evidence/NativeApp/roll-packs-at-apple-166.md`), so it sells the packs in the sandbox.
+   Still to do there: item 2, which waits for DEC-02, item 6, the sandbox testers, and item 7, with a submission to App Review.
 3. **The App ID's capabilities.**
    The v2 build adds four capabilities to the existing App ID `app.immersiacamera.FilmJournal`: Sign in with Apple, Push Notifications, Declared Age Range and Associated Domains.
    A build without the local configuration file signs with none of them, so v1 builds are unaffected until the configuration file is added on a Mac.
