@@ -305,7 +305,7 @@ class SetupV2ServicesTests(unittest.TestCase):
         self.assertIn("The app's own rule refuses that key", resumed.stdout)
         self.assertIn("Setup complete", resumed.stdout)
         self.assertIn("Host a Group Film", resumed.stdout)
-        self.assertIn("pricing decision (OC-5", resumed.stdout)
+        self.assertIn("Step 10, the Roll Packs", resumed.stdout)
 
         env = self.stub("convex-env")
         self.assertEqual(env["CLERK_SECRET_KEY"], CLERK_SECRET)

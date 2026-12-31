@@ -205,7 +205,7 @@ finish() {
 # environment and the Worker's secrets: never to the terminal, a log, the repository or the progress file. The progress
 # file holds stage marks and public values only, outside the repository
 # (${XDG_STATE_HOME:-~/.local/state}/immersia/setup-v2-services.state). The app's configuration goes to the git-ignored
-# App/Immersia/Config/Server.local.xcconfig. Step 10 (Stage 4's Roll packs) waits for the pricing decision and is not here.
+# App/Immersia/Config/Server.local.xcconfig. Step 10 (Stage 4's Roll Packs) is not here.
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 BACKEND="$REPO_ROOT/Backend"
@@ -462,7 +462,7 @@ stage_preflight() {
   step "A domain on your Cloudflare account for the join page, such as join.<your domain>."
   step "The support address people's reports reach."
   say ""
-  note "Stage 4's Roll packs (SETUP.md step 10) are not here: they wait for the pricing decision (OC-5, DEC-02)."
+  note "Stage 4's Roll Packs (SETUP.md step 10) are not here: set them up by hand after this."
   say ""
 
   local tool missing=()
@@ -802,7 +802,7 @@ stage_convex_env() {
     JOIN_CODE_SECRET=$(openssl rand -base64 48 | tr -d '\n')
     convex_env_put JOIN_CODE_SECRET "$JOIN_CODE_SECRET"
   fi
-  note "FREE_ROLLS_EVERYONE stays unset: the server gives the PRD's 3 until the pricing decision (OC-5) says otherwise."
+  note "FREE_ROLLS_EVERYONE stays unset: the server gives every new Account 5."
 }
 
 stage_support_relay() {
@@ -983,8 +983,7 @@ closing() {
   step "Step 8, the proof fixtures: after the Host signs up, when section V of Evidence/NativeApp/manual-validation.md says."
   step "Step 9, the App Clip experience: in App Store Connect, after an ImmersiaWithClip build is uploaded."
   step "Step 3.10: the privacy policy's and the App Store age rating's 16-or-over rule, before App Review."
-  warn "Step 10 (Stage 4: the Roll packs, the In-App Purchase key and the server notifications) is blocked on the"
-  warn "pricing decision (OC-5, with the v1 subscription's price, DEC-02). Until then the server sells no Rolls."
+  step "Step 10, the Roll Packs, the In-App Purchase key and the server notifications: until then the server sells no Rolls."
   say ""
 }
 

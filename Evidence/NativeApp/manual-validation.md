@@ -4584,11 +4584,12 @@ A TestFlight install says guests need nothing installed.
 These are the proofs the v2 PRD's Stage 4 ends with (section 12): a purchase in Apple's sandbox credits its Rolls once, on the server, and a refund notification removes them; a subscriber's Account gets its larger free Rolls only after Apple's confirmation, and a second Account with the same subscription gets none; and App Review accepts the purchases, the sign-in, account deletion, the App Clip and the user-generated content features.
 They are v2's, not v1's: the v1 candidate above needs none of them.
 The software and what it showed against local stand-ins, local StoreKit testing and signed test fixtures are in [087](v2-stage4-rolls-087.md); compile-only, simulator or stand-in evidence is not a pass, so **Stage 4 is not proved until K01 to K10 pass**.
-Each scenario reads **UNTESTED: pricing undecided (OC-5); no App Store Connect product, key, sandbox tester or real service provisioned**.
+Each scenario reads **UNTESTED: no App Store Connect product, key or sandbox tester provisioned**; K07 and K08 also wait for a subscriber's free amount (DEC-02).
 
-**The pricing decision comes first.**
-The packs, their Rolls and prices, everyone's free Rolls and a subscriber's larger amount are open check OC-5, still open with the v1 subscription's price (DEC-02).
-None of the scenarios below can run until it is made and App Store Connect's products follow it; no number below is a proposal.
+**What is decided.**
+The four Roll Packs, everyone's five free Rolls and the limit of 200 Rolls through test purchases for each Account are [ADR 0039](../../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)'s, and their prices are provisional.
+A subscriber's larger amount is still open with the v1 subscription's price (DEC-02).
+None of the scenarios below can run until App Store Connect's products are made.
 
 **Before you start.**
 
@@ -4725,12 +4726,13 @@ A3 or A4 gets subscriber Rolls, or the message names A2.
 1. On the development deployment, unset `ROLL_PACKS`, open Rolls, then set it back.
 2. Change one pack's Rolls in `ROLL_PACKS`, open Rolls, and read the history of a purchase made before the change; refund that purchase in the sandbox.
 3. Open an event through the App Clip on an iPhone without the full app and look everywhere for a purchase.
+4. With `APPLE_ENVIRONMENTS=Sandbox`, buy packs as a new Account until 200 Rolls were bought, opening Rolls after each; then refund one purchase and open Rolls again.
 
 **Expect.**
-With no packs the sheet says Rolls are not on sale yet; a changed count shows for new purchases only, and an older purchase's credit and refund keep its own count; the App Clip has no purchase, no balance and no price anywhere.
+With no packs the sheet says Rolls are not on sale yet; a changed count shows for new purchases only, and an older purchase's credit and refund keep its own count; the App Clip has no purchase, no balance and no price anywhere; a pack that would take the Account past 200 bought Rolls is no longer offered, at 200 none is, and after the refund the packs that fit again are.
 
 **It fails if.**
-The app shows a pack the server does not sell, an old purchase changes, or the App Clip offers anything for sale.
+The app shows a pack the server does not sell, an old purchase changes, the App Clip offers anything for sale, or test purchases add more than 200 Rolls to one Account.
 
 ### K10 - App Review accepts the purchases, the sign-in, account deletion, the App Clip and the user-generated content features
 

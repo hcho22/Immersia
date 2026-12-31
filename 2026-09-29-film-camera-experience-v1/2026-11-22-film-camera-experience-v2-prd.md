@@ -1,6 +1,6 @@
 # Film Camera Experience - v2 Product Requirements Document: Group Films, Accounts and the backend
 
-**Document date:** November 22, 2026 · **Version:** 1.3 (version 1.2 with the age for Accounts raised from 13 to 16 on December 3, 2026) · **Release:** v2\
+**Document date:** November 22, 2026 · **Version:** 1.4 (version 1.3 with the Roll Packs, the free amount and the beta's sale settled on December 30, 2026) · **Release:** v2\
 **Platform:** iOS 26, iPhone only, for shooting; a web join page and a view-only web album for viewing\
 **Status:** Planning document; nothing in it is built until the captain approves it.\
 **Scope:** photo events modeled on the Once app, sign-in for Hosts, and the backend those need.\
@@ -14,6 +14,7 @@ It starts from the parked v2 design in PRD 2.1 section 8, challenges each rule a
 Version 1.1 adds the captain's answers, given on 2026-11-22 after he read version 1.0, to its open questions: section 1's last rows list them, the requirements state them as decided, and section 16 records each answer.
 Version 1.2 adds his answer of 2026-11-23 to OQ-12, the one question version 1.1 left open: reports go to a configurable support address, and Immerse's operator answers support within 48 hours.
 Version 1.3 states his decision of 2026-12-03 ("immersia - make accounts 16+"): hosting and signing in require age 16 or over, where versions 1.0 to 1.2 said 13 or over (V2-FR-03).
+Version 1.4 states the captain's decisions of 2026-12-30 on buying Rolls: four Roll Packs, five free Rolls, provisional prices, and test purchases up to a limit for each Account (V2-FR-60, V2-FR-62, V2-FR-64, ADR 0039).
 No open question remains.
 "v2" here is the product release after v1, with Group Films and Accounts.
 "Version 1.0" is the version of this document.
@@ -80,9 +81,9 @@ Section 2 onward is the detail.
 | Control | Deleting an account removes that person's own pictures everywhere. A deleted Host's events still run to their reveal and stay available to guests for the 12 months. | V2-FR-05, V2-FR-06 |
 | Paying | Pay once per event, by exposure count, sold in rolls: one roll per guest. Rolls can be added while the event is open. | V2-FR-25, V2-FR-27, V2-FR-60 |
 | Paying | A roll is used only when a guest takes it. Unclaimed rolls return to the Host's balance. | V2-FR-28 |
-| Paying | Everyone gets a very small free event (about 3 rolls). Subscribers get a clearly larger free size. | V2-FR-62 |
+| Paying | Everyone gets a very small free event (5 Rolls). Subscribers get a clearly larger free size. | V2-FR-62 |
 | Paying | Rolls are bought through Apple's in-app purchase into the Host's signed-in balance. A subscriber's free rolls are credited once the server has confirmed the subscription with Apple. One subscription feeds one account. | V2-FR-60, V2-FR-61, V2-FR-63 |
-| Paying | The PRD fixes the structure and leaves the actual numbers to the pricing decision still open for the v1 subscription. | V2-FR-64, OC-5 |
+| Paying | The PRD fixes the structure, the Roll Packs and everyone's free Rolls. The prices are provisional, and a subscriber's free amount waits for the v1 subscription's price. | V2-FR-64, OC-5 |
 | Alerts and privacy | One alert only: "Your Film is ready" at the reveal, for people with the full app. Mini-app guests come back through the same link and are invited to install. | V2-FR-70, V2-FR-71 |
 | Alerts and privacy | Personal Films never leave the iPhone. Event pictures are stored on Immerse's server. No advertising or tracking. | V2-FR-72, V2-FR-73 |
 | Backend | Convex for the data, server logic and the timed reveal. Cloudflare for picture storage, the join page and the web album. Clerk for sign-in, linked to Convex. Apple's service for the alert, sent from Convex. | V2-FR-80, section 9 |
@@ -981,7 +982,7 @@ Acceptance criteria:
 
 A Host buys Rolls in the full app through Apple's in-app purchase, as consumable purchases, into their signed-in balance.
 The mini-app sells nothing.
-Rolls are sold in packs of set sizes; their sizes and prices are the open pricing decision (V2-FR-64).
+Rolls are sold in Roll Packs of set sizes; V2-FR-64 gives their sizes and prices.
 Each purchase is checked on the server with Apple before its Rolls are added, and is added exactly once, however many times the app reports it.
 Paying is once per event in the sense that a Host pays for an event's Rolls up front, by exposure count, Roll by Roll, and never per picture or per guest afterwards.
 
@@ -1005,10 +1006,10 @@ Acceptance criteria:
 
 #### V2-FR-62 - Free Rolls for everyone, and more for subscribers
 
-Every Account gets a very small number of free Rolls, about 3, enough for a small free event, once ever.
+Every Account gets five free Rolls, enough for the Host and four friends, once ever.
 An Account linked to a v1 subscriber also gets a clearly larger number, once ever, when the server first confirms the subscription for it: not monthly, not yearly, and not again when the subscription renews.
 Free Rolls are credited to the balance and used like bought ones.
-Their numbers are the open pricing decision (V2-FR-64).
+The subscriber's number is decided with the subscription's price (V2-FR-64).
 
 Acceptance criteria:
 
@@ -1030,14 +1031,18 @@ Acceptance criteria:
 - A second Account presenting the same subscription receives no subscriber free Rolls.
 - A subscription that lapses or is refunded credits no further subscriber Rolls, and the subscriber Rolls already credited stay in the balance.
 
-#### V2-FR-64 - The structure is fixed; the numbers are open
+#### V2-FR-64 - The structure and the packs are fixed; the prices are provisional
 
 This PRD fixes the structure: Rolls sold by exposure count through in-app purchase, one Roll per guest, a free amount for everyone and a larger one for subscribers.
-The prices, pack sizes and free amounts are left to the pricing decision still open for the v1 subscription (DEC-02), open check OC-5.
+Rolls are sold in Roll Packs of 10, 25, 50 and 100, at $3.99, $8.99, $16.99 and $29.99 in the United States.
+The prices are provisional: the captain confirms them after the beta, and nothing is sold to the public before then.
+A subscriber's larger free amount is decided with the subscription's price (DEC-02).
 
 Acceptance criteria:
 
 - No price, pack size or free amount is hard-coded in the app: the server and App Store Connect hold them.
+- While the server accepts test purchases, one Account can add at most 200 Rolls through them, and while it accepts nothing else, a pack that no longer fits is not offered.
+- While the public sale is held, a purchase made in the App Store adds nothing.
 
 #### V2-FR-65 - Failed, pending and refunded purchases
 
@@ -1359,7 +1364,7 @@ Apple's service needs HTTP/2; whether a Convex action can make that request, or 
 | Convex Professional | $25 per developer per month; includes 100 GB file storage, 50 GB data egress, 25M function calls; then $0.03 per GB of file storage and $0.12 per GB of egress per month | https://www.convex.dev/pricing |
 | Convex Free and Starter | 1 GB file storage and 1 GB egress included; then $0.033 per GB of storage and $0.132 per GB of egress | https://www.convex.dev/pricing |
 | Convex limits | Limits apply per team; queries and mutations run up to 1 second, actions up to 30 minutes (10 minutes on the Node runtime); 1,000,000 outstanding scheduled functions | https://docs.convex.dev/production/state/limits |
-| Cloudflare R2 Standard | $0.015 per GB-month; Class A operations (uploads) $4.50 per million; Class B (downloads) $0.36 per million; egress free; free each month: 10 GB-month, 1 million Class A, 10 million Class B | https://developers.cloudflare.com/r2/pricing/ |
+| Cloudflare R2 Standard | $0.015 per GB-month, and $0.0185 from January 1, 2027 for a new subscription and from March 15, 2027 for an existing one; Class A operations (uploads) $4.50 per million; Class B (downloads) $0.36 per million; egress free; free each month: 10 GB-month, 1 million Class A, 10 million Class B | https://developers.cloudflare.com/r2/pricing/ |
 | Cloudflare R2 limits | Single upload up to 5 GiB; presigned addresses valid 1 second to 7 days | https://developers.cloudflare.com/r2/platform/limits/ and https://developers.cloudflare.com/r2/api/s3/presigned-urls/ |
 | Cloudflare Workers | Free: 100,000 requests a day; Paid: $5 a month minimum, 10 million requests included then $0.30 per million; no charge for egress; static asset requests free | https://developers.cloudflare.com/workers/platform/pricing/ |
 | Clerk Hobby | Free; 50,000 monthly retained users per app; fixed 7-day session lifetime; Clerk branding on prebuilt screens; up to 3 social connections; email codes and links | https://clerk.com/pricing |
@@ -1379,10 +1384,12 @@ Assumptions, all to be replaced by measurement in the open check:
 
 | Event | Pictures | Stored | Downloaded | R2: 12 months' storage + uploads + downloads | Convex: 12 months' storage + egress |
 | --- | --- | --- | --- | --- | --- |
-| 3 Rolls (the free size) | 81 | 0.32 GB | 1.3 GB | about $0.06 | about $0.27 |
+| 3 Rolls (the free size until version 1.4) | 81 | 0.32 GB | 1.3 GB | about $0.06 | about $0.27 |
 | 25 Rolls | 675 | 2.7 GB | 70 GB | about $0.50 | about $9.40 |
 | 100 Rolls | 2,700 | 10.8 GB | 1,091 GB | about $2.05 | about $134.78 |
 | 200 Rolls (the limit) | 5,400 | 21.6 GB | 4,342 GB | about $4.30 | about $528.77 |
+
+At $0.0185, and counting viewing copies of 0.4 MB, 12 months come to about $0.13 for 5 Rolls, $0.68 for 25, $2.86 for 100 and $6.10 for 200 (2026-12-30; file sizes still assumed).
 
 How the R2 column is made, for the 200-Roll event: 21.6 GB × $0.015 × 12 months = $3.89 storage; 5,400 uploads × $4.50 per million = $0.02; 201 members × 5,400 downloads = 1,085,400 Class B operations × $0.36 per million = $0.39; egress free.
 The Convex column: 21.6 GB × $0.03 × 12 = $7.78 storage; 4,342 GB × $0.12 = $520.99 egress.
@@ -1540,7 +1547,7 @@ None is settled by this document.
 | OC-2 | Convex's current price for downloads and file storage against Cloudflare's, with storage and download cost per event size. Section 10 gives the prices read on 2026-11-22 and an estimate on assumed file sizes. | Measure real developed file sizes per Camera, viewing-copy sizes and download behavior in stage 2's events, and Convex's own data and function costs per event; recompute section 10. | Prices are set (OC-5). |
 | OC-3 | The iPhone upload path: the app asks Convex for a one-time upload address and sends the finished picture straight to Cloudflare. No official iPhone example was found. | Build the path of section 9.3 in stage 1: sign an R2 presigned PUT in a Convex action with an S3 signer, upload from URLSession on an iPhone over a poor connection, confirm by size and checksum, and test expiry, a wrong content type, a repeated upload and a killed app. | Stage 2. |
 | OC-4 | How a guest with no account is identified to Convex and Cloudflare, and how sealed pictures stay unreadable before the reveal. | Build the guest token of section 9.2 and the read grants of section 9.4 in stage 1; try every way to read a sealed picture (direct R2 addresses, expired or reused grants, the Worker, a removed guest's token); decide whether encryption with a reveal-released key is needed. | Stage 2. |
-| OC-5 | The actual prices, Roll pack sizes and free amounts, for everyone and for subscribers. | The pricing decision still open for the v1 subscription (DEC-02), using section 10's measured costs. | Stage 4. |
+| OC-5 | The actual prices, Roll pack sizes and free amounts, for everyone and for subscribers. | Settled on 2026-12-30 but for the subscriber's free amount: ADR 0039. The prices are confirmed after the beta. | Stage 4. |
 | OC-6 | What the mini-app can save to Photos, since PhotoKit gives no functionality in an App Clip. | Test, in an App Clip on iOS 26, saving one picture through the share sheet and saving many; if it cannot, the mini-app sends the guest to the full app or the web album to save. | Stage 3. |
 | OC-7 | Whether a Convex action can send to Apple's push service, which needs HTTP/2 and token-based authentication. | Send a test alert from a Convex action in stage 1; if it cannot, add the smallest relay that can, on Cloudflare. | Stage 2. |
 | OC-8 | How a Host stays signed in for an event of 7 days plus a 24-hour delay, when Clerk's free plan fixes sessions at 7 days. | Test the Clerk iOS SDK's session refresh over eight days without opening the app; if the session ends, use Clerk Pro's custom session lifetime. | Stage 1 ends. |

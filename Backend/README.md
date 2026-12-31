@@ -6,7 +6,7 @@ v1 has no server, and nothing here is reached by personal Films, the Trial or th
 
 Nothing here is provisioned.
 Every test runs against local stand-ins, and no account, deployment, bucket or key exists for it yet.
-[SETUP.md](SETUP.md) lists what the captain creates, in order, before Stages 1 to 4 can be proved on iPhones and the real services; Stage 4's App Store Connect products wait for the pricing decision (OC-5), and no price, pack size or free amount is in this folder.
+[SETUP.md](SETUP.md) lists what the captain creates, in order, before Stages 1 to 4 can be proved on iPhones and the real services; Stage 4 sells to TestFlight's testers alone until the captain confirms the prices ([ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)).
 Stage 1 is not proved until the checks in section V of [the manual validation plan](../Evidence/NativeApp/manual-validation.md) pass, Stage 2 until its section S passes, Stage 3 until its section J passes, and **Stage 4 is not proved until its section K passes**.
 
 ## What is here
@@ -27,7 +27,7 @@ Stage 1 is not proved until the checks in section V of [the manual validation pl
 | `convex/joining.ts` | A guest's side: what the link shows (`preview`), joining and rejoining, where a phone stands after being offline (`standing`), the member's view, leaving, the Guest Name, Withdraw Before Reveal, removing one's own picture. |
 | `convex/schedule.ts`, `convex/lib/phase.ts` | The timed opening, end, reveal and 12-month end, and the purge of a gone or deleted event; every rule reads the state from the times, so a late step never lets anyone in after the End Time or keeps the album sealed. |
 | `convex/rolls.ts` | The balance and its ledger: everyone's free Rolls once ever, set-asides, unclaimed Rolls returned or lapsed, and the history (V2-FR-28). |
-| `convex/purchases.ts` | Buying Rolls (Stage 4): what is on sale from the deployment's configuration, each Account's purchase token, a purchase credited once from Apple's latest signed view of it with refunds and reversals in Apple's order, and the subscription linked to one Account for its once-ever free Rolls. |
+| `convex/purchases.ts` | Buying Rolls (Stage 4): what is on sale from the deployment's configuration, each Account's purchase token, a purchase credited once from Apple's latest signed view of it with refunds and reversals in Apple's order, the limit on what test purchases add to one Account, and the subscription linked to one Account for its once-ever free Rolls. |
 | `convex/appStore.ts`, `convex/lib/appleSigned.ts`, `convex/lib/appStoreApi.ts`, `convex/lib/appStoreConfig.ts` | Where the server meets Apple (Stage 4), in Convex's Node runtime: the App Store's signed transactions and notifications verified against the pinned Apple Root CA - G3, the App Store Server API asked for a purchase's and a subscription's current state with the In-App Purchase key, and Apple's server notifications at `/apple/notifications`. |
 | `convex/lib/joinCode.ts` | The 128-bit Join Code, derived under `JOIN_CODE_SECRET` and stored only as a verifier. |
 | `convex/identities.ts` | Claim Guest Identity and Delete Guest Identity, which removes in the same steps as Delete Account. |
@@ -88,7 +88,13 @@ Each is a proposed engineering approach of PRD section 9, which can change witho
 - **One record per Apple transaction, made to agree with Apple's latest view (Stage 4).** A purchase's ledger rows always add up to its Rolls while it stands and to nothing while it is refunded; an older view never undoes a newer one, so a refund, its reversal and a late retry apply in Apple's order, and a report repeated or sent twice at once credits once (V2-FR-65, V2-FR-81).
 - **A purchase names its Account through the app account token (Stage 4, section 9.7).** Each Account has a random UUID the app sets on every Roll purchase, so a purchase is credited to the Account that bought it however it reaches the server: from the app while signed out, or from Apple's notification when the app never reports it, as an Ask to Buy approved later. Only when the token names no Account does a signed-in reporter get it, and once credited a purchase never moves.
 - **The subscription is confirmed by Apple's status, once (Stage 4, V2-FR-63).** The server asks Get All Subscription Statuses and links the subscription only while Apple says it is active or in its billing grace period; one subscription feeds one Account and one Account takes one subscriber's free Rolls. On Delete Account the link loses its Account but the row stays, as the record that the subscription's free Rolls were given, so a new Account presenting it gets none (a reading of V2-FR-05 with V2-FR-62 and V2-FR-63, which section K of the manual plan and the PR name for the captain).
-- **Nothing sells until it is configured (Stage 4, V2-FR-64).** The packs, the subscription's products and the subscriber's free Rolls are deployment configuration; the placeholders of `.env.example` are refused, so a deployment copied from it sells nothing and links no subscription.
+- **Nothing sells until it is configured (Stage 4, V2-FR-64).** The packs, the subscription's products and the subscriber's free Rolls are deployment configuration; `.env.example` leaves the packs commented out and its other placeholders are refused, so a deployment copied from it sells nothing and links no subscription.
+- **A test purchase past the Account's limit is settled with no Rolls (V2-FR-64, ADR 0039).** Apple's sandbox charges nothing, so the server adds at most `TEST_PURCHASE_ROLL_LIMIT` Rolls to an Account that way, 200 unless set, and `purchases:catalog` leaves out the packs that no longer fit while the sandbox is all it accepts.
+  Two phones can still buy at once: the credit counts the Account's purchases in its own transaction, so one is credited and the other is answered `credited` with 0 Rolls and `overTestLimit`.
+  The app finishes a purchase only on `credited` or `refunded`; any other answer would be reported again at every launch.
+  That answer is kept for good, so a later refund makes room for a new purchase, never for an old one.
+  Once Production is accepted too, every pack is offered again, since a paid purchase has no limit, and test purchases stay limited.
+  `catalog`'s `testLimit` carries the limit and whether it, not an empty shop, is why no pack is offered.
 
 ## What the stand-ins cannot show
 
