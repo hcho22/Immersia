@@ -36,7 +36,9 @@ Step 8 (after the Host signs up), step 9 (after a build of the **ImmersiaWithCli
    There are four Roll Packs, of 10, 25, 50 and 100 Rolls, and everyone gets five free Rolls once, the server's default.
    One Account can add at most 200 Rolls through test purchases.
    A subscriber's larger free amount is still open with the subscription's price (DEC-02), so the server gives none.
-   Until step 10 is done, the server sells nothing (`purchases:catalog` lists no pack, and the app says Rolls are not on sale yet), and Stage 4's sandbox and App Review proofs (section K of `Evidence/NativeApp/manual-validation.md`) cannot run.
+   Until step 10 is done on a deployment, that deployment sells nothing (`purchases:catalog` lists no pack, and the app says Rolls are not on sale yet), and Stage 4's sandbox and App Review proofs (section K of `Evidence/NativeApp/manual-validation.md`) cannot run against it.
+   For the beta's development deployment, items 1 and 3 to 5 were done on 2026-12-30 (`Evidence/NativeApp/roll-packs-at-apple-166.md`), so it sells the packs in the sandbox.
+   Still to do there: item 2, which waits for DEC-02, item 6, the sandbox testers, and item 7, with a submission to App Review.
 3. **The App ID's capabilities.**
    The v2 build adds four capabilities to the existing App ID `app.immersiacamera.FilmJournal`: Sign in with Apple, Push Notifications, Declared Age Range and Associated Domains.
    A build without the local configuration file signs with none of them, so v1 builds are unaffected until the configuration file is added on a Mac.
@@ -294,8 +296,11 @@ The app holds no product, size, price or free amount: it asks the server what is
    | `app.immersiacamera.FilmJournal.rolls.50` | 50 | $16.99 |
    | `app.immersiacamera.FilmJournal.rolls.100` | 100 | $29.99 |
 
-   Make them available in every country during the beta, so that no tester is shut out, and **do not submit them for review**.
-   Add the review screenshot App Store Connect asks for, from the Rolls sheet of a Debug build.
+   Check a product identifier before pressing Create: Apple never lets one be used again, even after its product is deleted.
+   A display name holds at most 35 characters and a description at most 55.
+   $16.99 is not in the price list App Store Connect opens with; it is under See Additional Prices.
+   Make them available in every country during the beta, so that no tester is shut out, and **do not submit them for review**: a finished pack stays under Drafts as "Prepare for Submission".
+   Add the review screenshot App Store Connect asks for, from the Rolls sheet of a Debug build whose synthetic packs (`DebugRollStore`) are set to these four for the picture alone.
    Set the same identifiers and Roll counts on the deployment as `ROLL_PACKS` (step 5); the server sells only what both name, and a pack's display name must agree with its count there.
 2. **The subscriber's free Rolls, later.** Once DEC-02 decides them, set `FREE_ROLLS_SUBSCRIBER`, and `SUBSCRIPTION_PRODUCT_IDS` to the v1 subscription's monthly and yearly product identifiers.
    The app sends the subscription only where its own build knows those identifiers, as v1's subscription screens do (`SubscriptionController.bundleConfiguration`, the Info.plist keys `ImmersiaMonthlyProductID` and `ImmersiaYearlyProductID`), so a build without them sends nothing.
@@ -305,11 +310,13 @@ The app holds no product, size, price or free amount: it asks the server what is
    The server signs a five-minute token with it for each question it asks Apple: Get Transaction Info before crediting a purchase, and Get All Subscription Statuses before giving a subscriber's free Rolls.
    Keep the `.p8` file out of the repository and every shared folder.
 4. **The app's Apple ID.** Under App Information, copy the Apple ID (digits only); it is `APPLE_APP_APPLE_ID`.
-5. **App Store Server Notifications.** Under App Information, App Store Server Notifications, set **Version 2** and the URLs:
+5. **App Store Server Notifications.** Under App Information, App Store Server Notifications, set the URLs (where App Store Connect still asks for a version, choose **Version 2**, the only one the server reads; on 2026-12-30 it no longer asked):
    - Production Server URL: `https://<the production deployment>.convex.site/apple/notifications`
    - Sandbox Server URL: `https://<the development deployment>.convex.site/apple/notifications` while Stage 4 is proved there, or the production deployment's while the beta or App Review buys against it
    Apple posts a signed payload there for each Roll purchase (`ONE_TIME_CHARGE`, which credits an Ask to Buy approved later or a purchase whose app never reported it), each refund (`REFUND`) and each reversal (`REFUND_REVERSED`) (V2-FR-65); the server applies only what Apple signed, and answers anything else with an error, which changes nothing.
-   Use App Store Connect's or the App Store Server API's request for a test notification once the URL is set: the deployment's logs show it answered 200 (`handled: "test"`).
+   Once the URL and the step 5 values are set, ask the App Store Server API for a test notification (`POST /inApps/v1/notifications/test` on the sandbox host, signed with the In-App Purchase key), then read its status with the token it returns: `SUCCESS` means the server verified Apple's signature and answered 200.
+   The deployment's logs show the call to `/apple/notifications`, but not its answer.
+   Before the values are set, the address answers 503.
 6. **Sandbox testers.** Under Users and Access, Sandbox, create the sandbox Apple Accounts section K of the manual plan needs.
    A purchase in the sandbox credits real Rolls on whichever deployment accepts `Sandbox`, up to the limit on test purchases for each Account; that is what lets TestFlight and App Review buy, at no charge to them.
 7. **App Review notes**, with the build: Group Films need an Account only to host; Rolls are consumables held on the server against the Account and restored by signing in, not by StoreKit's restore (guideline 3.1.1), and they never expire; every Account gets a small number of free Rolls once, and an Account linked to the v1 subscription a larger number once, after the server confirms the subscription with Apple; hosting needs no subscription; the App Clip sells nothing (guideline 2.5.16); Delete Account is in Settings, two taps from the Journal (guideline 5.1.1(v)); and the user-generated content answers of PRD section 11.4.
