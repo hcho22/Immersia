@@ -40,6 +40,7 @@ struct BuyRollsButton: View {
 
 struct RollsView: View {
     @Environment(\.rollShop) private var rollShop
+    @State private var installedFrom = AppInstall.known
 
     var body: some View {
         ScrollView {
@@ -74,6 +75,7 @@ struct RollsView: View {
         .scrollBounceBehavior(.basedOnSize)
         .orbitSheetGround(screen: true)
         .task { await rollShop?.refresh() }
+        .task { installedFrom = await AppInstall.environment() }
         .refreshable { await rollShop?.refresh() }
     }
 
@@ -105,11 +107,22 @@ struct RollsView: View {
         case .loading:
             ProgressView().frame(maxWidth: .infinity)
         case .notOnSale:
-            OrbitNote(.info, RollShopCopy.notOnSale, identifier: "rolls-not-on-sale")
+            notOnSale
+        case .testLimitReached(let rolls):
+            if let words = RollShopCopy.testLimitReached(rolls, installedFrom: installedFrom) {
+                OrbitNote(.info, words, identifier: "rolls-test-limit")
+            } else {
+                notOnSale
+            }
         case .couldNotLoad:
             OrbitNote(.error, RollShopCopy.couldNotLoad, identifier: "rolls-could-not-load")
         case .onSale(let packs):
-            VStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
+                if let words = RollShopCopy.noCharge(installedFrom: installedFrom) {
+                    Text(words).orbitFont(.footnote).foregroundStyle(Orbit.body).padding(.leading, 4)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("rolls-no-charge")
+                }
                 ForEach(packs) { sale in
                     Button { Task { await shop.buy(sale) } } label: {
                         HStack {
@@ -131,6 +144,10 @@ struct RollsView: View {
                 if shop.buying { ProgressView().frame(maxWidth: .infinity) }
             }
         }
+    }
+
+    private var notOnSale: some View {
+        OrbitNote(.info, RollShopCopy.notOnSale, identifier: "rolls-not-on-sale")
     }
 
     private func historyRow(_ entry: BalanceEntry) -> some View {

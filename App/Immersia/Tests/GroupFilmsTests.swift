@@ -233,6 +233,14 @@ final class GroupFilmsTests: XCTestCase {
         try groupFilms.rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: sequence, kind: .source)
     }
 
+    /// The captain's plan of 2026-12-30: Load Film opens at 3 Rolls, or at the balance when that is less, and never below 1.
+    func testLoadFilmOpensAtThreeRollsOrAtWhatTheBalanceHolds() {
+        let opensAt: [(balance: Int?, rolls: Int)] = [(nil, 3), (-4, 1), (0, 1), (1, 1), (2, 2), (3, 3), (4, 3), (200, 3)]
+        for (balance, rolls) in opensAt {
+            XCTAssertEqual(GroupFilmLoadView.openingRolls(balance: balance), rolls, "With \(balance.map(String.init) ?? "no") balance")
+        }
+    }
+
     func testAGuestShootsOfflineAndEveryPictureUploadsAndItsOriginalGoesOnceStored() async throws {
         let (eventID, filmID) = try await joined()
         network.offline.withLock { $0 = true }

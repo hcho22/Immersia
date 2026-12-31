@@ -125,6 +125,8 @@ final class RollShop {
         case loading
         /// The server sells no Rolls yet (before the pricing decision, OC-5), or the App Store has none of its packs.
         case notOnSale
+        /// The server sells packs, and none fits what is left of this Account's limit on test purchases.
+        case testLimitReached(rolls: Int)
         /// What is on sale could not be read: no network, or the App Store did not answer.
         case couldNotLoad
         case onSale([OnSale])
@@ -138,6 +140,7 @@ final class RollShop {
 
     /// What the shop read and said for one signed-in Account; another Account, or nobody, starts from nothing.
     private struct AccountRolls {
+        var shelf: Shelf = .loading
         var balance: Int?
         var history: [BalanceEntry] = []
         var subscriberRolls: Int?
@@ -146,7 +149,6 @@ final class RollShop {
         var notice: Notice?
     }
 
-    private(set) var shelf: Shelf = .loading
     /// A purchase is under way: the App Store's sheet, or its report to the server.
     private(set) var buying = false
     private var held = AccountRolls()
@@ -154,6 +156,8 @@ final class RollShop {
     private var heldSession = 0
     private var current: AccountRolls { heldSession == hosting.accountSession ? held : AccountRolls() }
 
+    /// What is on sale to this Account, which its own test purchases narrow (V2-FR-64).
+    var shelf: Shelf { current.shelf }
     var balance: Int? { current.balance }
     var history: [BalanceEntry] { current.history }
     /// The subscriber Rolls this Account has had, once ever (V2-FR-62).
@@ -173,8 +177,9 @@ final class RollShop {
     private let supportAddress: String?
     /// Given each balance read here, which the Group Films' screens show too.
     @ObservationIgnored var balanceChanged: (@MainActor (Int) -> Void)?
-    /// Counts the server's answers to a credit. A balance or history asked for before one may arrive after it, as on a
-    /// slow connection, and would hide the Rolls it added, so it is not kept; it is read again after every credit.
+    /// Counts the server's answers to a credit. A balance, history or catalog asked for before one may arrive after it, as
+    /// on a slow connection, and would hide the Rolls it added or offer a pack that no longer fits, so it is not kept; all
+    /// three are read again after every credit.
     @ObservationIgnored private var credits = 0
     @ObservationIgnored private var reporting: Set<UInt64> = []
     // Written once in init and only cancelled in deinit; see SubscriptionController for why it is not isolated.
@@ -214,30 +219,45 @@ final class RollShop {
     /// an active subscription to the server once, for its free Rolls.
     func refresh() async {
         guard hosting.isSignedIn else { return }
-        let session = hosting.accountSession
         await reportUnfinished()
         // Beside the catalog, so the balance never waits for the App Store's prices.
         async let firstRead: Void = readBalance()
+        await readCatalog()
+        await linkSubscriptionIfNeeded()
+        await firstRead
+    }
+
+    private func readAfterCredit() async {
+        async let catalog: Void = readCatalog()
+        await readBalance()
+        await catalog
+    }
+
+    private func readCatalog() async {
+        guard hosting.isSignedIn else { return }
+        let session = hosting.accountSession, creditsBefore = credits
         do {
             let catalog = try await server.catalog()
+            guard creditsBefore == credits else { return }
             hold(session) {
                 $0.subscriberOffered = catalog.subscriberOffered
                 $0.subscriberRolls = catalog.subscriberRollsCredited
             }
-            if catalog.packs.isEmpty {
-                shelf = .notOnSale
+            let next: Shelf
+            if let limit = catalog.testLimit, limit.reached {
+                next = .testLimitReached(rolls: limit.rolls)
             } else {
-                let products = try await store.products(for: catalog.packs.map(\.productId))
+                let products = catalog.packs.isEmpty ? [] : try await store.products(for: catalog.packs.map(\.productId))
                 let onSale = catalog.packs.compactMap { pack in
                     products.first { $0.id == pack.productId }.map { OnSale(pack: pack, price: $0.displayPrice) }
                 }
-                shelf = onSale.isEmpty ? .notOnSale : .onSale(onSale.sorted { $0.pack.rolls < $1.pack.rolls })
+                next = onSale.isEmpty ? .notOnSale : .onSale(onSale.sorted { $0.pack.rolls < $1.pack.rolls })
             }
+            guard creditsBefore == credits else { return }
+            hold(session) { $0.shelf = next }
         } catch {
-            if shelf == .loading { shelf = .couldNotLoad }
+            hold(session) { if $0.shelf == .loading { $0.shelf = .couldNotLoad } }
         }
-        await linkSubscriptionIfNeeded()
-        await firstRead
     }
 
     /// For whoever is signed in now, who after a credit may not be who bought: their own reading was dropped for it.
@@ -311,6 +331,11 @@ final class RollShop {
                                            text: toThisAccount ? RollShopCopy.added(rolls) : RollShopCopy.otherAccount)
                     }
                 }
+            case .overTestLimit(let toThisAccount):
+                hold(session) {
+                    $0.awaitingApproval = false
+                    if fromPurchase || toThisAccount { $0.notice = Notice(kind: .info, text: RollShopCopy.overTestLimit) }
+                }
             case .refunded:
                 if fromPurchase { hold(session) { $0.notice = Notice(kind: .info, text: RollShopCopy.refunded) } }
             case .unassigned:
@@ -318,7 +343,7 @@ final class RollShop {
             case .notOnSale:
                 if fromPurchase { hold(session) { $0.notice = Notice(kind: .info, text: RollShopCopy.safeWithApple) } }
             }
-            await readBalance()
+            await readAfterCredit()
         } catch .refused(.purchaseRefused) {
             // Kept unfinished: the purchase stays with Apple, and support can look into it.
             if fromPurchase {
@@ -354,7 +379,7 @@ final class RollShop {
         // Only where Rolls came: a subscription linked elsewhere is sent at every opening and changes nothing here.
         guard subscriberRolls != nil else { return }
         credits += 1
-        await readBalance()
+        await readAfterCredit()
     }
 }
 
@@ -375,6 +400,19 @@ enum RollShopCopy {
         "This subscription's free Rolls went to another Immersia Account. Support\(support.map { " at \($0)" } ?? "") can move them."
     }
     static let notOnSale = "Rolls are not on sale yet."
+    static let overTestLimit = "The beta's limit on bought Rolls was reached, so this purchase added none. Apple charged nothing for it."
+
+    /// What a TestFlight install says above the packs; nil in every other, where Apple's sheet charges its price or
+    /// StoreKit could not say where the app came from.
+    static func noCharge(installedFrom: AppStore.Environment?) -> String? {
+        installedFrom == .sandbox ? "Apple's sheet shows a price and charges nothing." : nil
+    }
+
+    /// Why no pack shows once the limit on test purchases is reached, in a TestFlight install; nil in every other.
+    static func testLimitReached(_ rolls: Int, installedFrom: AppStore.Environment?) -> String? {
+        installedFrom == .sandbox ? "The beta lets you buy up to \(rolls) Rolls in all, and no pack fits in what is left." : nil
+    }
+
     static let couldNotLoad = "Rolls on sale could not load. Check the connection and try again."
     static let belowZero = "A refund took your balance below zero. Rolls can be set aside again once it is above zero."
     static let keeping = "Rolls never expire. They stay with your Account, on every iPhone you sign in on, and Rolls nobody takes come back after an event."

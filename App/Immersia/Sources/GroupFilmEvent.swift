@@ -568,10 +568,10 @@ struct JoinCodeCard: View {
 /// Where this copy of the app came from, as StoreKit's signed app transaction says: `.production` for the App Store,
 /// `.sandbox` for TestFlight and an Xcode install, `.xcode` under a StoreKit configuration file.
 enum AppInstall {
-    /// Hosted tests that show the card set this first (see `EventTurnTests.setUp`).
+    /// Hosted tests that show the join code set this first (see `EventTurnTests.setUp`), and so does `DebugRollStore`.
     @MainActor static var known: AppStore.Environment?
 
-    /// Asked once per launch; an unverified or failed answer is not remembered, so the next card asks again.
+    /// Asked once per launch; an unverified or failed answer is not remembered, so the next screen asks again.
     @MainActor static func environment() async -> AppStore.Environment? {
         if let known { return known }
         guard case .verified(let transaction)? = try? await AppTransaction.shared else { return nil }

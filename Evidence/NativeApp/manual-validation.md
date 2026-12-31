@@ -4603,16 +4603,16 @@ None of the scenarios below can run until App Store Connect's products are made.
 **Steps.**
 
 1. On P1, signed in as A1 with sandbox SB1, open Settings, Rolls; note the balance and that each pack shows the App Store's sandbox price and the number of Rolls the deployment's `ROLL_PACKS` gives it.
-2. Buy the smallest pack and confirm in Apple's sheet; time how long until the balance changes.
+2. Read the line above the packs, then buy the smallest pack and confirm in Apple's sheet; time how long until the balance changes.
 3. In the dashboard, count `purchases` rows and ledger rows for the transaction.
 4. Force-quit and reopen the app twice; then sign in as A1 on P2 and open Rolls.
 5. On P1, sign out, tap a pack, and see what is asked.
 
 **Expect.**
-The balance grows by exactly the pack's Rolls within a minute, and the history shows "Bought"; the dashboard holds one purchase and one credit for it however often the app opened; P2 shows the same balance and history; a signed-out tap asks the age, then for sign-in, and opens no App Store sheet.
+The line above the packs says "Apple's sheet shows a price and charges nothing.", in a TestFlight install too; the balance grows by exactly the pack's Rolls within a minute, and the history shows "Bought"; the dashboard holds one purchase and one credit for it however often the app opened; P2 shows the same balance and history; a signed-out tap asks the age, then for sign-in, and opens no App Store sheet.
 
 **It fails if.**
-The Rolls are credited twice or not at all, P2 shows another balance, or a signed-out person reaches Apple's sheet.
+The Rolls are credited twice or not at all, P2 shows another balance, the line above the packs is missing, or a signed-out person reaches Apple's sheet.
 
 ### K02 - A failed and a cancelled purchase change nothing (V2-FR-65)
 
@@ -4726,13 +4726,13 @@ A3 or A4 gets subscriber Rolls, or the message names A2.
 1. On the development deployment, unset `ROLL_PACKS`, open Rolls, then set it back.
 2. Change one pack's Rolls in `ROLL_PACKS`, open Rolls, and read the history of a purchase made before the change; refund that purchase in the sandbox.
 3. Open an event through the App Clip on an iPhone without the full app and look everywhere for a purchase.
-4. With `APPLE_ENVIRONMENTS=Sandbox`, buy packs as a new Account until 200 Rolls were bought, opening Rolls after each; then refund one purchase and open Rolls again.
+4. With `APPLE_ENVIRONMENTS=Sandbox`, buy packs as a new Account until 200 Rolls were bought, staying on Rolls throughout; then refund one purchase and open Rolls again.
 
 **Expect.**
-With no packs the sheet says Rolls are not on sale yet; a changed count shows for new purchases only, and an older purchase's credit and refund keep its own count; the App Clip has no purchase, no balance and no price anywhere; a pack that would take the Account past 200 bought Rolls is no longer offered, at 200 none is, and after the refund the packs that fit again are.
+With no packs the sheet says Rolls are not on sale yet; a changed count shows for new purchases only, and an older purchase's credit and refund keep its own count; the App Clip has no purchase, no balance and no price anywhere; a pack that would take the Account past 200 bought Rolls goes as soon as the purchase before it is added, at 200 none is left and the sheet says the beta lets you buy up to 200 Rolls in all, and after the refund the packs that fit again are.
 
 **It fails if.**
-The app shows a pack the server does not sell, an old purchase changes, the App Clip offers anything for sale, or test purchases add more than 200 Rolls to one Account.
+The app shows a pack the server does not sell, says Rolls are not on sale yet when the limit is why none shows, an old purchase changes, the App Clip offers anything for sale, or test purchases add more than 200 Rolls to one Account.
 
 ### K10 - App Review accepts the purchases, the sign-in, account deletion, the App Clip and the user-generated content features
 
