@@ -1,17 +1,47 @@
 # Physical v1 Validation Handoff
 
-Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons, re-pinned on 2026-12-16 to the build that also holds the camera that stays on after a first answer to the camera or microphone question on iOS 27, re-pinned on 2026-12-17 to the build that also holds the Darkroom's tool names kept apart at every text size, and re-pinned on 2026-12-18 to the build that also holds all five of Adjust's crop shapes whole in their row, re-pinned on 2026-12-21 to the build whose Group Film page no longer promises guests nothing to install unless the app came from the App Store, re-pinned on 2026-12-22 to the build that also holds the build number and export-compliance answer TestFlight needs, which are build settings only, re-pinned on 2026-12-23 to the build that also holds the Disposable's exposure for bright light and its brighter print, re-pinned on 2026-12-24 to the build that also holds the Zoom Dial, the pinch and zooming while a clip records on the 6×6, the Super 8 and the 16mm, with build number 2, and re-pinned on 2026-12-25 to the build that also holds the drawn Cameras on Choose a Camera, Development of a Movie Film of 73 or more clips, and Development that holds less memory.
+Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons, re-pinned on 2026-12-16 to the build that also holds the camera that stays on after a first answer to the camera or microphone question on iOS 27, re-pinned on 2026-12-17 to the build that also holds the Darkroom's tool names kept apart at every text size, and re-pinned on 2026-12-18 to the build that also holds all five of Adjust's crop shapes whole in their row, re-pinned on 2026-12-21 to the build whose Group Film page no longer promises guests nothing to install unless the app came from the App Store, re-pinned on 2026-12-22 to the build that also holds the build number and export-compliance answer TestFlight needs, which are build settings only, re-pinned on 2026-12-23 to the build that also holds the Disposable's exposure for bright light and its brighter print, re-pinned on 2026-12-24 to the build that also holds the Zoom Dial, the pinch and zooming while a clip records on the 6×6, the Super 8 and the 16mm, with build number 2, re-pinned on 2026-12-25 to the build that also holds the drawn Cameras on Choose a Camera, Development of a Movie Film of 73 or more clips, and Development that holds less memory, and re-pinned on 2026-12-31 to the build that also holds the 10x win hunt's speed changes, the Group Film page and album fixes found beside them, the limit on test purchases with 5 free Rolls, and build number 3.
 Text in history keeps the product's earlier name, Immerse ([ADR 0035](../../2026-09-29-film-camera-experience-v1/adr/0035-the-product-is-named-immersia-and-every-identifier-takes-the-name-before-launch.md)).
 **Plan only; every physical scenario below is deferred and unaccepted. v1 is not ready for manual sign-off.**
 Nothing in this plan has been run on a phone.
 
 ## The Candidate
 
-The software candidate is commit `92e86711af6a47548170f732654e5f55ec6de3bb` on `main`, the squash of https://github.com/hcho22/Immersia/pull/131, which releases each photo's working memory while a Roll develops.
-It is the first pin that holds the captain's drawings of the five Cameras on Choose a Camera, from https://github.com/hcho22/Immersia/pull/127, so the first that can run [DC01 and DC02](#the-drawn-cameras-on-a-real-iphone), and the first that can develop a Movie Film of 73 or more clips, from https://github.com/hcho22/Immersia/pull/132.
-TestFlight build 2 of version 1.0 is not made from this commit but from the pin before it, `68d4f83`, and holds none of the three.
-The build number here is still 2, which App Store Connect already has, so a TestFlight build with these changes needs a higher one first.
-It holds everything the pin before it, `68d4f83`, did, and these changes merged since:
+The software candidate is commit `e34336a5571b0ac7dff1b2a0546359b34ab27fe1` on `main`, the squash of https://github.com/hcho22/Immersia/pull/184, which records the Roll Packs set up at Apple and changes documents only.
+Its `App`, `Packages` and `Backend` code is that of the commit before it, `f45e0e0b`, the squash of https://github.com/hcho22/Immersia/pull/183.
+It is the first pin that holds the changes of the 10x win hunt, so the first that can run [SP01 to SP07](#the-speed-changes-on-a-real-iphone) and [GF01 to GF06](#the-group-film-changes-on-real-iphones-and-the-real-server).
+TestFlight build 3 of version 1.0 is not made from this commit but from an earlier one, `ae6bd579` (https://github.com/hcho22/Immersia/pull/178), and holds nothing that https://github.com/hcho22/Immersia/pull/179, https://github.com/hcho22/Immersia/pull/180, https://github.com/hcho22/Immersia/pull/181, https://github.com/hcho22/Immersia/pull/182 or https://github.com/hcho22/Immersia/pull/183 changed.
+The build number here is still 3, which App Store Connect already has, so a TestFlight build with these changes needs a higher one first.
+It holds everything the pin before it, `92e8671`, did, and these changes merged since:
+
+| Pull request | What it changed | Where | Record |
+| --- | --- | --- | --- |
+| https://github.com/hcho22/Immersia/pull/143 | A Movie Film's originals are removed after one proof of its Movie, not one for each clip. On a Mac, a Super 8 Film of 72 clips took 48.6 s to develop with its originals removed, where it took 483.6 s | `App`, `Packages` | [120](movie-cleanup-120.md) |
+| https://github.com/hcho22/Immersia/pull/144 | **Save Developed to Photos** proves a finished print or Movie by its recorded checksum and decodes only originals and edited prints, so Photos is asked at once | `Packages` | [121](movie-export-121.md) |
+| https://github.com/hcho22/Immersia/pull/145 | The Film Journal loads only the pictures near the screen | `App` | [123](journal-pictures-near-123.md) |
+| https://github.com/hcho22/Immersia/pull/147 | Up to five Group Films are asked about at once when the app comes back, so waiting pictures start to send sooner | `App`, `Packages` | [129](group-films-side-by-side-129.md) |
+| https://github.com/hcho22/Immersia/pull/150 | An album's pictures are kept on the iPhone for a week, up to 200 MB, and go when the person leaves, the event is deleted or the Account signs out | `App`, `Packages` | [128](album-pictures-kept-128.md) |
+| https://github.com/hcho22/Immersia/pull/165 | A waiting picture leaves the iPhone once however often the app is left. A changed Movie (another sound, a clip discarded, a rebuild) proves only what it has not proved before | `App`, `Packages` | [135](pictures-sent-once-135.md), [137](movie-change-137.md) |
+| https://github.com/hcho22/Immersia/pull/166 | The count of waiting and sent pictures follows each picture | `App`, `Packages` | [141](upload-pass-141.md) |
+| https://github.com/hcho22/Immersia/pull/167 | The captures of a Roll or Movie Film are prepared as they are saved, so **Develop Film** has less left to do. The iPhone's heat, Low Power Mode, a busy camera and low storage each hold it back, and nothing on the screen says that it happens. The Instant and a Group Film's Rolls are not prepared | `App`, `Packages` | [136](prepared-captures-136.md); [ADR 0038](../../2026-09-29-film-camera-experience-v1/adr/0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md) |
+| https://github.com/hcho22/Immersia/pull/169 | An open event page turns by itself as the event opens, ends and reveals. An Instant print damaged on the iPhone is no longer sent | `App`, `Packages` | [138](event-page-turns-138.md), [158](damaged-instant-print-158.md) |
+| https://github.com/hcho22/Immersia/pull/170 | In the photo view the prints beside the one shown are ready before the swipe | `App` | [140](prints-in-hand-140.md) |
+| https://github.com/hcho22/Immersia/pull/172 | A discarded clip is gone at once, and the Movie is made again behind the Film's screen | `App`, `Packages` | [159](discard-answers-first-159.md) |
+| https://github.com/hcho22/Immersia/pull/176 | A developed picture damaged while it waited to be sent is made again on the iPhone instead of sent | `App`, `Packages` | [160](damaged-waiting-picture-160.md) |
+| https://github.com/hcho22/Immersia/pull/178 | The build number the app and its App Clip share goes from 2 to 3 | `App`'s project settings; no app source | - |
+| https://github.com/hcho22/Immersia/pull/179 | Each Instant print checks only itself, so the tenth of a pack takes no longer than the second | `Packages` | [147](instant-pack-checks-147.md) |
+| https://github.com/hcho22/Immersia/pull/180 | The Rolls sheet and Settings ask for the balance beside the packs, and a late answer cannot replace a newer balance | `App` | [149](roll-balance-149.md) |
+| https://github.com/hcho22/Immersia/pull/181 | Every picture in a revealed album stays in its own square with its own tap area, and the page's text keeps its place. The server removes a large event in parts | `App`, `Backend` | [162](album-squares-162.md), [163](large-removals-163.md) |
+| https://github.com/hcho22/Immersia/pull/182 | An event's page counts a picture that could not be developed as staying on this iPhone. The shooting screen stops at the End Time where the clock is set. An Account can add at most 200 Rolls by test purchases and starts with 5 free ones. The web album's list is read once for a download | `App`, `Packages`, `Backend` | [164](pictures-that-stay-164.md), [165](end-time-on-time-165.md), [087](v2-stage4-rolls-087.md), [164](web-album-list-164.md); [ADR 0039](../../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md) |
+| https://github.com/hcho22/Immersia/pull/183 | Load Film for a Group Film opens at the Rolls left where fewer than 3 are, and the Rolls sheet says that a test purchase charges nothing | `App` | - |
+| https://github.com/hcho22/Immersia/pull/164, https://github.com/hcho22/Immersia/pull/171, https://github.com/hcho22/Immersia/pull/173, https://github.com/hcho22/Immersia/pull/175 | The web album comes back at once from another site, downloads without the server reading each picture, keeps its pictures in the browser, and opens a picture's page sooner | `Backend` | [134](web-album-return-134.md), [146](web-album-download-146.md), [150](web-album-kept-pictures-150.md), [155](web-picture-page-155.md) |
+| https://github.com/hcho22/Immersia/pull/168, https://github.com/hcho22/Immersia/pull/177 | The server reads less for a member's page, and checks an upload's files together | `Backend` | [144](member-view-reads-144.md), [143](upload-files-checked-together-143.md) |
+| https://github.com/hcho22/Immersia/pull/162 | Tests and CI: less compute for the same checks. One Debug-only launch argument loads a Film for a screen test; Release leaves it out | `App`, `Packages` and `Probes`; no source a person's build uses | [117](films-loaded-at-launch-117.md) |
+| https://github.com/hcho22/Immersia/pull/133, https://github.com/hcho22/Immersia/pull/137, https://github.com/hcho22/Immersia/pull/141, https://github.com/hcho22/Immersia/pull/161, https://github.com/hcho22/Immersia/pull/163, https://github.com/hcho22/Immersia/pull/170, https://github.com/hcho22/Immersia/pull/184 | Documents, tests, CI and the product site, the last re-pin and the record of the Roll Packs at Apple included | No app source | [166](roll-packs-at-apple-166.md) for the last |
+
+Their device checks are named in "What changed between `92e8671` and this pin" below.
+The pin before this one, `92e8671`, the squash of https://github.com/hcho22/Immersia/pull/131, which releases each photo's working memory while a Roll develops, was the first that held the captain's drawings of the five Cameras on Choose a Camera, from https://github.com/hcho22/Immersia/pull/127, so the first that could run [DC01 and DC02](#the-drawn-cameras-on-a-real-iphone), and the first that could develop a Movie Film of 73 or more clips, from https://github.com/hcho22/Immersia/pull/132.
+It held everything `68d4f83` did, and these changes merged after it:
 
 | Pull request | What it changed | Where | Record |
 | --- | --- | --- | --- |
@@ -24,8 +54,8 @@ It holds everything the pin before it, `68d4f83`, did, and these changes merged 
 | https://github.com/hcho22/Immersia/pull/128 | CI leaves out a validation part that already passed for the very files it reads | Workflow, `Scripts` and documents; none of `App`, `Packages`, `Backend` | [106](part-results-reused-106.md) |
 | https://github.com/hcho22/Immersia/pull/131 | Development lets go of each photo's working memory once that photo is rendered, saved or checked, and of each frame's in a clip, where a photo Roll held all of it until its last photo. On a Mac a 27-photo Roll peaked at about 551 MB, where it peaked at about 1,182 MB. The pictures and the time they take are the same | `Packages` | [113](development-memory-113.md) |
 
-Their device checks are named in "What changed between `68d4f83` and this pin" below.
-The pin before this one, `68d4f83`, the squash of https://github.com/hcho22/Immersia/pull/124, which raises the build number of the app and its App Clip to 2, is the commit TestFlight build 2 of version 1.0 is made from.
+Their device checks are named in "What changed between `68d4f83` and `92e8671`" below.
+The pin before that one, `68d4f83`, the squash of https://github.com/hcho22/Immersia/pull/124, which raises the build number of the app and its App Clip to 2, is the commit TestFlight build 2 of version 1.0 is made from.
 It was the first pin that held the Zoom Dial, the pinch and zooming while a clip records, from https://github.com/hcho22/Immersia/pull/122, so the first that could run [ZD01 to ZD10](#the-zoom-dial-and-the-pinch-on-a-real-iphone).
 It held everything `6938841` did, and these changes merged after it:
 
@@ -226,7 +256,7 @@ To check it out and confirm it:
 
 ```sh
 git fetch origin
-git checkout --detach 92e86711af6a47548170f732654e5f55ec6de3bb
+git checkout --detach e34336a5571b0ac7dff1b2a0546359b34ab27fe1
 git rev-parse HEAD     # must print the hash above
 git status --short     # must print nothing
 ```
@@ -234,18 +264,20 @@ git status --short     # must print nothing
 Re-pin before any manual run if the app has changed since this commit.
 The app is built from `App/Immersia`, the local packages under `Packages` and Clerk's iOS SDK 1.7.3 (`App/Immersia/project.yml`).
 The v2 scenarios also need the server in `Backend`.
-To tell whether any of it has changed, run `git diff --stat 92e86711af6a47548170f732654e5f55ec6de3bb origin/main -- App Packages Backend`.
+To tell whether any of it has changed, run `git diff --stat e34336a5571b0ac7dff1b2a0546359b34ab27fe1 origin/main -- App Packages Backend`.
 No output means the software is the same and this pin stands.
-When this pin was chosen `92e8671` was the newest commit on `main`, so that command printed nothing.
+When this pin was chosen `e34336a` was the newest commit on `main`, so that command printed nothing.
 Any output in `App` or `Packages` means the candidate has changed: write the new commit's full hash here, and reassess every scenario the change touches before running it.
 A change to tests or to a README only, under `App`, changes no app, but the plan names the commit that was built, so a test change in that build moves the pin too.
-Output in `Backend` alone leaves the app as it is: deploy the changed server and reassess the V, S, J, K and N scenarios it touches.
+Output in `Backend` alone leaves the app as it is: deploy the changed server and reassess the V, S, J, K, N and GF scenarios it touches.
 Record the exact eventual tested revision and configuration;
 reassess affected scenarios after any production, asset, signing or OS change.
 
 The earlier pins are history; do not test any of them as the candidate.
 Their hashes, paths and commands are as they were at that commit, under the earlier name.
 
+- `92e86711af6a47548170f732654e5f55ec6de3bb` on `main` (https://github.com/hcho22/Immersia/pull/131), the pin from 2026-12-25 to 2026-12-31.
+  It holds none of the app changes in the first table above: its Film screen waits for the whole Movie after each discard, its **Develop Film** starts with every capture still to develop, its event page says that all pictures are sent while one stays on the iPhone, and its build number is 2, so it cannot pass SP02, GF01, GF04 or GF05.
 - `68d4f8337eeb4c9614f1dec16bbef501ad6ed2c9` on `main` (https://github.com/hcho22/Immersia/pull/124), the pin from 2026-12-24 to 2026-12-25.
   It holds everything `92e8671` does in the app except https://github.com/hcho22/Immersia/pull/127, https://github.com/hcho22/Immersia/pull/131 and https://github.com/hcho22/Immersia/pull/132: its Choose a Camera shows plain circles, so it cannot pass DC01 or DC02, its photo Rolls hold more memory while they develop, and it cannot develop a Super 8 or 16mm Film of 73 or more clips, so it cannot pass M18's Film of that many.
 - `6938841ea61071b0e134073745b18add60cd39f7` on `main` (https://github.com/hcho22/Immersia/pull/118), the pin from 2026-12-23 to 2026-12-24.
@@ -302,7 +334,32 @@ and [QA-14 handoff](launch-readiness.md). It does not replace those IDs, change
 original ADRs, include deferred Groups/Accounts, or check any tracker box.
 The counts are the ones `Scripts/verify-requirement-map.sh` checks since this re-pin (164 intake IDs since CAP-22, the Zoom Dial and the pinch, was added on 2026-12-21, and 136 clauses since FR-36 to FR-41 gained theirs on 2026-10-30); 137 intake IDs were the count after CAP-15, the warning below 2 GB free, was added on 2026-10-13, 154 after the 2026-10-26 amendment, and 163 after the 2026-10-29 amendment's tasks; the 122 tasks and 72 clauses this plan cited before were the counts before PRD 2.0 added fourteen tasks and two clauses (FR-01 A11 and FR-07 A05), and 136 intake IDs the count before CAP-15.
 
-### What changed between `68d4f83` and this pin
+### What changed between `92e8671` and this pin
+
+Each line names the record to read and the scenarios below that carry its device checks.
+
+| Change since `92e8671` | Record | Scenarios |
+| --- | --- | --- |
+| A changed Movie proves only what is new, and a discard answers at once | [137](movie-change-137.md), [159](discard-answers-first-159.md) | [SP01](#sp01---the-time-and-memory-of-a-movie-change), [SP02](#sp02---discarding-clips-one-after-another), M21, M22 |
+| Captures are prepared before **Develop Film** | [136](prepared-captures-136.md) | [SP03](#sp03---develop-film-with-the-captures-prepared), L06, M29; L01, L02, M11, R01, R02 and R04 with Low Power Mode on |
+| A Movie Film's originals go after one proof | [120](movie-cleanup-120.md) | [SP04](#sp04---removing-a-movie-films-originals), M18 |
+| Save Developed to Photos asks Photos at once | [121](movie-export-121.md) | [SP05](#sp05---save-developed-to-photos-on-full-films) |
+| The Film Journal loads pictures near the screen | [123](journal-pictures-near-123.md) | [SP06](#sp06---a-long-film-journal) |
+| The prints beside the one shown are ready | [140](prints-in-hand-140.md) | [SP07](#sp07---swiping-through-prints) |
+| The Instant's tenth print is as quick as its second | [147](instant-pack-checks-147.md) | L06, step 6 |
+| A picture that stays on the iPhone is counted, and a damaged one is not sent | [164](pictures-that-stay-164.md), [158](damaged-instant-print-158.md), [160](damaged-waiting-picture-160.md) | [GF01](#gf01---one-picture-sent-and-one-that-could-not-be-developed) |
+| Returning asks about five Group Films at once, and each picture leaves once | [129](group-films-side-by-side-129.md), [135](pictures-sent-once-135.md), [141](upload-pass-141.md) | [GF02](#gf02---coming-back-with-several-group-films-and-pictures-waiting), Stage 2's S04 |
+| An album's pictures are kept for a week | [128](album-pictures-kept-128.md) | [GF03](#gf03---an-album-kept-on-the-iphone) |
+| An open event page turns by itself | [138](event-page-turns-138.md) | [GF04](#gf04---an-open-event-page-turning-by-itself) |
+| Each album picture keeps to its own square | [162](album-squares-162.md) | [GF05](#gf05---the-albums-squares) |
+| Shooting ends on time where the clock is set | [165](end-time-on-time-165.md) | [GF06](#gf06---the-clock-set-while-the-camera-is-open), Stage 2's S05 |
+| The web album | [134](web-album-return-134.md), [146](web-album-download-146.md), [150](web-album-kept-pictures-150.md), [155](web-picture-page-155.md) | J07 |
+| Rolls: the balance, 5 free ones, the limit on test purchases | [149](roll-balance-149.md) | K01, K09 |
+
+Scenarios for Group Films also need this commit's `Backend` deployed.
+The rest of the difference between the two commits is tests, tools, documents and the product site.
+
+### What changed between `68d4f83` and `92e8671`
 
 Each line names the record to read and the scenarios below that carry its device checks.
 
@@ -585,6 +642,7 @@ Before future **agent execution**, Firstmate must supply a concrete action scope
 | Install/run Immersia | Named device, source/artifact, bundle, existing team/profile, synthetic capture and permitted app interactions. Earlier approval covers a different app. No signing/account/trust/pairing repair is implicit. |
 | Native permissions, accessibility, interruptions | Exact device/settings changes and restoration; no changes to the captain's unrelated apps. Calls, lock/reboot, network changes and diagnostics need their scoped manual-test plan. |
 | Photos exports/container inspection | Only named synthetic test media, explicit add-only writes and read-only access to this test app's container. No personal Photos/library/Keychain dump or deletion. |
+| Damaging one test picture in the app's container ([GF01](#gf01---one-picture-sent-and-one-that-could-not-be-developed)) | The row above allows reading only. This needs its own yes from the captain, for one named iPhone, a Debug build and one picture of a test event, and nothing else in the container is written. |
 | Trial faults and uninstall | Named production-protocol test artifact, exact failpoints, receipt service and synthetic app data; separately approved delete/reinstall of that app. Approval of a marker does not authorize production Trial consumption/reset. |
 | Backup/restore, OS update or erase | Dedicated/resettable source and destination, protected existing data, exact operation and recovery plan. Whole-device overwrite, account changes and erasure are never inferred from device availability. |
 | Text size, VoiceOver and orientation ([W01 to W06](#the-darkrooms-upright-layout-on-a-real-iphone), [H01 to H10](#the-sideways-shooting-screen-and-the-zoom-steps-on-a-real-iphone), [D04](#d04---adjust-and-a-short-screen), [S04](#s04---voiceover-and-the-largest-text-size)) | Only the settings the scenario names, each written down before it is changed and set back after, as the scenario's last step says. For the captain on his own phone these are his own settings; for an agent the row above applies. |
@@ -604,7 +662,8 @@ The rows after it were recorded at the earlier candidates they name and keep the
 
 | Observed software gate | Bound evidence and limit |
 | --- | --- |
-| Gates at the pinned candidate `92e8671` | Its three changes to the app were checked apart, each on its own pull request, where all seven checks passed (scope, packages, app, harness, ui-text, ui-flows and local-native); they touch no file in common. https://github.com/hcho22/Immersia/pull/131 passed at its head `4367247` on the fourth attempt of run 51713282230, after its harness part three times got no hosted Mac; that head's `App`, `Packages` and `Backend` differ from `92e8671`'s only by the other two. https://github.com/hcho22/Immersia/pull/127 passed at its head `8df153f` on the third attempt of run 51691529494: in the first the app, harness and ui-flows parts never got a hosted Mac, and in the second the harness part failed on one test, in which a tap on Back from a Film to the Journal did nothing, on a screen that change does not touch, and it passed when it ran again. https://github.com/hcho22/Immersia/pull/132 passed at its head `8b45c1d` on the second attempt of run 51721469854, after its app part first got no hosted Mac. `main`'s own check of `92e8671` (run 51814238959), the first of the three together, had not run when this pin was chosen. A Mac and simulators only: no iPhone ran anything. |
+| Gates at the pinned candidate `e34336a` | https://github.com/hcho22/Immersia/pull/184 changes documents only, so the app is the one https://github.com/hcho22/Immersia/pull/183 merged as `f45e0e0b`. https://github.com/hcho22/Immersia/pull/183 passed all eight checks (scope, documents, packages, app, harness, ui-text, ui-flows and local-native) on the first attempt of run 52897180707, at its head `0e404bc3`, whose files are the same as `f45e0e0b`'s. `main`'s own checks of `f45e0e0b`, run 52906754348, and of `e34336a`, run 52911586632, passed too, leaving out each part already passed for the same files. Every other pull request in the first table of The Candidate that changes the app or the server passed all its checks before it merged, several only on a later attempt; the reasons for those attempts were not looked up for this plan. A Mac and simulators only: no iPhone ran anything. |
+| Gates at the earlier candidate `92e8671` | Its three changes to the app were checked apart, each on its own pull request, where all seven checks passed (scope, packages, app, harness, ui-text, ui-flows and local-native); they touch no file in common. https://github.com/hcho22/Immersia/pull/131 passed at its head `4367247` on the fourth attempt of run 51713282230, after its harness part three times got no hosted Mac; that head's `App`, `Packages` and `Backend` differ from `92e8671`'s only by the other two. https://github.com/hcho22/Immersia/pull/127 passed at its head `8df153f` on the third attempt of run 51691529494: in the first the app, harness and ui-flows parts never got a hosted Mac, and in the second the harness part failed on one test, in which a tap on Back from a Film to the Journal did nothing, on a screen that change does not touch, and it passed when it ran again. https://github.com/hcho22/Immersia/pull/132 passed at its head `8b45c1d` on the second attempt of run 51721469854, after its app part first got no hosted Mac. `main`'s own check of `92e8671` (run 51814238959), the first of the three together, had not run when this pin was chosen. A Mac and simulators only: no iPhone ran anything. |
 | Gates at the earlier candidate `68d4f83` | The pull request check of https://github.com/hcho22/Immersia/pull/124 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `04580c3`, whose tree is the same as `68d4f83`'s, on the second attempt of run 51487112238; in the first attempt the app, harness and ui-flows parts never got a hosted Mac, and no part that ran failed. The Zoom Dial's own pull request, https://github.com/hcho22/Immersia/pull/122, passed all seven at its head `1595d87` on the fourth attempt of run 51390764998; that head's `App`, `Packages` and `Backend` are the same as those of its merge, `e26333f`. A Mac and simulators only, and the simulator has no camera: the zoom ran on a stand-in for one ([100](zoom-dial-100.md)), no real lens has run it, and no iPhone ran anything. |
 | Gates at the earlier candidate `6938841` | The pull request check of https://github.com/hcho22/Immersia/pull/118 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `1e5b1e9` on the ninth attempt of run 51110488377; the earlier attempts lost parts that never got a hosted Mac. That head's tree differs from `6938841`'s only by https://github.com/hcho22/Immersia/pull/117, which changes the app's project settings and a README. The three tests of the exposure rule each failed with the rule broken and passed ten runs in a row with it ([098](disposable-daylight-098.md)). A Mac and simulators only, and the simulator has no camera: no picture has been taken by the exposure rule, and no iPhone ran anything. |
 | Gates at the earlier candidate `29e05ec` | The pull request check of https://github.com/hcho22/Immersia/pull/117 passed all seven checks (scope, packages, app, harness, ui-text, ui-flows and local-native) at its head `a99d559` on the fourth attempt of run 51096595595; the earlier attempts lost parts that never got a hosted Mac, and no part that ran failed. That head's tree differs from `29e05ec`'s only by https://github.com/hcho22/Immersia/pull/115, which changes UI tests and documents. An unsigned Release archive made before the pull request's last rebase held version 1.0, build 1 and the export-compliance answer NO in both the app and the App Clip. A Mac and simulators only: no iPhone ran anything. |
@@ -783,9 +842,9 @@ Release, TestFlight and App Store builds keep the StoreKit subscription and one-
 - The switch is **Settings > Debug testing > Testing unlock - Debug build**, the first Settings section. It is saved on the iPhone, so it holds when Immersia is launched from the Home Screen as well as from Xcode.
 - **Turn the switch off before any Trial, locked-load or plan-screen check** (for example T01...T12 and M27). With it off, the Debug build gates new Films exactly as Release does.
 - Films loaded while the unlock was on are subscription Films. After the switch is turned off they keep their capture rights and stay developable, viewable, editable and exportable (ADR 0006), and they stay on the phone until deleted. The Trial remains unused by them.
-- Scenarios L01 to L08, D01 to D04, I01 to I03, S01 to S05, W01 to W06 and H01 to H10 are run with the switch on. N05 is run with it off.
+- Scenarios L01 to L08, D01 to D04, I01 to I03, S01 to S05, W01 to W06, H01 to H10 and SP01 to SP07 are run with the switch on. N05 is run with it off.
 - Debug builds of the candidate also have **Settings > Develop at once - Debug build**, under this switch and on by default, which shows each capture of every Camera but the Instant developed on the shooting screen ([Develop at Once on a Real iPhone](#develop-at-once-on-a-real-iphone)).
-  **Turn it off for every scenario except P01 to P05**: with it on, a roll is not sealed to the eye as M09 and M12 expect, the viewfinder shows a developed result that L03 and L05 rule out, and its work runs inside the timings of M29 and L06.
+  **Turn it off for every scenario except P01 to P05**: with it on, a roll is not sealed to the eye as M09 and M12 expect, the viewfinder shows a developed result that L03 and L05 rule out, and its work runs inside the timings of M29, L06 and SP01 to SP07.
   No **Develop at once** beside **Done** on the shooting screen shows that it is off.
 - Hosted tests cover on, off and off-after-on (`App/Immersia/Tests/TestingUnlockTests.swift`) and the indicator and persisted switch across relaunches (`App/Immersia/UITests/TestingUnlockUITests.swift`); outcomes are in [testing-unlock-debug.md](testing-unlock-debug.md). Physical-device behavior is untested until this manual phase.
 
@@ -812,14 +871,14 @@ Since 2026-10-26 the Camera names in the product are Disposable, Instant, 6×6, 
 | M08 / FR-04,08; CAP-09; QA-09,13 | Exercise low-space/camera unavailable/failed durable write and recovery. Preserve all previous media; no false successful-save/capacity/Trial acknowledgment. Free only authorized synthetic test allocations; retry same pending save. | Storage levels, actual failure and recovery, receipt matrix below. No filling a personal phone to exhaustion. DEC-12's targets were approved on 2026-10-13 and none is measured; its warning below 2 GB free is built (CAP-15, [062](low-storage-warning-062.md)), and [S01 to S05](#low-storage-on-a-real-iphone) carry its device checks, S05 only by the captain's own choice. |
 | M09 / FR-01,06; DEV-01,05 | Fill Disposable 27, 6x6 12, Instant 10. Refuse extra exposure. Rolls become complete but remain sealed until explicit Development. Each Instant print develops individually including tenth; earlier prints remain revealed, failed print resumes same result. | Native save sequence/count and revealed/sealed state at each boundary, no photos-library additions. One complete run per package. |
 | M10 / FR-06; DEV-02,03; DEC-09 | Zero-save Film: early Development disabled, Delete Film available. At 22/27, cancel five-unused warning (no change), then confirm (exactly five wasted). Repeat 6x6 and fractional Movie remaining time. Cannot reopen/refund; completion remains separate from explicit Development. | Exact persisted remainder, warning text, cancel/confirm/relaunch and absence of fabricated empty result. |
-| M11 / FR-06; DEV-04,06...08 | Start Development; interrupt before assignment, during rendering and after output persistence; reopen/resume. Same treatment/seed/master, once-only completed items, no reroll or partial roll/Movie reveal. Instant prior prints stay available. | Assignment and decoded master/clip hashes, processing journal and visible resume state. Exact phase cases require native harness, not guessed force-quit timing. Since PRD 2.1 slice 4 the treatment version is part of what must not change: a Film keeps the version its Camera package recorded at Load Film ([L07](#l07---a-film-started-before-this-build-keeps-its-look)), and a Develop tapped just before leaving the app is [L02](#l02---develop-tapped-just-before-leaving-the-app). |
+| M11 / FR-06; DEV-04,06...08 | Start Development; interrupt before assignment, during rendering and after output persistence; reopen/resume. Same treatment/seed/master, once-only completed items, no reroll or partial roll/Movie reveal. Instant prior prints stay available. | Assignment and decoded master/clip hashes, processing journal and visible resume state. Exact phase cases require native harness, not guessed force-quit timing. Since the pin of 2026-12-31 captures are prepared before **Develop Film**, so keep Low Power Mode on from before the first capture where rendering is to be interrupted ([Low Power Mode](#before-you-start)). Since PRD 2.1 slice 4 the treatment version is part of what must not change: a Film keeps the version its Camera package recorded at Load Film ([L07](#l07---a-film-started-before-this-build-keeps-its-look)), and a Develop tapped just before leaving the app is [L02](#l02---develop-tapped-just-before-leaving-the-app). |
 | M12 / FR-04,08; CAP-10; UX-03 | Visit Journal, Film details, archive, search/navigation and export surfaces before reveal and during recovery. No sealed photo/clip review, thumbnail, individual deletion, export or Photos copy. Whole-Film deletion remains possible without reveal. | Screen traversal plus access-path/storage review; no app background preview leaking sealed imagery. Existing UI paths only, no invented search requirement. |
 | M13 / FR-07; DRK; QA-04 | Open each revealed eligible photo and use the tools available for its Camera and Film Stock; save, reopen, cancel and Reset edits on separate photos. FR-29 to FR-34 amend the Darkroom layout and tool set: Adjust replaces Crop, Saturation and Vignette are added, and the Dodge/Burn tool is removed. | Recipe diffs, decoded renders and preserved masters; [D01](#d01---darkroom-controls-saving-and-reset) checks the phone controls and Reset, [D04](#d04---adjust-and-a-short-screen) checks Adjust, and [W01 to W06](#the-darkrooms-upright-layout-on-a-real-iphone) check layout, fixed print area, band, orientation and VoiceOver. Stored legacy Dodge/Burn strokes continue to print; a new build cannot create or edit them. Tool availability follows the print: Filtration and Saturation on color only, Chemical toning on black-and-white only, and Instant quarter turns only in Adjust. The black-and-white look and toner ranges remain those approved in [061](instant-study-and-toning-061.md). |
 | M14 / FR-07 | Edit then Reset; compare original developed master appearance and exported decoded pixels under matching render/export settings. Exact restoration, no accumulated edits, reroll or cross-photo change. No AI/content removal, stock swap or Movie Darkroom entry; Saturation is offered on color prints only (ADR 0022). | Original/reset master hash, recipe equality, decoded pixels and export metadata; file-container hash differences alone do not prove pixel differences. |
 | M15 / FR-08; STO; QA-09 | Independently choose developed export and originals export after reveal; also decline both. Originals choice at Development explicit, not preselected; no automatic Photos write. Only individually revealed Instant frames eligible, not future sealed frames. | Selection, permission/write events, actual Photos asset counts/content, source retention. Since the 2026-10-26 amendment an Instant print is shown first, and the Instant asks one Originals question when the last print of its full pack closes, covering every print still undecided; choosing to save writes those originals to Photos at once (FR-35, [Q09](#q09---one-complete-instant-pack); before it, from the 2026-10-14 pin, each print's original was asked about as that print closed, [060](darkroom-export-decisions-060.md)). A developed Instant export is the picture on its white card, as the Journal shows it (PRD 2.1 slice 1), 2282 x 2774 ([D02](#d02---export-sizes-and-formats-read-from-photos)). |
 | M16 / FR-08 | Deny/restrict add-only Photos, fail actual write, cancel/retry and recover. No false success; retry cannot remove only usable media. Granting export permission never grants library read or triggers other exports. | Actual PhotoKit completion/error and UI outcome, counts, retained sources/masters. Controlled native write-failure harness may be needed. |
 | M17 / FR-08; STO; ARC-03 | Choose originals export: retain until successful Photos write AND decoded/hash-verified master. Decline: cleanup only after verified master and disclosure. Make master missing/corrupt/hash-matching undecodable; cleanup must stop. | Approved synthetic container fault and raw decode/hash checks, originals/masters/recipes/Developed Clips before/after. No corruption of captain media. |
-| M18 / FR-05; MOV-01,02,04,06,07 | Record separated active clips to exactly 200s Super 8 / 167s 16mm, with long idle/pause periods and interruption. Only successfully saved active duration debits; no over-budget footage; per-clip orientation locks at start. Make one of these Films of at least 73 clips and develop it: Development finishes and the Movie plays every clip (builds before the pin of 2026-12-25 stopped with **Could not finish**). Removing the originals of that many clips is slow, so leave Immersia open until the Film reads **Developed**. | Decoded track durations vs persisted capacity and wall time. With microphone access allowed, each clip of a Film loaded on the candidate has an audio track as long as its picture; with it declined, the clip is silent and the shooting screen says "Microphone access is off. Movie clips will be silent." ([Q06](#q06---recorded-sound-on-movie-clips)); a Film loaded with an earlier build stays silent and never asks (ADR 0018). Capacity is whole 30 fps frames (6000 Super 8, 5010 16mm; a 16mm Film loaded before PRD 2.1 slice 1 keeps 165 s, 4950): record the persisted remaining frames before the last clip and confirm that clip stops at exactly that duration, saves and completes the Film. Do not invent timing tolerance before DEC-04/12. |
+| M18 / FR-05; MOV-01,02,04,06,07 | Record separated active clips to exactly 200s Super 8 / 167s 16mm, with long idle/pause periods and interruption. Only successfully saved active duration debits; no over-budget footage; per-clip orientation locks at start. Make one of these Films of at least 73 clips and develop it: Development finishes and the Movie plays every clip (builds before the pin of 2026-12-25 stopped with **Could not finish**). Time that Development with its originals removed ([SP04](#sp04---removing-a-movie-films-originals)); since the pin of 2026-12-31 the originals go after one proof of the Movie, not one for each clip. | Decoded track durations vs persisted capacity and wall time. With microphone access allowed, each clip of a Film loaded on the candidate has an audio track as long as its picture; with it declined, the clip is silent and the shooting screen says "Microphone access is off. Movie clips will be silent." ([Q06](#q06---recorded-sound-on-movie-clips)); a Film loaded with an earlier build stays silent and never asks (ADR 0018). Capacity is whole 30 fps frames (6000 Super 8, 5010 16mm; a 16mm Film loaded before PRD 2.1 slice 1 keeps 165 s, 4950): record the persisted remaining frames before the last clip and confirm that clip stops at exactly that duration, saves and completes the Film. Do not invent timing tolerance before DEC-04/12. |
 | M19 / FR-05; MOV-03,05,10,11; ARC-10 | Record identifiable numbered clips in both orientations; Develop with both final orientations. One chronological Movie preserves start/stop cuts, opposite orientation fits with borders in native 4:3/3:4 proportions, no crop/stretch/9:16 conversion. | Original/clip/master/export transforms, dimensions, frame timing, codec/color/HDR metadata and visual playback. HEVC/HDR capture availability and final specs require explicit coverage, no fixture-only substitute. Capture-format check, device only: on rear and front, the decoded original clip is a native 4:3 format (expected 1440x1080 at 30 fps on HC_iPhone13; provisional pending DEC-04), the viewfinder box is 3:4 in every hold and the picture in it reads upright and, held sideways, fills it as 4:3 ([H03](#h03---the-shape-of-the-live-picture-held-sideways)), same-orientation clips fill the developed frame with no borders and only opposite-orientation clips are bordered. Record the active format if it differs. PRD 2.1 slice 3: develop a 16mm Film loaded on the black-and-white Film Stock and confirm every played and exported frame is gray (`prd-2-slice-3-film-stock.md`). PRD 2.1 slice 4: a Developed Clip is H.264 at 1920 x 1440 for a landscape Film or 1440 x 1920 for a portrait one, 18 frames per second on the Super 8 and 24 on the 16mm (`NativeMovieRenderer.developClip`; the captain approved these sizes and the codec on 2026-10-13, [060](darkroom-export-decisions-060.md), and [D02](#d02---export-sizes-and-formats-read-from-photos) reads them from Photos), and it carries no color tags, which [L08](#l08---an-exported-movie-in-other-players-for-the-captains-decision-on-color-tags) puts in front of the captain. HDR capture is [L04](#l04---hdr-capture-photos-and-movie-clips) and the 16mm color stock's white balance is [L03](#l03---the-16mm-color-stock-under-warm-light). |
 | M20 / MOV-09,11; QA-11 | Play/export the Movie with Recorded sound, choose Silent and play/export again, then select one cleared built-in instrumental; replay/export/reopen and Discard/reassemble. No imported music or voice-over, and a soundtrack replaces a Film's recorded sound, never mixing with it (FR-28); same selected soundtrack and orientation survive reassembly. | Audio tracks/content/duration and asset/license identity. DEC-11 was decided on 2026-10-13: a soundtrack can be changed later any number of times without developing again ([060](darkroom-export-decisions-060.md)). DEC-05 keeps the catalog empty until a license allows a soundtrack inside exported Movies, so the build offers no soundtrack and this row stays unrunnable on the phone until one ships; the sound choice of Recorded sound and Silent shows without one, and [Q07](#q07---playback-and-sound-format) checks it. Missing production Soundtrack UI is not a pass. |
 | M21 / FR-16; PRV; QA-11 | Discard revealed photo/clip while viewing; revisit/force-quit/reopen. Numbered metadata-only placeholder, no source/master/clip/cache or old assembled Movie accessible; no capacity refund. Surviving clips keep byte/treatment identity/order/orientation/music. | Before/after media inventory/hash, stale viewer/export handle attempts, decoded rebuilt Movie; current-store scope only. |
@@ -830,7 +889,7 @@ Since 2026-10-26 the Camera names in the product are Disposable, Instant, 6×6, 
 | M26 / FR-20; BIL; ARC-09 | Approved monthly/yearly one-plan product purchase, pending/cancel/error, renewal/expiry, Restore Purchases after one online sync and offline entitlement reads. All five Cameras/unlimited new paid Films, no tiers/per-Film fees/account/server. | Verified StoreKit transactions/events, localized price/product/group, network state; production config/prices absent, sandbox authority needed. Local fixture is a separate software gate. |
 | M27 / FR-20; BIL-05...07 | Expire subscription with unfinished Photo/Movie/Instant Films. Block only new paid loads; finish/capture/develop/view/edit/export old Films offline. Renewal/restore recovers new-Film access. Manage Subscription separate from Archive/Delete Film. | Pre/post transaction and Film rights/state, StoreKit event receipt, actual media. Refund/revocation policy DEC-02 not silently selected. PRD open question 7 is pending the captain: a lapsed subscriber who never used the Trial currently gets the Trial Film as a provisional default; record that outcome as the default, not acceptance. |
 | M28 / QA-13; UX | Traverse Journal, setup, capture, Film, photo view, Darkroom, archive, Settings, paywall, errors and confirmations at default and largest text, portrait and landscape, with the iPhone in Light and in Dark mode: the app stays dark in both. Check VoiceOver labels, order, focus and actions; no clipped or unreachable commands. | Full traversal and accessibility evidence. Low-storage text and largest-size check: [S04](#s04---voiceover-and-the-largest-text-size); Adjust at varied text sizes: [D04](#d04---adjust-and-a-short-screen); Darkroom portrait layout in every hold, one print area, internal band scrolling and controls: [W01 to W06](#the-darkrooms-upright-layout-on-a-real-iphone). Simulator output is not physical assistive-technology acceptance. |
-| M29 / ARC-08; QA-13 | On iPhone 11/iOS 26, time full 27-photo Development and full 200s Movie, plus interrupted/resumed runs; record capture-to-save, foreground completion, peak memory, thermal/storage conditions. Repeat equivalent relevant cases on HC_iPhone13 separately. | Actual timing trace/device/thermal/candidate/output verification. DEC-12's targets, approved on 2026-10-13 and not yet measured, are for the iPhone 11: a photo saved in under 1 second, a 27-photo roll developed in under 45 seconds, a full Super 8 Movie assembled in under 90 seconds (task tracker, DEC-12). No debugger/observer-induced timing presented as production. Since PRD 2.1 slice 4, also time a full 167 s 16mm Film on the color Film Stock, whose Development reads the film's color table for every frame, and a 12-exposure 6×6 color Film; and record peak memory across two Movie Developments in one launch, since the grain fields stay in memory after a Development (about 34 MB for one kind of grain and 67 MB for two, from the review of pull request 25), and of a full 27-photo Development, which peaked at about 551 MB on a Mac since the pin of 2026-12-25 ([113](development-memory-113.md)). The HC_iPhone13 runs are [L06](#l06---how-long-development-takes-on-the-phone); they do not replace the iPhone 11. **Not yet possible:** no iPhone 11 is in hand. |
+| M29 / ARC-08; QA-13 | On iPhone 11/iOS 26, time full 27-photo Development and full 200s Movie, plus interrupted/resumed runs; record capture-to-save, foreground completion, peak memory, thermal/storage conditions. Repeat equivalent relevant cases on HC_iPhone13 separately. | Actual timing trace/device/thermal/candidate/output verification. DEC-12's targets, approved on 2026-10-13 and not yet measured, are for the iPhone 11: a photo saved in under 1 second, a 27-photo roll developed in under 45 seconds, a full Super 8 Movie assembled in under 90 seconds (task tracker, DEC-12). No debugger/observer-induced timing presented as production. Since PRD 2.1 slice 4, also time a full 167 s 16mm Film on the color Film Stock, whose Development reads the film's color table for every frame, and a 12-exposure 6×6 color Film; and record peak memory across two Movie Developments in one launch, since the grain fields stay in memory after a Development (about 34 MB for one kind of grain and 67 MB for two, from the review of pull request 25), and of a full 27-photo Development, which peaked at about 551 MB on a Mac since the pin of 2026-12-25 ([113](development-memory-113.md)). Since the pin of 2026-12-31 captures are prepared before **Develop Film** ([136](prepared-captures-136.md)): time each full Film as a person would use it and once more with Low Power Mode on from before the first capture, when nothing is prepared, and give both times. The HC_iPhone13 runs are [L06](#l06---how-long-development-takes-on-the-phone); they do not replace the iPhone 11. **Not yet possible:** no iPhone 11 is in hand. |
 | M30 / QA-14 | Inspect final binary, rights, Camera samples/treatments, icon/name/store materials, support/privacy disclosures and local-only permissions. Review open decisions, all evidence and no-mistakes/CI results before readiness. | Final signed artifact/configuration and owner sign-offs; production assets, price, quality, support, budgets and release remain unapproved. TestFlight learning needs DEC-14 and separate exposure authority, not telemetry. |
 
 ## Looks on a Real iPhone
@@ -874,6 +933,12 @@ Whether to photograph a person for that is the captain's own decision and is not
 **Develop at once off.**
 Turn **Settings > Develop at once - Debug build** off before every scenario here; no **Develop at once** beside **Done** on the shooting screen shows that it is off.
 With it on, each capture develops on the camera at once, so a Film's own Development is not the first after a launch (L01, L02), a developed result shows over the viewfinder (L03, L05), and its work runs inside the times of L06 ([Develop at Once on a Real iPhone](#develop-at-once-on-a-real-iphone)).
+
+**Low Power Mode where a Development must still have its work to do.**
+Since the pin of 2026-12-31 Immersia prepares a Roll or Movie Film's captures as they are saved, so the first use of the color tables, and most of the work, can come before **Develop Film** is tapped ([136](prepared-captures-136.md)).
+For L01, L02, M11, R01, R02 and R04 turn on Low Power Mode (iPhone Settings, Battery) before the Film's first capture and leave it on until its Development ends: nothing is prepared while it is on.
+Low Power Mode also shortens Auto-Lock to 30 seconds, which makes R01 and R04 stricter; write down that it was on, and set it back after.
+[SP03](#sp03---develop-film-with-the-captures-prepared) covers a Film that is prepared.
 
 **The steps every scenario uses.**
 The names in bold are the words on the screen.
@@ -1222,6 +1287,7 @@ They are not a pass or a fail on this phone, so this scenario records times and 
    Immersia keeps the screen on while a Development runs ([079](development-stop-079.md)), so leave it untouched; locking the phone or leaving Immersia still stops Development (`ImmersiaApp.swift`), which then waits for **Resume Development**.
    If that happens, write down the time lost, tap **Resume Development**, and mark the run as interrupted.
 6. For the Instant, time from the shutter tap to the print opening on screen, for the first, fifth and tenth print of a pack.
+   Since the pin of 2026-12-31 each print checks only itself ([147](instant-pack-checks-147.md)), so the fifth and the tenth should take about as long as each other.
 7. Develop a Super 8 Film, a 16mm color Film and a 16mm black-and-white Film one after another without quitting Immersia.
 8. Time one Film of each kind a second time as the first Development after a force-quit and reopen, to see what the first run of a launch adds.
 
@@ -1229,6 +1295,7 @@ They are not a pass or a fail on this phone, so this scenario records times and 
 
 - Every Development finishes and the Film reads **Developed**.
 - Immersia stays open through the three Movie Developments of step 7.
+- The Instant's tenth print does not take clearly longer than its fifth.
 - No time on this phone is a pass or a fail; DEC-12's targets are measured on an iPhone 11.
 
 **It fails if.**
@@ -1237,7 +1304,7 @@ They are not a pass or a fail on this phone, so this scenario records times and 
 - Immersia closes by itself during or between Developments.
 
 **Write down.**
-One line per run: Camera, Film Stock, exposures or seconds of film, first Development after launch or not, the time, interrupted or not, battery, charging, Low Power Mode, warmth.
+One line per run: Camera, Film Stock, exposures or seconds of film, first Development after launch or not, the time, interrupted or not, battery, charging, Low Power Mode, warmth, and how long after the last capture **Develop Film** was tapped, since captures are prepared in that time ([SP03](#sp03---develop-film-with-the-captures-prepared)).
 Times taken with Xcode's debugger attached are not presented as the app's own.
 
 ### L07 - A Film started before this build keeps its look
@@ -2557,11 +2624,11 @@ nonmigration are both required; one cannot substitute for the other.
 | FR-02 A01...A02 | M03, M12, M24, G01 to G03 for the introduction, and X01 for Start a Film held at an accessibility text size. |
 | FR-03 A01...A03 | M01, M02, M06, T01, and DC01 and DC02 for the drawn Cameras on Choose a Camera (2026-12-24). |
 | FR-04 A01...A06 | M04, M06...M08, M12, M15...M17, T02...T08, S03, S05; the viewfinder never previewing the developed result is also watched in L03 and L05; the shooting screen held sideways, the 6×6's viewfinder and its zoom steps are H01 to H10, the Instant's camera after each exposure is C01, the control strip under the Viewfinder area and the top bar held sideways (2026-10-29) are U01 to U03, the Zoom Dial and the pinch (2026-12-21) are ZD01 to ZD10, and the shooting screen's controls held at an accessibility text size are Y02. |
-| FR-05 A01...A06 | M07, M18...M20, M29, L03, L04, L06, and H04 for a clip's orientation; approved output specs still needed, and L08 puts one of them, color tags on a Movie, to the captain. |
-| FR-06 A01...A05 | M09...M11, M24, L01, L02, L07, I03, S03, F01 and F02 for the early-finish action's label, and R01 to R05 for a Development that stops when Immersia leaves the screen and its words (2026-10-29). |
+| FR-05 A01...A06 | M07, M18...M20, M29, L03, L04, L06, SP01 and SP02 for a changed Movie, and H04 for a clip's orientation; approved output specs still needed, and L08 puts one of them, color tags on a Movie, to the captain. |
+| FR-06 A01...A05 | M09...M11, M24, L01, L02, L07, I03, S03, F01 and F02 for the early-finish action's label, R01 to R05 for a Development that stops when Immersia leaves the screen and its words (2026-10-29), and SP03 for captures prepared before Develop Film. |
 | FR-07 A01...A05 (PRD 2.1 baseline) | M13, M14, M28, D01, D04, I02, W01 to W06 (current Darkroom layout and controls); FR-29 to FR-34 supersede the baseline orientation, Crop and Dodge/Burn tool details; Z01 to Z08 for Print Zoom in the photo view and the Darkroom and Adjust's crop box and straighten dial (2026-10-29), Y01 for the Darkroom's buttons held at an accessibility text size, and CR01 for all five crop shapes whole in Adjust's row. |
-| FR-08 A01...A10 | M12, M15...M17, M25, B01...B04; L04 for what an exported copy reports, D02 for its size and format, Q09 for the Instant's one question about its originals (D03 before 2026-10-26), and L08 for how an exported Movie looks elsewhere. |
-| FR-16 A01...A08 | M21...M23, T07, B03. |
+| FR-08 A01...A10 | M12, M15...M17, M25, B01...B04; SP04 for removing a Movie Film's originals and SP05 for the wait before Photos; L04 for what an exported copy reports, D02 for its size and format, Q09 for the Instant's one question about its originals (D03 before 2026-10-26), and L08 for how an exported Movie looks elsewhere. |
+| FR-16 A01...A08 | M21...M23, T07, B03, and SP01 and SP02 for the Movie after a discard. |
 | FR-18 A01...A05 | M24, M25, T01, T07, T10, B03. |
 | FR-20 A01...A04 | M26, M27; refund/revocation and pricing remain DEC-02. |
 | FR-21 A01...A09 | M06...M08, T01...T12, B02; real native receipt/restore evidence mandatory. |
@@ -2583,7 +2650,7 @@ Among what stays provisional are the Movie capture's native 4:3 format size (DEC
 A board approval is specification review, not hardware acceptance, which is what L05 is for.
 
 The candidate is no longer on an isolated branch: it is on `main` of the repository, whose source is public.
-Containment is that the app is not on the App Store: its only builds for anyone else are the TestFlight beta's, build 2 of which is made from the pin before this candidate, `68d4f83`. This plan authorizes no distribution, and the only installs it describes are the captain's own onto his own phone.
+Containment is that the app is not on the App Store: its only builds for anyone else are the TestFlight beta's, build 2 of which is made from an earlier pin, `68d4f83`, and build 3 from `ae6bd579`, a commit between the last pin and this candidate. This plan authorizes no distribution, and the only installs it describes are the captain's own onto his own phone.
 A code rollback
 cannot undo consumed Trial, restore deleted private source media or recall Photos
 exports; old device backups may restore removed app data. Recovery acceptance
@@ -3627,7 +3694,7 @@ The iPhone, its iOS version, a screen recording of steps 2 to 9, and what each s
 Adjust's row of crop shapes (Original, Freeform, Square, 4:3 and 3:2) did not fit a 375-point iPhone since the Orbit design: 3:2 was off the row at the default text size on every iPhone narrower than the Pro Max, and 4:3 was cut at the row's edge on an iPhone SE.
 The build moves the crop orientation button into the heading, before Rotate left, and narrows the shapes' side padding evenly from 12 points to no less than 8 where all five would not otherwise fit (https://github.com/hcho22/Immersia/pull/107).
 The simulator holds each shape inside its own row on an iPhone SE, an iPhone 17 Pro and an iPhone 17 Pro Max at the default text size (`PopulatedWorkflowTests`) and the row scrolling at the largest size; only a phone shows how the row looks and feels at its real width.
-The candidate pinned on 2026-12-18, `d4a4a71`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, on 2026-12-24, `68d4f83`, and on 2026-12-25, `92e8671`, hold it too (The Candidate, above).
+The candidate pinned on 2026-12-18, `d4a4a71`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, on 2026-12-24, `68d4f83`, on 2026-12-25, `92e8671`, and on 2026-12-31, `e34336a`, hold it too (The Candidate, above).
 Run by hand with the candidate installed on an iPhone SE (3rd generation) or another 375-point iPhone; a wider iPhone is a second run and need not be at hand.
 The scenario's letters are two because every single letter A to Z already begins another scenario's ID.
 It reads **UNTESTED: physical execution deferred**.
@@ -3665,7 +3732,7 @@ The iPhone, its iOS version and the text size, a screenshot of Adjust at the def
 
 The 6×6, the Super 8 and the 16mm zoom through every value between and past the iPhone's lenses: a slide along the Zoom Steps, a hold on one or a pinch on the viewfinder opens a dial across the control strip ([100](zoom-dial-100.md), [ADR 0037](../../2026-09-29-film-camera-experience-v1/adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md)).
 The simulator has no camera, so it shows the dial over a stand-in for one; every change of lens, every pause, the recorded clips and the feel in the hand need a phone.
-The candidate pinned on 2026-12-24, `68d4f83`, is the first pin that holds it, and the candidate pinned on 2026-12-25, `92e8671`, holds it too (The Candidate, above); run none of these on an earlier one.
+The candidate pinned on 2026-12-24, `68d4f83`, is the first pin that holds it, and the candidates pinned on 2026-12-25, `92e8671`, and on 2026-12-31, `e34336a`, hold it too (The Candidate, above); run none of these on an earlier one.
 Use an iPhone with two or more rear lenses, an iPhone 13 Pro where one is at hand; ZD09 alone needs an iPhone with one.
 Before starting, write down the steps and the largest zoom the iPhone's own Camera app shows for photos and for video.
 The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
@@ -3794,7 +3861,7 @@ Sideways the dial stays where it is and its numbers read upright.
 
 Since the captain's decision of 2026-12-24 the five Cameras on Choose a Camera are his own drawings, and the chosen one acts once in the middle of the dial ([103](drawn-cameras-103.md)).
 The simulator showed every drawing, action and text size; how the colors and the thin light edge read on a real screen, and how the action feels under a finger, need a phone.
-The candidate pinned on 2026-12-25, `92e8671`, is the first pin that holds them (The Candidate, above); run neither of these on an earlier one.
+The candidate pinned on 2026-12-25, `92e8671`, is the first pin that holds them, and the candidate pinned on 2026-12-31, `e34336a`, holds them too (The Candidate, above); run neither of these on an earlier one.
 The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
 Both read **UNTESTED: physical execution deferred**.
 
@@ -4430,12 +4497,12 @@ An iPhone that cannot open the mini-app is left with no way to join, or the page
 3. On HC_iPhone13 switch **Share the album on the web** on, and read what the switch says.
 4. Open the link in current Safari, Chrome and Firefox on an iPhone, the Android phone and the computer; open a picture, save it, and download the album, watching the browser's progress; then read those downloads' CPU time on the Worker's page in Cloudflare's dashboard.
 5. With a picture open on the computer, copy the picture's address from the browser; switch the album off on HC_iPhone13; within a minute, reload the page, the picture, the copied address and the download.
-6. Switch it on again. In each browser of step 4 scroll the album to its end, open another site in the same tab and go back; switch the album off, wait a minute, and scroll the album to its end again without reloading.
+6. Switch it on again. In each browser of step 4 scroll the album to its end, open another site in the same tab and go back; do it once more by opening a picture's page and tapping **Back to the album** within a minute; switch the album off, wait a minute, and scroll the album to its end again without reloading.
 7. Switch it on again, remove a guest on HC_iPhone13, and reload.
 8. Delete the event and reload.
 
 **Expect.**
-Before the reveal and with the switch off, the page shows the event's title and no picture, and says the pictures are not shared on the web; the switch says anyone with the link can see and save the pictures while it is on; switched on, the page shows every picture in the order taken with numbered gaps for the withdrawn and removed ones, each picture's details give its Guest Name, when it was taken and the Camera, a saved picture is the file as uploaded with no name in its pixels or its metadata, and the downloaded album unzips to every picture; the browser shows how much of the album is still to come, and a download's CPU time stays under the plan's limit, 10 ms on the free plan ([146](web-album-download-146.md)); switched off, the page, every picture, the copied address and the download give nothing within a minute; in step 6 no picture appears that was not already on the page after going back, though the browser keeps those it has shown ([150](web-album-kept-pictures-150.md)); a removed guest's pictures become gaps; a deleted event says it is no longer available.
+Before the reveal and with the switch off, the page shows the event's title and no picture, and says the pictures are not shared on the web; the switch says anyone with the link can see and save the pictures while it is on; switched on, the page shows every picture in the order taken with numbered gaps for the withdrawn and removed ones, each picture's details give its Guest Name, when it was taken and the Camera, a saved picture is the file as uploaded with no name in its pixels or its metadata, and the downloaded album unzips to every picture; the browser shows how much of the album is still to come, and a download's CPU time stays under the plan's limit, 10 ms on the free plan ([146](web-album-download-146.md)); switched off, the page, every picture, the copied address and the download give nothing within a minute; in step 6 no picture appears that was not already on the page after going back, though the browser keeps those it has shown ([150](web-album-kept-pictures-150.md)); in Chrome the album is back at once where it was left ([134](web-album-return-134.md)); a removed guest's pictures become gaps; a deleted event says it is no longer available.
 
 **It fails if.**
 A picture loads before the reveal or with the switch off, from the page or from any address, or a withdrawn or removed picture shows.
@@ -4509,7 +4576,7 @@ The mini-app's words promise more than this shows: bring the days observed to th
 The Disposable held one exposure for every scene, and in full sun it was about three stops too bright, so the sky was white in the saved picture.
 Since the captain's decision of 2026-12-21 a scene at EV 12 or brighter takes the phone's automatic exposure and only a dimmer one holds the fixed exposure ([098](disposable-daylight-098.md), ADR 0036).
 The simulator has no camera, so no picture has been taken by this rule: the tests hold which light holds the exposure and how long the shutter waits, and the pictures the captain saw were iPhone raw files developed with the app's own code.
-The candidate pinned on 2026-12-23, `6938841`, is the first pin that holds it, and the candidates pinned on 2026-12-24, `68d4f83`, and on 2026-12-25, `92e8671`, hold it too (The Candidate, above).
+The candidate pinned on 2026-12-23, `6938841`, is the first pin that holds it, and the candidates pinned on 2026-12-24, `68d4f83`, on 2026-12-25, `92e8671`, and on 2026-12-31, `e34336a`, hold it too (The Candidate, above).
 The captain accepted merging before this check, which stays his to run.
 It reads **UNTESTED: physical execution deferred**.
 
@@ -4549,7 +4616,7 @@ An App Clip card shows for a scan or a link only once a version is released on t
 With the Worker's `TESTFLIGHT_URL` set and `APP_STORE_ID` empty (Backend/SETUP.md, step 4a), the join page tells a guest on an iPhone to install TestFlight and the beta and links the beta; the app drops "with nothing to install" under the QR code unless StoreKit's app transaction reports an App Store install.
 Both are v2's, not v1's: the v1 candidate above needs neither.
 The Worker's tests (`Backend/tests/join-page.test.ts`) and the app's hosted test (`JoinCodeCardTests`) hold the words; the simulator showed the beta sentence for an Xcode install.
-The candidate pinned on 2026-12-21, `0bae013`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, on 2026-12-24, `68d4f83`, and on 2026-12-25, `92e8671`, hold it too (The Candidate, above).
+The candidate pinned on 2026-12-21, `0bae013`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, on 2026-12-24, `68d4f83`, on 2026-12-25, `92e8671`, and on 2026-12-31, `e34336a`, hold it too (The Candidate, above).
 Each scenario reads **UNTESTED: physical execution deferred**; each needs a TestFlight build, and TB01 its public link.
 
 ### TB01 - A guest without the beta opens the link
@@ -4584,12 +4651,12 @@ A TestFlight install says guests need nothing installed.
 These are the proofs the v2 PRD's Stage 4 ends with (section 12): a purchase in Apple's sandbox credits its Rolls once, on the server, and a refund notification removes them; a subscriber's Account gets its larger free Rolls only after Apple's confirmation, and a second Account with the same subscription gets none; and App Review accepts the purchases, the sign-in, account deletion, the App Clip and the user-generated content features.
 They are v2's, not v1's: the v1 candidate above needs none of them.
 The software and what it showed against local stand-ins, local StoreKit testing and signed test fixtures are in [087](v2-stage4-rolls-087.md); compile-only, simulator or stand-in evidence is not a pass, so **Stage 4 is not proved until K01 to K10 pass**.
-Each scenario reads **UNTESTED: no App Store Connect product, key or sandbox tester provisioned**; K07 and K08 also wait for a subscriber's free amount (DEC-02).
+Each scenario reads **UNTESTED: physical execution deferred, no sandbox tester made**; since 2026-12-30 the four Roll Packs, the server's key and the sandbox notifications exist, and the beta's development deployment sells the packs in the sandbox ([166](roll-packs-at-apple-166.md)); K07 and K08 also wait for a subscriber's free amount (DEC-02).
 
 **What is decided.**
 The four Roll Packs, everyone's five free Rolls and the limit of 200 Rolls through test purchases for each Account are [ADR 0039](../../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)'s, and their prices are provisional.
 A subscriber's larger amount is still open with the v1 subscription's price (DEC-02).
-None of the scenarios below can run until App Store Connect's products are made.
+No pack has been bought: the scenarios below still wait for sandbox testers.
 
 **Before you start.**
 
@@ -4609,7 +4676,7 @@ None of the scenarios below can run until App Store Connect's products are made.
 5. On P1, sign out, tap a pack, and see what is asked.
 
 **Expect.**
-The line above the packs says "Apple's sheet shows a price and charges nothing.", in a TestFlight install too; the balance grows by exactly the pack's Rolls within a minute, and the history shows "Bought"; the dashboard holds one purchase and one credit for it however often the app opened; P2 shows the same balance and history; a signed-out tap asks the age, then for sign-in, and opens no App Store sheet.
+The line above the packs says "Apple's sheet shows a price and charges nothing.", in a TestFlight install too; the balance shows no later than the packs do, grows by exactly the pack's Rolls within a minute and does not fall back to the old number ([149](roll-balance-149.md)), and the history shows "Bought"; the dashboard holds one purchase and one credit for it however often the app opened; P2 shows the same balance and history; a signed-out tap asks the age, then for sign-in, and opens no App Store sheet.
 
 **It fails if.**
 The Rolls are credited twice or not at all, P2 shows another balance, the line above the packs is missing, or a signed-out person reaches Apple's sheet.
@@ -4746,3 +4813,338 @@ App Review approves the build with the purchases (guideline 3.1.1, consumables r
 
 **It fails if.**
 App Review rejects the build for any of the five; a rejection for something else is recorded and does not fail this scenario.
+
+## The Speed Changes on a Real iPhone
+
+The 10x win hunt of December 2026 made several waits on personal Films shorter.
+Every number so far is from a Mac or the simulator, which say nothing about an iPhone's processor, memory, heat or video decoder.
+These seven scenarios record what a phone shows; the times are for information, and a scenario passes or fails only on what its "It fails if" names.
+The candidate pinned on 2026-12-31, `e34336a`, is the first pin that holds these changes (The Candidate, above).
+The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
+All seven read **UNTESTED: physical execution deferred**.
+
+**Before you start.**
+
+1. Turn the [Debug testing unlock](#debug-testing-unlock) on and **Develop at once** off, and open Immersia from the Home Screen for every time you take, so no debugger is attached.
+2. Write down the iPhone, its iOS version, the free space, the battery level, and whether Low Power Mode is on.
+3. Take times from a screen recording where a stopwatch is too slow.
+4. Read memory in a separate run, with Xcode attached (Debug navigator, Memory) or in Instruments; give no time from that run.
+5. Use only test Films with nothing personal in the frame.
+
+### SP01 - The time and memory of a Movie change
+
+**You need.**
+A developed Super 8 Film of 3:20 with about 20 clips and recorded sound, and another of at least 60 clips.
+A 16mm Film of 2:47 on **Color** is worth adding.
+
+**Steps.**
+
+1. Open the Film of about 20 clips, open **Movie sound**, choose **Silent** and tap **Apply sound choice**.
+   Time from the tap until the Movie can be played.
+2. Play the Movie to its end.
+3. Change it back to **Recorded sound**, time it the same way, and play it to its end.
+4. Discard one clip from the middle, and time from the confirmation until the Movie can be played again.
+5. Do steps 1 to 4 on the Film of at least 60 clips.
+6. Force-quit and reopen Immersia and do step 1 once more on each Film.
+7. Repeat steps 1 and 4 with Xcode attached, and write down the memory before the change and its highest value during it.
+
+**Expect.**
+
+- Each new Movie holds every clip that is left, whole and in order, and its sound is the one chosen.
+- **Preparing Movie** shows while it is made, and Immersia stays open.
+- On a Mac such a change took about 1 second ([137](movie-change-137.md)); the phone's time is not known.
+
+**It fails if.**
+A Movie misses a clip, repeats one, stops early, has the wrong sound or none, shows a damaged frame, or Immersia closes by itself.
+
+**Write down.**
+Each time, the number of clips, the Movie's length, whether the originals were still on the iPhone, and the two memory values.
+
+### SP02 - Discarding clips one after another
+
+**Steps.**
+
+1. In a developed Super 8 Film of at least 20 clips, scroll to the middle of the list and discard three clips, each as soon as the one before is gone.
+2. Wait until the Movie is back, and play it.
+3. Discard another clip and at once go to the Home Screen; wait ten seconds and come back.
+4. Discard another clip and at once force-quit Immersia; reopen it and open the Film.
+5. With VoiceOver on, discard one more clip and listen to where VoiceOver goes.
+
+**Expect.**
+
+- Each clip's row says **Discarded** at once, the list keeps its place, and the next clip can be discarded without waiting.
+- The Movie's place says **Preparing Movie**, and one Movie comes back, without any discarded clip.
+- After step 3 the Movie is made without a message.
+- After step 4 the Film shows its Movie or offers **Rebuild Movie**, which makes it.
+
+**It fails if.**
+A discarded clip plays in a Movie or can be opened, the list jumps to its top, the Movie never comes back, or a message blames storage.
+
+**Write down.**
+The time from the last discard until the Movie was back, and what VoiceOver said.
+
+### SP03 - Develop Film with the captures prepared
+
+**Why.**
+Immersia now prepares each capture of a Roll or Movie Film after it is saved, also while the camera is open ([136](prepared-captures-136.md)).
+Only a phone can show what that costs beside a running camera.
+
+**Steps.**
+
+1. Force-quit and reopen Immersia, load a Disposable Film, and take all 27 exposures at an ordinary pace.
+   Note any shot where the shutter answers late.
+2. Leave the Film's screen open for one minute, then develop it and time from the tap on **Develop Film** until **Developed**.
+3. Do steps 1 and 2 with a new Disposable Film and tap **Develop Film** as soon as the last exposure is saved.
+4. Do steps 1 and 2 with a new Disposable Film and Low Power Mode on from before the first exposure; this is the time with nothing prepared.
+5. Do steps 1 to 4 with a Super 8 Film of 3:20, and with a 16mm Film of 2:47 on **Color**.
+6. In a separate run with Xcode attached, take ten exposures quickly on the Disposable, and record ten short clips on the 16mm, and write down the highest memory while the camera is open.
+7. With a half-shot Disposable Film, bring the free space under 2 GB as [S01](#s01---the-warning-follows-free-space) does, come back to Immersia, take one more exposure and develop the Film.
+
+**Expect.**
+
+- The camera feels the same with and without Low Power Mode, and Immersia stays open.
+- Nothing on the screen says or shows that a capture was prepared, and no picture is seen before **Developed**.
+- Step 2 is clearly shorter than step 4, and the pictures of the three Films look the same way.
+- In step 7 the exposure saves and the Film develops as usual.
+
+**It fails if.**
+A capture is lost or a clip drops frames, the camera pauses, Immersia closes by itself, a developed picture shows early, or a Film develops wrong.
+
+**Write down.**
+For each Film: the time, the battery level before and after, how warm the iPhone felt, any late shutter, and the highest memory.
+
+### SP04 - Removing a Movie Film's originals
+
+**Steps.**
+
+1. Develop a Super 8 Film of at least 60 clips with **Remove originals after verified Development**, and time from the tap until **Developed**.
+2. Develop another such Film with **Save Originals to Photos after reveal**, decline nothing in the Photos question, and time the save.
+3. Develop a third such Film with the originals to be removed, lock the iPhone when the last clip has developed, wait ten seconds, and come back.
+4. Play each Movie, and compare Immersia's size in iPhone Settings, General, iPhone Storage before and after step 1.
+
+**Expect.**
+
+- The removal adds seconds, not minutes.
+- Every Movie plays whole, the originals are gone, and in step 2 each original is in Photos once.
+- After step 3 the Film reads **Developed**, or finishes after **Resume Development**, and its originals go without another tap.
+
+**It fails if.**
+A Movie misses a clip, an original goes before Photos has it in step 2, or originals stay after the Film is finished.
+
+**Write down.**
+Each time, the number of clips, and the storage before and after.
+
+### SP05 - Save Developed to Photos on full Films
+
+**Steps.**
+
+1. With Photos access already allowed, open a developed Super 8 Film of 3:20 and tap **Save Developed to Photos**; time until the save finishes.
+2. Do the same with a full Disposable Film whose prints were not edited, and again after editing three of them in the Darkroom.
+3. Open the saved Movie and three of the prints in Photos, an edited one among them.
+
+**Expect.**
+
+- The Movie and the unedited prints are saved without a long wait before Photos starts; edited prints take longer, as they are made for the save.
+- Photos holds one Movie and 27 prints each time, whole, with the edits.
+
+**It fails if.**
+A save is missing, doubled or damaged, or Immersia says it saved when Photos has nothing.
+
+**Write down.** Each time, and the number of items in Photos.
+
+### SP06 - A long Film Journal
+
+**You need.**
+As many Films as the test iPhone holds, at least 30, most of them developed.
+
+**Steps.**
+
+1. Force-quit and reopen Immersia, and tap a Film as soon as the Film Journal shows.
+2. Go back, and fling the Journal to its end and back to its top several times.
+3. Repeat step 2 with Xcode attached and write down the highest memory.
+
+**Expect.**
+
+- The first tap opens the Film at once, and scrolling stays smooth.
+- After a fast fling a picture may take about half a second to appear, and then it is the right Film's.
+
+**It fails if.**
+A picture never appears or belongs to another Film, scrolling stops, or Immersia closes by itself.
+
+**Write down.** The number of Films, how long pictures took to appear, and the highest memory.
+
+### SP07 - Swiping through prints
+
+**Steps.**
+
+1. Open the first photo of a full, unedited Disposable Film and swipe to the last, first slowly and then as fast as you can.
+2. Swipe back two prints, and forward again.
+3. Edit one print in the Darkroom, save it, and swipe onto it from both sides.
+4. Turn the iPhone sideways and swipe again.
+5. Repeat step 1 on a full 6×6 Film with Xcode attached, and write down the highest memory.
+
+**Expect.**
+
+- At a slow pace every unedited print is there as the swipe ends, with no black or blurred moment.
+- The edited print shows its edits and may take a moment, as before.
+
+**It fails if.**
+A print shows under another print's number, an edit is missing, or Immersia closes by itself.
+
+**Write down.** Any print that came late, and the highest memory.
+
+## The Group Film Changes on Real iPhones and the Real Server
+
+These six scenarios carry what the Group Film changes merged from 2026-12-26 to 2026-12-30 leave for real iPhones, a real phone network and the real server.
+They are v2's, not v1's: the v1 candidate above needs none of them.
+Before them, do "Before you start" of [v2 Stage 2](#v2-stage-2-group-films-on-real-iphones-and-the-real-services), with this commit's `Backend` deployed and the **Debug** configuration of the pinned commit on each iPhone.
+The candidate pinned on 2026-12-31, `e34336a`, is the first pin that holds these changes (The Candidate, above).
+Stage 2's S04 and S05 and Stage 3's J07 already carry the upload queue, the End Time and the web album.
+The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
+All six read **UNTESTED: physical execution deferred**.
+
+### GF01 - One picture sent and one that could not be developed
+
+**Why.**
+The event's page once said "All your pictures are sent" while a picture that could not be developed stayed on the iPhone, so a guest could delete Immersia and the picture with it ([164](pictures-that-stay-164.md)).
+
+**You need.**
+
+- A guest's iPhone (G1) with a Debug build, on a good connection, and a Disposable event that is open.
+- The captain's separate yes to damage one test picture inside the app on that iPhone ("Authority and Stop Conditions"): nothing in the app makes a picture fail on purpose.
+  Without it, record this scenario as UNTESTED.
+- A Mac paired with that iPhone, for the copy in step 4.
+  Replacing a file this way has not been tried on an iPhone; if iOS refuses it, record this scenario as INCONCLUSIVE and stop.
+
+**Steps.**
+
+1. Join the event on G1, open the camera and take two pictures of a test scene.
+   Leave the camera open: a Group Film's pictures develop only once it is closed.
+2. On the Mac, find the second picture's original in the container.
+   It is `GroupFilms/Rolls/Media/<the Roll's id>/source-2.<extension>`, in the App Group's container where the build names an App Group (`IMMERSIA_APP_GROUP`), and otherwise in `Library/Application Support` of the app's own.
+   `xcrun devicectl device info files` lists it, with `--domain-type appGroupDataContainer` and the group's name, or `--domain-type appDataContainer` and `app.immersiacamera.FilmJournal`.
+3. Write down its exact name and its size, and check that it is the newer of this test event's two pictures.
+4. Make a file of the same name and size that holds only zeros, and copy it over the original with `xcrun devicectl device copy to`.
+   List the folder again to see that it was replaced, and touch nothing else in the container.
+5. Tap **Done** at the camera and stay on the event's page for two minutes, reading the line that counts your pictures.
+6. In the server's dashboard, count G1's `pictures` rows for this event.
+7. List the folder of step 2 again.
+8. Force-quit and reopen Immersia, open the event's page and watch the line for two more minutes.
+9. Withdraw or delete the test event when done.
+
+**Expect.**
+
+- The line first counts both pictures as waiting, then reads "1 waiting to send, 1 sent".
+- After three tries, half a minute apart, it reads "1 sent, 1 stays on this iPhone", and the page says "This iPhone could not develop a picture of", the event's title, "It stays on this iPhone and is not sent undeveloped."
+- The server has one picture, the first, and it is whole.
+- The first picture's original is gone from the iPhone, and the second's is still there.
+- After the reopening the second picture counts as waiting again while it is tried, and then as staying.
+
+**It fails if.**
+The page says "All your pictures are sent" at any moment, the damaged picture reaches the server, the first picture does not, or the second's original is deleted.
+
+**Write down.**
+The line's words with the time of each change, a screen recording of step 5, the number of `pictures` rows, and the folder's list before and after.
+
+### GF02 - Coming back with several Group Films and pictures waiting
+
+**Steps.**
+
+1. Join at least five Group Films on G1, ten if there are enough test events, and take ten pictures in one of them in Airplane Mode.
+2. Go to the Home Screen, turn Airplane Mode off with Wi-Fi off, wait for the mobile connection, and write down Immersia's mobile data (iPhone Settings, Mobile Service).
+3. Open Immersia and time until the event's page first counts a picture as sent.
+4. Leave Immersia three times while pictures wait, for about ten seconds each time, and then stay until all are sent.
+5. Write down the mobile data again, and add up the sizes of the ten stored pictures in the bucket.
+
+**Expect.**
+
+- The first picture is sent soon after the return, however many Group Films there are.
+- Each picture is stored once, and the mobile data used is near the pictures' size, not several times that ([135](pictures-sent-once-135.md)).
+
+**It fails if.**
+A picture is lost or stored twice, a Group Film shows another's state, or the pictures stop until Immersia is opened again.
+
+**Write down.** The number of Group Films, the time to the first picture sent, the data used and the pictures' size.
+
+### GF03 - An album kept on the iPhone
+
+**Steps.**
+
+1. Open a revealed album of at least 30 pictures on G1, scroll to its end, and time until its pictures show.
+2. Force-quit Immersia, open the same album and time it again.
+3. Leave the album open for two minutes with the screen on, then scroll it.
+4. Have the Host remove one picture, and open the album again on G1.
+5. Leave the event on G1, and try to find its album.
+
+**Expect.**
+
+- The second opening shows the pictures sooner and uses little data.
+- After two minutes every picture still shows.
+- The removed picture is a numbered gap, and after leaving nothing of the album can be opened.
+
+**It fails if.**
+A removed picture shows, an album shows after its event was left, or another event's picture appears.
+
+**Write down.** The two times, and the data each opening used.
+
+### GF04 - An open event page turning by itself
+
+**Steps.**
+
+1. Load an event that opens in 5 minutes, ends 10 minutes later and reveals 5 minutes after that.
+2. Leave its page open and untouched, with Auto-Lock off, on the Host's iPhone, on G1, and in the mini-app on an iPhone without Immersia.
+3. Watch each page at the opening, at the End Time and at the reveal, with at least one picture taken.
+4. Do it again with one iPhone's clock set two minutes behind, and set the clock back to automatic after.
+
+**Expect.**
+
+- Each page turns by itself within a few seconds of each moment, and at the reveal the album comes in.
+- An iPhone whose clock is behind turns late by about as much, and never early.
+- What the Host is reading does not jump as the album comes in.
+
+**It fails if.**
+A page needs to be pulled down or reopened, or shows a picture before the reveal.
+
+**Write down.** For each page and moment, how many seconds it took.
+
+### GF05 - The album's squares
+
+**You need.**
+A narrow iPhone (375 points, such as an iPhone SE) and a wide one (a Pro Max), and two revealed albums: one with upright and sideways pictures, and one from an Instant event.
+
+**Steps.**
+
+1. Open each album on each iPhone, in the app, and in the mini-app on one of them.
+2. Look at every square, and tap near each edge of five neighbouring squares.
+3. Do step 1 again at the largest accessibility text size.
+
+**Expect.**
+
+- The squares are equal, with an even gap, and none runs off the screen or over another.
+- A tap opens the picture of the square it touched.
+- Every number can be read, on an Instant's white card too, and the page's text keeps its place as the album comes in.
+
+**It fails if.**
+A tap opens a neighbour's picture, or a picture covers another.
+
+**Write down.** A screenshot of each album on each iPhone.
+
+### GF06 - The clock set while the camera is open
+
+**Steps.**
+
+1. Have the Host move the End Time to 5 minutes from now, and open the event's camera on G1 and G2.
+2. On G1 go to iPhone Settings, set the clock 10 minutes back, and return to the camera; take one picture and wait for the End Time as it reads on the new clock.
+3. On G2 set the clock 10 minutes ahead and return to the camera.
+4. Set both clocks back to automatic, open the event's page and read what it says of the pictures.
+
+**Expect.**
+
+- G1's camera stops when its own clock reaches the End Time, where it once never stopped ([165](end-time-on-time-165.md)); G2's stops at once.
+- The shutter goes within about a second of "Shooting ended".
+- Any picture the server refuses is named on the page, never dropped in silence.
+
+**It fails if.**
+The shutter stays after "Shooting ended", or a picture is lost without a word.
+
+**Write down.** The seconds between "Shooting ended" and the shutter going, and each message.
