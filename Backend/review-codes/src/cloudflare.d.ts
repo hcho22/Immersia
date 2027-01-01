@@ -26,5 +26,4 @@ interface ForwardableEmailMessage {
   readonly from: string;
   readonly to: string;
   readonly headers: Headers;
-  setReject(reason: string): void;
 }

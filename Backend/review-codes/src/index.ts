@@ -67,10 +67,9 @@ ${kept === null
 export default {
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
     const code = codeIn(message.headers.get("subject"));
-    if (code === null || !env.CODE_SENDER_DOMAIN || !isFrom(message.from, env.CODE_SENDER_DOMAIN)) {
-      message.setReject("This address takes sign-in codes only");
-      return;
-    }
+    // Other mail is dropped, never refused: a refusal bounces, and Clerk's mail service sends no more codes to an address
+    // that bounced. Clerk also writes to these addresses about each new device.
+    if (code === null || !env.CODE_SENDER_DOMAIN || !isFrom(message.from, env.CODE_SENDER_DOMAIN)) return;
     await env.CODES.getByName(message.to.toLowerCase().split("@")[0]!).keep(code);
   },
 
