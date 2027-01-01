@@ -63,6 +63,7 @@ A Group Film's page left open asks the server again by itself when the event ope
 A revealed album that does not come is asked for again the same way, and what the Host is reading stays in place as the page changes above it.
 An event Roll is a Film in the Group Films' own store, apart from personal Films, whose Trial store refuses every use, so a Roll never touches the Trial.
 The store is under `Application Support/GroupFilms`, or in the App Group's container where the build names an App Group (`IMMERSIA_APP_GROUP`), which is the folder the mini-app shares.
+A Release build, which talks to the public services, keeps its own in `GroupFilmsPublic` beside it and Clerk's session under its own Keychain service (`ServerServices`).
 The pictures of a revealed album that were opened are kept as viewing copies in the app's Caches (`AlbumCopies` in `Packages/ImmersiaServer`), in no backup, up to 200 MB, and are deleted as soon as the album no longer lists them or the event, or its person, leaves the iPhone, when the app is opened a week or more after the album last was, and while the iPhone has less than 2 GB free (`Evidence/NativeApp/album-pictures-kept-128.md`).
 
 ## The Mini-app (v2 Stage 3)

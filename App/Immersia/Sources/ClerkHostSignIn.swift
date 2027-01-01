@@ -1,6 +1,7 @@
 import AuthenticationServices
 import ClerkKit
 import Foundation
+import ImmersiaServer
 
 /// Sign-in through Clerk's iOS SDK (V2-FR-01, ADR 0028), linked to Convex: Convex verifies each session token against
 /// the Clerk instance's issuer (`Backend/convex/auth.config.ts`).
@@ -15,7 +16,8 @@ final class ClerkHostSignIn: HostSignIn {
     private var pendingSignUp: SignUp?
 
     init(publishableKey: String) {
-        Clerk.configure(publishableKey: publishableKey)
+        let service = ServerServices.ofThisBuild.clerkKeychainService(bundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+        Clerk.configure(publishableKey: publishableKey, options: .init(keychainConfig: .init(service: service)))
     }
 
     var hasSession: Bool { Clerk.shared.session != nil }

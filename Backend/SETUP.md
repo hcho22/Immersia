@@ -369,6 +369,9 @@ The bucket, the join host, the relay, the push key and every generated secret ar
 
 **What the beta's people have stays on the beta's services.**
 Accounts, events, pictures and Rolls are rows and files of the development services, and a Clerk user of one instance is unknown to another.
+The public release starts fresh: nothing is copied, and a Host of the beta makes a new Account.
+On an iPhone that had the beta, the release keeps its Group Films and its sign-in in places of their own (`ServerServices` in `Packages/ImmersiaServer`), so the beta's events leave the Journal without being deleted, and a Debug build shows them again.
+Personal Films are on the iPhone alone and stay in the Journal.
 
 ### The open event for App Review
 

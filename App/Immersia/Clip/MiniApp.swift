@@ -38,7 +38,7 @@ final class MiniApp {
         // A mini-app built without the server configuration, as from the repository alone, can open no event.
         guard let configuration = MiniAppConfiguration.main else { return MiniApp(groupFilms: nil, joinHost: nil) }
         do {
-            let folder = try GroupFilmsFolder.locate(appGroup: ServerConfiguration.appGroup(in: Bundle.main.infoDictionary ?? [:]))
+            let folder = try GroupFilmsFolder.locate(appGroup: ServerConfiguration.appGroup(in: Bundle.main.infoDictionary ?? [:]), services: .ofThisBuild)
             guard !folder.fullAppTookOver else {
                 return MiniApp(groupFilms: nil, joinHost: configuration.joinHost, handedOver: true)
             }
