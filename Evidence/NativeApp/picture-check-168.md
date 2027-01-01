@@ -46,18 +46,29 @@ One even skin color, (220, 170, 140), which is no picture, scores 0.214 on the M
 
 ## Results
 
-On an iPhone 17 simulator with iOS 27.2, on a Mac with Xcode 27:
+On an iPhone 17 simulator with iOS 27.2, on a Mac with Xcode 27.
 
-- The hosted tests passed: 329 run, 0 failures. They score the four paintings and the plain pictures with the model in the app. The two StoreKit suites were left out, since they need an iOS 26.2 simulator, which that Mac does not have; CI runs them.
+The whole suites, run once on the first complete version:
+
+- The hosted tests passed: 329 run, 0 failures. The two StoreKit suites were left out, since they need an iOS 26.2 simulator, which that Mac does not have; CI runs them.
 - The server package's tests passed: 114 run, 5 of them skipped: four need the local stand-ins for the server, and one a disk that protects a locked file.
-- The App Clip with the model and its license is 10,946,003 bytes uncompressed in each of its three variants, under the project's 12,000,000 and Apple's 15,000,000. The plan expected about 10.6 million.
-- The Release build holds none of the test code, the pictures to check at launch included.
-- The screen tests of the held picture, its section, its three actions and the license pass in the app and in the App Clip.
+- The App Clip with the model and its license was 10,946,003 bytes uncompressed in each of its three variants, under the project's 12,000,000 and Apple's 15,000,000. The plan expected about 10.6 million.
+- The Release build held none of the test code, the pictures to check at launch included.
 
-Two findings on the way:
+After the changes that a review asked for, on top of the merged privacy pages:
+
+- The hosted tests of the check, the held pictures, the hand-off from the mini-app and the Group Films passed: 41 run, 0 failures. They score the four paintings and the plain pictures with the model in the app.
+- The six screen tests of the held pictures, their section and actions, the license, Load Film and the Join Confirmation passed in the app, and all nine of the App Clip's passed.
+  One of the nine has the App Clip's own model check two paintings at launch: it holds back the nude and sends the portrait.
+
+Findings on the way:
 
 - The App Clip's Licenses button was 44 points tall to the eye only, and the accessibility audit found its small hit area. The frame now belongs to the button's label.
 - The text-size test of landscape Settings stopped at L and XL. Settings is one row longer, which put the test's next drag on the Dynamic Island: the Island takes a finger put on it, and the list does not scroll. The test's drags in landscape now begin 70 points in, past the Island. The app was not at fault.
+- A held picture that could not be developed once kept saying so after a later try worked. Each try now shows its own result. No test covers this one.
+- With several pictures held back, the same two sentences stood beside each of them. They are now said once, above the pictures.
+- A picture withdrawn while it is being checked was already left out of the held ones; a test now holds that.
+- The note kept with the chosen model had the scores of its last two paintings under each other's names. The test's expected scores were right, and `Probes/PictureCheck/README.md` says which is which.
 
 ## What this does not show
 
