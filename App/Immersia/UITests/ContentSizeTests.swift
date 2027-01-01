@@ -549,7 +549,9 @@ final class ContentSizeTests: ScreenTestCase {
                 if button.isHittable && button.frame.minY >= bar.frame.maxY + 4 && button.frame.maxY <= app.frame.maxY - 34 {
                     break
                 }
-                drag(app, by: button.exists && button.frame.minY > app.frame.midY ? -120 : 120, landscape: true)
+                let controls = (try? app.snapshot()).map(controls(in:)) ?? []
+                drag(app, by: button.exists && button.frame.minY > app.frame.midY ? -120 : 120, landscape: true,
+                     clearOf: controls, within: bar.frame.maxY ... app.frame.maxY - 34)
             }
             button.tap()
         }
@@ -744,19 +746,19 @@ final class ContentSizeTests: ScreenTestCase {
                     return nil
                 }.first
             let distance = missed.map { max(-step, min(step, (top + bottom) / 2 - $0)) } ?? (upward ? step : -step)
-            let leaving: [CGRect] = [
-                Target(name: "", type: .button, label: "Open iPhone Settings"),
-                Target(name: "", type: .link, label: "Privacy policy"), Target(name: "", type: .link, label: "Terms of use"),
-                Target(name: "", type: .button, label: "Subscription"),
-                Target(name: "", type: .button, label: "Show the introduction again"),
-            ].compactMap { $0.find(in: root)?.frame }
-            drag(app, by: distance, landscape: window.width > window.height, clearOf: leaving, within: top ... bottom)
+            drag(app, by: distance, landscape: window.width > window.height, clearOf: controls(in: root), within: top ... bottom)
         }
         for target in targets where !results.contains(where: { $0.0.name == target.name }) {
             if target.optional && !seen.contains(target.name) { continue }
             XCTFail("\(target.name) \(category) was never checked at both edges below the navigation bar")
         }
         return results
+    }
+
+    /// The frames of everything on the screen that a finger can press.
+    private func controls(in root: XCUIElementSnapshot) -> [CGRect] {
+        let pressed: [XCUIElement.ElementType] = [.button, .link, .switch]
+        return (pressed.contains(root.elementType) && !root.frame.isEmpty ? [root.frame] : []) + root.children.flatMap(controls(in:))
     }
 
     /// A slow drag that ends held, so the list does not coast; negative distances scroll toward the end, from 70 percent
@@ -767,24 +769,24 @@ final class ContentSizeTests: ScreenTestCase {
     /// which reaches about 50 pt in and takes a finger put on it, so the list does not scroll: it starts 70 pt in.
     ///
     /// In landscape that margin holds Settings' full-width rows. The list follows the finger, so a drag that began on a row
-    /// lifts on it, and on iOS 27.2 one begun on Subscription opened it, as one begun on Open iPhone Settings did. A drag
-    /// that would begin on one of `rows`, which leave Settings, begins in the space below it instead, or above it where that
-    /// space is off the list, and is shortened to end within `list`: one that ended 4 points from the screen's bottom edge
-    /// did not scroll.
-    private func drag(_ app: XCUIApplication, by distance: CGFloat, landscape: Bool = false, clearOf rows: [CGRect] = [],
+    /// lifts on it, and on iOS 27.2 one begun on Subscription opened it, as one begun on Open iPhone Settings did, and so
+    /// did one begun on plain text 14 points above Subscription: iOS gives a finger near a control to it. So a drag begins
+    /// 30 points clear of every one of `controls`, as near its usual place as it can, or as clear of them as the list
+    /// allows, and is shortened to end within `list`: one that ended 4 points from the screen's bottom edge did not scroll.
+    private func drag(_ app: XCUIApplication, by distance: CGFloat, landscape: Bool = false, clearOf controls: [CGRect] = [],
                       within list: ClosedRange<CGFloat> = -.infinity ... .infinity) {
         let (dx, dy) = (landscape ? 0.08 : 0.02, distance < 0 ? 0.7 : 0.25)
         var start = app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
         var distance = distance
-        if !rows.isEmpty {
+        if landscape, !controls.isEmpty {
             // Not `start.screenPoint`, which stays in portrait coordinates while the interface is landscape.
-            let window = app.frame
-            let point = CGPoint(x: window.width * dx, y: window.height * dy)
-            if let row = rows.first(where: { $0.contains(point) }) {
-                let y = row.maxY + 6 < list.upperBound ? row.maxY + 6 : row.minY - 6
-                start = start.withOffset(CGVector(dx: 0, dy: y - point.y))
-                distance = max(list.lowerBound - y, min(list.upperBound - y, distance))
-            }
+            let usual = app.frame.height * dy, needed = min(abs(distance), 120)
+            func clearance(_ y: CGFloat) -> CGFloat { controls.map { max($0.minY - y, y - $0.maxY) }.reduce(30, min) }
+            let places = stride(from: list.lowerBound, through: list.upperBound, by: 4)
+                .filter { (distance < 0 ? $0 - list.lowerBound : list.upperBound - $0) >= needed }
+            let y = places.max { (clearance($0), -abs($0 - usual)) < (clearance($1), -abs($1 - usual)) } ?? usual
+            start = start.withOffset(CGVector(dx: 0, dy: y - usual))
+            distance = max(list.lowerBound - y, min(list.upperBound - y, distance))
         }
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.2)
