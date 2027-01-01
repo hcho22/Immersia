@@ -252,8 +252,10 @@ public struct EventServer: Sendable {
     }
 
     /// Delete Guest Identity (V2-FR-57).
-    public func deleteGuestIdentity(_ identity: GuestIdentity) async throws(ServerError) {
-        _ = try await functions.call(.mutation, "identities:deleteGuestIdentity", ["guest": identity.json])
+    /// Returns whether a block on the guest stays behind, for which the phone keeps the identity.
+    public func deleteGuestIdentity(_ identity: GuestIdentity) async throws(ServerError) -> Bool {
+        let reply = try await functions.call(.mutation, "identities:deleteGuestIdentity", ["guest": identity.json])
+        return reply["blocked"]?.bool ?? false
     }
 
     public func registerGuestPushToken(_ token: Data, installationID: String, environment: PushEnvironment,

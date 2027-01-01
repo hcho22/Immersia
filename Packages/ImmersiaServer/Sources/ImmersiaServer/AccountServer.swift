@@ -19,6 +19,9 @@ public enum AccountState: Equatable, Sendable {
     case noAccount
     /// The Account was deleted, or is being deleted (V2-FR-05).
     case accountDeleted
+    /// Support blocked this person, with the number to quote: the Account is closed until the block is lifted. Also where
+    /// they deleted the Account while blocked.
+    case blocked(reference: String)
     case signedIn(Account)
 }
 
@@ -50,6 +53,9 @@ public struct AccountServer: Sendable {
         case "signedOut": return .signedOut
         case "noAccount": return .noAccount
         case "accountDeleted": return .accountDeleted
+        case "blocked":
+            guard let reference = reply["reference"]?.string else { throw .failed("The Account could not be read") }
+            return .blocked(reference: reference)
         case "signedIn":
             guard let account = reply["account"], let name = account["displayName"]?.string,
                   let confirmed = account["ageConfirmedAt"]?.number

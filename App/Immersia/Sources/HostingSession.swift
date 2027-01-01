@@ -36,6 +36,8 @@ final class HostingSession {
         /// Signed in with Clerk, with no Account on the server yet.
         case needsAccount
         case signedIn(displayName: String)
+        /// Signed in, with the Account closed by support's block (V2-FR-58).
+        case blocked(reference: String)
     }
 
     private(set) var phase: Phase
@@ -58,6 +60,16 @@ final class HostingSession {
         return false
     }
 
+    /// Whether an Account is on this iPhone, closed by a block or not: its places stay its own, and whoever joins through
+    /// a link still joins with it, rather than as a new guest the block does not name.
+    var holdsAccount: Bool { isSignedIn || blockReference != nil }
+
+    /// The number of the block that closed the Account on this iPhone.
+    var blockReference: String? {
+        if case .blocked(let reference) = phase { return reference }
+        return nil
+    }
+
     /// The signed-in Host's display name.
     var displayName: String? {
         if case .signedIn(let name) = phase { return name }
@@ -70,6 +82,7 @@ final class HostingSession {
     /// Where this session keeps its small records: the last Account seen, a recent age decline.
     let defaults: UserDefaults
     private static let displayNameKey = "ImmersiaHostDisplayName"
+    private static let blockKey = "ImmersiaHostBlock"
 
     init(signIn: HostSignIn, functions: any ServerFunctions, defaults: UserDefaults = .standard) {
         self.signIn = signIn
@@ -77,12 +90,13 @@ final class HostingSession {
         self.accounts = AccountServer(functions: functions)
         self.defaults = defaults
         // The last Account this iPhone saw, so the Host stays signed in without a network (V2-FR-08).
-        let remembered = defaults.string(forKey: Self.displayNameKey)
+        let remembered = defaults.string(forKey: Self.displayNameKey).map { Phase.signedIn(displayName: $0) }
+            ?? defaults.string(forKey: Self.blockKey).map { Phase.blocked(reference: $0) }
         if signIn.hasSession {
-            phase = remembered.map { .signedIn(displayName: $0) } ?? .needsAccount
+            phase = remembered ?? .needsAccount
         } else if !signIn.sessionIsKnown, let remembered {
             // Clerk has not answered yet: the Host stays signed in as last seen until it does.
-            phase = .signedIn(displayName: remembered)
+            phase = remembered
         } else {
             phase = .signedOut
         }
@@ -113,6 +127,7 @@ final class HostingSession {
             switch state {
             case .signedIn(let account): settle(.signedIn(displayName: account.displayName))
             case .noAccount: settle(.needsAccount)
+            case .blocked(let reference): settle(.blocked(reference: reference))
             case .signedOut:
                 // Clerk holds a session the server could not verify yet, such as one whose token could not be refreshed.
                 break
@@ -190,7 +205,7 @@ final class HostingSession {
     }
 
     /// Delete Account (V2-FR-05): the server removes everything that names the person and deletes the Clerk user, then
-    /// this iPhone signs out. Personal Films stay.
+    /// this iPhone signs out. Personal Films stay. A blocked person's Clerk user stays too, with the block.
     func deleteAccount() async {
         let deleted = await run { try await self.accounts.deleteAccount() }
         guard deleted else { return }
@@ -204,8 +219,8 @@ final class HostingSession {
         let changed = next != phase
         if isSignedIn, changed { accountSession += 1 }
         phase = next
-        if case .signedIn(let name) = next { defaults.set(name, forKey: Self.displayNameKey) }
-        else { defaults.removeObject(forKey: Self.displayNameKey) }
+        defaults.set(displayName, forKey: Self.displayNameKey)
+        defaults.set(blockReference, forKey: Self.blockKey)
         if changed { accountChanged?() }
     }
 

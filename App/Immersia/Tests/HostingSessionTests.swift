@@ -70,6 +70,33 @@ final class HostingSessionTests: XCTestCase {
         XCTAssertEqual(signIn.signOuts, 1)
     }
 
+    /// A block closes the Account without signing the iPhone out (V2-FR-58): the person still has Sign Out and Delete
+    /// Account, and is never asked their age as if they had no Account.
+    func testABlockedAccountStaysOnThisIPhoneClosedUntilTheBlockIsLifted() async {
+        let server = ScriptedServer()
+        let signIn = StubSignIn(session: true)
+        defaults.set("Maya", forKey: "ImmersiaHostDisplayName")
+        let session = HostingSession(signIn: signIn, functions: server, defaults: defaults)
+        server.reply("accounts:me", ["state": "blocked", "reference": "K7MW-4QXD"])
+        await session.refresh()
+        XCTAssertEqual(session.phase, .blocked(reference: "K7MW-4QXD"))
+        XCTAssertFalse(session.isSignedIn)
+        XCTAssertTrue(session.holdsAccount)
+        XCTAssertEqual(signIn.signOuts, 0)
+        // Opened again with no network, the Account is still the closed one.
+        server.failEverything(with: .unreachable)
+        let relaunched = HostingSession(signIn: signIn, functions: server, defaults: defaults)
+        await relaunched.refresh()
+        XCTAssertEqual(relaunched.phase, .blocked(reference: "K7MW-4QXD"))
+        XCTAssertEqual(AgeCheck().step(for: relaunched.phase), .blocked(reference: "K7MW-4QXD"))
+
+        let lifted = ScriptedServer()
+        lifted.reply("accounts:me", ["state": "signedIn", "account": ["displayName": "Maya", "ageConfirmedAt": 1, "createdAt": 1]])
+        let again = HostingSession(signIn: signIn, functions: lifted, defaults: defaults)
+        await again.refresh()
+        XCTAssertEqual(again.phase, .signedIn(displayName: "Maya"))
+    }
+
     func testDeleteAccountSignsOutOnlyOnceTheServerHasDeletedIt() async {
         let server = ScriptedServer()
         let signIn = StubSignIn(session: true)

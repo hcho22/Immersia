@@ -25,6 +25,7 @@ struct GroupFilmEntry: View {
 /// before anything is bought (V2-FR-60). It shows the sign-in steps until there is an Account, then its content.
 struct GroupFilmGate<SignedIn: View>: View {
     @Environment(\.hosting) private var hosting
+    @Environment(\.groupFilms) private var groupFilms
     @State private var ageCheck = AgeCheck()
     let title: String
     @ViewBuilder let signedIn: () -> SignedIn
@@ -39,6 +40,11 @@ struct GroupFilmGate<SignedIn: View>: View {
             if let hosting {
                 switch ageCheck.step(for: hosting.phase) {
                 case .signedIn: signedIn()
+                case .blocked(let reference):
+                    ScrollView {
+                        BlockedNotice(reference: reference, supportAddress: groupFilms?.supportAddress)
+                            .padding(.horizontal, Orbit.gutter).padding(.vertical, 16)
+                    }
                 case .tooYoung: TooYoungView()
                 case .askAge: AgeConfirmationView(confirmed: { ageCheck.confirmation = $0 }, declined: decline)
                 case .createAccount(let confirmation): CreatingAccount(confirmation: confirmation)
@@ -68,6 +74,7 @@ struct GroupFilmGate<SignedIn: View>: View {
 struct AgeCheck {
     enum Step: Equatable {
         case askAge, tooYoung, signedIn
+        case blocked(reference: String)
         case signIn(AgeConfirmationMethod)
         case createAccount(AgeConfirmationMethod)
     }
@@ -77,6 +84,7 @@ struct AgeCheck {
 
     func step(for phase: HostingSession.Phase) -> Step {
         if case .signedIn = phase { return .signedIn }
+        if case .blocked(let reference) = phase { return .blocked(reference: reference) }
         if tooYoung { return .tooYoung }
         guard let confirmation else { return .askAge }
         return phase == .needsAccount ? .createAccount(confirmation) : .signIn(confirmation)

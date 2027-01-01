@@ -77,7 +77,9 @@ struct JoinConfirmationView: View {
             Text(GroupFilmsCopy.sharingRule(instant: event.camera == .instant)).orbitFont(.body).foregroundStyle(Orbit.body)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        if let status = GroupFilmsCopy.joinStatus(preview) {
+        if preview.status == .blocked, let reference = preview.blockReference {
+            BlockedNotice(reference: reference, supportAddress: groupFilms?.supportAddress)
+        } else if let status = GroupFilmsCopy.joinStatus(preview) {
             OrbitNote(.info, status, identifier: "join-status")
             if preview.status == .ended, preview.place == .left, let event = preview.event {
                 openButton(event.eventId)

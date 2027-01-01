@@ -42,13 +42,15 @@ struct LocalPlace: Codable, Equatable, Identifiable {
     /// The Host's current Join Code and its generation, for the QR code and link.
     var joinCode: String?
     var joinCodeGeneration: Int?
+    /// The number of the block support put on whoever holds the place, for as long as it stands (V2-FR-58).
+    var blockReference: String?
 
     var caller: EventCaller.Kind { asGuest ? .guest : .account }
 
     /// When the event next changes by the clock: it opens, its shooting ends or its album reveals. Nil once none of these
-    /// is left, and where the Host removed this phone's person, who learns nothing more of the event.
+    /// is left, and where the Host removed this phone's person or support blocked them, who learn nothing more of the event.
     var nextTurn: Date? {
-        guard place != .removed else { return nil }
+        guard place != .removed, blockReference == nil else { return nil }
         return switch summary.phase {
         case .scheduled: summary.opensAt
         case .open: summary.endsAt
@@ -185,7 +187,7 @@ final class GroupFilms {
 
     /// The places shown now: the guest identity's always, the Account's while it is signed in.
     var visiblePlaces: [LocalPlace] {
-        let signedIn = hosting.isSignedIn
+        let signedIn = hosting.holdsAccount
         return places.filter { $0.asGuest || signedIn }
             .sorted { $0.summary.opensAt > $1.summary.opensAt }
     }
@@ -202,7 +204,7 @@ final class GroupFilms {
     /// The events whose albums this phone may keep copies of: the Host's and a joined person's, as shown now. Whoever left
     /// an event still sees its album after the reveal (V2-FR-56), with nothing kept.
     private func albumsToKeep(of places: [LocalPlace]) -> Set<String> {
-        let signedIn = hosting.isSignedIn
+        let signedIn = hosting.holdsAccount
         return Set(places.filter { ($0.asGuest || signedIn) && ($0.isHost || $0.place == .joined) }.map(\.eventID))
     }
 
@@ -246,7 +248,7 @@ final class GroupFilms {
     /// this phone already holds (the mini-app's, where the guest began there), or else a new one. Joining never asks
     /// anyone to sign in (V2-FR-02, V2-FR-21).
     private func joiningCaller() throws -> EventCaller {
-        if hosting.isSignedIn { return .account }
+        if hosting.holdsAccount { return .account }
         return .guest(try identities.read() ?? miniAppIdentities?.read() ?? identities.identity())
     }
 
@@ -259,6 +261,8 @@ final class GroupFilms {
 
     /// Whether this phone holds a guest identity, for Delete Guest Identity in Settings (V2-FR-57).
     var hasGuestIdentity: Bool { !heldIdentities().isEmpty }
+    /// Whether support blocked a guest identity of this phone, as far as its places say.
+    var guestIsBlocked: Bool { places.contains { $0.asGuest && $0.blockReference != nil } }
 
     #if DEBUG
     /// Debug builds only: a place as a screen test's scenario sets it (`DebugGroupFilms`).
@@ -620,13 +624,20 @@ final class GroupFilms {
     }
 
     /// Delete Guest Identity (V2-FR-57): every picture of the phone's guest identity goes from every event it joined, its
-    /// waiting pictures never upload, and its Instant prints on this phone go too.
+    /// waiting pictures never upload, and its Instant prints on this phone go too. A blocked guest's identity stays on the phone, since the block stays with it.
     func deleteGuestIdentity() async {
         let held = heldIdentities()
         guard !held.isEmpty else { return }
-        let done = await run { for identity in held { try await self.server.deleteGuestIdentity(identity) } }
+        var blocked = false
+        let done = await run {
+            for identity in held where try await self.server.deleteGuestIdentity(identity) { blocked = true }
+        }
         guard done else { return }
         for place in places where place.asGuest { await forget(place.eventID) }
+        if blocked {
+            notice = "Your guest identity's pictures were deleted. The block stays."
+            return
+        }
         try? identities.delete()
         try? miniAppIdentities?.delete()
         notice = "Your guest identity and its pictures were deleted."
@@ -665,7 +676,7 @@ final class GroupFilms {
         let pass = Pass()
         self.pass = pass
         await recovering?.value
-        await sync(places.filter { $0.asGuest || hosting.isSignedIn }.map(\.eventID), in: pass)
+        await sync(places.filter { $0.asGuest || hosting.holdsAccount }.map(\.eventID), in: pass)
         if self.pass === pass, hosting.isSignedIn { await adoptAccountPlaces(in: pass) }
         guard self.pass === pass else { return }
         // Last, so a removal is acted on and a withdrawal told before any of the place's pictures is developed or sent.
@@ -773,6 +784,7 @@ final class GroupFilms {
             return error.isAnswer ? nil : error
         }
         guard isHeld(place) else { return nil }
+        if standing.blockReference != place.blockReference { update(eventID) { $0.blockReference = standing.blockReference } }
         switch standing.event {
         case .deleted:
             await end(place, message: "\(place.summary.title) was deleted by its Host. Its pictures are gone for everyone.")
@@ -789,6 +801,8 @@ final class GroupFilms {
             update(eventID) { $0.place = .removed }
             return nil
         }
+        // A blocked person is told nothing more of the event; what they took waits here for the block to be lifted.
+        if standing.blockReference != nil { return nil }
         if let error = await session?.value { return error }
         var unanswered = await tellWithdrawal(eventID)
         if unanswered?.isAnswer == true { unanswered = nil }
@@ -1066,6 +1080,7 @@ final class GroupFilms {
     /// The token or session a queued picture is sent with.
     fileprivate func sendingCaller(_ eventID: String) async throws -> String? {
         guard let place = place(eventID) else { throw ServerError.refused(.eventGone) }
+        guard place.blockReference == nil else { throw ServerError.refused(.blocked) }
         return try await server.guestToken(eventID: eventID, as: caller(for: place))
     }
 

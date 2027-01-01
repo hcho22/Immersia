@@ -332,6 +332,46 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertNil(try source(filmID, 1))
     }
 
+    /// A block deletes nothing (V2-FR-58): what a blocked guest took waits on the phone, unsent, and goes once support has
+    /// lifted the block.
+    func testABlockedGuestsPicturesWaitUnsentAndGoOnceTheBlockIsLifted() async throws {
+        let (eventID, filmID) = try await joined()
+        network.offline.withLock { $0 = true }
+        try await shoot(filmID)
+        await groupFilms.developPending()
+        backend.guestsBlocked = true
+        network.offline.withLock { $0 = false }
+        await groupFilms.sync(eventID)
+        XCTAssertEqual(groupFilms.place(eventID)?.blockReference, "K7MW-4QXD")
+        XCTAssertEqual(groupFilms.place(eventID)?.place, .joined)
+        await groupFilms.uploadPass()
+        XCTAssertEqual(network.requested.withLock { $0 }, [])
+        XCTAssertEqual(groupFilms.waiting[eventID], 1)
+        XCTAssertNotNil(try source(filmID, 1))
+
+        backend.guestsBlocked = false
+        await groupFilms.sync(eventID)
+        XCTAssertNil(groupFilms.place(eventID)?.blockReference)
+        await groupFilms.uploadPass()
+        XCTAssertEqual(network.requested.withLock { $0 }, [1])
+        XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0)
+    }
+
+    /// Delete Guest Identity would otherwise give a blocked guest a new identity the block does not name (V2-FR-58).
+    func testABlockedGuestKeepsTheirIdentityWhenTheyDeleteTheirPictures() async throws {
+        let (eventID, _) = try await joined()
+        let identity = try identities.read()
+        XCTAssertNotNil(identity)
+        backend.guestsBlocked = true
+        await groupFilms.deleteGuestIdentity()
+        XCTAssertNil(groupFilms.place(eventID), "Their place and pictures go")
+        XCTAssertEqual(try identities.read(), identity)
+
+        backend.guestsBlocked = false
+        await groupFilms.deleteGuestIdentity()
+        XCTAssertNil(try identities.read(), "Without a block the identity goes too")
+    }
+
     // MARK: Leaving the app while pictures are sent
 
     /// Waits for what the app does by itself.
