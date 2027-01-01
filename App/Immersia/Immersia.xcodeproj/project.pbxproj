@@ -316,6 +316,7 @@
 		0421FE458819C1D58EF755B7 /* ZoomDial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomDial.swift; sourceTree = "<group>"; };
 		049D75BBBF6BA8CC3185778F /* DebugGroupFilms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugGroupFilms.swift; sourceTree = "<group>"; };
 		0589ECD94257E51CB88973BD /* CameraDrawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDrawing.swift; sourceTree = "<group>"; };
+		05D1A72060C020D5E134607F /* Server.release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Server.release.xcconfig; sourceTree = "<group>"; };
 		0809D3BF0ED9EFF6E83237D8 /* FilmDomain */ = {isa = PBXFileReference; lastKnownFileType = folder; name = FilmDomain; path = ../../Packages/FilmDomain; sourceTree = SOURCE_ROOT; };
 		09D11B1B26393441DB2AC57D /* HostingSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostingSetup.swift; sourceTree = "<group>"; };
 		0AE4237073862E3A2BF13B64 /* JoinConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinConfirmation.swift; sourceTree = "<group>"; };
@@ -390,7 +391,6 @@
 		913A5B606CF083BA171A18CF /* introduction-super-8.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "introduction-super-8.jpg"; sourceTree = "<group>"; };
 		93244C84CABE6804E6CAA886 /* GroupFilmEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupFilmEvent.swift; sourceTree = "<group>"; };
 		96926E0881D00802E189371D /* DebugHosting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugHosting.swift; sourceTree = "<group>"; };
-		96E195EFD7CD223B0F1405FB /* Server.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Server.xcconfig; sourceTree = "<group>"; };
 		9907595ADA24AFD60442B217 /* RenderCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RenderCore; path = ../../Packages/RenderCore; sourceTree = SOURCE_ROOT; };
 		991D7B7751DCCAA7E97F3B63 /* DarkroomToolRowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomToolRowTests.swift; sourceTree = "<group>"; };
 		9A7AACA564670CBE0AB27706 /* GroupFilmLoad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupFilmLoad.swift; sourceTree = "<group>"; };
@@ -424,6 +424,7 @@
 		D249788354F5308199DF67D6 /* ImmersiaClipUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ImmersiaClipUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D33480FFB14AB98D39D57473 /* GroupAlbum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupAlbum.swift; sourceTree = "<group>"; };
 		D4F0EED40D0A108350BD449B /* RollsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollsView.swift; sourceTree = "<group>"; };
+		D5DC6F79308A663150605825 /* Server.debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Server.debug.xcconfig; sourceTree = "<group>"; };
 		D9BBF88C088F7676D02746E1 /* LocalRolls.storekit */ = {isa = PBXFileReference; path = LocalRolls.storekit; sourceTree = "<group>"; };
 		DC1ADA55F8FC05C5A5CA9DC4 /* introduction-16mm-black-and-white.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "introduction-16mm-black-and-white.jpg"; sourceTree = "<group>"; };
 		DD40901B15A4AFB3139C62F9 /* ZoomDialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomDialTests.swift; sourceTree = "<group>"; };
@@ -678,7 +679,8 @@
 		9ABE927C84389E6CF7D0A0B8 /* Config */ = {
 			isa = PBXGroup;
 			children = (
-				96E195EFD7CD223B0F1405FB /* Server.xcconfig */,
+				D5DC6F79308A663150605825 /* Server.debug.xcconfig */,
+				05D1A72060C020D5E134607F /* Server.release.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -754,7 +756,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4BED5EC5F17432FC3BDC16FF /* Build configuration list for PBXNativeTarget "ImmersiaWithClip" */;
 			buildPhases = (
-				552791C6E0C90BDE2A6F2BF0 /* Refuse retired settings */,
+				B8944237E8420EDC679DF4BD /* Refuse wrong server settings */,
 				1B8B6116C08A3221303A108A /* Sources */,
 				8535D13A256EC0E1544EC21D /* Resources */,
 				11F5055ED71AB7362E4D5435 /* Frameworks */,
@@ -803,7 +805,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = AF15A88D3A77F69FB317996F /* Build configuration list for PBXNativeTarget "Immersia" */;
 			buildPhases = (
-				B49DF8673B414D11BF284D9B /* Refuse retired settings */,
+				C488CCD50EE407A9C8256B74 /* Refuse wrong server settings */,
 				61F90412CC16595EF137E4ED /* Sources */,
 				ED0587C78E5EA087DC2390D5 /* Resources */,
 				219DF2E563804B82BFFA96AE /* Frameworks */,
@@ -832,7 +834,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 24CF3E90A644D91B27317F8C /* Build configuration list for PBXNativeTarget "ImmersiaClip" */;
 			buildPhases = (
-				3EEBC890E0A2845D46DF24ED /* Refuse retired settings */,
+				33EAFA2F0F9429FCCD2DDF03 /* Refuse wrong server settings */,
 				989380C926695C61059E0D82 /* Sources */,
 				0701DBAA74057B56371B2A08 /* Resources */,
 				059192ACF58C3A6C0B977951 /* Frameworks */,
@@ -1039,7 +1041,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		3EEBC890E0A2845D46DF24ED /* Refuse retired settings */ = {
+		33EAFA2F0F9429FCCD2DDF03 /* Refuse wrong server settings */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -1048,18 +1050,18 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
-				"$(SRCROOT)/Config/check-retired-settings.sh",
+				"$(SRCROOT)/Config/check-server-settings.sh",
 			);
-			name = "Refuse retired settings";
+			name = "Refuse wrong server settings";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "sh \"$SRCROOT/Config/check-retired-settings.sh\"";
+			shellScript = "sh \"$SRCROOT/Config/check-server-settings.sh\"";
 		};
-		552791C6E0C90BDE2A6F2BF0 /* Refuse retired settings */ = {
+		B8944237E8420EDC679DF4BD /* Refuse wrong server settings */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -1068,18 +1070,18 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
-				"$(SRCROOT)/Config/check-retired-settings.sh",
+				"$(SRCROOT)/Config/check-server-settings.sh",
 			);
-			name = "Refuse retired settings";
+			name = "Refuse wrong server settings";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "sh \"$SRCROOT/Config/check-retired-settings.sh\"";
+			shellScript = "sh \"$SRCROOT/Config/check-server-settings.sh\"";
 		};
-		B49DF8673B414D11BF284D9B /* Refuse retired settings */ = {
+		C488CCD50EE407A9C8256B74 /* Refuse wrong server settings */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -1088,16 +1090,16 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
-				"$(SRCROOT)/Config/check-retired-settings.sh",
+				"$(SRCROOT)/Config/check-server-settings.sh",
 			);
-			name = "Refuse retired settings";
+			name = "Refuse wrong server settings";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "sh \"$SRCROOT/Config/check-retired-settings.sh\"";
+			shellScript = "sh \"$SRCROOT/Config/check-server-settings.sh\"";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -1350,7 +1352,7 @@
 /* Begin XCBuildConfiguration section */
 		015A736F222975A651BA8DEB /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 96E195EFD7CD223B0F1405FB /* Server.xcconfig */;
+			baseConfigurationReference = D5DC6F79308A663150605825 /* Server.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1379,7 +1381,7 @@
 		};
 		309F5E3861ADFFFEC2BAFFF0 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 96E195EFD7CD223B0F1405FB /* Server.xcconfig */;
+			baseConfigurationReference = 05D1A72060C020D5E134607F /* Server.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1479,7 +1481,7 @@
 		};
 		619C521831711824FA017DFB /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 96E195EFD7CD223B0F1405FB /* Server.xcconfig */;
+			baseConfigurationReference = 05D1A72060C020D5E134607F /* Server.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1648,7 +1650,7 @@
 		};
 		AC2BA7CC7C15BBE69E719214 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 96E195EFD7CD223B0F1405FB /* Server.xcconfig */;
+			baseConfigurationReference = 05D1A72060C020D5E134607F /* Server.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1695,7 +1697,7 @@
 		};
 		D70D17E5A74B5BB4B8323931 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 96E195EFD7CD223B0F1405FB /* Server.xcconfig */;
+			baseConfigurationReference = D5DC6F79308A663150605825 /* Server.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1725,7 +1727,7 @@
 		};
 		ED83A6ABBAA543741D54D994 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 96E195EFD7CD223B0F1405FB /* Server.xcconfig */;
+			baseConfigurationReference = D5DC6F79308A663150605825 /* Server.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

@@ -807,9 +807,9 @@ stage_convex_env() {
 
 stage_support_relay() {
   say "Convex posts each report, signed, to a relay you run that emails your support address (SETUP.md 5a)."
-  say "The relay is not in this repository: any small endpoint that checks the signature and forwards the report,"
-  say "such as a Cloudflare Worker with Email Routing's send binding. Hosting works without it: reports wait"
-  say "on the server, and npx convex run support:openReports lists them, until a relay is set."
+  say "Backend/relay is that relay, a Cloudflare Worker: SETUP.md 5a says how to deploy it, before this stage."
+  say "Hosting works without it: reports wait on the server, and npx convex run support:openReports lists them,"
+  say "until a relay is set."
   say ""
   local url_now SUPPORT_REPORT_WEBHOOK_URL="" SUPPORT_REPORT_WEBHOOK_SECRET=""
   url_now=$(_existing SUPPORT_REPORT_WEBHOOK_URL || true)

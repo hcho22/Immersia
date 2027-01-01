@@ -2,8 +2,9 @@
 
 This is the list of what the captain creates, in the order to create it, before Stages 1 to 4 can be proved on iPhones and the real services ([the v2 PRD](../2026-09-29-film-camera-experience-v1/2026-11-22-film-camera-experience-v2-prd.md), section 12).
 Services set up before the rename are carried over by the guided script ([rename PRD](../2026-09-29-film-camera-experience-v1/2026-12-01-immersia-rename-prd.md), sections 4.3 and 4.4).
-Every value below goes into the Convex deployment's environment or the untracked `App/Immersia/Config/Server.local.xcconfig`, never into the repository.
-`Backend/.env.example`, `App/Immersia/Config/Server.local.xcconfig.example` and `Backend/worker/wrangler.example.jsonc` hold no key or secret, only placeholders for them; the first also names the four Roll Packs and the server's defaults, commented out.
+Every value below goes into the Convex deployment's environment or an untracked `App/Immersia/Config/Server.*.xcconfig`, never into the repository.
+**Steps 1 to 10 set up the development services, which the TestFlight beta runs on; step 11 sets up the public services beside them, which the App Store release runs on.**
+`Backend/.env.example`, `App/Immersia/Config/Server.local.xcconfig.example`, `Backend/worker/wrangler.example.jsonc`, `Backend/relay/wrangler.example.jsonc` and `Backend/review-codes/wrangler.example.jsonc` hold no key or secret, only placeholders for them; the first also names the four Roll Packs and the server's defaults, commented out.
 Stage 3 adds steps 1a (the App Clip's identifiers), 4a (the join page's Worker), the Worker's secret in step 5, the mini-app's lines in step 7 and step 9 (the App Clip experience); Stages 1 and 2 can be proved without them.
 Stage 4 adds step 10 (App Store Connect: the Roll packs, the In-App Purchase key and the server notifications) and its values in step 5.
 **Step 10 is for the beta until the captain confirms the prices ([ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md))**: the four Roll Packs sell in TestFlight alone, where Apple charges nothing, and what the public sale changes is at the end of the step.
@@ -86,7 +87,8 @@ It needs identifiers of its own, which only the account's owner can create; noth
    Keep Clerk's automatic account linking on, so Apple and then Google with the same verified email reach the same Account (V2-FR-01).
 3. Under Native applications, enable the Native API and register the iOS app with the Team ID and the bundle identifier `app.immersiacamera.FilmJournal`, then add `app.immersiacamera.FilmJournal://callback` to the allowlist for mobile SSO redirects, which Google's sign-in returns to ([Clerk's iOS quickstart](https://clerk.com/docs/ios/getting-started/quickstart)).
 4. For Apple, follow [Clerk's Sign in with Apple guide for iOS](https://clerk.com/docs/ios/guides/configure/auth-strategies/sign-in-with-apple): the app sends Apple's identity token to Clerk, so the native flow needs the bundle identifier registered for Apple in Clerk.
-5. For Google, create an OAuth client for the iOS app in Google Cloud and give its credentials to Clerk's Google connection, as Clerk's dashboard asks.
+5. For Google, Clerk's shared credentials work on a development instance, and a production instance needs its own ([Clerk's Google page](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google)).
+   In Google Cloud, create an OAuth client of the type **Web application**, not iOS, because the app signs in through Clerk's own web page; give it the Authorized Redirect URI Clerk's Google connection shows, and put its client id and secret in that connection.
 6. Under Sessions, leave the maximum session lifetime at the free plan's seven days ("Before you start", step 1); on Clerk Pro, this is where a longer native lifetime would be set.
 7. Activate Clerk's **Convex integration** ([Convex's Clerk page](https://docs.convex.dev/auth/clerk)), which puts the `convex` audience on session tokens.
    It produces the issuer, the Frontend API URL such as `https://<instance>.clerk.accounts.dev`, which is `CLERK_JWT_ISSUER_DOMAIN`.
@@ -159,12 +161,10 @@ npx convex env set APNS_TOPIC app.immersiacamera.FilmJournal
 npx convex env set -- APNS_PRIVATE_KEY "$(cat <path to the .p8 file>)"
 ```
 
-Stage 2 adds the Join Code secret, the support relay of step 5a, and, only to change it, everyone's free amount:
+Stage 2 adds the Join Code secret and, only to change it, everyone's free amount; the support relay's two values are set in step 5a:
 
 ```sh
 npx convex env set JOIN_CODE_SECRET "$(openssl rand -base64 48)"
-npx convex env set SUPPORT_REPORT_WEBHOOK_URL https://<the relay's address>
-npx convex env set SUPPORT_REPORT_WEBHOOK_SECRET "$(openssl rand -hex 32)"
 # Optional: everyone's once-ever free Rolls, only to change the server's default of 5.
 npx convex env set FREE_ROLLS_EVERYONE <everyone's free Rolls>
 ```
@@ -212,7 +212,21 @@ The guided script generates `JOIN_CODE_SECRET` only while the deployment has non
 
 A report reaches the Host in the app and Immersia's support address (V2-FR-54); the captain's answer to OQ-12 (2026-11-23) is that Immersia's operator answers support within 48 hours.
 Convex posts each report, as JSON, to `SUPPORT_REPORT_WEBHOOK_URL`, signed with `SUPPORT_REPORT_WEBHOOK_SECRET` in the header `x-immersia-signature: sha256=<hex HMAC-SHA256 of the body>`, and retries until the relay answers 2xx.
-The relay is any small endpoint the operator runs that checks the signature and forwards the report to the support address by email: for example a Cloudflare Worker with Email Routing's send binding, or an email provider's inbound webhook.
+`Backend/relay` is that relay, a Cloudflare Worker that checks the signature and emails the support inbox through Email Routing's send binding:
+
+1. In Cloudflare, on the support address's domain, turn on Email Routing, add the support inbox as a **destination address** and open the link Cloudflare emails to it, then add a rule that forwards the support address to it.
+   Sending to a verified destination address is free on every plan, and the free plan sends to no other ([Cloudflare: pricing](https://developers.cloudflare.com/email-service/platform/pricing/)).
+2. Copy `Backend/relay/wrangler.example.jsonc` to `Backend/relay/wrangler.jsonc` (git ignores it) and fill in the relay's host, `REPORT_FROM` (any address on that domain) and the inbox itself in both places, not the support address that forwards to it.
+3. From `Backend/relay`, run `npx wrangler deploy`, then give the same new secret to the Worker and the deployment without showing it:
+
+   ```sh
+   secret=$(openssl rand -hex 32)
+   printf %s "$secret" | npx wrangler secret put SUPPORT_REPORT_WEBHOOK_SECRET
+   (cd .. && printf %s "$secret" | npx convex env set SUPPORT_REPORT_WEBHOOK_SECRET)
+   unset secret
+   ```
+4. Set `SUPPORT_REPORT_WEBHOOK_URL` on the deployment to the relay's https address.
+   Reports made before then are delivered at their next try, within six hours.
 The body carries `type` (`picture.reported`), `reportId`, `eventId`, `eventTitle`, `hostLeft`, `pictureId`, `pictureState`, `reason`, `reportedAt` (milliseconds) and `reporter` (an opaque membership id, never a name).
 The support address itself goes only into the relay and the app's `IMMERSIA_SUPPORT_ADDRESS` (step 7), never into the repository.
 Hosting works without the relay: until it is set, each report waits on the server, `support:openReports` lists it, and the guided script asks for the relay again on each run.
@@ -232,11 +246,12 @@ npm ci --prefix Backend
 ```
 
 The push checks the schema and type-checks the functions.
-The guided script pushes to the deployment `Backend/.env.local` selects with `npx convex dev --once --typecheck enable --codegen disable`, which leaves the committed `convex/_generated` as it is; `npx convex deploy` without a deploy key targets the project's production deployment instead.
+The guided script pushes to the deployment `Backend/.env.local` selects with `npx convex dev --once --typecheck enable --codegen disable`, which leaves the committed `convex/_generated` as it is; `npx convex deploy` without a deploy key targets the project's production deployment instead, which is the public server of step 11.
 
 ## 7. The app's configuration on the Mac that builds for the iPhones
 
-1. Copy `App/Immersia/Config/Server.local.xcconfig.example` to `App/Immersia/Config/Server.local.xcconfig` (git ignores it) and fill in `IMMERSIA_CONVEX_URL` from step 2 (written `https:/$()/<name>.convex.cloud`, since xcconfig reads `//` as a comment), `IMMERSIA_CLERK_PUBLISHABLE_KEY` from step 3, `IMMERSIA_JOIN_HOST` from step 4, `IMMERSIA_SUPPORT_ADDRESS` (the operator's support address), and `IMMERSIA_V2_ENTITLEMENTS = Config/ImmersiaV2.entitlements`.
+1. Debug builds read `App/Immersia/Config/Server.local.xcconfig`, and Release builds, which TestFlight and the App Store get, read `Server.public.xcconfig` beside it (step 11); neither configuration reads the other's file.
+   Copy `App/Immersia/Config/Server.local.xcconfig.example` to `App/Immersia/Config/Server.local.xcconfig` (git ignores it) and fill in `IMMERSIA_CONVEX_URL` from step 2 (written `https:/$()/<name>.convex.cloud`, since xcconfig reads `//` as a comment), `IMMERSIA_CLERK_PUBLISHABLE_KEY` from step 3, `IMMERSIA_JOIN_HOST` from step 4, `IMMERSIA_SUPPORT_ADDRESS` (the operator's support address), and `IMMERSIA_V2_ENTITLEMENTS = Config/ImmersiaV2.entitlements`.
 2. For the mini-app (Stage 3), add `IMMERSIA_APP_GROUP` from step 1a, `IMMERSIA_CLIP_ENTITLEMENTS = Config/ImmersiaClip.entitlements` and `IMMERSIA_V2_WITH_CLIP_ENTITLEMENTS = Config/ImmersiaV2WithClip.entitlements`, and build the **ImmersiaWithClip** scheme.
    The App Clip reads the server's address, the join host, the support address and the App Group from the same file; it needs no Clerk key.
 3. Build the Debug configuration from Xcode to each iPhone.
@@ -330,22 +345,148 @@ Only once the captain has confirmed the prices:
 2. Cut the four products' availability to the United States, the first country they are sold in.
 3. Submit the four products for review with a build and its review notes (item 7).
 
+## 11. The public services (the App Store release)
+
+The App Store release runs on services of its own, so nothing the beta does can reach it and nothing the beta holds moves to it by itself.
+They repeat steps 2 to 5a in this order, because the server refuses to push without Clerk's issuer and Clerk's webhook needs the server's address.
+The bucket, the join host, the relay, the push key and every generated secret are new; never reuse one of the beta's.
+
+1. **Convex.** The public server is the project's production deployment.
+   `npx convex deploy --dry-run` from `Backend` names it where the project has one; where it has none, make it with `npx convex deployment create production --type prod --default`.
+   Every later command names it with `--prod`, because `Backend/.env.local` goes on selecting the development one.
+   On a checkout with no `Backend/.env.local`, name it with `--deployment <the production deployment's name>` instead.
+2. **Clerk.** On the application of step 3, create a **production instance** on a domain the operator owns ([Clerk: deploying to production](https://clerk.com/docs/guides/development/deployment/production)).
+   It needs DNS records that Clerk lists; in Cloudflare, set each to **DNS only**, or let Clerk's Domains page add them once through Cloudflare.
+   Then press **Verify records** on that page: until Clerk has verified them its own addresses answer with Cloudflare's error 1014.
+   Cloning the development instance copies the email code, both connections, the Native applications registration and its redirects, whatever Clerk's guide says it leaves out; check each, and take away a redirect of an earlier bundle identifier.
+   Do these on the production instance itself, since they are not copied or come out wrong:
+   - Turn off **Add password to account** under Password, which the production instance had on (step 3, item 2).
+   - Turn on the Convex integration (item 7).
+   - Give the Google connection its own client id and secret (item 5); until then Clerk shows it as set up, and it does not work.
+   - Add the webhook to the production deployment's site address (item 9).
+
+   Clerk shows Apple as **Setup required**; leave it, because those fields are for Apple's web sign-in, and the app's native one needs only the registration of item 3.
+   For Google, make a Google Cloud project for Immersia alone, since a project has one consent screen, and give its client the one redirect URI `https://clerk.<the domain>/v1/oauth_callback`.
+   Google shows the client's secret only once, as the client is made.
+   The consent screen shows people its **User support email**, and Google offers there only the address of the signed-in Google account or of a Google Group it manages.
+   So that no person's address shows, give a Google account of Immersia's own the role **Editor** on the project, sign in as it and choose its address under **Branding**.
+   The screen must be **In production**, or only its listed test users can sign in; publish it only once the privacy policy is online and covers the name, email address and profile picture Google gives, with its address and the home page's under **Branding**.
+3. **Cloudflare.** Create the bucket `immersia-pictures-public` and a token for it alone (step 4).
+   Copy `Backend/worker/wrangler.example.jsonc` to `Backend/worker/wrangler.public.jsonc` (git ignores it) with another `name`, the public join host, another rate limit `namespace_id`, the production deployment's site address and no `TESTFLIGHT_URL`, and deploy it with `npx wrangler deploy --config wrangler.public.jsonc`; pass the same `--config` to `wrangler secret put`.
+   The public join host cannot be the beta's: a host serves one Worker, a Worker asks one deployment, and the beta's printed links must keep opening beta events.
+   The custom domain makes its own DNS record; add none by hand.
+   Deploy the support relay (step 5a), whose inbox must first be a verified destination address, with a routing rule from the support address to it.
+4. **The environment and the push.** Set every value of step 5 with `--prod`, Clerk's issuer first (`https://clerk.<the domain>`), then push with `npx convex deploy`, and set `ROLL_PACKS` after the push.
+   Give a secret on standard input, never as an argument: `npx convex env set NAME --prod` reads the value there.
+   Leave `APPLE_ENVIRONMENTS` at `Sandbox` until "At the public sale" in step 10.
+   Make its push key with the environment **Production** and the restriction **Topic Specific**, for `app.immersiacamera.FilmJournal` alone: TestFlight and App Store builds use production, and such a key cannot reach another app.
+   A build Xcode runs on an iPhone registers for the sandbox, so the public server cannot notify it.
+5. **The app.** Copy `App/Immersia/Config/Server.local.xcconfig.example` to `App/Immersia/Config/Server.public.xcconfig` (git ignores it) and fill it in with the public services' values.
+   Release builds read it and no other; `App/Immersia/Config/check-server-settings.sh` stops a Release build that names a development Clerk key or the beta's server or join host, and a signed archive that lacks a value.
+
+**What the beta's people have stays on the beta's services.**
+Accounts, events, pictures and Rolls are rows and files of the development services, and a Clerk user of one instance is unknown to another.
+The public release starts fresh: nothing is copied, and a Host of the beta makes a new Account.
+On an iPhone that had the beta, the release keeps its Group Films and its sign-in in places of their own (`ServerServices` in `Packages/ImmersiaServer`), so the beta's events leave the Journal without being deleted, and a Debug build shows them again.
+Personal Films are on the iPhone alone and stay in the Journal.
+
+### Bringing the public server up to date
+
+Nothing pushes to the public server by itself: a merged change reaches it only when someone runs these steps.
+Run them from an up-to-date `main` before building the app, so the server never lacks a function the app calls.
+
+1. Read what would change, and check that the answer names the production deployment:
+
+   ```sh
+   npm ci --prefix Backend
+   cd Backend
+   npx convex deploy --dry-run --yes --typecheck enable --codegen disable
+   ```
+
+   `convex deploy` always goes to the production deployment of the project that `Backend/.env.local` names.
+   On a checkout without that file, make one holding `CONVEX_DEPLOYMENT=dev:<the development deployment's name>`, and take it away again before `npm run test:local-backend`.
+2. Push: the same command without `--dry-run`.
+   It checks the types and the schema first, and changes nothing when either fails.
+   Functions and indexes are replaced together; the environment and the data stay as they are.
+3. Where the change needs a new value in the environment, its own step in this guide says so; set it with `--prod`, before the push when the functions need it to load.
+4. Where `Backend/worker`, `Backend/relay` or `Backend/review-codes` changed, deploy that Worker again from its folder, with `npx wrangler deploy --config wrangler.public.jsonc` or `npx wrangler deploy`.
+   Their secrets stay.
+5. Check it: `npx convex run --prod measures:lateReveals '{"since": 0}'` answers a list, and the join host serves `/.well-known/apple-app-site-association`.
+
+### The sign-in for App Review
+
+App Review needs an Account that works, with something in it to look at, and Immersia signs in with emailed codes alone.
+So two made-up Accounts stay on the public server, on addresses of the operator's own domain: the reviewer's, and the Host's of the events it is a guest in.
+The Worker of `Backend/review-codes` takes those addresses' mail and shows the newest code of one on a page at a secret address.
+
+1. Copy `Backend/review-codes/wrangler.example.jsonc` to `wrangler.jsonc` beside it (git ignores it), with a host of its own and the domain Clerk sends from, and deploy it from that folder with `npx wrangler deploy`.
+2. Give it a random secret on standard input: `npx wrangler secret put REVIEW_PAGE_SECRET`.
+   Whoever has it can sign in as the two Accounts, so it goes nowhere but the review notes' sign-in fields and the place the operator keeps secrets.
+   The operator keeps each Account's sign-in as one line of text, the email address first and the code page's whole address last, with ` - its code shows at ` (a plain hyphen, one space on each side) between them:
+
+   ```text
+   Address: <email address> - its code shows at https://<its host>/<the secret>/<the part of the address before the @>
+   ```
+
+   There is no password and no name in front, and nothing stands after the page's address, so the line can go into the review notes as it is.
+   To take it apart, the email address is the text between `Address: ` and the next space, and the page's address is the text from `https://` to the end.
+3. In Cloudflare's Email Routing, route each of the two addresses to that Worker.
+   Wait a minute or two before the first code: a code sent before the rule works bounces, and Clerk's mail service then sends nothing more to that address.
+4. Make both Accounts by signing up in the app with a code from `https://<its host>/<the secret>/<the part of the address before the @>`.
+5. As the Host, make an event named "Review album"; join it as the reviewer, add pictures with nobody in them from both, and reveal it:
+
+   ```sh
+   npx convex run --prod proofs:revealProofEvent '{"eventId": "<the event id>"}'
+   ```
+
+   Its album is deleted 12 months after the reveal, so make another before a review later than that.
+6. To end all of it, delete both Accounts in the app, then the Worker and the two routing rules.
+
+### The open event for App Review
+
+App Review needs a link to an event it can still join.
+An event stays open for 7 days at most, so make one just before the build is submitted, and another if review runs longer.
+Its Host is the made-up Account that hosts the revealed "Review album", never the reviewer's own, because a Host sees no Report button in their own event.
+From `Backend`, with that Account's Clerk user id from the production instance's dashboard:
+
+1. Make the event; it opens at once, ends 7 days later, holds 10 Rolls and spends none of anyone's.
+   The answer holds its `eventId`.
+
+   ```sh
+   npx convex run --prod proofs:createProofEvent '{"clerkUserId": "<the Host's Clerk user id>", "title": "Review party"}'
+   ```
+
+2. Read its Join Code as that Host; the answer's `joinCode` is the code and `endsAt` the time it stops taking guests, in milliseconds.
+
+   ```sh
+   npx convex run --prod hosting:view '{"eventId": "<the event id>"}' \
+     --identity '{"subject": "<the Host's Clerk user id>", "issuer": "https://clerk.<the domain>", "tokenIdentifier": "https://clerk.<the domain>|<the Host's Clerk user id>"}'
+   ```
+
+3. The link is `https://<the public join host>/j/<the join code>`.
+   Open it in a browser with no app: it must show the event's name and offer to join.
+4. Put the link in the review notes, in place of an earlier one.
+   A replaced event ends by itself; leave it, since a reviewer may already be in it.
+
 ## What each value is
 
 | Value | Where it goes | Secret | Comes from |
 | --- | --- | --- | --- |
-| `IMMERSIA_CONVEX_URL` | `Server.local.xcconfig` | No | Convex, step 2 |
-| `IMMERSIA_CLERK_PUBLISHABLE_KEY` | `Server.local.xcconfig` | No (public by design, still kept out of the repository) | Clerk, step 3 |
-| `IMMERSIA_V2_ENTITLEMENTS` | `Server.local.xcconfig` | No | `Config/ImmersiaV2.entitlements` |
-| `IMMERSIA_JOIN_HOST` | `Server.local.xcconfig` | No | The operator's domain, step 4 |
-| `IMMERSIA_SUPPORT_ADDRESS` | `Server.local.xcconfig` | No (published, still kept out of the repository) | The operator |
-| `IMMERSIA_APP_GROUP` | `Server.local.xcconfig` | No | Apple, step 1a |
-| `IMMERSIA_CLIP_ENTITLEMENTS`, `IMMERSIA_V2_WITH_CLIP_ENTITLEMENTS` | `Server.local.xcconfig` | No | `Config/ImmersiaClip.entitlements`, `Config/ImmersiaV2WithClip.entitlements` |
+| `IMMERSIA_CONVEX_URL` | `Server.local.xcconfig` and `Server.public.xcconfig` | No | Convex, step 2 |
+| `IMMERSIA_CLERK_PUBLISHABLE_KEY` | `Server.local.xcconfig` and `Server.public.xcconfig` | No (public by design, still kept out of the repository) | Clerk, step 3 |
+| `IMMERSIA_V2_ENTITLEMENTS` | `Server.local.xcconfig` and `Server.public.xcconfig` | No | `Config/ImmersiaV2.entitlements` |
+| `IMMERSIA_JOIN_HOST` | `Server.local.xcconfig` and `Server.public.xcconfig` | No | The operator's domain, step 4 |
+| `IMMERSIA_SUPPORT_ADDRESS` | `Server.local.xcconfig` and `Server.public.xcconfig` | No (published, still kept out of the repository) | The operator |
+| `IMMERSIA_APP_GROUP` | `Server.local.xcconfig` and `Server.public.xcconfig` | No | Apple, step 1a |
+| `IMMERSIA_CLIP_ENTITLEMENTS`, `IMMERSIA_V2_WITH_CLIP_ENTITLEMENTS` | `Server.local.xcconfig` and `Server.public.xcconfig` | No | `Config/ImmersiaClip.entitlements`, `Config/ImmersiaV2WithClip.entitlements` |
 | `WEB_GATEWAY_SECRET` | Convex environment and the Worker's secret | Yes | Generated, steps 4a and 5 |
 | `CONVEX_SITE_URL`, `APPLE_TEAM_ID`, `APP_BUNDLE_ID`, `APP_CLIP_BUNDLE_ID`, `APP_STORE_ID`, `TESTFLIGHT_URL`, `SUPPORT_ADDRESS`, `ALBUM_PART_PICTURES` | `Backend/worker/wrangler.jsonc` | No | Convex, Apple and the operator, step 4a |
 | `JOIN_CODE_SECRET` | Convex environment | Yes | Generated, step 5 |
 | `SUPPORT_REPORT_WEBHOOK_URL` | Convex environment | No | The relay, step 5a |
-| `SUPPORT_REPORT_WEBHOOK_SECRET` | Convex environment and the relay | Yes | Generated, step 5 |
+| `REPORT_FROM`, `REPORT_TO` | `Backend/relay/wrangler.jsonc` | No (never committed) | The operator, step 5a |
+| `SUPPORT_REPORT_WEBHOOK_SECRET` | Convex environment and the relay's secret | Yes | Generated, step 5a |
+| `CODE_SENDER_DOMAIN` | `Backend/review-codes/wrangler.jsonc` | No | Clerk's sending domain, step 11 |
+| `REVIEW_PAGE_SECRET` | The review codes Worker's secret | Yes | Generated, step 11 |
 | `FREE_ROLLS_EVERYONE` | Convex environment, only to change the default of 5 | No | ADR 0039 |
 | `FREE_ROLLS_SUBSCRIBER` | Convex environment (needed for the subscriber's free Rolls) | No | The subscription's price decision (DEC-02) |
 | `ROLL_PACKS` | Convex environment | No | ADR 0039 and the products of step 10 |

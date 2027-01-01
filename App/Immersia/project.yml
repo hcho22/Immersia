@@ -38,10 +38,10 @@ targetTemplates:
     platform: iOS
     deploymentTarget: "26.0"
     preBuildScripts:
-      - name: Refuse retired settings
-        script: sh "$SRCROOT/Config/check-retired-settings.sh"
+      - name: Refuse wrong server settings
+        script: sh "$SRCROOT/Config/check-server-settings.sh"
         basedOnDependencyAnalysis: false
-        inputFiles: [$(SRCROOT)/Config/check-retired-settings.sh]
+        inputFiles: [$(SRCROOT)/Config/check-server-settings.sh]
     sources: [Sources]
     dependencies:
       - package: FilmDomain
@@ -55,12 +55,13 @@ targetTemplates:
       - package: Clerk
         product: ClerkKit
     configFiles:
-      Debug: Config/Server.xcconfig
-      Release: Config/Server.xcconfig
+      Debug: Config/Server.debug.xcconfig
+      Release: Config/Server.release.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.immersiacamera.FilmJournal
-        # The server's address and Clerk's publishable key, empty unless Config/Server.local.xcconfig sets them.
+        # The server's address and Clerk's publishable key, empty unless
+        # Config/Server.local.xcconfig (Debug) or Config/Server.public.xcconfig (Release) sets them.
         INFOPLIST_FILE: Config/Info.plist
         CODE_SIGN_ENTITLEMENTS: $(IMMERSIA_V2_ENTITLEMENTS)
         DEVELOPMENT_TEAM: QH9S83CX4Y
@@ -103,10 +104,10 @@ targets:
     platform: iOS
     deploymentTarget: "26.0"
     preBuildScripts:
-      - name: Refuse retired settings
-        script: sh "$SRCROOT/Config/check-retired-settings.sh"
+      - name: Refuse wrong server settings
+        script: sh "$SRCROOT/Config/check-server-settings.sh"
         basedOnDependencyAnalysis: false
-        inputFiles: [$(SRCROOT)/Config/check-retired-settings.sh]
+        inputFiles: [$(SRCROOT)/Config/check-server-settings.sh]
     sources:
       - path: Clip
       - path: Sources
@@ -144,8 +145,8 @@ targets:
       - package: MediaCatalog
       - package: ImmersiaServer
     configFiles:
-      Debug: Config/Server.xcconfig
-      Release: Config/Server.xcconfig
+      Debug: Config/Server.debug.xcconfig
+      Release: Config/Server.release.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.immersiacamera.FilmJournal.Clip

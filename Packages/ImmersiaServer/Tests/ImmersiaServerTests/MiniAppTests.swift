@@ -47,8 +47,19 @@ final class GroupFilmsFolderTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
+    /// The captain, 2026-12-31: the public release starts fresh, and what the beta's people have stays in the beta. An event
+    /// of one server counts as deleted on the other, which would delete its waiting pictures from the iPhone.
+    func testThePublicReleaseLeavesTheBetasFolderAndItsSignInAlone() throws {
+        let beta = try GroupFilmsFolder.locate(appGroup: nil, services: .development)
+        let released = try GroupFilmsFolder.locate(appGroup: nil, services: .publicRelease)
+        XCTAssertEqual(released.url.deletingLastPathComponent(), beta.url.deletingLastPathComponent())
+        XCTAssertEqual(released.url.lastPathComponent, "GroupFilmsPublic")
+        XCTAssertEqual(ServerServices.development.clerkKeychainService(bundleIdentifier: "app.test"), "app.test")
+        XCTAssertEqual(ServerServices.publicRelease.clerkKeychainService(bundleIdentifier: "app.test"), "app.test.public")
+    }
+
     func testABuildWithNoAppGroupKeepsItsOwnFolder() throws {
-        let folder = try GroupFilmsFolder.locate(appGroup: nil)
+        let folder = try GroupFilmsFolder.locate(appGroup: nil, services: .development)
         XCTAssertFalse(folder.isShared)
         XCTAssertEqual(folder.url.lastPathComponent, "GroupFilms")
     }
