@@ -417,6 +417,7 @@ The Worker of `Backend/review-codes` takes those addresses' mail and shows the n
 2. Give it a random secret on standard input: `npx wrangler secret put REVIEW_PAGE_SECRET`.
    Whoever has it can sign in as the two Accounts, so it goes nowhere but the review notes' sign-in fields and the place the operator keeps secrets.
 3. In Cloudflare's Email Routing, route each of the two addresses to that Worker.
+   Wait a minute or two before the first code: a code sent before the rule works bounces, and Clerk's mail service then sends nothing more to that address.
 4. Make both Accounts by signing up in the app with a code from `https://<its host>/<the secret>/<the part of the address before the @>`.
 5. As the Host, make an event named "Review album"; join it as the reviewer, add pictures with nobody in them from both, and reveal it:
 
