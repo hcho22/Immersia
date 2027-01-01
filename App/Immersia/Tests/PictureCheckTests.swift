@@ -15,6 +15,17 @@ struct FixedScorer: PictureScoring {
     func score(_ picture: CGImage) throws -> Double { score }
 }
 
+/// A model that lets something else happen while it scores, and then finds nudity.
+private struct InterruptedScorer: PictureScoring {
+    let meanwhile: @Sendable () async -> Void
+    func score(_ picture: CGImage) throws -> Double {
+        let done = DispatchSemaphore(value: 0)
+        Task { await meanwhile(); done.signal() }
+        done.wait()
+        return 1
+    }
+}
+
 /// A model that gives the next of its scores each time, and keeps what it was shown. It fails once it has none left.
 private final class ScriptedScorer: PictureScoring, @unchecked Sendable {
     struct NoneLeft: Error {}
@@ -54,7 +65,7 @@ final class PictureCheckTests: XCTestCase {
                                      decode: nil, shouldInterpolate: false, intent: .defaultIntent))
     }
 
-    /// The scores in Probes/PictureCheck/README.md, which its maker measured apart from the app, on a Mac. iOS rounds the
+    /// The scores in Probes/PictureCheck/README.md, measured apart from the app, on a Mac. iOS rounds the
     /// model's half-precision numbers otherwise than a Mac. In a picture that moves the score by less than 0.01, but in the
     /// one even skin color, which no picture is, by 0.047.
     func testTheModelInTheAppScoresAsTheApprovedOneDid() throws {
@@ -165,7 +176,11 @@ final class HeldPictureTests: XCTestCase {
         try open(scores: [])
     }
 
-    override func tearDown() async throws { try? FileManager.default.removeItem(at: base) }
+    override func tearDown() async throws {
+        // XCTest keeps every test's object to the end, and each app held here keeps its database files open.
+        (groupFilms, network, identities, backend) = (nil, nil, nil, nil)
+        try? FileManager.default.removeItem(at: base)
+    }
 
     /// Opens the app over what this iPhone keeps, as a launch does, with a model of these scores, two to a picture.
     private func open(scores: [Double]) throws {
@@ -176,9 +191,10 @@ final class HeldPictureTests: XCTestCase {
         if !scores.isEmpty { score(scores) }
     }
 
-    private func score(_ scores: [Double]) {
+    @discardableResult private func score(_ scores: [Double]) -> ScriptedScorer {
         let scorer = ScriptedScorer(scores)
         groupFilms.makePictureScorer = { scorer }
+        return scorer
     }
 
     private func joined(camera: String = "disposable") async throws -> (eventID: String, filmID: UUID) {
@@ -306,16 +322,33 @@ final class HeldPictureTests: XCTestCase {
         XCTAssertEqual(network.announced, [])
     }
 
+    /// A picture withdrawn while it is being checked is gone, so nothing says later that one is held back.
+    func testAPictureWithdrawnWhileItIsCheckedIsNotHeldBack() async throws {
+        let (eventID, filmID) = try await joined()
+        try await shoot(filmID)
+        let groupFilms = groupFilms!
+        groupFilms.makePictureScorer = { InterruptedScorer { await groupFilms.withdraw(eventID) } }
+        await groupFilms.developPending()
+        XCTAssertNil(try original(filmID, 1))
+        XCTAssertEqual(groupFilms.place(eventID)?.held ?? [], [])
+        XCTAssertNil(groupFilms.uploadCount(eventID))
+        let queued = await groupFilms.queue.pending()
+        XCTAssertEqual(queued, [])
+    }
+
     /// An Instant print develops for its shooter at the camera as before, and after the reveal, when the others leave the
-    /// phone for the album, a held one is still there for its shooter.
+    /// phone for the album, a held one is still there for its shooter. The model is shown the print's square picture, without
+    /// its white card.
     func testAHeldInstantPrintStaysWithItsShooterAfterTheReveal() async throws {
         let (eventID, filmID) = try await joined(camera: "instant")
         for _ in 1...2 {
             try await shoot(filmID)
             try await groupFilms.rolls.develop(filmID)
         }
-        score([0.9, 0.9, 0.1, 0.1])
+        let scorer = score([0.9, 0.9, 0.1, 0.1])
         await groupFilms.developPending()
+        XCTAssertEqual(scorer.seen.count, 4)
+        for print in [scorer.seen[1], scorer.seen[3]] { XCTAssertEqual(Double(print.width), Double(print.height), accuracy: 2) }
         XCTAssertEqual(groupFilms.rolls.film(filmID)?.captures.map(\.revealState), [.revealed, .revealed])
         await groupFilms.uploadPass()
         _ = try backend.call("hosting:endEarly", ["eventId": .string(eventID)], signedIn: true, accountName: "Maya")

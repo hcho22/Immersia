@@ -17,11 +17,11 @@ final class MiniAppUITests: ScreenTestCase {
 
     /// Launches the mini-app, by an event's link when one is given: XCTest hands the link to the App Clip as it starts,
     /// which is the invocation a test can make. (`_XCAppClipURL` is honoured only by Xcode's own Run action.)
-    private func launchMiniApp(_ scenario: String = "open", link: String? = MiniAppUITests.link) -> XCUIApplication {
+    private func launchMiniApp(_ scenario: String = "open", link: String? = MiniAppUITests.link, arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         // The note before the first save shows in every run, whatever an earlier run left on the simulator.
         app.launchArguments += ["-ImmersiaDebugHosting", "signedOut", "-ImmersiaDebugGroupFilm", scenario,
-                                "-KeyboardAutocorrection", "NO", "-ImmersiaSavedCopiesNoteShown", "NO"]
+                                "-KeyboardAutocorrection", "NO", "-ImmersiaSavedCopiesNoteShown", "NO"] + arguments
         if let link, let url = URL(string: link) { app.open(url) } else { app.launch() }
         return app
     }
@@ -167,6 +167,22 @@ final class MiniAppUITests: ScreenTestCase {
         XCTAssertTrue(license.exists(within: 5))
         XCTAssertTrue(license.label.contains("Redistribution and use in source and binary forms"), license.label)
         keep(app, "MiniApp-licenses")
+    }
+
+    /// The model the mini-app ships loads and scores there: of two paintings the nude is held back and the portrait is sent.
+    /// Were the model missing or broken, neither would be, and every guest's good pictures would stay out of the album.
+    func testTheMiniAppsOwnModelHoldsBackANudeAndSendsAPortrait() throws {
+        let paintings = try ["odalisque", "mona-lisa"].map {
+            try XCTUnwrap(Bundle(for: Self.self).url(forResource: $0, withExtension: "jpg"), $0).path
+        }
+        let app = launchMiniApp("held", link: nil, arguments: ["-ImmersiaDebugPictures", paintings.joined(separator: ",")])
+        XCTAssertTrue(app.staticTexts["group-event-title"].exists(within: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["group-held-note"].exists(within: 60))
+        XCTAssertTrue(text(app, containing: "One picture was held back from the album.").exists)
+        let count = app.staticTexts["group-upload-count"]
+        scrollUp(app, until: count)
+        XCTAssertTrue(app.staticTexts["1 sent, 1 held back"].exists(within: 30), count.label)
+        keep(app, "MiniApp-held-by-its-own-model")
     }
 
     /// After the reveal the guest sees a picture held back below the album and saves it through the share sheet.

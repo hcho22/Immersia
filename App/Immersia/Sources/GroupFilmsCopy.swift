@@ -120,7 +120,10 @@ enum GroupFilmsCopy {
             ? "One picture was held back from the album. The check on this iPhone found it may show nudity. The check can be wrong, so you can see and save the picture here after the reveal."
             : "\(count) pictures were held back from the album. The check on this iPhone found they may show nudity. The check can be wrong, so you can see and save the pictures here after the reveal."
     }
-    static let heldPicture = "Only you can see this picture. It is on this iPhone alone and is not in the album."
+    static func heldPicture(_ count: Int) -> String {
+        count == 1 ? "Only you can see this picture. It is on this iPhone alone and is not in the album."
+            : "Only you can see these pictures. They are on this iPhone alone and are not in the album."
+    }
     static func heldUntil(_ count: Int) -> String {
         count == 1 ? "It goes from this iPhone when the album ends." : "They go from this iPhone when the album ends."
     }

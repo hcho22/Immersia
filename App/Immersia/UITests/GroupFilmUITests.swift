@@ -346,6 +346,27 @@ final class GroupFilmUITests: ScreenTestCase {
         XCTAssertEqual(app.buttons.matching(identifier: "group-album-picture").count, 3, "The album keeps its pictures")
     }
 
+    /// Of several pictures held back, what is true of each is said once, above them, and each has its own two buttons. With
+    /// one left it is said beside the picture, as for one alone.
+    func testWhatIsTrueOfSeveralPicturesHeldBackIsSaidOnce() {
+        let app = app(hosting: "signedOut", scenario: "revealed-two-held")
+        app.launch()
+        openGroupFilm(app)
+        let pictures = app.images.matching(identifier: "group-held-picture"), delete = app.buttons["Delete, held picture 2 of 2"]
+        XCTAssertTrue(pictures.element(boundBy: 1).exists(within: 30))
+        scrollUpUntilWhole(app, delete)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Only you can see")).count, 1)
+        XCTAssertTrue(app.staticTexts["Only you can see these pictures. They are on this iPhone alone and are not in the album."].exists)
+        XCTAssertTrue(app.buttons["Save to Photos, held picture 1 of 2"].exists)
+        keep(app, "GroupFilm-two-held-after-the-reveal")
+        tapWhole(app, delete)
+        let confirm = app.buttons.matching(identifier: "confirm-delete-held").firstMatch
+        XCTAssertTrue(confirm.exists(within: 5))
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["Only you can see this picture. It is on this iPhone alone and is not in the album."].exists(within: 10))
+        XCTAssertEqual(pictures.count, 1)
+    }
+
     /// The model's license asks that its notice comes with the app, where a person can read it.
     func testTheCheckModelsLicenseIsInSettings() {
         let app = app(hosting: "signedOut")

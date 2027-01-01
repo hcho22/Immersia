@@ -44,5 +44,9 @@ Pictures do not move like that: over 80 crops of the four paintings, 20 of them 
 | Leonardo, Mona Lisa | 0.011 |
 | Vermeer, Girl with a Pearl Earring | 0.027 |
 
+The file that came with the model on the day it was chosen had the last two paintings' scores the other way round: 0.027 for the Mona Lisa and 0.011 for Girl with a Pearl Earring.
+That was a slip of its labels.
+Scored again on a Mac, from the pictures in `App/Immersia/Tests/Fixtures/PictureCheck`, the Mona Lisa gives 0.011 and Girl with a Pearl Earring 0.025 to 0.027, by the size the picture is read at.
+
 The five colors are 256 by 256 pixels.
 The paintings are in the public domain, from Wikimedia Commons, squashed to that size.

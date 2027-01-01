@@ -21,6 +21,7 @@
 		0C2F64FFAF3258A8FFD89A21 /* introduction-16mm-color.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 25C310B47C9E73FD3AAC5C11 /* introduction-16mm-color.jpg */; };
 		0EBDEF8433187F2A75FFD62D /* DevelopedPreviewUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7166E5DC168C2727E3061BEB /* DevelopedPreviewUITests.swift */; };
 		0FF13226EAA7013AB407174C /* introduction-scene.jpg in Resources */ = {isa = PBXBuildFile; fileRef = A20CEB973CEF7F88B16936F3 /* introduction-scene.jpg */; };
+		101BAEB71973860D5683B856 /* pearl-earring.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 47FB5DE39F6E949FED69FF4C /* pearl-earring.jpg */; };
 		110C751FBC318502EA3EE884 /* FilmStockUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA510566DC598AC73CBC220 /* FilmStockUITests.swift */; };
 		1123DE2ADDD9888F5B605A96 /* GroupFilmsSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DF4A65866413CB12F9570D7 /* GroupFilmsSetup.swift */; };
 		1441B1E8A194AC96E398C65F /* CameraPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 839C38ABEC48A60CEB97D3EB /* CameraPicture.swift */; };
@@ -185,6 +186,7 @@
 		A0738951DC34CABD8D5914BB /* CaptureColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C26F466A76D1D4B08957D06 /* CaptureColumn.swift */; };
 		A128AAF375F9C3F62DBDF3B8 /* InterfaceOrientationLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36C4AA7E4C2A2B300EA8CD89 /* InterfaceOrientationLock.swift */; };
 		A197241E2E64702B419AFCAF /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9DE352E8A9061290031B2539 /* PrivacyInfo.xcprivacy */; };
+		A2052D26FAB32C216DD4A506 /* venus-of-urbino.jpg in Resources */ = {isa = PBXBuildFile; fileRef = F76ABBDA0DE251246D188816 /* venus-of-urbino.jpg */; };
 		A3687928D696212773CF1FF3 /* PhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8552F827D5D76B3B2FDBF1ED /* PhotoView.swift */; };
 		A6AE0A3C6E6DCC3A25A7946B /* introduction-6x6-color.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 4D950BCFF4BD4833C2BDB15F /* introduction-6x6-color.jpg */; };
 		A79E9420E5911A3CFC504A96 /* HeldTurn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78B7E2F35717C5D88CDAAE18 /* HeldTurn.swift */; };
@@ -223,12 +225,14 @@
 		CB2965DE5495C9DC26D1482E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CF1454690B8142094FFDAB05 /* Assets.xcassets */; };
 		CBECBAEAD644D27945539C46 /* CameraCatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE555E50DF154A9E38FDBBD7 /* CameraCatalogView.swift */; };
 		CC9532174992843F5A80C641 /* Manrope-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6FDC55952CF25AC6DF03629D /* Manrope-Regular.ttf */; };
+		CCB7460360302E7920E71196 /* odalisque.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 9D221B06E9456B8AD70AE9E7 /* odalisque.jpg */; };
 		CD07C8C442FD03C24EB0B6ED /* CameraSamplesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56B610A3D9133E85B1062C80 /* CameraSamplesView.swift */; };
 		CD0B973CF369CB6F2E247CAB /* Orbit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80121AE6A761CAB3541E26F3 /* Orbit.swift */; };
 		CD6BEC40DA2CE5CE718C463C /* CropEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15695AC06F52CAAB696C4824 /* CropEditor.swift */; };
 		CE50BF54854A5FD47D3B438E /* CaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C8830DFCA25CCF2082E0DCB /* CaptureController.swift */; };
 		CEFCF7245A922AAF7598D33E /* HostingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAED466CB49C71402A4A79A /* HostingSession.swift */; };
 		CF5495E1C5C5BE0A05629457 /* introduction-disposable.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 753D547A1BA3CA7C20C6EC86 /* introduction-disposable.jpg */; };
+		D13136601386E7BBCC162546 /* mona-lisa.jpg in Resources */ = {isa = PBXBuildFile; fileRef = A97EB3F162AAB469190864B1 /* mona-lisa.jpg */; };
 		D143738409705008789DDD7E /* DebugHosting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96926E0881D00802E189371D /* DebugHosting.swift */; };
 		D27D10D2E79A8C43D686BE38 /* CameraCatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE555E50DF154A9E38FDBBD7 /* CameraCatalogView.swift */; };
 		D28E630D1F02DEBB1343E2F6 /* GroupFilmGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A5AC0C6F45B7A46EEB44E2A /* GroupFilmGate.swift */; };
@@ -843,6 +847,7 @@
 			buildConfigurationList = BF2507BF674E93310B49C070 /* Build configuration list for PBXNativeTarget "ImmersiaClipUITests" */;
 			buildPhases = (
 				BF5777F16FF1B8E209254F6B /* Sources */,
+				3910D46819E01D2CF21F359A /* Resources */,
 			);
 			buildRules = (
 			);
@@ -1030,6 +1035,17 @@
 				DD063ED7D091EE34B9780DCB /* MediaCatalog.json in Resources */,
 				0738A0FEBA80B36BC68B920B /* OFL.txt in Resources */,
 				2DC9BAAAB2934F8688C0F56C /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3910D46819E01D2CF21F359A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D13136601386E7BBCC162546 /* mona-lisa.jpg in Resources */,
+				CCB7460360302E7920E71196 /* odalisque.jpg in Resources */,
+				101BAEB71973860D5683B856 /* pearl-earring.jpg in Resources */,
+				A2052D26FAB32C216DD4A506 /* venus-of-urbino.jpg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

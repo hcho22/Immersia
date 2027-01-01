@@ -9,11 +9,11 @@ import UIKit
 /// `-ImmersiaDebugJoinLink https://join.immersia.test/j/<code>` (the mini-app's with `_XCAppClipURL`); `paused`, `full`,
 /// `scheduled` and `ended` seed it in that state; `revealed` also gives this iPhone a place in a revealed event with
 /// pictures and a numbered gap; `waiting` gives it a place in the open event with a picture that cannot be sent yet;
-/// `blocked` is `waiting` for a guest support has blocked. `held` gives it a place in the open event with two
-/// pictures taken, and `revealed-held` a place in the revealed one with one taken: a stand-in for the check's model holds
-/// back the red one of them, or, with `-ImmersiaDebugPictures <path>,<path>`, the app's own model checks those pictures instead.
-/// `-ImmersiaDebugFailedBalanceReads <count>` fails that many first reads of the Roll balance. It follows the server's
-/// rules only as far as the screens need; the server's own tests hold the rules (Backend/tests).
+/// `blocked` is `waiting` for a guest support has blocked. `held` gives it a place in the open event with two pictures
+/// taken, and `revealed-held` a place in the revealed one with one taken (`revealed-two-held` with two): a stand-in for the
+/// check's model holds back the red ones of them, or, with `-ImmersiaDebugPictures <path>,<path>`, the app's own model checks
+/// those pictures instead. `-ImmersiaDebugFailedBalanceReads <count>` fails that many first reads of the Roll balance. It
+/// follows the server's rules only as far as the screens need; the server's own tests hold the rules (Backend/tests).
 /// `Scripts/verify-release-excludes-testing-unlock.sh` holds it out of Release.
 @MainActor
 enum DebugGroupFilms {
@@ -45,7 +45,7 @@ enum DebugGroupFilms {
                                                   place: .joined, guestName: "Jo", revealSeen: true))
         }
         if scenario.hasSuffix("held"), let identity = try? identities.identity() {
-            let revealed = scenario == "revealed-held"
+            let revealed = scenario.hasPrefix("revealed")
             let summary = revealed ? backend.seedRevealedEvent(guest: identity) : backend.seedMember(of: "event-open", guest: identity, name: "Jo")
             let film = try? groupFilms.rolls.loadEventRoll(eventID: summary.eventId, camera: GroupFilms.package(for: summary.camera),
                                                            title: summary.title, filmStock: nil, exposuresUsed: 0)
@@ -54,7 +54,7 @@ enum DebugGroupFilms {
                                                   revealSeen: revealed))
             let given = UserDefaults.standard.string(forKey: "ImmersiaDebugPictures")?.split(separator: ",").map { URL(filePath: String($0)) }
             if given == nil { groupFilms.makePictureScorer = { DebugPictureScorer() } }
-            let pictures = given ?? (revealed ? [true] : [false, true]).map(scene)
+            let pictures = given ?? (revealed ? Array(repeating: true, count: scenario == "revealed-two-held" ? 2 : 1) : [false, true]).map(scene)
             if let film {
                 _ = Task {
                     for picture in pictures {

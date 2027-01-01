@@ -201,6 +201,9 @@ targets:
       - path: ClipUITests
       - path: UITests/UITestSupport.swift
       - path: UITests/AuditExceptions.swift
+      # The paintings its own model is given (MiniAppUITests).
+      - path: Tests/Fixtures/PictureCheck
+        buildPhase: resources
     dependencies:
       - target: ImmersiaClip
     settings:
