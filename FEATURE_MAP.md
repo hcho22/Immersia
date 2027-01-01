@@ -507,7 +507,7 @@ What: name the event and choose what everyone shoots with.
 
 ### Rolls and Buy Rolls
 Where: middle, a plus-minus counter with Buy Rolls under it.
-What: set how many guests can join, or buy more Rolls; it opens at 3, or at your balance when you have fewer.
+What: set how many guests can join, or buy more Rolls; it opens at 3, or at your balance when you have fewer, and says so while the balance is not read yet.
 
 ### When
 Where: under Rolls.
@@ -515,7 +515,7 @@ What: set the Start Time, the End Time and when the album reveals.
 
 ### Load Film button
 Where: bottom, the wide cream button.
-What: creates the event after a confirmation.
+What: creates the event after a confirmation; off until the title, the times and the balance allow it.
 
 ## Rolls
 Where: Settings > Account > Rolls, or any Buy Rolls button (server builds only).

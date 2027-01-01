@@ -254,6 +254,17 @@ final class RollShopTests: XCTestCase {
         XCTAssertEqual(shop.history.map(\.rolls), [5, 3])
     }
 
+    func testBoughtRollsReachGroupFilmsWhereTheBalanceCannotBeReadAfterThePurchase() async throws {
+        let server = RollStandInServer()
+        let shop = shop(server, store: ScriptedRollStore(result: .purchased(purchase)))
+        let groupFilms = try groupFilms(showingTheBalanceOf: shop)
+        await shop.refresh()
+        server.balanceUnreachable = true
+        await shop.buy(sale)
+        XCTAssertEqual(shop.balance, 8)
+        XCTAssertEqual(groupFilms.balance, 8, "Load Film does not ask for Rolls that were just bought")
+    }
+
     func testTheBalanceShowsBeforeWhatIsOnSale() async throws {
         let server = RollStandInServer()
         let shop = shop(server, store: ScriptedRollStore(result: .cancelled))
@@ -424,7 +435,7 @@ private final class RollShopSignIn: HostSignIn {
 final class RollStandInServer: ServerFunctions, @unchecked Sendable {
     static let token = UUID(uuidString: "0F1E2D3C-4B5A-4987-A654-3210FEDCBA98")!
     private let lock = NSLock()
-    private var state = (balance: 3, credited: [String: Int](), reported: [String](), tokens: [String](), links: 0,
+    private var state = (balance: 3, balanceUnreachable: false, credited: [String: Int](), reported: [String](), tokens: [String](), links: 0,
                          unreachable: false, offline: false, refuseAll: false, subscriberOffered: false, subscriberRolls: Int?.none,
                          history: [(kind: "free", rolls: 3)], asked: [String](), keepBack: String?.none,
                          keptBack: CheckedContinuation<Void, Never>?.none, testLimit: Int?.none)
@@ -439,6 +450,11 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
     var unreachable: Bool {
         get { lock.withLock { state.unreachable } }
         set { lock.withLock { state.unreachable = newValue } }
+    }
+    /// Whether a reading of the balance fails; a credit still says what it holds.
+    var balanceUnreachable: Bool {
+        get { lock.withLock { state.balanceUnreachable } }
+        set { lock.withLock { state.balanceUnreachable = newValue } }
     }
     /// Only the Account answers; every Roll function is unreachable.
     var offline: Bool {
@@ -505,6 +521,7 @@ final class RollStandInServer: ServerFunctions, @unchecked Sendable {
         case "purchases:shoppingToken":
             return ["appAccountToken": .string(Self.token.uuidString.lowercased())]
         case "rolls:balance":
+            if state.balanceUnreachable { throw .unreachable }
             return ["rolls": .number(Double(state.balance))]
         case "rolls:history":
             return .array(state.history.map { ["kind": .string($0.kind), "rolls": .number(Double($0.rolls)), "at": 1] })

@@ -113,7 +113,10 @@ final class GroupFilms {
     private(set) var sent: [String: Int] = [:]
     /// The Host's latest view of each event they host.
     private(set) var hostViews: [String: HostEventView] = [:]
+    /// The Rolls the server last said the Account's balance holds; nil until it has said so, which is never 0 Rolls.
     private(set) var balance: Int?
+    /// Whether the newest reading of the balance failed, so that `balance` may be out of date.
+    private(set) var balanceReadFailed = false
     var joinRequest: JoinRequest?
     /// The event to show next, after Load Film, joining or a notification.
     var openEvent: String?
@@ -148,8 +151,8 @@ final class GroupFilms {
     /// The event whose shooting screen opens as soon as its page shows: in the mini-app, a guest who has just taken a Roll
     /// goes straight to the camera, with only the name and one tap (V2-FR-21).
     var shootOnArrival: String?
-    /// How `askAtTheTurn` waits; tests hold it. With no tolerance given, iOS may end a wait late by a tenth of its length, up
-    /// to a minute.
+    /// How `askAtTheTurn` and `readBalance` wait; tests hold it. With no tolerance given, iOS may end a wait late by a tenth of
+    /// its length, up to a minute.
     var pause: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0, tolerance: .milliseconds(100)) }
 
     init(server: EventServer, hosting: HostingSession, rolls: JournalModel, rollsRoot: URL, queue: UploadQueue,
@@ -267,12 +270,34 @@ final class GroupFilms {
 
     // MARK: Hosting
 
-    func refreshBalance() async {
-        balance = try? await server.balance()
+    /// Reads the balance for a page that shows it, and again after 1, 2, 4 s and so on, at most every 30 s, until the server
+    /// answers. The page runs this and ends it.
+    func readBalance() async {
+        var asked = 0
+        while await !refreshBalance() {
+            asked += 1
+            guard (try? await pause(.seconds(Self.waitToAskAgain(after: asked)))) != nil else { return }
+        }
     }
 
-    /// Keeps the balance `RollShop` just read, so the server is not asked twice.
-    func keepBalance(_ rolls: Int) { balance = rolls }
+    /// Reads the balance once, and says whether the server answered.
+    @discardableResult
+    func refreshBalance() async -> Bool {
+        do {
+            keepBalance(try await server.balance())
+            return true
+        } catch {
+            // A page that closed while it read says nothing of the server.
+            if !Task.isCancelled { balanceReadFailed = true }
+            return false
+        }
+    }
+
+    /// Keeps a balance the server gave, here or to `RollShop`.
+    func keepBalance(_ rolls: Int) {
+        balance = rolls
+        balanceReadFailed = false
+    }
 
     /// Load Film (V2-FR-13): the event is made on the server, its Rolls set aside and its Join Code issued at once.
     func loadFilm(_ setup: EventSetup) async -> Bool {

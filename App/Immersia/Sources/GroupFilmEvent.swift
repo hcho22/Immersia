@@ -414,6 +414,9 @@ struct GroupHostSection: View {
                         .buttonStyle(OrbitPillStyle(kind: .outline, minHeight: 44, fullWidth: true))
                         .disabled((groupFilms.balance ?? 0) < adding)
                         .accessibilityIdentifier("group-add-rolls")
+                    if groupFilms.balance == nil, groupFilms.balanceReadFailed {
+                        Text(RollsCopy.notRead).orbitFont(.footnote).foregroundStyle(Orbit.label).fixedSize(horizontal: false, vertical: true)
+                    }
                     #if !APPCLIP
                     // The mini-app sells nothing (V2-FR-60); the full app's Host buys Rolls here.
                     BuyRollsButton(buying: $buyingRolls)
@@ -445,7 +448,7 @@ struct GroupHostSection: View {
                     .buttonStyle(OrbitPillStyle(kind: .outline, minHeight: 44, fullWidth: true))
                     .accessibilityIdentifier("group-delete")
             }
-            .task { await groupFilms.refreshBalance() }
+            .task { await groupFilms.readBalance() }
             .orbitConfirmation(isPresented: $confirmReplace, symbol: "qrcode", title: "Replace the code?",
                                message: GroupFilmsCopy.replaceCode, confirm: "Replace", identifier: "confirm-replace-code") {
                 Task { await groupFilms.replaceJoinCode(eventID) }
