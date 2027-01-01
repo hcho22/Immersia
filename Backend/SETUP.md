@@ -174,8 +174,8 @@ npx convex env set -- DEVICECHECK_PRIVATE_KEY "$(cat <path to the DeviceCheck ke
 ```
 
 Until all three are set, a block holds on the person alone: someone blocked gets in again with a new guest identity or a new Account, and the deployment's log says "DeviceCheck is not configured" each time an iPhone asks.
-One deployment serves both of Apple's DeviceCheck services, since the app says which one knows its tokens: the development one for a build Xcode installs, the production one for TestFlight and the App Store.
-An iPhone's marks at the two are separate.
+Apple keeps an iPhone's marks at two DeviceCheck services apart, and the app says which one knows its tokens: the development one for a Debug build, the production one for a Release build, which TestFlight and the App Store get.
+So a block on the development services marks no iPhone for the public ones (step 11), and the other way round.
 
 Stage 2 adds the Join Code secret and, only to change it, everyone's free amount; the support relay's two values are set in step 5a:
 
@@ -255,7 +255,8 @@ npx convex run support:keepPicture '{"pictureId": "<id>"}'
 ```
 
 Support also blocks a person from every Group Film (V2-FR-58), for abuse that removing a picture does not end.
-Name them by one of these, and keep the `reference` the answer gives:
+Name them by one of these, and keep the `reference` the answer gives.
+Each acts on the development server; for the public one, which the App Store release runs on, write `npx convex run --prod` in place of `npx convex run`:
 
 ```sh
 npx convex run support:block '{"pictureId": "<id>"}'         # whoever took the picture, from support:openReports
@@ -444,6 +445,7 @@ The bucket, the join host, the relay, the push key and every generated secret ar
    Leave `APPLE_ENVIRONMENTS` at `Sandbox` until "At the public sale" in step 10.
    Make its push key with the environment **Production** and the restriction **Topic Specific**, for `app.immersiacamera.FilmJournal` alone: TestFlight and App Store builds use production, and such a key cannot reach another app.
    A build Xcode runs on an iPhone registers for the sandbox, so the public server cannot notify it.
+   Make its DeviceCheck key too (step 1, item 3): without it a block on the public server does not cover the iPhone.
 5. **The app.** Copy `App/Immersia/Config/Server.local.xcconfig.example` to `App/Immersia/Config/Server.public.xcconfig` (git ignores it) and fill it in with the public services' values.
    Release builds read it and no other; `App/Immersia/Config/check-server-settings.sh` stops a Release build that names a development Clerk key or the beta's server or join host, and a signed archive that lacks a value.
 
