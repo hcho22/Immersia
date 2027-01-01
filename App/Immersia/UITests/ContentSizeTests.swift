@@ -527,8 +527,8 @@ final class ContentSizeTests: ScreenTestCase {
         }
         Thread.sleep(forTimeInterval: 1)
         rows += record(measure(app, Self.settingsTop, category, below: "Settings"))
-        // XCTest once answered with portrait frames for a moment while the screen stayed sideways, which put the bar's bottom
-        // edge below the screen's: what is read together comes from one snapshot, taken once it reads as sideways.
+        // Once, on a screen that stayed sideways, the bar's bottom edge read below the screen's, as it would in portrait
+        // frames: what is read together comes from one snapshot, taken once it reads as sideways.
         func sideways() -> XCUIElementSnapshot? {
             for _ in 0..<20 {
                 if let root = try? app.snapshot(), root.frame.width > root.frame.height { return root }
