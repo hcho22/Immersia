@@ -25,13 +25,15 @@ struct GroupFilmLoadView: View {
 
     private var opens: Date { startsLater ? startsAt : .now }
     private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var balance: Int { groupFilms?.balance ?? 0 }
-    private var rolls: Int { chosenRolls ?? Self.openingRolls(balance: groupFilms?.balance) }
+    /// The balance as read for this screen; nil while it is not, which the screen never takes for 0 Rolls.
+    private var balance: Int? { groupFilms.flatMap { $0.balanceReadFailed ? nil : $0.balance } }
+    private var rolls: Int { chosenRolls ?? Self.openingRolls(balance: balance) }
     private var problem: String? {
         if trimmedTitle.isEmpty { return "Give the Film a title." }
         if startsLater && startsAt <= .now { return "The Start Time is in the past." }
         if endsAt <= opens { return "The End Time comes after the event opens." }
         if endsAt.timeIntervalSince(opens) > EndTime.longestShooting { return "Shooting lasts at most 7 days from the event's opening." }
+        guard let balance else { return Self.balanceLine(groupFilms) }
         if rolls > balance { return RollsCopy.tooFew(balance) }
         return nil
     }
@@ -60,11 +62,11 @@ struct GroupFilmLoadView: View {
                     }
                 }
                 field("Rolls") {
-                    Stepper(value: Binding(get: { rolls }, set: { chosenRolls = $0 }), in: 1...max(1, min(200, max(balance, 1)))) {
+                    Stepper(value: Binding(get: { rolls }, set: { chosenRolls = $0 }), in: 1...max(1, min(200, balance ?? 200))) {
                         Text("\(rolls) \(rolls == 1 ? "Roll" : "Rolls"), one for each guest").orbitFont(.body, weight: .semibold)
                     }
                     .accessibilityIdentifier("group-rolls")
-                    Text("Your balance: \(balance) \(balance == 1 ? "Roll" : "Rolls"). Rolls nobody takes come back at the End Time.")
+                    Text("\(Self.balanceLine(groupFilms)) Rolls nobody takes come back at the End Time.")
                         .orbitFont(.footnote).foregroundStyle(Orbit.label)
                     // The balance too small for the Rolls wanted: buy Rolls or set aside fewer (section 7).
                     BuyRollsButton(buying: $buyingRolls)
@@ -100,7 +102,7 @@ struct GroupFilmLoadView: View {
             .padding(.horizontal, Orbit.gutter).padding(.vertical, 16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .task { await groupFilms?.refreshBalance() }
+        .task { await groupFilms?.readBalance() }
         .onChange(of: startsLater) { endsAt = EndTime.following(endsAt, opening: opens) }
         .onChange(of: startsAt) { endsAt = EndTime.following(endsAt, opening: opens) }
         .sheet(item: $sampling) { CameraSamplesView(camera: $0) }
@@ -114,6 +116,13 @@ struct GroupFilmLoadView: View {
     /// 3, or what the balance holds when that is less; 3 while the balance is not read. Never below 1, which an empty
     /// balance does not cover either, so the screen still says to buy Rolls.
     static func openingRolls(balance: Int?) -> Int { max(1, min(3, balance ?? 3)) }
+
+    /// What the screen says of the balance, which is also why Load Film is off while it is not read.
+    static func balanceLine(_ groupFilms: GroupFilms?) -> String {
+        guard let groupFilms else { return RollsCopy.groupFilmsDidNotOpen }
+        if groupFilms.balanceReadFailed { return RollsCopy.notRead }
+        return groupFilms.balance.map(RollsCopy.holds) ?? RollsCopy.reading
+    }
 
     /// Load Film's confirmation (V2-FR-13): every setting, the sharing rule, and that the Camera is fixed for good.
     private var summary: String {

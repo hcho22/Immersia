@@ -143,6 +143,21 @@ final class RollsUITests: ScreenTestCase {
         XCTAssertTrue(rollsToSetAside(4, app).exists(within: 5), "The Host's own number stays")
     }
 
+    /// One failed read of the balance left a Host who had Rolls at "0 Rolls. Buy Rolls", with Load Film off until they left
+    /// the screen (found 2027-01-01).
+    func testLoadFilmComesOnByItselfAfterTheBalanceCouldNotBeRead() {
+        let app = app(store: "onSale")
+        app.launchArguments += ["-ImmersiaDebugFailedBalanceReads", "1"]
+        app.launch()
+        openLoadFilm(app, title: "Garden Party")
+        let load = app.buttons["group-load"]
+        scrollUpUntilWhole(app, load)
+        let comesOn = expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: load)
+        XCTAssertEqual(XCTWaiter.wait(for: [comesOn], timeout: 15), .completed, "The balance is read again with the screen open")
+        XCTAssertFalse(app.descendants(matching: .any)["group-load-problem"].exists)
+        keep(app, "Load-Film-after-a-failed-read")
+    }
+
     /// The packs are read again after each purchase, so one that no longer fits goes at once.
     func testATestFlightInstallSaysAppleChargesNothingAndWhenTheLimitIsReached() throws {
         let app = app(store: "testFlight")

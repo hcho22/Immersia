@@ -5023,13 +5023,14 @@ A print shows under another print's number, an edit is missing, or Immersia clos
 
 ## The Group Film Changes on Real iPhones and the Real Server
 
-These six scenarios carry what the Group Film changes merged from 2026-12-26 to 2026-12-30 leave for real iPhones, a real phone network and the real server.
+The first six scenarios carry what the Group Film changes merged from 2026-12-26 to 2026-12-30 leave for real iPhones, a real phone network and the real server.
+GF07, added on 2027-01-01, is for the fault that kept Group Films from opening ([169](group-films-did-not-open-169.md)); the commit pinned above still has that fault, so it needs a later one that holds the fix.
 They are v2's, not v1's: the v1 candidate above needs none of them.
 Before them, do "Before you start" of [v2 Stage 2](#v2-stage-2-group-films-on-real-iphones-and-the-real-services), with this commit's `Backend` deployed and the **Debug** configuration of the pinned commit on each iPhone.
 The first candidate pinned on 2026-12-31, `e34336a`, is the first pin that holds these changes, and the one pinned later that day, `7262fd9`, holds them too (The Candidate, above).
 Stage 2's S04 and S05 and Stage 3's J07 already carry the upload queue, the End Time and the web album.
 The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
-All six read **UNTESTED: physical execution deferred**.
+All seven read **UNTESTED: physical execution deferred**.
 
 ### GF01 - One picture sent and one that could not be developed
 
@@ -5176,3 +5177,29 @@ A tap opens a neighbour's picture, or a picture covers another.
 The shutter stays after "Shooting ended", or a picture is lost without a word.
 
 **Write down.** The seconds between "Shooting ended" and the shutter going, and each message.
+
+### GF07 - Group Films after a deleted event
+
+**Why.**
+Only an iPhone names the folder the app shares with its mini-app so that a deleted event's missing folders read as outside it, which kept every later launch from opening Group Films ([169](group-films-did-not-open-169.md)).
+No simulator and no Mac shows it.
+
+**Steps.**
+
+1. If an iPhone already shows "0 Rolls" or no Group Films after a deleted event, install the build over the one it has, without deleting Immersia, open it, and go to step 5 first.
+2. As the Host, load a Group Film, take a Roll in it, and take no picture.
+3. Load a second one, take a Roll, take one picture, and wait until the event's page counts it as sent.
+4. Delete both events from their pages, then close Immersia fully in the app switcher and open it again.
+5. Open Start a Film, **Host a Group Film**, and read the balance under Rolls; compare it with Settings, Rolls.
+6. Give the Film a title and load it.
+
+**Expect.**
+
+- Load Film shows the balance Settings shows, and **Load Film** comes on once the title is there.
+- The Film Journal still lists the other Group Films this iPhone takes part in.
+
+**It fails if.**
+Load Film shows a balance other than Settings, says that Group Films could not open, or a Group Film is gone from the Journal.
+
+**Write down.**
+The build that was on the iPhone before, both balances, and, where it fails, the line of the category `GroupFilms` in the iPhone's log (Console on a Mac, with the iPhone attached).

@@ -1,5 +1,5 @@
 import FilmDomain
-import FilmPersistence
+@testable import FilmPersistence
 import Foundation
 import XCTest
 
@@ -49,6 +49,40 @@ final class PrivacyRecoveryTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Work/\(unfinished.id)").path), ["Prepared"])
         let kept = try XCTUnwrap(PreparedCaptures(rootURL: root, filmID: unfinished.id).take(sequenceNumber: 1, origin: "origin"))
         XCTAssertEqual(kept.data, try testPhotoData())
+    }
+
+    /// An iPhone gives the folder the app shares with its mini-app as /private/var/..., and Foundation drops the /private
+    /// only from a path that exists. A Film's folders that were never made, or already gone, then read as outside the
+    /// store, and their deletion stayed unfinished: every later opening of the store failed, and Group Films with it.
+    func testADeletedFilmLeavesAStoreThatOpensWhereTheIPhoneSpellsItsFolderWithPrivate() throws {
+        let root = URL(filePath: "/private" + makeRoot().path, directoryHint: .isDirectory)
+        XCTAssertTrue(root.path.hasPrefix("/private/var/"), "The spelling an iPhone gives the shared folder")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = try FilmRepository(rootURL: root)
+        let empty = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Nothing shot")
+        let shot = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "One picture")
+        try repository.savePhotoCapture(filmID: shot.id, sourceData: Data("source".utf8))
+        for folder in ["Staging", "Work"] {
+            try FileManager.default.createDirectory(at: root.appending(path: folder), withIntermediateDirectories: true)
+        }
+
+        for film in [empty, shot] {
+            XCTAssertNoThrow(try repository.deleteFilm(filmID: film.id), film.title)
+        }
+        XCTAssertNoThrow(try FilmRepository(rootURL: root).recover(), "The next launch opens the store")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.appending(path: "Media").path), [])
+    }
+
+    /// What the builds before left behind on such an iPhone: the deleted Film's folder by its name alone.
+    func testADeletionAnEarlierBuildCouldNotFinishEndsAtTheNextLaunch() throws {
+        let root = makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = try FilmRepository(rootURL: root)
+        let filmID = UUID()
+        try repository.database.enqueueDeletion(filmID: filmID, relativePath: filmID.uuidString)
+
+        XCTAssertNoThrow(try repository.recover())
+        XCTAssertEqual(try repository.database.pendingDeletionPaths(), [])
     }
 
     func testConcurrentCaptureAndRenderCannotOverwriteDiscardedStateAcrossConnections() async throws {
