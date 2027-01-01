@@ -74,7 +74,7 @@ function emailFor(report: Report) {
       `Host: ${report.hostLeft ? "deleted their Account, so only support can remove the picture" : "can also remove the picture in the app"}`,
       `Picture's state: ${report.pictureState}`,
       "",
-      "From Backend, with this deployment selected, remove the picture for everyone or keep it:",
+      "From Backend, with this deployment selected (add --prod for the public server), remove the picture for everyone or keep it:",
       `npx convex run support:removePictureForSupport '${id}'`,
       `npx convex run support:keepPicture '${id}'`,
       "",

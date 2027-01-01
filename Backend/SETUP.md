@@ -351,8 +351,10 @@ The App Store release runs on services of its own, so nothing the beta does can 
 They repeat steps 2 to 5a in this order, because the server refuses to push without Clerk's issuer and Clerk's webhook needs the server's address.
 The bucket, the join host, the relay, the push key and every generated secret are new; never reuse one of the beta's.
 
-1. **Convex.** In the same project, create the production deployment: `npx convex deployment create production --type prod --default` from `Backend`.
+1. **Convex.** The public server is the project's production deployment.
+   `npx convex deploy --dry-run` from `Backend` names it where the project has one; where it has none, make it with `npx convex deployment create production --type prod --default`.
    Every later command names it with `--prod`, because `Backend/.env.local` goes on selecting the development one.
+   On a checkout with no `Backend/.env.local`, name it with `--deployment <the production deployment's name>` instead.
 2. **Clerk.** On the application of step 3, create a **production instance** on a domain the operator owns ([Clerk: deploying to production](https://clerk.com/docs/guides/development/deployment/production)).
    It needs DNS records that Clerk lists; in Cloudflare, set each to **DNS only**.
    Clerk can copy the development instance's settings, but not its social connections, integrations, paths or users, so do these again on the production instance: Apple and Google (step 3, items 4 and 5, with Google's own credentials), the Native applications registration and its redirect (item 3), the Convex integration (item 7) and the webhook to the production deployment's site address (item 9).
@@ -360,8 +362,9 @@ The bucket, the join host, the relay, the push key and every generated secret ar
 3. **Cloudflare.** Create the bucket `immersia-pictures-public` and a token for it alone (step 4).
    Copy `Backend/worker/wrangler.example.jsonc` to `Backend/worker/wrangler.public.jsonc` (git ignores it) with another `name`, the public join host, another rate limit `namespace_id`, the production deployment's site address and no `TESTFLIGHT_URL`, and deploy it with `npx wrangler deploy --config wrangler.public.jsonc`; pass the same `--config` to `wrangler secret put`.
    The public join host cannot be the beta's: a host serves one Worker, a Worker asks one deployment, and the beta's printed links must keep opening beta events.
-   Deploy the support relay (step 5a).
-4. **The environment and the push.** Set every value of step 5 with `--prod`, Clerk's issuer first (`https://clerk.<the domain>`), then push with `npx convex deploy`.
+   The custom domain makes its own DNS record; add none by hand.
+   Deploy the support relay (step 5a), whose inbox must first be a verified destination address, with a routing rule from the support address to it.
+4. **The environment and the push.** Set every value of step 5 with `--prod`, Clerk's issuer first (`https://clerk.<the domain>`), then push with `npx convex deploy`, and set `ROLL_PACKS` after the push.
    Give a secret on standard input, never as an argument: `npx convex env set NAME --prod` reads the value there.
    Leave `APPLE_ENVIRONMENTS` at `Sandbox` until "At the public sale" in step 10.
 5. **The app.** Copy `App/Immersia/Config/Server.local.xcconfig.example` to `App/Immersia/Config/Server.public.xcconfig` (git ignores it) and fill it in with the public services' values.
@@ -372,6 +375,29 @@ Accounts, events, pictures and Rolls are rows and files of the development servi
 The public release starts fresh: nothing is copied, and a Host of the beta makes a new Account.
 On an iPhone that had the beta, the release keeps its Group Films and its sign-in in places of their own (`ServerServices` in `Packages/ImmersiaServer`), so the beta's events leave the Journal without being deleted, and a Debug build shows them again.
 Personal Films are on the iPhone alone and stay in the Journal.
+
+### Bringing the public server up to date
+
+Nothing pushes to the public server by itself: a merged change reaches it only when someone runs these steps.
+Run them from an up-to-date `main` before building the app, so the server never lacks a function the app calls.
+
+1. Read what would change, and check that the answer names the production deployment:
+
+   ```sh
+   npm ci --prefix Backend
+   cd Backend
+   npx convex deploy --dry-run --yes --typecheck enable --codegen disable
+   ```
+
+   `convex deploy` always goes to the production deployment of the project that `Backend/.env.local` names.
+   On a checkout without that file, make one holding `CONVEX_DEPLOYMENT=dev:<the development deployment's name>`, and take it away again before `npm run test:local-backend`.
+2. Push: the same command without `--dry-run`.
+   It checks the types and the schema first, and changes nothing when either fails.
+   Functions and indexes are replaced together; the environment and the data stay as they are.
+3. Where the change needs a new value in the environment, its own step in this guide says so; set it with `--prod`, before the push when the functions need it to load.
+4. Where `Backend/worker` or `Backend/relay` changed, deploy that Worker again from its folder, with `npx wrangler deploy --config wrangler.public.jsonc` or `npx wrangler deploy`.
+   Their secrets stay.
+5. Check it: `npx convex run --prod measures:lateReveals '{"since": 0}'` answers a list, and the join host serves `/.well-known/apple-app-site-association`.
 
 ### The open event for App Review
 
