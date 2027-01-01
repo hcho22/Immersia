@@ -4,7 +4,7 @@ This is the list of what the captain creates, in the order to create it, before 
 Services set up before the rename are carried over by the guided script ([rename PRD](../2026-09-29-film-camera-experience-v1/2026-12-01-immersia-rename-prd.md), sections 4.3 and 4.4).
 Every value below goes into the Convex deployment's environment or an untracked `App/Immersia/Config/Server.*.xcconfig`, never into the repository.
 **Steps 1 to 10 set up the development services, which the TestFlight beta runs on; step 11 sets up the public services beside them, which the App Store release runs on.**
-`Backend/.env.example`, `App/Immersia/Config/Server.local.xcconfig.example`, `Backend/worker/wrangler.example.jsonc` and `Backend/relay/wrangler.example.jsonc` hold no key or secret, only placeholders for them; the first also names the four Roll Packs and the server's defaults, commented out.
+`Backend/.env.example`, `App/Immersia/Config/Server.local.xcconfig.example`, `Backend/worker/wrangler.example.jsonc`, `Backend/relay/wrangler.example.jsonc` and `Backend/review-codes/wrangler.example.jsonc` hold no key or secret, only placeholders for them; the first also names the four Roll Packs and the server's defaults, commented out.
 Stage 3 adds steps 1a (the App Clip's identifiers), 4a (the join page's Worker), the Worker's secret in step 5, the mini-app's lines in step 7 and step 9 (the App Clip experience); Stages 1 and 2 can be proved without them.
 Stage 4 adds step 10 (App Store Connect: the Roll packs, the In-App Purchase key and the server notifications) and its values in step 5.
 **Step 10 is for the beta until the captain confirms the prices ([ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md))**: the four Roll Packs sell in TestFlight alone, where Apple charges nothing, and what the public sale changes is at the end of the step.
@@ -403,7 +403,7 @@ Run them from an up-to-date `main` before building the app, so the server never 
    It checks the types and the schema first, and changes nothing when either fails.
    Functions and indexes are replaced together; the environment and the data stay as they are.
 3. Where the change needs a new value in the environment, its own step in this guide says so; set it with `--prod`, before the push when the functions need it to load.
-4. Where `Backend/worker` or `Backend/relay` changed, deploy that Worker again from its folder, with `npx wrangler deploy --config wrangler.public.jsonc` or `npx wrangler deploy`.
+4. Where `Backend/worker`, `Backend/relay` or `Backend/review-codes` changed, deploy that Worker again from its folder, with `npx wrangler deploy --config wrangler.public.jsonc` or `npx wrangler deploy`.
    Their secrets stay.
 5. Check it: `npx convex run --prod measures:lateReveals '{"since": 0}'` answers a list, and the join host serves `/.well-known/apple-app-site-association`.
 
@@ -471,6 +471,8 @@ From `Backend`, with that Account's Clerk user id from the production instance's
 | `SUPPORT_REPORT_WEBHOOK_URL` | Convex environment | No | The relay, step 5a |
 | `REPORT_FROM`, `REPORT_TO` | `Backend/relay/wrangler.jsonc` | No (never committed) | The operator, step 5a |
 | `SUPPORT_REPORT_WEBHOOK_SECRET` | Convex environment and the relay's secret | Yes | Generated, step 5a |
+| `CODE_SENDER_DOMAIN` | `Backend/review-codes/wrangler.jsonc` | No | Clerk's sending domain, step 11 |
+| `REVIEW_PAGE_SECRET` | The review codes Worker's secret | Yes | Generated, step 11 |
 | `FREE_ROLLS_EVERYONE` | Convex environment, only to change the default of 5 | No | ADR 0039 |
 | `FREE_ROLLS_SUBSCRIBER` | Convex environment (needed for the subscriber's free Rolls) | No | The subscription's price decision (DEC-02) |
 | `ROLL_PACKS` | Convex environment | No | ADR 0039 and the products of step 10 |
