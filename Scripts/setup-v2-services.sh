@@ -982,7 +982,7 @@ closing() {
   say "${BOLD}Later steps, not run here:${RESET}"
   step "Step 8, the proof fixtures: after the Host signs up, when section V of Evidence/NativeApp/manual-validation.md says."
   step "Step 9, the App Clip experience: in App Store Connect, after an ImmersiaWithClip build is uploaded."
-  step "Step 3.10: the privacy policy's and the App Store age rating's 16-or-over rule, before App Review."
+  step "Step 3.10: the 16-or-over rule for Accounts in the privacy policy, and a 13+ App Store age rating, before App Review."
   step "Step 10, the Roll Packs, the In-App Purchase key and the server notifications: until then the server sells no Rolls."
   say ""
 }

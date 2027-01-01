@@ -72,8 +72,11 @@ if runs documents; then
     sh Scripts/verify-requirement-map.sh
     sh Scripts/verify-product-name.sh
     sh Scripts/verify-web.sh
-    # That check's own tests try it on copies of the site, so a change to the site alone runs them too.
+    python3 -B Scripts/verify-privacy.py
+    # Those two checks' own tests try them on copies of the site and of the privacy list, so a change to one of those
+    # alone runs them too.
     python3 -B -m unittest discover -s Scripts/Tests -p test_verify_web.py
+    python3 -B -m unittest discover -s Scripts/Tests -p test_verify_privacy.py
     sh Scripts/verify-document-package.sh
 fi
 [ "$part" != documents ] || exit 0

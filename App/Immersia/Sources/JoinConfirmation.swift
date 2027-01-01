@@ -97,6 +97,7 @@ struct JoinConfirmationView: View {
                 Text("Shown only in each picture's details and the Host's guest list, never on a picture.")
                     .orbitFont(.footnote).foregroundStyle(Orbit.label)
             }
+            LegalAgreement(action: "joining")
             if let notice = groupFilms?.notice { OrbitNote(.error, notice, identifier: "join-notice") }
             Button(preview.place == .left ? "Rejoin" : "Take a Roll") {
                 Task { if await groupFilms?.join(code: code, guestName: name) == true { dismiss() } }
