@@ -47,6 +47,126 @@ final class GroupFilmUITests: ScreenTestCase {
         keep(app, "GroupFilm-host-page")
     }
 
+    /// The TestFlight report of 2026-12-31: Load Film stayed off. The End Time's picker showed an allowed time while the
+    /// app held one past the 7 days, or before the opening.
+    func testLoadFilmStaysOnWhenTheOpeningMoves() {
+        let app = app(hosting: "signedIn")
+        openLoadFilm(app, title: "NYE2026")
+        let load = app.buttons["group-load"], later = app.switches["group-starts-later"]
+        scrollUpUntilWhole(app, later)
+        XCTAssertTrue(load.isEnabled)
+        flip(later)
+        XCTAssertTrue(app.datePickers["group-start-time"].exists(within: 5))
+        XCTAssertTrue(load.isEnabled, "Load Film stays on once the event opens later")
+        flip(later)
+        XCTAssertTrue(app.datePickers["group-start-time"].isGone(within: 5))
+        scrollUpUntilWhole(app, load)
+        keep(app, "GroupFilm-open-later-on-and-off")
+        XCTAssertTrue(load.isEnabled, "Load Film stays on once the event opens at once again")
+        flip(later)
+        pick(daysFromNow: 10, in: app.datePickers["group-start-time"], under: "Group Film", app)
+        scrollUpUntilWhole(app, load)
+        keep(app, "GroupFilm-start-time-moved")
+        XCTAssertTrue(load.isEnabled, "Load Film stays on once the Start Time is after the End Time that was set")
+    }
+
+    /// The same report: Preview opened an empty sheet for every Camera (V2-FR-10).
+    func testEachCamerasPreviewShowsItsPictures() {
+        let app = app(hosting: "signedIn")
+        openLoadFilm(app)
+        for (camera, pictures) in [("Disposable", ["Disposable"]), ("6×6", ["6×6 in color", "6×6 in black and white"]), ("Instant", ["Instant"])] {
+            app.buttons["Camera Preview of the \(camera)"].tap()
+            XCTAssertTrue(app.navigationBars[camera].exists(within: 10))
+            for picture in pictures { XCTAssertTrue(app.images[picture].exists(within: 10), "\(camera)'s Preview shows \(picture)") }
+            keep(app, "GroupFilm-preview-\(camera)")
+            app.buttons["Done"].tap()
+            XCTAssertTrue(app.navigationBars[camera].isGone(within: 5))
+        }
+    }
+
+    /// The Times has Load Film's limit (V2-FR-12): it offers no End Time more than 7 days after the opening, which the
+    /// server refuses.
+    func testTheTimesOfferNoEndTimeMoreThan7DaysAfterTheOpening() {
+        let app = app(hosting: "signedIn")
+        openLoadFilm(app, title: "NYE2026")
+        openTheTimes(app)
+        let picker = app.datePickers["group-times-end"]
+        picker.buttons.element(boundBy: 1).tap()
+        let last = day(7, app), next = day(8, app)
+        XCTAssertTrue(last.exists)
+        keep(app, "GroupFilm-times-end-calendar")
+        XCTAssertTrue(last.isEnabled, "7 days after the opening is allowed")
+        XCTAssertFalse(next.isEnabled, "8 days after the opening is not")
+    }
+
+    /// In The Times too the End Time goes with a Start Time moved past it, so what the Host saves is what they read.
+    func testTheTimesSaveAStartTimeMovedPastTheEndTime() {
+        let app = app(hosting: "signedIn")
+        openLoadFilm(app, title: "NYE2026")
+        let later = app.switches["group-starts-later"]
+        scrollUpUntilWhole(app, later)
+        flip(later)
+        openTheTimes(app)
+        pick(daysFromNow: 10, in: app.datePickers["group-times-start"], under: "The Times", app)
+        keep(app, "GroupFilm-times-start-moved")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.navigationBars["The Times"].isGone(within: 10), "The server takes the times on the screen")
+    }
+
+    /// Opens Load Film for a Group Film as a signed-in Host, and types the title, closing the keyboard after it.
+    private func openLoadFilm(_ app: XCUIApplication, title: String? = nil) {
+        app.launch()
+        openCameraCatalog(app)
+        tapWhole(app, app.buttons["group-film"])
+        let field = app.textFields["group-title"]
+        XCTAssertTrue(field.exists(within: 10), "A signed-in Host goes straight to Load Film")
+        guard let title else { return }
+        field.tap()
+        field.typeText(title + "\n")
+        XCTAssertTrue(app.keyboards.firstMatch.isGone(within: 5))
+    }
+
+    /// Loads the Film as it is set and opens The Times from the event's page.
+    private func openTheTimes(_ app: XCUIApplication) {
+        tapWhole(app, app.buttons["group-load"])
+        let confirm = app.buttons.matching(identifier: "confirm-group-load").firstMatch
+        XCTAssertTrue(confirm.exists(within: 5))
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["group-event-title"].exists(within: 10))
+        let change = app.buttons["Change the Times"]
+        scrollUp(app) { change.exists }
+        tapWhole(app, change)
+        XCTAssertTrue(app.navigationBars["The Times"].exists(within: 10))
+    }
+
+    private func flip(_ toggle: XCUIElement) {
+        toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.flipSwitch() : toggle.flipSwitch()
+    }
+
+    /// Picks the day in the picker's calendar, then closes the calendar with a tap on the title of the screen's bar,
+    /// which does nothing itself.
+    private func pick(daysFromNow days: Int, in picker: XCUIElement, under bar: String, _ app: XCUIApplication) {
+        picker.buttons.element(boundBy: 1).tap()
+        let wanted = day(days, app)
+        XCTAssertTrue(wanted.exists)
+        wanted.tap()
+        app.navigationBars[bar].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(wanted.isGone(within: 5), "The calendar closes")
+    }
+
+    /// A day of the calendar that is open, turned to the day's month.
+    private func day(_ days: Int, _ app: XCUIApplication) -> XCUIElement {
+        let names = DateFormatter()
+        names.locale = Locale(identifier: "en_US")
+        names.dateFormat = "EEEE, MMMM d"
+        let date = names.string(from: Calendar.current.date(byAdding: .day, value: days, to: .now)!)
+        // "Friday, January 1" also begins "Friday, January 15".
+        let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*\(date)(\\D.*)?")).firstMatch
+        if !day.exists(within: 2) { app.buttons.matching(NSPredicate(format: "label ==[c] 'Next Month'")).firstMatch.tap() }
+        _ = day.exists(within: 5)
+        return day
+    }
+
     /// The view-only web album's switch (v2 Stage 3, V2-FR-47): absent before the reveal, off after it until the Host
     /// turns it on, and it says that anyone with the link can then see the pictures.
     func testTheHostSwitchesTheWebAlbumOnAfterTheRevealAndOffAgain() {
