@@ -199,6 +199,7 @@ The times are from the project's Mac (Apple silicon, 24 GB) with a cold build ([
 | --- | --- | --- |
 | Markdown, the documents folder or `Evidence` | `sh Scripts/verify-requirement-map.sh`, `sh Scripts/verify-product-name.sh`, and `sh Scripts/verify-document-package.sh` for the documents folder | Under a second |
 | `Web` | `sh Scripts/verify-web.sh` | Under a second |
+| `Privacy`, a privacy manifest, or what the app or server collects | `python3 Scripts/verify-privacy.py` ([`Privacy/README.md`](Privacy/README.md)) | Under a second |
 | `Scripts`, `Evals` or `.github` | `python3 -B -m unittest discover -s Scripts/Tests` and `sh Scripts/verify-validation-parts.sh` | 1 to 2 minutes |
 | A package | `swift test --package-path Packages/<name>`, then the same for each package that depends on it (`grep -l <name> Packages/*/Package.swift`) | 12 to 18 seconds each; `RenderCore` 86, `FilmRuntime` 99 |
 | `Backend` | `npm run --prefix Backend typecheck`, `npm test --prefix Backend` and `npm run --prefix Backend test:local-backend` ([`Backend/README.md`](Backend/README.md)) | About 2 minutes |
@@ -230,9 +231,10 @@ The scripts have their own tests: `python3 -m unittest discover -s Scripts/Tests
 | [`Packages`](Packages) | Local Swift packages the app is built from (below) |
 | [`Probes`](Probes) | Non-shipping probes and harnesses for Trial, receipt, export, accessibility and populated-Journal scenarios, the look review boards and the captain's look calibration files, each with its own README |
 | [`Evidence`](Evidence) | Dated test results, diagnoses and validation handoffs that back each requirement |
-| [`Scripts`](Scripts) | Local validation and document, requirement-map, product site and Release checks, and helpers for joining and comparing pictures, running with a simulator of one's own and numbering a new record |
+| [`Scripts`](Scripts) | Local validation and document, requirement-map, product site, privacy and Release checks, and helpers for joining and comparing pictures, running with a simulator of one's own and numbering a new record |
 | [`Evals/AgentTooling`](Evals/AgentTooling/README.md) | An eval that runs Claude Code on failures agents kept running into here, to score a change of `AGENTS.md`, a skill or a script |
-| [`Web`](Web/README.md) | The product site: one static landing page and its Cloudflare deploy configuration |
+| [`Web`](Web/README.md) | The product site: a static landing page, support, the privacy policy, the terms and the Cloudflare deploy configuration |
+| [`Privacy`](Privacy/README.md) | What the app, App Clip, website and server collect, and the answers for the App Store's privacy label |
 | [`taste/immersia-app`](taste/immersia-app/index.html) | The app's look as a canvas of values, rules and pieces, which the product site is built from |
 | [`2026-09-29-film-camera-experience-v1`](2026-09-29-film-camera-experience-v1/README.md) | The v1 product package: PRD, ADRs, architecture, task tracker, evidence map and open-decision recommendations |
 | `2026-09-29-film-camera-experience-v1-documents.zip` | A ZIP of that package, kept in step with the directory |

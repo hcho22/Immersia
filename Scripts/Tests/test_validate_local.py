@@ -19,7 +19,9 @@ DOCUMENTS = [
     "verify-requirement-map.sh",
     "verify-product-name.sh",
     "verify-web.sh",
+    "python3 -B Scripts/verify-privacy.py",
     "python3 -B -m unittest discover -s Scripts/Tests -p test_verify_web.py",
+    "python3 -B -m unittest discover -s Scripts/Tests -p test_verify_privacy.py",
     "verify-document-package.sh",
 ]
 # The captain, 2026-12-24: use less compute. One build folder for all, optimized, with the assertions kept.
@@ -123,9 +125,9 @@ class ValidateLocalTests(unittest.TestCase):
                                "verify-document-package.sh",
                                "verify-release-excludes-testing-unlock.sh", "verify-app-clip-size.sh",
                                "quiet-simulator.sh")
-        # The scripts' own tests are only recorded; the rerun check still runs for real.
+        # The privacy check and the scripts' own tests are only recorded; the rerun check still runs for real.
         sandbox.install(os.path.join(sandbox.tools, "python3"), "#!/bin/sh\ncase \"$*\" in\n"
-                        "    *unittest*) echo \"python3 $*\" >> \"$STUB_STATE/commands\" ;;\n"
+                        "    *unittest*|*verify-privacy.py) echo \"python3 $*\" >> \"$STUB_STATE/commands\" ;;\n"
                         "    *) exec \"%s\" \"$@\" ;;\nesac\n" % sys.executable)
         os.makedirs(sandbox.path("Packages", "RenderCore"))
         environment = dict(simulators, **(states or {}))

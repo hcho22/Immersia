@@ -112,7 +112,7 @@ A reading of less than 2 GB free gives back everything it prepared, for every Fi
 The app warns before captures and Development while the iPhone has less than 2 GB free (`Sources/LowStorage.swift`), and stops nothing.
 A Debug build launched with `-ImmersiaDebugFreeSpace <bytes>` reads that many bytes free instead of the iPhone's own, and any other value, such as `unreadable`, is a reading that fails; screen tests and screenshots use it, and the same script fails if Release contains it.
 Launched with `-ImmersiaDebugLoadedFilm <Camera id>` and an empty Journal, it loads a Film in that Camera as the Load screen would, for the screen tests that begin after Load Film.
-`Sources/PrivacyInfo.xcprivacy` declares the free-space reading, as Apple requires.
+`Sources/PrivacyInfo.xcprivacy` declares the free-space reading, as Apple requires, with the data the app collects; the App Clip has its own in `Clip/Resources` ([`Privacy/README.md`](../../Privacy/README.md)).
 
 The test target alone bundles `Tests/Fixtures/LocalSubscriptions.storekit`.
 Its prices and product IDs are synthetic test data, never live recommendations.
@@ -144,7 +144,7 @@ His phone feedback of 2026-10-26 (`2026-09-29-film-camera-experience-v1/2026-10-
 The same day, after a study of preserved 1970s prints, he chose the Instant's contrast, which a Film loaded since develops with as treatment version 4 (`film-look-4`), its print-to-print variation unchanged, and each toner's range, from the untoned print to a strength of 1 (`Evidence/NativeApp/instant-study-and-toning-061.md`).
 On 2026-10-30 he gave the Instant the Disposable's flash switch and a flash look of its own, a brighter subject and dark background, which a Film loaded since develops with as treatment version 5 (`film-look-5`) (`Evidence/NativeApp/instant-flash-082.md`).
 On 2026-12-21 he chose that bright light sets the Disposable's exposure, on every open Film, and that its look prints brighter, which a Film loaded since develops with as treatment version 6 (`film-look-6`) (`Evidence/NativeApp/disposable-daylight-098.md`).
-His own sample shots, instrumental licenses, support/privacy wording, measured budgets and launch approval remain open.
+His own sample shots, instrumental licenses, measured budgets and launch approval remain open.
 `Sources/Resources/MediaCatalog.json` configures rights-verified bundled Camera
 samples and instrumentals. It holds only the introduction's eight pictures, made from
 one CC0 photograph (`Evidence/NativeApp/introduction-089.md`), which a Group Film's
