@@ -379,6 +379,8 @@ The bucket, the join host, the relay, the push key and every generated secret ar
 4. **The environment and the push.** Set every value of step 5 with `--prod`, Clerk's issuer first (`https://clerk.<the domain>`), then push with `npx convex deploy`, and set `ROLL_PACKS` after the push.
    Give a secret on standard input, never as an argument: `npx convex env set NAME --prod` reads the value there.
    Leave `APPLE_ENVIRONMENTS` at `Sandbox` until "At the public sale" in step 10.
+   Make its push key with the environment **Production** and the restriction **Topic Specific**, for `app.immersiacamera.FilmJournal` alone: TestFlight and App Store builds use production, and such a key cannot reach another app.
+   A build Xcode runs on an iPhone registers for the sandbox, so the public server cannot notify it.
 5. **The app.** Copy `App/Immersia/Config/Server.local.xcconfig.example` to `App/Immersia/Config/Server.public.xcconfig` (git ignores it) and fill it in with the public services' values.
    Release builds read it and no other; `App/Immersia/Config/check-server-settings.sh` stops a Release build that names a development Clerk key or the beta's server or join host, and a signed archive that lacks a value.
 
