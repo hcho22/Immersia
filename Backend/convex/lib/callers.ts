@@ -8,6 +8,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { blockOn, personOfIdentity } from "./blocks";
 import { constantTimeEqual, sha256Hex } from "./crypto";
 import { refuse } from "./errors";
 import { isLive, phaseOf } from "./phase";
@@ -39,14 +40,31 @@ export async function identityForCredentials(
   return constantTimeEqual(identity.secretVerifier, await sha256Hex(credentials.secret)) ? identity : null;
 }
 
+// The block on a guest: on the identity they name, or on the Account it was claimed into. The public id alone is enough
+// for the first, since Delete Guest Identity removes the identity and its secret and leaves its block.
+export async function blockOnGuest(ctx: QueryCtx, credentials: GuestCredentials): Promise<Doc<"blocks"> | null> {
+  const block = await blockOn(ctx, { guestPublicId: credentials.publicId });
+  if (block !== null) return block;
+  const identity = await identityForCredentials(ctx, credentials);
+  return identity !== null ? blockOn(ctx, await personOfIdentity(ctx, identity)) : null;
+}
+
 export async function signedInIdentity(ctx: QueryCtx) {
   const identity = await ctx.auth.getUserIdentity();
   if (identity === null) refuse("unauthenticated");
   return identity;
 }
 
-// The caller's Account, refused when there is no Clerk session, no Account yet, or the Account is being deleted.
+// The caller's Account, refused when there is no Clerk session, no Account yet, the Account is being deleted, or support
+// blocked the person.
 export async function requireAccount(ctx: QueryCtx): Promise<Doc<"accounts">> {
+  const identity = await signedInIdentity(ctx);
+  if ((await blockOn(ctx, { clerkUserId: identity.subject })) !== null) refuse("blocked");
+  return ownAccount(ctx);
+}
+
+// The caller's Account, blocked or not: only for what a blocked person may still do, which is to leave this iPhone.
+export async function ownAccount(ctx: QueryCtx): Promise<Doc<"accounts">> {
   const identity = await signedInIdentity(ctx);
   const account = await ctx.db
     .query("accounts")

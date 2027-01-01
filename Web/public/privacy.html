@@ -17,7 +17,7 @@
 </header>
 <main class="wrap doc" id="main">
   <h1 class="h1-small">Privacy policy</h1>
-  <p class="fine">Last updated December 31, 2026</p>
+  <p class="fine">Last updated January 1, 2027</p>
 
   <p class="lede">Immersia is a film camera for iPhone. The Films you shoot for yourself stay on your iPhone. Group Films, Accounts and Rolls need a server, so using them sends us the information listed here.</p>
   <p>This policy covers the Immersia app, its App Clip, the web page behind each Group Film's link, and this website. "We" and "us" mean the maker of Immersia.</p>
@@ -46,12 +46,14 @@
       <tr><td><b>Guest identity.</b> A random number that lets your iPhone find its place again. It is not your iPhone's own identifier.</td><td>You delete it, or 12 months after your last album ends.</td></tr>
       <tr><td><b>Notifications.</b> The address Apple gives us for sending one to your iPhone, and a random number for that copy of the app. The App Clip has neither.</td><td>You sign out or delete your Account or guest identity, or Apple says the address no longer works.</td></tr>
       <tr><td><b>Reports.</b> The picture, the reason, the time and who reported it.</td><td>90 days after the report is settled, or the end of the album if that comes first.</td></tr>
+      <tr><td><b>Blocks.</b> If we block you: the number of your sign-in or of your guest identity, when we did it, and a block number you can quote to us.</td><td>We lift the block, even if you delete your Account or guest identity first.</td></tr>
     </tbody>
   </table>
   <p>Pictures stay sealed until the reveal. An Instant print is the exception, because the person who took it sees it at once. After the reveal, everyone who joined can see and save every picture, and see who took it.</p>
   <p>The Host can also share the album on the web. While that is on, anyone who has the event's link can see and save the pictures and see the names of the people who took them. We cannot call back a copy that someone saved.</p>
   <p>A picture's file can hold details your iPhone writes into it, such as the camera model and exposure. It holds no location.</p>
   <p>When someone reports a picture, the Host and our support see the report. The Host is never told who sent it. Support can open the picture and see who took it. We also get each report as an email, with the Group Film's title and random numbers for the picture and the people, but no picture and no guest's name.</p>
+  <p>When we block someone, we also ask Apple to mark the iPhone they used. Apple keeps the mark, which is only a yes or a no, and never tells us which iPhone it is. To look for a mark, the app sends a one-time code from Apple through our server when you join a Group Film or make an Account. We do not keep the code. After we lift a block, the mark goes the next time that iPhone opens a Group Film.</p>
 
   <h2>Accounts</h2>
   <p>You need an Account to host a Group Film or buy Rolls. Accounts are for people 16 or over.</p>
@@ -64,7 +66,7 @@
       <tr><td>That you confirmed you are 16 or over, when, and whether you used Apple's age check or entered your birth month and year.</td><td>To hold to the age rule. The birth month and year themselves stay on your iPhone.</td></tr>
     </tbody>
   </table>
-  <p>We keep these until you delete your Account. A cached copy of the profile picture can last longer on Clerk's image network, about 30 days by its current settings. It opens only at its exact address, which Immersia never shows. With Sign in with Apple you can hide your email address from us.</p>
+  <p>We keep these until you delete your Account. If we blocked you, Clerk keeps your sign-in until we lift the block, with its email address, name, profile picture and sign-in records, so that deleting the Account does not end the block. A cached copy of the profile picture can last longer on Clerk's image network, about 30 days by its current settings. It opens only at its exact address, which Immersia never shows. With Sign in with Apple you can hide your email address from us.</p>
 
   <h2>Purchases</h2>
   <p>Apple takes every payment. We never see your card.</p>
@@ -84,7 +86,7 @@
     <li><b>Convex</b> runs our database and server.</li>
     <li><b>Cloudflare</b> stores the pictures, serves the web pages and passes email on to our support inbox.</li>
     <li><b>Clerk</b> runs sign-in.</li>
-    <li><b>Apple</b> handles purchases, notifications, Sign in with Apple and TestFlight.</li>
+    <li><b>Apple</b> handles purchases, notifications, Sign in with Apple, TestFlight and the mark for a blocked iPhone.</li>
     <li><b>Google</b> confirms who you are if you sign in with Google.</li>
     <li><b>Our email provider</b> keeps the support inbox.</li>
   </ul>
@@ -96,8 +98,8 @@
 
   <h2>Your choices</h2>
   <ul>
-    <li><b>Delete Account</b>, in Settings, removes your Account, its sign-in, your Rolls and every picture you took in any Group Film. Events you host carry on for their guests, without your name.</li>
-    <li><b>Delete Guest Identity</b>, in Settings, removes every picture this iPhone took as a guest. The App Clip has no Settings, so download the full app to do this, or write to us.</li>
+    <li><b>Delete Account</b>, in Settings, removes your Account, its sign-in, your Rolls and every picture you took in any Group Film. If we blocked you, the sign-in and the block stay. Events you host carry on for their guests, without your name.</li>
+    <li><b>Delete Guest Identity</b>, in Settings, removes every picture this iPhone took as a guest. If we blocked you, the identity's random number and the block stay. The App Clip has no Settings, so download the full app to do this, or write to us.</li>
     <li>In an album you can remove a picture you took. If someone else's picture shows you, report it in the app, ask the Host, or write to us.</li>
     <li>You can ask us for a copy of your information, or ask us to correct or delete it, at <a href="mailto:{{SUPPORT_ADDRESS}}">{{SUPPORT_ADDRESS}}</a>. We may need to check that it is yours. We answer within 45 days, and asking never changes how we treat you.</li>
   </ul>

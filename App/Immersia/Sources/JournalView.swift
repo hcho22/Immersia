@@ -430,6 +430,7 @@ private struct GroupFilmsList: View {
     }
 
     private func line(_ place: LocalPlace) -> String {
+        if place.place != .removed, place.blockReference != nil { return "Blocked" }
         let role = place.isHost ? "Hosting" : place.place == .removed ? "Removed" : "Guest"
         switch place.summary.phase {
         case .scheduled: return "\(role) · opens \(GroupFilmsCopy.time(place.summary.opensAt))"

@@ -8,7 +8,8 @@ import UIKit
 /// no Convex deployment. `-ImmersiaDebugGroupFilm open` seeds an open Disposable event whose link screen tests open with
 /// `-ImmersiaDebugJoinLink https://join.immersia.test/j/<code>` (the mini-app's with `_XCAppClipURL`); `paused`, `full`,
 /// `scheduled` and `ended` seed it in that state; `revealed` also gives this iPhone a place in a revealed event with
-/// pictures and a numbered gap; `waiting` gives it a place in the open event with a picture that cannot be sent yet. It follows the server's rules only as far as the screens need; the server's
+/// pictures and a numbered gap; `waiting` gives it a place in the open event with a picture that cannot be sent yet;
+/// `blocked` is `waiting` for a guest support has blocked. It follows the server's rules only as far as the screens need; the server's
 /// own tests hold the rules (Backend/tests). `Scripts/verify-release-excludes-testing-unlock.sh` holds it out of Release.
 @MainActor
 enum DebugGroupFilms {
@@ -38,10 +39,11 @@ enum DebugGroupFilms {
             groupFilms.adoptForTesting(LocalPlace(eventID: summary.eventId, summary: summary, isHost: false, asGuest: true,
                                                   place: .joined, guestName: "Jo", revealSeen: true))
         }
-        if scenario == "waiting", let identity = try? identities.identity() {
+        if ["waiting", "blocked"].contains(scenario), let identity = try? identities.identity() {
             // A place in the open event with one developed picture in the queue and no way to send it yet.
             let summary = backend.seedMember(of: "event-open", guest: identity, name: "Jo")
             backend.uploadsUnreachable = true
+            backend.guestsBlocked = scenario == "blocked"
             groupFilms.adoptForTesting(LocalPlace(eventID: summary.eventId, summary: summary, isHost: false, asGuest: true,
                                                   guestPublicID: identity.publicId, place: .joined, guestName: "Jo"))
             let queue = groupFilms.queue
@@ -94,6 +96,7 @@ final class DebugEventBackend: @unchecked Sendable {
 
     private let state = Mutex<(events: [String: Event], members: [Member], balance: Int, retired: Set<String>)>(([:], [], 3, []))
     private let unreachableUploads = Mutex(false)
+    private let blocked = Mutex(false)
 
     /// The balance, for the Roll functions' stand-in (`DebugRollBackend`).
     var balance: Int { state.withLock { $0.balance } }
@@ -105,6 +108,12 @@ final class DebugEventBackend: @unchecked Sendable {
     var uploadsUnreachable: Bool {
         get { unreachableUploads.withLock { $0 } }
         set { unreachableUploads.withLock { $0 = newValue } }
+    }
+
+    /// While set, support has blocked everyone who asks.
+    var guestsBlocked: Bool {
+        get { blocked.withLock { $0 } }
+        set { blocked.withLock { $0 = newValue } }
     }
 
     /// How far the server's clock is ahead of this iPhone's, in seconds, so that a test can bring an event's times.
@@ -308,6 +317,7 @@ final class DebugEventBackend: @unchecked Sendable {
                 if state.retired.contains(code) { return ["status": "replaced"] }
                 guard let event = state.events.values.first(where: { $0.code == code }) else { return ["status": "unknown"] }
                 if event.deleted { return ["status": "unavailable"] }
+                if guestsBlocked { return ["status": "blocked", "blockReference": .string(DebugHostingServer.blockReference)] }
                 let place = member(event.id).map { state.members[$0].status } ?? "none"
                 let phase = summary(event)["phase"]?.string ?? "open"
                 let status = place == "removed" ? "removed" : place == "joined" ? "member"
@@ -339,7 +349,8 @@ final class DebugEventBackend: @unchecked Sendable {
                 if event.deleted { return ["event": "deleted", "place": "none"] }
                 let place = member(event.id).map { state.members[$0].status } ?? "none"
                 return ["event": summary(event)["phase"] ?? "open", "place": .string(place), "endsAt": .number(event.endsAt),
-                        "revealsAt": .number(event.revealsAt), "exposuresUsed": 0, "withdrawnThrough": 0]
+                        "revealsAt": .number(event.revealsAt), "exposuresUsed": 0, "withdrawnThrough": 0,
+                        "blockReference": guestsBlocked ? .string(DebugHostingServer.blockReference) : .null]
             case "joining:memberView":
                 guard let event = state.events[args["eventId"]?.string ?? ""], let index = member(event.id) else {
                     throw .refused(.notAMember)
@@ -371,7 +382,7 @@ final class DebugEventBackend: @unchecked Sendable {
                 return ["moved": [], "kept": []]
             case "identities:deleteGuestIdentity":
                 state.members.removeAll { $0.publicId == guestID }
-                return ["deleted": true]
+                return ["deleted": true, "blocked": .bool(guestsBlocked)]
             default:
                 return nil
             }

@@ -1,11 +1,11 @@
 // A stand-in for Apple's push notification service: an HTTP/2 server over TLS that records each request and
 // answers per device token as a test chose. Like Apple's, it speaks only HTTP/2 (no HTTP/1.1 fallback).
 import { execFileSync } from "node:child_process";
-import { generateKeyPairSync, verify } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import http2 from "node:http2";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { makeAppleKey } from "./apple-key";
 
 export type ApnsRequest = {
   httpVersion: string;
@@ -36,7 +36,7 @@ function selfSignedCertificate() {
 
 export async function startApnsDouble() {
   const { key, cert } = selfSignedCertificate();
-  const signing = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const signing = makeAppleKey();
   const requests: ApnsRequest[] = [];
   const answers = new Map<string, { status: number; reason?: string }>();
   const server = http2.createSecureServer({ key, cert, allowHTTP1: false }, (request, response) => {
@@ -58,7 +58,7 @@ export async function startApnsDouble() {
     APNS_KEY_ID: "ABC123DEFG",
     APNS_TEAM_ID: "TEAM123456",
     APNS_TOPIC: "app.immersiacamera.FilmJournal",
-    APNS_PRIVATE_KEY: signing.privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+    APNS_PRIVATE_KEY: signing.pem,
     APNS_ORIGIN: `https://127.0.0.1:${address.port}`,
     APNS_CA_PEM: cert,
   };
@@ -69,21 +69,7 @@ export async function startApnsDouble() {
     answer(token: string, status: number, reason?: string) {
       answers.set(token, { status, reason });
     },
-    // Checks a provider token's ES256 signature with the signing key's public half, as Apple does.
-    verifyProviderToken(token: string) {
-      const [header, claims, signature] = token.split(".");
-      const valid = verify(
-        "sha256",
-        Buffer.from(`${header}.${claims}`),
-        { key: signing.publicKey, dsaEncoding: "ieee-p1363" },
-        Buffer.from(signature!, "base64url"),
-      );
-      return {
-        valid,
-        header: JSON.parse(Buffer.from(header!, "base64url").toString()),
-        claims: JSON.parse(Buffer.from(claims!, "base64url").toString()),
-      };
-    },
+    verifyProviderToken: signing.verifyProviderToken,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }

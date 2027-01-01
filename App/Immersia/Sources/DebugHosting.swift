@@ -5,15 +5,15 @@ import Synchronization
 
 /// Debug builds only: a stand-in server and sign-in for screen tests, so they can open the hosting screens with no
 /// Clerk instance and no Convex deployment. `-ImmersiaDebugHosting signedOut` starts signed out, `signedIn` with an
-/// Account. Every sign-in method succeeds at once. `Scripts/verify-release-excludes-testing-unlock.sh` holds it out of
+/// Account, `blocked` with one support has blocked. Every sign-in method succeeds at once. `Scripts/verify-release-excludes-testing-unlock.sh` holds it out of
 /// Release.
 @MainActor
 enum DebugHosting {
     static func session(arguments: [String]) -> HostingSession? {
         guard let index = arguments.firstIndex(of: "-ImmersiaDebugHosting"), index + 1 < arguments.count else { return nil }
         let start = arguments[index + 1]
-        let server = DebugHostingServer(accountName: start == "signedIn" ? "Maya" : nil)
-        let signIn = DebugHostSignIn(server: server, signedIn: start == "signedIn")
+        let server = DebugHostingServer(accountName: start == "signedOut" ? nil : "Maya", blocked: start == "blocked")
+        let signIn = DebugHostSignIn(server: server, signedIn: start != "signedOut")
         let defaults = UserDefaults(suiteName: "ImmersiaDebugHosting")!
         defaults.removePersistentDomain(forName: "ImmersiaDebugHosting")
         return HostingSession(signIn: signIn, functions: server, defaults: defaults)
@@ -58,7 +58,12 @@ final class DebugHostingServer: ServerFunctions {
     private let rollBackend = Mutex<DebugRollBackend?>(nil)
     #endif
 
-    init(accountName: String?) {
+    /// The number of the block on everyone this stand-in knows, where it has one.
+    static let blockReference = "K7MW-4QXD"
+    private let blocked: Bool
+
+    init(accountName: String?, blocked: Bool = false) {
+        self.blocked = blocked
         state = Mutex((false, accountName))
     }
 
@@ -90,6 +95,7 @@ final class DebugHostingServer: ServerFunctions {
             }
             switch path {
             case "accounts:me":
+                if blocked { return ["state": "blocked", "reference": .string(Self.blockReference)] }
                 guard let name = state.accountName else { return ["state": "noAccount"] }
                 return ["state": "signedIn", "account": ["displayName": .string(name), "ageConfirmedAt": 1_795_000_000_000, "createdAt": 1]]
             case "accounts:createAccount":

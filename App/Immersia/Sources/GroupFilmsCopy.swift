@@ -23,6 +23,7 @@ enum GroupFilmsCopy {
         case .ended:
             preview.event.map { "Shooting has ended. The album reveals \(Self.time($0.revealsAt))." } ?? "Shooting has ended."
         case .removed: "You can no longer take part in this event."
+        case .blocked: words(for: .blocked)
         case .replaced: "This link no longer works. Ask the Host for the new one."
         case .unavailable, .unknown: "This event is no longer available."
         }
@@ -49,6 +50,7 @@ enum GroupFilmsCopy {
         case .rollsTaken: "Every Roll has been taken. The Host can add more."
         case .shootingEnded: "Shooting has ended for this event."
         case .removedFromEvent: "You can no longer take part in this event."
+        case .blocked: "You are blocked from Group Films."
         case .codeReplaced: "This link no longer works. Ask the Host for the new one."
         case .unknownCode, .eventGone: "This event is no longer available."
         case .rollLimit: "An event has at most 200 Rolls."
@@ -128,6 +130,7 @@ enum GroupFilmsCopy {
     static let miniAppInstall = "Get Immersia to be told when a Film is ready, to save a whole album to Photos, and to keep your place."
     static let miniAppSaveAll = "This mini-app saves one picture at a time, through the share sheet. Get Immersia to save the whole album to Photos."
     static let miniAppSaveAllOnTheWeb = "This mini-app saves one picture at a time, through the share sheet. To save them all, get Immersia or open the event's link in Safari, where the Host shares the album."
+    static let deleteGuestIdentityBlocked = deleteGuestIdentity + " The block on you stays."
     static let deleteGuestIdentity = "Every picture this iPhone's guest identity took, in every Group Film it joined, is removed for everyone, with any still waiting here. Copies others already saved to Photos cannot be recalled."
 }
 

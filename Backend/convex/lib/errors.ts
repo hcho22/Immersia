@@ -9,6 +9,8 @@ export type RefusalCode =
   | "noAccount"
   // The Account is being deleted, or its Clerk user is still being deleted after Delete Account (V2-FR-05).
   | "accountDeleted"
+  // Support blocked this person from every Group Film (V2-FR-58).
+  | "blocked"
   // The arguments are malformed: a name too long, a size out of range, a checksum of the wrong length.
   | "invalid"
   // The guest token is unknown, expired, or for another event (section 9.2).

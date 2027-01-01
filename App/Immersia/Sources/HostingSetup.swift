@@ -13,7 +13,7 @@ enum HostingSetup {
         guard let configuration = ServerConfiguration.main else { return nil }
         let signIn = ClerkHostSignIn(publishableKey: configuration.clerkPublishableKey)
         let client = ConvexHTTPClient(deploymentURL: configuration.convexURL) { await signIn.sessionToken() }
-        return HostingSession(signIn: signIn, functions: client)
+        return HostingSession(signIn: signIn, functions: client, phone: .make(functions: client))
     }
 }
 

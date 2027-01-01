@@ -25,6 +25,21 @@ extension ServerServices {
     }
 }
 
+extension PhoneCheck {
+    /// The check for this build, in the folder its Group Films are kept in; nil where that cannot be found.
+    static func make(functions: any ServerFunctions) -> PhoneCheck? {
+        #if DEBUG
+        let environment = DeviceCheckEnvironment.development
+        #else
+        let environment = DeviceCheckEnvironment.production
+        #endif
+        guard let folder = try? GroupFilmsFolder.locate(appGroup: ServerConfiguration.appGroup(in: Bundle.main.infoDictionary ?? [:]),
+                                                         services: .ofThisBuild)
+        else { return nil }
+        return PhoneCheck(functions: functions, folder: folder, environment: environment)
+    }
+}
+
 @MainActor
 enum GroupFilmsSetup {
     private static let albumCopies = URL.cachesDirectory.appending(path: "AlbumCopies", directoryHint: .isDirectory)

@@ -14,6 +14,8 @@ public enum RefusalCode: Equatable, Sendable {
     case rollLimit, balanceTooLow, notRevealed, alreadyRevealed, identityClaimed
     // Buying Rolls and the subscriber's free Rolls (Stage 4).
     case purchasesUnavailable, purchaseRefused, storeUnavailable, subscriberRollsNotOffered
+    /// Support blocked this person from every Group Film.
+    case blocked
     case other(String)
 
     private static let named: [String: RefusalCode] = [
@@ -27,6 +29,7 @@ public enum RefusalCode: Equatable, Sendable {
         "alreadyRevealed": .alreadyRevealed, "identityClaimed": .identityClaimed,
         "purchasesUnavailable": .purchasesUnavailable, "purchaseRefused": .purchaseRefused,
         "storeUnavailable": .storeUnavailable, "subscriberRollsNotOffered": .subscriberRollsNotOffered,
+        "blocked": .blocked,
     ]
 
     init(_ code: String) {
