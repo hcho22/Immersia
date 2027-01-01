@@ -783,6 +783,9 @@ final class ContentSizeTests: ScreenTestCase {
     /// did one begun on plain text 14 points above Subscription: iOS gives a finger near a control to it. So a drag begins
     /// 30 points clear of every one of `controls`, as near its usual place as it can, or as clear of them as the list
     /// allows, and is shortened to end within `list`: one that ended 4 points from the screen's bottom edge did not scroll.
+    /// Where rows stand 16 points apart no place is clear, so a landscape drag also moves at once. iOS hands a finger to the
+    /// control near it 0.15 s after it lands, and the list takes about 0.09 s of this slow travel to begin scrolling: after
+    /// a rest of 0.05 s the two met, and the link opened as the finger lifted (Evidence/NativeApp/picture-check-168.md).
     private func drag(_ app: XCUIApplication, by distance: CGFloat, landscape: Bool = false, clearOf controls: [CGRect] = [],
                       within list: ClosedRange<CGFloat> = -.infinity ... .infinity) {
         let (dx, dy) = (landscape ? 0.08 : 0.02, distance < 0 ? 0.7 : 0.25)
@@ -798,7 +801,7 @@ final class ContentSizeTests: ScreenTestCase {
             start = start.withOffset(CGVector(dx: 0, dy: y - usual))
             distance = max(list.lowerBound - y, min(list.upperBound - y, distance))
         }
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+        start.press(forDuration: landscape ? 0 : 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
