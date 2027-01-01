@@ -52,7 +52,8 @@ argument or `XCUIDevice.shared.appearance`; neither changed the observed pixels.
 ## Server Configuration (v2)
 
 v2 Stage 1 adds Hosts' sign-in through Clerk, Immersia's server on Convex and the picture upload path (`Backend/README.md`), and Stage 2 adds Group Films: hosting, joining by link or QR code, shooting the event's Camera offline, Development on the phone, the upload queue and the album (`Sources/GroupFilms.swift` and the `Group*` views; `Evidence/NativeApp/v2-stage2-events-085.md`).
-All of it is off unless the Mac that builds has `Config/Server.local.xcconfig`, which git ignores; `Config/Server.xcconfig` includes it and leaves every value empty otherwise.
+All of it is off unless the Mac that builds has a server configuration, which git ignores: Debug builds read `Config/Server.local.xcconfig`, for the development services, and Release builds read `Config/Server.public.xcconfig`, for the public ones (`Backend/SETUP.md`, step 11).
+Without the file, `Config/Server.xcconfig` leaves every value empty, and `Config/check-server-settings.sh` stops a Release build that names a development service and a signed archive that lacks a value.
 `bash Scripts/setup-v2-services.sh` sets up the real services with the captain and writes it (`Backend/SETUP.md`, "The guided script"); by hand, copy `Config/Server.local.xcconfig.example` and fill it in from `Backend/SETUP.md`: the Convex deployment's address, Clerk's publishable key, the join host of a Group Film's link, the support address, and the v2 entitlements (Sign in with Apple, push, Declared Age Range and Associated Domains).
 With it, Start a Film offers **Host a Group Film**, the Journal lists the Group Films this iPhone takes part in, a Group Film's link opens the app at its Join Confirmation, Settings shows the Account with **Sign Out** and **Delete Account** once signed in, and a Debug build's Settings shows **Server checks** for Stage 1's iPhone proofs (`Evidence/NativeApp/manual-validation.md`, section V).
 Without it, the app is the v1 app: no Group Film, no Clerk, no request to any server.
@@ -62,6 +63,7 @@ A Group Film's page left open asks the server again by itself when the event ope
 A revealed album that does not come is asked for again the same way, and what the Host is reading stays in place as the page changes above it.
 An event Roll is a Film in the Group Films' own store, apart from personal Films, whose Trial store refuses every use, so a Roll never touches the Trial.
 The store is under `Application Support/GroupFilms`, or in the App Group's container where the build names an App Group (`IMMERSIA_APP_GROUP`), which is the folder the mini-app shares.
+A Release build, which talks to the public services, keeps its own in `GroupFilmsPublic` beside it and Clerk's session under its own Keychain service (`ServerServices`).
 The pictures of a revealed album that were opened are kept as viewing copies in the app's Caches (`AlbumCopies` in `Packages/ImmersiaServer`), in no backup, up to 200 MB, and are deleted as soon as the album no longer lists them or the event, or its person, leaves the iPhone, when the app is opened a week or more after the album last was, and while the iPhone has less than 2 GB free (`Evidence/NativeApp/album-pictures-kept-128.md`).
 
 ## The Mini-app (v2 Stage 3)

@@ -13,6 +13,18 @@ struct NoTrialStore: DeviceTrialStoring {
     func consume(filmID: UUID, captureID: String?, savedAt: Date) throws { throw Refused() }
 }
 
+extension ServerServices {
+    /// Debug builds read the development services' settings and Release builds the public ones' (`Config/Server.debug.xcconfig`
+    /// and `Config/Server.release.xcconfig`).
+    static var ofThisBuild: ServerServices {
+        #if DEBUG
+        .development
+        #else
+        .publicRelease
+        #endif
+    }
+}
+
 @MainActor
 enum GroupFilmsSetup {
     private static let albumCopies = URL.cachesDirectory.appending(path: "AlbumCopies", directoryHint: .isDirectory)
@@ -45,7 +57,7 @@ enum GroupFilmsSetup {
     }
 
     private static func locateFolder() throws -> GroupFilmsFolder {
-        try GroupFilmsFolder.locate(appGroup: ServerConfiguration.appGroup(in: Bundle.main.infoDictionary ?? [:]))
+        try GroupFilmsFolder.locate(appGroup: ServerConfiguration.appGroup(in: Bundle.main.infoDictionary ?? [:]), services: .ofThisBuild)
     }
     #endif
 

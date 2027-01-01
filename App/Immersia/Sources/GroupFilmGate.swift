@@ -283,9 +283,7 @@ struct SignInMethodsView: View {
                     if email {
                         EmailCodeForm(confirmation: confirmation)
                     } else {
-                        SignInWithAppleButton(.signIn) { request in
-                            request.requestedScopes = [.fullName, .email]
-                        } onCompletion: { result in
+                        SignInWithAppleButton(.signIn) { $0.prepareForClerk() } onCompletion: { result in
                             guard case .success(let authorization) = result,
                                   let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                                   let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) })

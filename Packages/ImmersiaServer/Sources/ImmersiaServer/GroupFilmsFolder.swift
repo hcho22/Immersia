@@ -10,6 +10,8 @@ import Foundation
 /// Group, such as every build without the server configuration, keeps the folder in its own Application Support, as
 /// Stage 2 did.
 ///
+/// The public services have a folder of their own, so the beta's stays as it was (`ServerServices`).
+///
 /// Only one of the two writes at a time. iOS gives every link to the full app once it is installed, so the mini-app
 /// should never run again; if it does (it was still open when the full app first ran), it finds the full app's mark
 /// here and hands the guest over instead of writing.
@@ -23,22 +25,20 @@ public struct GroupFilmsFolder: Equatable, Sendable {
         self.isShared = isShared
     }
 
-    private static let folderName = "GroupFilms"
-
     /// The folder for this build: in the App Group's container when the build names a group it is entitled to, otherwise
     /// in the app's own Application Support.
-    public static func locate(appGroup: String?, fileManager: FileManager = .default) throws -> GroupFilmsFolder {
+    public static func locate(appGroup: String?, services: ServerServices, fileManager: FileManager = .default) throws -> GroupFilmsFolder {
         if let appGroup, let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
-            let folder = GroupFilmsFolder(url: container.appending(path: folderName, directoryHint: .isDirectory), isShared: true)
-            try folder.adopt(local: try localFolder(fileManager), fileManager: fileManager)
+            let folder = GroupFilmsFolder(url: container.appending(path: services.groupFilmsFolderName, directoryHint: .isDirectory), isShared: true)
+            try folder.adopt(local: try localFolder(services, fileManager), fileManager: fileManager)
             return folder
         }
-        return GroupFilmsFolder(url: try localFolder(fileManager), isShared: false)
+        return GroupFilmsFolder(url: try localFolder(services, fileManager), isShared: false)
     }
 
-    private static func localFolder(_ fileManager: FileManager) throws -> URL {
+    private static func localFolder(_ services: ServerServices, _ fileManager: FileManager) throws -> URL {
         try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appending(path: folderName, directoryHint: .isDirectory)
+            .appending(path: services.groupFilmsFolderName, directoryHint: .isDirectory)
     }
 
     /// A build that gains the App Group moves what it kept in its own folder into the shared one, once, and only when the

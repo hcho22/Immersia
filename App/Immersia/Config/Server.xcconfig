@@ -1,7 +1,9 @@
 // Immersia's server for v2 (Backend/SETUP.md). Every value is empty here, so a build made from the repository alone,
 // and every v1 build, has no server: it shows nothing of Group Films, never starts Clerk and never reaches a network
-// service. A Mac that builds against the real or a local server copies Server.local.xcconfig.example to
-// Server.local.xcconfig (ignored by git) and fills it in.
+// service. A Mac that builds against a server copies Server.local.xcconfig.example to one of two files, both ignored by
+// git, and fills it in: Server.local.xcconfig for the development services or a local server, which Debug builds read
+// (Server.debug.xcconfig), and Server.public.xcconfig for the public services, which Release builds read
+// (Server.release.xcconfig).
 IMMERSIA_CONVEX_URL =
 IMMERSIA_CLERK_PUBLISHABLE_KEY =
 // The host of a Group Film's link, https://<host>/j/<code>, and the support address reports go to (v2 Stage 2). Empty
@@ -19,4 +21,3 @@ IMMERSIA_V2_ENTITLEMENTS =
 IMMERSIA_APP_GROUP =
 IMMERSIA_CLIP_ENTITLEMENTS =
 IMMERSIA_V2_WITH_CLIP_ENTITLEMENTS =
-#include? "Server.local.xcconfig"

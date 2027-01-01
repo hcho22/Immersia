@@ -1,8 +1,10 @@
-// Copy to Server.local.xcconfig (ignored by git) and fill in from Backend/SETUP.md. Never commit the filled-in file.
+// Copy to Server.local.xcconfig for the development services, which Debug builds read, or to Server.public.xcconfig for
+// the public services, which Release builds read, and fill in from Backend/SETUP.md. git ignores both; never commit
+// either.
 //
 // xcconfig treats "//" as the start of a comment, so write a URL's "//" as "/$()/".
 IMMERSIA_CONVEX_URL = https:/$()/your-deployment.convex.cloud
-// The Clerk instance's publishable key (pk_test_... or pk_live_...). It is public by design, but stays out of the
+// The Clerk instance's publishable key: pk_test_... in Server.local.xcconfig, pk_live_... in Server.public.xcconfig. It is public by design, but stays out of the
 // repository with the rest of the configuration.
 IMMERSIA_CLERK_PUBLISHABLE_KEY = pk_test_REPLACE_ME
 // The host of a Group Film's Join Code link, https://<host>/j/<code>, which the join page serves and the app's associated

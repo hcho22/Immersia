@@ -1,5 +1,7 @@
+import AuthenticationServices
 import ClerkKit
 import Foundation
+import ImmersiaServer
 
 /// Sign-in through Clerk's iOS SDK (V2-FR-01, ADR 0028), linked to Convex: Convex verifies each session token against
 /// the Clerk instance's issuer (`Backend/convex/auth.config.ts`).
@@ -14,7 +16,8 @@ final class ClerkHostSignIn: HostSignIn {
     private var pendingSignUp: SignUp?
 
     init(publishableKey: String) {
-        Clerk.configure(publishableKey: publishableKey)
+        let service = ServerServices.ofThisBuild.clerkKeychainService(bundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+        Clerk.configure(publishableKey: publishableKey, options: .init(keychainConfig: .init(service: service)))
     }
 
     var hasSession: Bool { Clerk.shared.session != nil }
@@ -32,13 +35,10 @@ final class ClerkHostSignIn: HostSignIn {
     }
 
     /// Signs up first, as Clerk's own Apple flow does, so the name Apple gives only on the first authorization is kept;
-    /// an Apple ID that already has a user is transferred to sign-in.
+    /// Clerk moves an Apple ID that already has a user on to sign-in. A token is sent once: Clerk takes each nonce once,
+    /// so a second try needs a new request to Apple.
     func signInWithApple(identityToken: String, givenName: String?, familyName: String?) async throws {
-        do {
-            try await Clerk.shared.auth.signUpWithIdToken(identityToken, provider: .apple, firstName: givenName, lastName: familyName)
-        } catch is ClerkAPIError {
-            try await Clerk.shared.auth.signInWithIdToken(identityToken, provider: .apple)
-        }
+        try await Clerk.shared.auth.signUpWithIdToken(identityToken, provider: .apple, firstName: givenName, lastName: familyName)
     }
 
     func signInWithGoogle() async throws {
@@ -76,5 +76,14 @@ final class ClerkHostSignIn: HostSignIn {
 
     func signOut() async throws {
         try await Clerk.shared.auth.signOut()
+    }
+}
+
+extension ASAuthorizationAppleIDRequest {
+    /// What Clerk needs of the app's own request to Apple. Clerk refuses an identity token without a nonce, or with one it
+    /// has seen, and reads the nonce from the token, so the app keeps no copy.
+    func prepareForClerk() {
+        requestedScopes = [.fullName, .email]
+        nonce = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) }).base64EncodedString()
     }
 }

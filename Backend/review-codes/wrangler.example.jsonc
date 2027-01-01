@@ -1,0 +1,15 @@
+// The review code page's Worker (Backend/review-codes/src), as Cloudflare hosts it. Copy this file to wrangler.jsonc
+// (ignored by git), fill it in from Backend/SETUP.md, "The sign-in for App Review", and deploy with
+// `npx wrangler deploy` from this folder. Every value here is a placeholder.
+{
+  "name": "immersia-review-codes",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  "routes": [{ "pattern": "review.example.com", "custom_domain": true }],
+  "workers_dev": false,
+  // The page's address is its only lock, so no request log may keep one.
+  "observability": { "enabled": false },
+  "vars": { "CODE_SENDER_DOMAIN": "example.com" },
+  "durable_objects": { "bindings": [{ "name": "CODES", "class_name": "LatestCode" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LatestCode"] }]
+}

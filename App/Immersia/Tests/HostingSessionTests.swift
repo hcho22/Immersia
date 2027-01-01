@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Foundation
 import ImmersiaServer
 import Synchronization
@@ -28,6 +29,17 @@ final class HostingSessionTests: XCTestCase {
         await relaunched.refresh()
         XCTAssertEqual(relaunched.phase, .signedIn(displayName: "Maya"))
         XCTAssertEqual(signIn.signOuts, 0)
+    }
+
+    /// Clerk's Sign in with Apple guide for iOS: an app that makes its own request to Apple sets "a new random nonce on
+    /// each request", or Clerk can refuse the sign-in with `authorization_invalid`.
+    func testEachRequestToAppleCarriesANewNonce() throws {
+        let requests = (0..<2).map { _ in ASAuthorizationAppleIDProvider().createRequest() }
+        requests.forEach { $0.prepareForClerk() }
+        let nonces = try requests.map { try XCTUnwrap($0.nonce) }
+        XCTAssertNotEqual(nonces[0], nonces[1])
+        XCTAssertTrue(nonces.allSatisfy { $0.count >= 32 })
+        XCTAssertEqual(requests[0].requestedScopes, [.fullName, .email])
     }
 
     func testSigningInCreatesTheAccountWithTheAgeConfirmationAndTheSuggestedName() async {

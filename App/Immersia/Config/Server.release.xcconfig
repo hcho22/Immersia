@@ -1,0 +1,4 @@
+// Release builds, which TestFlight and the App Store get, use the public services alone. Server.local.xcconfig never
+// reaches them, and check-server-settings.sh refuses a development service named here.
+#include "Server.xcconfig"
+#include? "Server.public.xcconfig"
