@@ -115,6 +115,7 @@ final class HostingUITests: ScreenTestCase {
         XCTAssertTrue(app.staticTexts["Sign in to host"].exists(within: 5))
         XCTAssertTrue(app.buttons["sign-in-apple"].exists, "Sign in with Apple is offered")
         XCTAssertTrue(app.buttons["sign-in-google"].exists)
+        XCTAssertTrue(app.links["terms of use"].exists && app.links["privacy policy"].exists, "Signing in links to what it agrees to")
         keep(app, "Hosting-sign-in")
         try audit(app, name: "Hosting-sign-in", for: JournalFlowTests.auditTypes)
         app.buttons["sign-in-email"].tap()

@@ -4,9 +4,22 @@ import StoreKit
 import SwiftUI
 
 /// The Subscription (A05): the five Cameras on a small dial, All Cameras, the plans as circles with the yearly one in
-/// cream, Restore Purchases, and what happens to Films after expiry.
+/// cream with how they renew, Restore Purchases, what happens to Films after expiry, and the privacy policy and terms.
 struct SubscriptionView: View {
     @Environment(JournalModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var legalLinks: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 24))
+    }
+
+    /// The height is the label's: outside the link it takes room but no tap.
+    private func pageLink(_ title: String, to page: URL) -> some View {
+        Link(destination: page) {
+            Text(title).font(.orbit(size: 14, weight: .bold, relativeTo: .callout)).underline().foregroundStyle(.white)
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -24,6 +37,9 @@ struct SubscriptionView: View {
                 status
                 if model.billing.configured {
                     plans
+                    // What Apple's guideline 3.1.2 asks to stand beside the plans: how they renew and end.
+                    Text("Apple charges your Apple Account when you subscribe. The subscription renews at the same price each month or year, until you cancel at least 24 hours before the period ends.")
+                        .orbitFont(.footnote).foregroundStyle(Orbit.body).multilineTextAlignment(.center).frame(maxWidth: 320)
                     Button { Task { await model.billing.restore() } } label: {
                         Label("Restore Purchases", systemImage: "arrow.clockwise")
                             .labelStyle(SubscriptionLabelStyle())
@@ -40,9 +56,10 @@ struct SubscriptionView: View {
                 }
                 Text("Existing Films remain capture-completable, developable, editable, viewable and exportable after expiration. Deleting Films or the app does not cancel a subscription.")
                     .orbitFont(.footnote).foregroundStyle(Orbit.label).multilineTextAlignment(.center).padding(.top, 20)
-                Link("Manage Apple Subscriptions", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
-                    .font(.orbit(size: 14, weight: .bold, relativeTo: .callout)).underline().foregroundStyle(.white)
-                    .frame(minHeight: 44)
+                pageLink("Manage Apple Subscriptions", to: URL(string: "https://apps.apple.com/account/subscriptions")!)
+                legalLinks {
+                    ForEach(LegalPage.allCases, id: \.self) { pageLink($0.title, to: $0.url) }
+                }
             }
             .foregroundStyle(.white)
             .fixedSize(horizontal: false, vertical: true)

@@ -41,6 +41,7 @@ final class MiniAppUITests: ScreenTestCase {
         XCTAssertTrue(text(app, containing: "Every picture stays sealed until the reveal, yours included.").exists)
         XCTAssertFalse(text(app, containing: "Sign in").exists, "Nobody is asked to sign in")
         XCTAssertFalse(app.buttons["Cancel"].exists, "The confirmation is the whole screen")
+        XCTAssertTrue(app.links["terms of use"].exists && app.links["privacy policy"].exists, "Joining links to what it agrees to")
         keep(app, "MiniApp-join-confirmation")
         // Take a Roll is dimmed until there is a name, so its contrast is read on the event's page, at rest.
         XCTAssertEqual(try audit(app, name: "mini-app-join", for: auditTypes.subtracting(.contrast)), [])
@@ -51,7 +52,7 @@ final class MiniAppUITests: ScreenTestCase {
         // The one tap.
         app.buttons["join-take-roll"].tap()
         // iOS asks for the camera the first time, as for any camera; the question is the system's, not a step of joining.
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 5) { allow.tap() }
         // The shooting screen of the event's Camera is up; the simulator has no camera to show in it.
         XCTAssertTrue(app.buttons["capture-shutter"].exists(within: 20), "Taking a Roll opens the shooting screen")

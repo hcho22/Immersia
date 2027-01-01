@@ -441,6 +441,11 @@ What: shows which permissions Immersia has.
 Where: under the three circles.
 What: opens iPhone Settings to change permissions.
 
+### Privacy policy and Terms of use
+Where: under Open iPhone Settings, at the end of Subscription, and in the line above Take a Roll and under the sign-in buttons.
+What: opens the page on immersiacamera.app in Safari.
+Code: `LegalPages.swift`
+
 ### Trial
 Where: first row under "Films".
 What: opens in place to explain the one free Film.

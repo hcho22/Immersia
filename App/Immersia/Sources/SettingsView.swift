@@ -1,9 +1,9 @@
 import NativeAdapters
 import SwiftUI
 
-/// Settings (A04): Privacy as three circles with the app's privacy paragraph and the way to iPhone Settings, then the
-/// Films rows: Trial, Storage and backup and Saving to Photos, each opening in place to its full words, Subscription, and
-/// the way back to the introduction.
+/// Settings (A04): Privacy as three circles with the app's privacy paragraph, the way to iPhone Settings and the site's
+/// privacy policy and terms, then the Films rows: Trial, Storage and backup and Saving to Photos, each opening in place to
+/// its full words, Subscription, and the way back to the introduction.
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -129,6 +129,18 @@ struct SettingsView: View {
                 Label("Open iPhone Settings", systemImage: "gearshape").labelStyle(.titleOnly)
             }
             .buttonStyle(OrbitPillStyle(kind: .outline, minHeight: 56, fullWidth: true))
+            ForEach(LegalPage.allCases, id: \.self) { page in
+                Link(destination: page.url) {
+                    HStack {
+                        Text(page.title).orbitFont(.body, weight: .semibold).foregroundStyle(.white)
+                        Spacer()
+                        Image(systemName: "arrow.up.right").font(.system(size: 14, weight: .bold)).foregroundStyle(Orbit.label)
+                            .accessibilityHidden(true)
+                    }
+                    .orbitRow()
+                    .contentShape(Rectangle())
+                }
+            }
         }
     }
 }

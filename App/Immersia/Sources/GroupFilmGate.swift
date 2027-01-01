@@ -307,6 +307,7 @@ struct SignInMethodsView: View {
                             .buttonStyle(OrbitPillStyle(kind: .outline, minHeight: 56, fullWidth: true))
                             .accessibilityIdentifier("sign-in-email")
                     }
+                    LegalAgreement(action: "signing in")
                     if hosting.busy { ProgressView().frame(maxWidth: .infinity) }
                     if let problem = hosting.problem { OrbitNote(.error, problem, identifier: "sign-in-problem") }
                 }
