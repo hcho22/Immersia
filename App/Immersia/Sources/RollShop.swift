@@ -175,7 +175,7 @@ final class RollShop {
     private let store: RollStore
     private let subscriptionProductIDs: Set<String>
     private let supportAddress: String?
-    /// Given each balance read here, which the Group Films' screens show too.
+    /// Given each balance the server gave here, which the Group Films' screens show too.
     @ObservationIgnored var balanceChanged: (@MainActor (Int) -> Void)?
     /// Counts the server's answers to a credit. A balance, history or catalog asked for before one may arrive after it, as
     /// on a slow connection, and would hide the Rolls it added or offer a pack that no longer fits, so it is not kept; all
@@ -213,6 +213,13 @@ final class RollShop {
             heldSession = session
         }
         change(&held)
+    }
+
+    /// Keeps the balance the server gave the Account of `session`, which the Group Films' screens show too.
+    private func keepBalance(_ balance: Int, for session: Int) {
+        guard session == hosting.accountSession else { return }
+        hold(session) { $0.balance = balance }
+        balanceChanged?(balance)
     }
 
     /// Reads what is on sale, the balance and its history, reports any purchase still waiting for the server, and sends
@@ -264,10 +271,8 @@ final class RollShop {
     private func readBalance() async {
         let session = hosting.accountSession, creditsBefore = credits
         async let entries = server.history()
-        if let balance = try? await EventServer(functions: hosting.functions).balance(), creditsBefore == credits,
-           session == hosting.accountSession {
-            hold(session) { $0.balance = balance }
-            balanceChanged?(balance)
+        if let balance = try? await EventServer(functions: hosting.functions).balance(), creditsBefore == credits {
+            keepBalance(balance, for: session)
         }
         if let history = try? await entries, creditsBefore == credits { hold(session) { $0.history = history } }
     }
@@ -321,7 +326,7 @@ final class RollShop {
             let answer = try await server.creditPurchase(signedTransaction: transaction.signedTransaction)
             credits += 1
             if answer.credit.settled { await transaction.finish() }
-            if let balance = answer.balance { hold(session) { $0.balance = balance } }
+            if let balance = answer.balance { keepBalance(balance, for: session) }
             switch answer.credit {
             case .credited(let rolls, let toThisAccount):
                 hold(session) {
@@ -362,8 +367,8 @@ final class RollShop {
         guard hosting.isSignedIn, subscriberOffered, subscriberRolls == nil, !subscriptionProductIDs.isEmpty,
               let signed = await store.subscriptionTransaction(productIDs: subscriptionProductIDs) else { return }
         guard let answer = try? await server.linkSubscription(signedTransaction: signed) else { return }
+        keepBalance(answer.balance, for: session)
         hold(session) {
-            $0.balance = answer.balance
             switch answer.link {
             case .credited(let rolls):
                 $0.subscriberRolls = rolls
