@@ -129,6 +129,8 @@ final class GroupFilms {
     var notice: String?
     private(set) var busy = false
     private var developing: Task<Void, Never>?
+    /// Development was asked for during a pass, which may have read the Roll before its newest picture was saved.
+    private var developAgain = false
     /// The Rolls' launch recovery, run once when Group Films start, as the personal Journal's is when it opens: until it
     /// ends every Roll reads as finishing a save, and a save cut off mid-way is carried on.
     private var recovering: Task<Void, Never>?
@@ -971,11 +973,14 @@ final class GroupFilms {
     /// one developed at the camera. Only a picture that passed the check is queued.
     func startDevelopment() {
         // Not while the camera is open: developing heats an older iPhone and slows its camera (RK-V2-12).
-        guard developing == nil, active, !rolls.capture.presented else { return }
+        guard active, !rolls.capture.presented else { return }
+        guard developing == nil else { return developAgain = true }
+        developAgain = false
         developing = Task { [weak self] in
             await self?.developPending()
             self?.developing = nil
             self?.startUploads()
+            if self?.developAgain == true { self?.startDevelopment() }
         }
     }
 

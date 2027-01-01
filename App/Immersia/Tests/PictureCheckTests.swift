@@ -209,7 +209,11 @@ final class HeldPictureTests: XCTestCase {
 
     /// Saves a capture through the real capture commit path, as the shooting screen's backend does.
     private func shoot(_ filmID: UUID, _ name: String = "mona-lisa") async throws {
-        let picture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: "jpg"))
+        try await Self.shoot(filmID, name, in: groupFilms)
+    }
+
+    private static func shoot(_ filmID: UUID, _ name: String, in groupFilms: GroupFilms) async throws {
+        let picture = try XCTUnwrap(Bundle(for: HeldPictureTests.self).url(forResource: name, withExtension: "jpg"))
         let source = FileManager.default.temporaryDirectory.appending(path: "capture-\(UUID().uuidString).jpg")
         try FileManager.default.copyItem(at: picture, to: source)
         try await groupFilms.rolls.trial.receiver(filmID: filmID).commit(.photoSaved(source))
@@ -334,6 +338,23 @@ final class HeldPictureTests: XCTestCase {
         XCTAssertNil(groupFilms.uploadCount(eventID))
         let queued = await groupFilms.queue.pending()
         XCTAssertEqual(queued, [])
+    }
+
+    /// A picture saved while another is developed and checked is taken up as soon as that pass ends, not half a minute later.
+    func testAPictureSavedDuringAPassIsCheckedRightAfterIt() async throws {
+        let (eventID, filmID) = try await joined()
+        try await shoot(filmID)
+        let groupFilms = groupFilms!
+        groupFilms.makePictureScorer = {
+            InterruptedScorer { @MainActor in
+                guard groupFilms.rolls.film(filmID)?.captures.count == 1 else { return }
+                try? await HeldPictureTests.shoot(filmID, "mona-lisa", in: groupFilms)
+                groupFilms.startDevelopment()
+            }
+        }
+        groupFilms.startDevelopment()
+        for _ in 0..<500 where groupFilms.heldBack(eventID) != [1, 2] { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(groupFilms.heldBack(eventID), [1, 2])
     }
 
     /// An Instant print develops for its shooter at the camera as before, and after the reveal, when the others leave the
