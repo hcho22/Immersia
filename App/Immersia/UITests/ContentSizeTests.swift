@@ -527,11 +527,22 @@ final class ContentSizeTests: ScreenTestCase {
         }
         Thread.sleep(forTimeInterval: 1)
         rows += record(measure(app, Self.settingsTop, category, below: "Settings"))
+        // XCTest once answered with portrait frames for a moment while the screen stayed sideways, which put the bar's bottom
+        // edge below the screen's: what is read together comes from one snapshot, taken once it reads as sideways.
+        func sideways() -> XCUIElementSnapshot? {
+            for _ in 0..<20 {
+                if let root = try? app.snapshot(), root.frame.width > root.frame.height { return root }
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            XCTFail("Settings \(category) does not read as sideways")
+            return nil
+        }
         // Flicks that coast reach the end quickly; `swipeUp()` did not scroll this list in landscape.
-        let version = app.staticTexts["Immersia 1.0"]
         func toTheEnd() {
             for _ in 0..<20 {
-                if version.exists && version.frame.maxY <= app.frame.maxY - 34 { break }
+                guard let root = sideways() else { return }
+                if let version = Target(name: "", type: .staticText, label: "Immersia 1.0").find(in: root),
+                   version.frame.maxY <= root.frame.maxY - 34 { break }
                 let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.8))
                 start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -300)),
                             withVelocity: .fast, thenHoldForDuration: 0)
@@ -540,20 +551,17 @@ final class ContentSizeTests: ScreenTestCase {
         // The Films rows open in place to their full words (A04), which are measured with the rows.
         toTheEnd()
         // Each row is tapped once it is whole below the navigation bar, where a tap opens it.
-        let bar = app.navigationBars["Settings"]
-        // The loop stops asking once the row is whole: a `where` clause goes on asking on every remaining pass, a
-        // fifth of the largest size's test on CI (Evidence/NativeApp/ui-text-margin-097.md).
         for row in ["settings-Saving to Photos", "settings-Storage and backup", "settings-Trial"] {
-            let button = app.buttons[row]
             for _ in 0..<16 {
-                if button.isHittable && button.frame.minY >= bar.frame.maxY + 4 && button.frame.maxY <= app.frame.maxY - 34 {
-                    break
-                }
-                let controls = (try? app.snapshot()).map(controls(in:)) ?? []
-                drag(app, by: button.exists && button.frame.minY > app.frame.midY ? -120 : 120, landscape: true,
-                     clearOf: controls, within: bar.frame.maxY ... app.frame.maxY - 34)
+                guard let root = sideways() else { return }
+                let top = Target(name: "", type: .navigationBar, identifier: "Settings").find(in: root)?.frame.maxY ?? root.frame.minY
+                let bottom = root.frame.maxY - 34
+                let frame = Target(name: "", type: .button, identifier: row).find(in: root)?.frame
+                if let frame, frame.minY >= top + 4, frame.maxY <= bottom { break }
+                drag(app, by: frame.map { $0.minY > root.frame.midY } ?? false ? -120 : 120, landscape: true,
+                     clearOf: controls(in: root), within: top ... bottom)
             }
-            button.tap()
+            app.buttons[row].tap()
         }
         toTheEnd()
         rows += record(measure(app, Self.settingsBottom, category, below: "Settings", upward: true))
@@ -676,6 +684,8 @@ final class ContentSizeTests: ScreenTestCase {
             navigation = Target(name: "", type: .navigationBar, identifier: bar).find(in: root)?.frame.maxY ?? window.minY
             // At the top the bar's edge and the first row meet at the same point, give or take rounding.
             let (top, bottom) = (navigation - 1, window.maxY - 34)
+            // XCTest's portrait frames on a sideways screen (`checkLandscapeSettings`): read it again.
+            guard top < bottom else { Thread.sleep(forTimeInterval: 0.5); continue }
             // An edge is checked with at least this much of its element, more than the space between a frame's edge
             // and its text at the largest size (about 25 pt above a section header).
             let context = min(50, (bottom - top) / 3)
