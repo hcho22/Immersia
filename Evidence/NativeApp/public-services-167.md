@@ -11,7 +11,7 @@ This record leaves out the services' addresses, the support inbox and every key 
 | Where | What | State |
 | --- | --- | --- |
 | Clerk | A production instance on Immersia's own domain | Email code, Apple and Google on, password off, webhook for deleted users |
-| Google Cloud | A project for Immersia alone with one web client | The sign-in works for its one test user; the consent screen is not published |
+| Google Cloud | A project for Immersia alone with one web client | The consent screen is published, with an address of Immersia's own as its contact; the brand is verified and published as of 2027-01-01 |
 | Convex | The production deployment of the beta's project | The functions of this change, and every value of step 5 |
 | Cloudflare | A private R2 bucket with a token for it alone | Answers unsigned requests with 400 |
 | Cloudflare | The join page's Worker, the report relay and the review codes Worker | Deployed |
@@ -56,6 +56,5 @@ When that copy ends was not seen.
 
 ## Left open
 
-- Publish Google's consent screen once the privacy policy is online, with an address of Immersia's own as its contact. Until then only the test user can sign in with Google.
 - Sign in with Apple against the production instance needs a signed build on an iPhone.
 - Whether the report emails land in the inbox or in its spam folder can be seen only there.
