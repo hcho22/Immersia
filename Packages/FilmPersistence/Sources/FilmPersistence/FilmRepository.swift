@@ -604,20 +604,33 @@ public final class FilmRepository {
     /// Every cleanup step runs even when an earlier one fails, so one uninspectable
     /// path never leaves another Film's private files behind; the first failure is rethrown.
     public func recover() throws {
-        var failure: Error?
-        try database.withTransaction {
-            let work = rootURL.appendingPathComponent("Work", isDirectory: true)
-            let steps: [() throws -> Void] = [
-                { try self.finishPendingDeletions() },
-                { try self.removeChildren(of: self.tempURL) },
-                { try self.removeUnfinishedWork(in: work) },
-                { try self.removeUnreferencedMedia(in: self.mediaRootURL, referenced: Set(try self.database.assets().map(\.relativePath))) }
-            ]
-            for step in steps {
-                do { try step() } catch { failure = failure ?? error }
+        if let failure = try removeLeftovers() { throw failure }
+    }
+
+    /// `recover` for a store that opens: what could not be removed is no reason to keep its Films away. Returns the first
+    /// such failure, and throws only where the store cannot be read. What is left over is in no Film any more, and the next
+    /// call tries again: a deletion by its tombstone, and the rest by the sweep.
+    public func removeLeftovers() throws -> (any Error)? {
+        _ = try database.assets()
+        var failure: (any Error)?
+        do {
+            try database.withTransaction {
+                let work = rootURL.appendingPathComponent("Work", isDirectory: true)
+                let steps: [() throws -> Void] = [
+                    { try self.finishPendingDeletions() },
+                    { try self.removeChildren(of: self.tempURL) },
+                    { try self.removeUnfinishedWork(in: work) },
+                    { try self.removeUnreferencedMedia(in: self.mediaRootURL, referenced: Set(try self.database.assets().map(\.relativePath))) }
+                ]
+                for step in steps {
+                    do { try step() } catch { failure = failure ?? error }
+                }
             }
+        } catch {
+            // The store did not take the record of what was removed, so every tombstone stays.
+            failure = failure ?? error
         }
-        if let failure { throw failure }
+        return failure
     }
 
     public func deleteFilm(filmID: UUID) throws {

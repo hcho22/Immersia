@@ -704,6 +704,40 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertEqual(network.stored.withLock { $0[eventID] }, 4, "The fourth picture reached the server as exposure 4")
     }
 
+    /// `Evidence/NativeApp/unfinished-deletion-170.md`: a deleted event's picture that iOS will not remove kept Group Films
+    /// from opening, at every launch.
+    func testADeletedEventsPictureThatCannotBeRemovedKeepsNoOtherGroupFilmFromOpening() async throws {
+        let (keptEvent, keptFilm) = try await joined()
+        let (deletedEvent, deletedFilm) = try await joinedGardenParty(camera: "disposable")
+        for film in [keptFilm, deletedFilm] { try await shoot(film) }
+        let folder = base.appending(path: "Rolls/Media/\(deletedFilm)")
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        _ = try backend.call("hosting:deleteEvent", ["eventId": .string(deletedEvent)], signedIn: true, accountName: "Maya")
+        await groupFilms.sync(deletedEvent)
+        XCTAssertNil(groupFilms.place(deletedEvent))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path), "The picture could not be removed")
+
+        func launch() throws -> GroupFilms {
+            let hosting = HostingSession(signIn: DebugHostSignIn(server: server, signedIn: false), functions: network,
+                                         defaults: UserDefaults(suiteName: "GroupFilmsTests-\(UUID().uuidString)")!)
+            return try GroupFilmsSetup.make(hosting: hosting, folder: GroupFilmsFolder(url: base, isShared: false), identities: identities,
+                                            joinHost: DebugGroupFilms.joinHost, supportAddress: nil)
+        }
+        for _ in 1...2 {
+            let opened = try launch()
+            XCTAssertEqual(opened.places.map(\.eventID), [keptEvent])
+            XCTAssertEqual(opened.rolls.films.map(\.id), [keptFilm])
+            XCTAssertNotNil(try opened.rolls.repository.mediaAsset(filmID: keptFilm, sequenceNumber: 1, kind: .source))
+            XCTAssertNil(try opened.rolls.repository.mediaAsset(filmID: deletedFilm, sequenceNumber: 1, kind: .source))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path), "Still to be removed")
+        }
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        XCTAssertEqual(try launch().rolls.films.map(\.id), [keptFilm])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path), "Tried again, and finished")
+    }
+
     /// Review round 1, "develop-continues-with-camera-open": Development stops between pictures while the shooting screen
     /// is up (RK-V2-12) and picks up again when it closes.
     func testDevelopmentWaitsWhileTheCameraIsOpenAndResumesWhenItCloses() async throws {
