@@ -416,6 +416,14 @@ The Worker of `Backend/review-codes` takes those addresses' mail and shows the n
 1. Copy `Backend/review-codes/wrangler.example.jsonc` to `wrangler.jsonc` beside it (git ignores it), with a host of its own and the domain Clerk sends from, and deploy it from that folder with `npx wrangler deploy`.
 2. Give it a random secret on standard input: `npx wrangler secret put REVIEW_PAGE_SECRET`.
    Whoever has it can sign in as the two Accounts, so it goes nowhere but the review notes' sign-in fields and the place the operator keeps secrets.
+   The operator keeps each Account's sign-in as one line of text, the email address first and the code page's whole address last, with ` - its code shows at ` (a plain hyphen, one space on each side) between them:
+
+   ```text
+   Address: <email address> - its code shows at https://<its host>/<the secret>/<the part of the address before the @>
+   ```
+
+   There is no password and no name in front, and nothing stands after the page's address, so the line can go into the review notes as it is.
+   To take it apart, the email address is the text between `Address: ` and the next space, and the page's address is the text from `https://` to the end.
 3. In Cloudflare's Email Routing, route each of the two addresses to that Worker.
    Wait a minute or two before the first code: a code sent before the rule works bounces, and Clerk's mail service then sends nothing more to that address.
 4. Make both Accounts by signing up in the app with a code from `https://<its host>/<the secret>/<the part of the address before the @>`.
