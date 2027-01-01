@@ -19,8 +19,11 @@ The tables named here are the server's, in [`Backend/convex/schema.ts`](../Backe
 
 | What | From | Kept by | Why | Until |
 | --- | --- | --- | --- | --- |
-| Display name, Account number, age 16 confirmation with its time and method (`accounts`) | App | Convex | Show who hosts, hold to the age rule | Delete Account |
-| Email address, sign-in method, name and profile picture from Apple or Google | App | Clerk | Sign the Host in | Delete Account |
+| Display name (`accounts`): the first name from Apple or Google, or without one the part of the email address before the @ | App | Convex | Show who hosts, to everyone who opens the Group Film's link | Delete Account |
+| Account number, age 16 confirmation with its time and method (`accounts`) | App | Convex | Know the Account, hold to the age rule | Delete Account |
+| Email address and sign-in method | App | Clerk | Find the Account, send a code to a Host who signs in by email | Delete Account |
+| Name from Apple or Google | App | Clerk | Make the display name | Delete Account |
+| Profile picture from Apple or Google | App | Clerk | Nothing: Immersia does not use or show it | Delete Account |
 | Sign-in records: IP address, its rough area, iPhone model, app version | App | Clerk | Keep the Account safe | Delete Account |
 | Event: title, Host, Camera, times, settings (`events`) | App | Convex | Run the Group Film | 12 months after the reveal; its Roll records stay for the Host's balance, without the title |
 | Guest's name, exposures used, times of joining and leaving (`memberships`) | App, App Clip | Convex | Run the Group Film, show who took a picture | 12 months after the reveal |
@@ -34,6 +37,7 @@ The tables named here are the server's, in [`Backend/convex/schema.ts`](../Backe
 | Request and error logs: IP address, kind of device or browser, time | App, App Clip, a Group Film's web page, website | Convex, Cloudflare | Fix faults, stop misuse | Each company's own schedule |
 | Mail to support: address and message | Mail | Cloudflare forwards it, the support mailbox's provider keeps it | Answer it | No longer needed, or the writer asks |
 
+The app makes the display name itself when the Account is created, and has no screen to change it.
 A picture's file can hold the camera model and exposure that the iPhone writes into it, and never a location, since the app never asks for one.
 The website and a Group Film's web page set no cookie and run no analytics.
 Immersia has no advertising, no analytics and no tracking, and sells nothing it collects.
