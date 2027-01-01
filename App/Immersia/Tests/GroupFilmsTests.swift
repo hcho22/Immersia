@@ -252,6 +252,28 @@ final class GroupFilmsTests: XCTestCase {
         }
     }
 
+    /// A balance that could not be read showed as 0 Rolls for as long as Load Film was open (found 2027-01-01).
+    func testTheRollBalanceIsReadAgainUntilTheServerAnswersAndNeverShownAs0() async {
+        XCTAssertEqual(GroupFilmLoadView.balanceLine(nil), RollsCopy.groupFilmsDidNotOpen)
+        XCTAssertEqual(GroupFilmLoadView.balanceLine(groupFilms), RollsCopy.reading)
+        network.offline.withLock { $0 = true }
+        var waits: [Duration] = [], said: [String] = []
+        groupFilms.pause = { [unowned self] wait in
+            waits.append(wait)
+            said.append(GroupFilmLoadView.balanceLine(groupFilms))
+            if waits.count == 3 { network.offline.withLock { $0 = false } }
+        }
+        await groupFilms.readBalance()
+        XCTAssertEqual(waits, [.seconds(1), .seconds(2), .seconds(4)])
+        XCTAssertEqual(Set(said), [RollsCopy.notRead])
+        XCTAssertEqual(GroupFilmLoadView.balanceLine(groupFilms), "Your balance: 3 Rolls.")
+
+        network.offline.withLock { $0 = true }
+        await groupFilms.refreshBalance()
+        XCTAssertEqual(groupFilms.balance, 3, "Add Rolls stays on after a reading that fails")
+        XCTAssertEqual(GroupFilmLoadView.balanceLine(groupFilms), RollsCopy.notRead)
+    }
+
     /// Shooting lasts at most 7 days from the opening, and 7 days exactly are allowed (V2-FR-12).
     func testTheEndTimeStaysWithin7DaysOfAnOpeningThatMoved() {
         let opening = Date(timeIntervalSince1970: 1_798_761_600), sixHours: TimeInterval = 21_600, sevenDays: TimeInterval = 604_800

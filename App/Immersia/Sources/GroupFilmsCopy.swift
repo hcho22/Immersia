@@ -136,6 +136,11 @@ enum GroupFilmsCopy {
 
 /// The balance's words on the screens that set Rolls aside (V2-FR-61, V2-FR-65, section 7).
 enum RollsCopy {
+    static let reading = "Reading your balance of Rolls."
+    static let notRead = "Your balance of Rolls could not be read yet. Immersia keeps trying; check the iPhone's connection."
+    static let groupFilmsDidNotOpen = "Group Films could not open on this iPhone. Free space in iPhone Settings, then close Immersia and open it again."
+    static func holds(_ balance: Int) -> String { "Your balance: \(balance) \(balance == 1 ? "Roll" : "Rolls")." }
+
     static func tooFew(_ balance: Int) -> String {
         balance < 0
             ? "A refund took your balance below zero. Rolls can be set aside again once it is above zero."

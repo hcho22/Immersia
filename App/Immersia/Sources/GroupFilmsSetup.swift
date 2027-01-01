@@ -3,6 +3,7 @@ import FilmPersistence
 import Foundation
 import ImmersiaServer
 import NativeAdapters
+import OSLog
 
 /// A Trial store that refuses every use, for the Group Films' own Journal: a Roll taken in a Group Film never starts,
 /// uses or blocks the Trial (v2 PRD V2-FR-07). Reading finds no record, so nothing about the Trial shows there.
@@ -66,6 +67,7 @@ enum GroupFilmsSetup {
                             miniAppIdentities: KeychainGuestIdentityStore.miniApp, joinHost: configuration?.joinHost,
                             supportAddress: configuration?.supportAddress)
         } catch {
+            logDidNotOpen(error)
             deleteAlbumCopies()
             return nil
         }
@@ -75,6 +77,12 @@ enum GroupFilmsSetup {
         try GroupFilmsFolder.locate(appGroup: ServerConfiguration.appGroup(in: Bundle.main.infoDictionary ?? [:]), services: .ofThisBuild)
     }
     #endif
+
+    /// Writes why Group Films did not open to the iPhone's own log, since nothing on the screen can say it.
+    static func logDidNotOpen(_ error: any Error) {
+        Logger(subsystem: Bundle.main.bundleIdentifier ?? "Immersia", category: "GroupFilms")
+            .error("Group Films did not open: \(String(describing: error), privacy: .public)")
+    }
 
     /// For a launch with no Group Films, in a version with no server or where their store does not open: nobody can open an
     /// album then, and nothing else would end the copies a launch before made.

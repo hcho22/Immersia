@@ -9,8 +9,9 @@ import UIKit
 /// `-ImmersiaDebugJoinLink https://join.immersia.test/j/<code>` (the mini-app's with `_XCAppClipURL`); `paused`, `full`,
 /// `scheduled` and `ended` seed it in that state; `revealed` also gives this iPhone a place in a revealed event with
 /// pictures and a numbered gap; `waiting` gives it a place in the open event with a picture that cannot be sent yet;
-/// `blocked` is `waiting` for a guest support has blocked. It follows the server's rules only as far as the screens need; the server's
-/// own tests hold the rules (Backend/tests). `Scripts/verify-release-excludes-testing-unlock.sh` holds it out of Release.
+/// `blocked` is `waiting` for a guest support has blocked. `-ImmersiaDebugFailedBalanceReads <count>` fails that many
+/// first reads of the Roll balance. It follows the server's rules only as far as the screens need; the server's own tests
+/// hold the rules (Backend/tests). `Scripts/verify-release-excludes-testing-unlock.sh` holds it out of Release.
 @MainActor
 enum DebugGroupFilms {
     static let joinHost = "join.immersia.test"
@@ -31,6 +32,7 @@ enum DebugGroupFilms {
         let backend = DebugEventBackend()
         server.events = backend
         backend.seedOpenEvent(code: openCode, state: scenario)
+        backend.failedBalanceReads = UserDefaults.standard.integer(forKey: "ImmersiaDebugFailedBalanceReads")
         guard let groupFilms = try? GroupFilmsSetup.make(hosting: hosting, folder: GroupFilmsFolder(url: base, isShared: false),
                                                         identities: identities, joinHost: joinHost,
                                                         supportAddress: "support@immersia.test") else { return nil }
@@ -97,6 +99,7 @@ final class DebugEventBackend: @unchecked Sendable {
     private let state = Mutex<(events: [String: Event], members: [Member], balance: Int, retired: Set<String>)>(([:], [], 3, []))
     private let unreachableUploads = Mutex(false)
     private let blocked = Mutex(false)
+    private let balanceReadsToFail = Mutex(0)
 
     /// The balance, for the Roll functions' stand-in (`DebugRollBackend`).
     var balance: Int { state.withLock { $0.balance } }
@@ -114,6 +117,12 @@ final class DebugEventBackend: @unchecked Sendable {
     var guestsBlocked: Bool {
         get { blocked.withLock { $0 } }
         set { blocked.withLock { $0 = newValue } }
+    }
+
+    /// How many of the next reads of the balance do not reach the server.
+    var failedBalanceReads: Int {
+        get { balanceReadsToFail.withLock { $0 } }
+        set { balanceReadsToFail.withLock { $0 = newValue } }
     }
 
     /// How far the server's clock is ahead of this iPhone's, in seconds, so that a test can bring an event's times.
@@ -229,6 +238,11 @@ final class DebugEventBackend: @unchecked Sendable {
             }
             switch path {
             case "rolls:balance":
+                let fails = balanceReadsToFail.withLock { left in
+                    defer { left = max(0, left - 1) }
+                    return left > 0
+                }
+                if fails { throw .unreachable }
                 return ["rolls": .number(Double(state.balance))]
             case "hosting:create":
                 guard signedIn else { throw .refused(.unauthenticated) }

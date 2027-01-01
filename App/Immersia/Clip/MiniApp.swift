@@ -50,6 +50,7 @@ final class MiniApp {
                                                       supportAddress: configuration.supportAddress)
             return MiniApp(groupFilms: groupFilms, joinHost: configuration.joinHost)
         } catch {
+            GroupFilmsSetup.logDidNotOpen(error)
             return MiniApp(groupFilms: nil, joinHost: configuration.joinHost)
         }
     }
