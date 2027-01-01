@@ -370,7 +370,9 @@ The bucket, the join host, the relay, the push key and every generated secret ar
    Google shows the client's secret only once, as the client is made.
    The consent screen shows people its **User support email**, and Google offers there only the address of the signed-in Google account or of a Google Group it manages.
    So that no person's address shows, give a Google account of Immersia's own the role **Editor** on the project, sign in as it and choose its address under **Branding**.
+   Google Cloud refuses that account until its 2-step verification is on, and adding an authenticator app does not turn it on by itself.
    The screen must be **In production**, or only its listed test users can sign in; publish it only once the privacy policy is online and covers the name, email address and profile picture Google gives, with its address and the home page's under **Branding**.
+   For the screen to show the name Immersia, Google verifies the brand: keep the `google-site-verification` TXT record on the domain, since Google checks it again, and expect the brand check again after any change of the app name, the logo or the page addresses at Google.
 3. **Cloudflare.** Create the bucket `immersia-pictures-public` and a token for it alone (step 4).
    Copy `Backend/worker/wrangler.example.jsonc` to `Backend/worker/wrangler.public.jsonc` (git ignores it) with another `name`, the public join host, another rate limit `namespace_id`, the production deployment's site address and no `TESTFLIGHT_URL`, and deploy it with `npx wrangler deploy --config wrangler.public.jsonc`; pass the same `--config` to `wrangler secret put`.
    The public join host cannot be the beta's: a host serves one Worker, a Worker asks one deployment, and the beta's printed links must keep opening beta events.
