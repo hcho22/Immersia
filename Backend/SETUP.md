@@ -356,8 +356,16 @@ The bucket, the join host, the relay, the push key and every generated secret ar
    Every later command names it with `--prod`, because `Backend/.env.local` goes on selecting the development one.
    On a checkout with no `Backend/.env.local`, name it with `--deployment <the production deployment's name>` instead.
 2. **Clerk.** On the application of step 3, create a **production instance** on a domain the operator owns ([Clerk: deploying to production](https://clerk.com/docs/guides/development/deployment/production)).
-   It needs DNS records that Clerk lists; in Cloudflare, set each to **DNS only**.
-   Clerk can copy the development instance's settings, but not its social connections, integrations, paths or users, so do these again on the production instance: Apple and Google (step 3, items 4 and 5, with Google's own credentials), the Native applications registration and its redirect (item 3), the Convex integration (item 7) and the webhook to the production deployment's site address (item 9).
+   It needs DNS records that Clerk lists; in Cloudflare, set each to **DNS only**, or let Clerk's Domains page add them once through Cloudflare.
+   Then press **Verify records** on that page: until Clerk has verified them its own addresses answer with Cloudflare's error 1014.
+   Cloning the development instance copies the email code, both connections, the Native applications registration and its redirects, whatever Clerk's guide says it leaves out; check each, and take away a redirect of an earlier bundle identifier.
+   Do these on the production instance itself, since they are not copied or come out wrong:
+   - Turn off **Add password to account** under Password, which the production instance had on (step 3, item 2).
+   - Turn on the Convex integration (item 7).
+   - Give the Google connection its own client id and secret (item 5); until then Clerk shows it as set up, and it does not work.
+   - Add the webhook to the production deployment's site address (item 9).
+
+   Clerk shows Apple as **Setup required**; leave it, because those fields are for Apple's web sign-in, and the app's native one needs only the registration of item 3.
    Google's consent screen must be **In production**, or only its listed test users can sign in.
 3. **Cloudflare.** Create the bucket `immersia-pictures-public` and a token for it alone (step 4).
    Copy `Backend/worker/wrangler.example.jsonc` to `Backend/worker/wrangler.public.jsonc` (git ignores it) with another `name`, the public join host, another rate limit `namespace_id`, the production deployment's site address and no `TESTFLIGHT_URL`, and deploy it with `npx wrangler deploy --config wrangler.public.jsonc`; pass the same `--config` to `wrangler secret put`.
@@ -398,6 +406,26 @@ Run them from an up-to-date `main` before building the app, so the server never 
 4. Where `Backend/worker` or `Backend/relay` changed, deploy that Worker again from its folder, with `npx wrangler deploy --config wrangler.public.jsonc` or `npx wrangler deploy`.
    Their secrets stay.
 5. Check it: `npx convex run --prod measures:lateReveals '{"since": 0}'` answers a list, and the join host serves `/.well-known/apple-app-site-association`.
+
+### The sign-in for App Review
+
+App Review needs an Account that works, with something in it to look at, and Immersia signs in with emailed codes alone.
+So two made-up Accounts stay on the public server, on addresses of the operator's own domain: the reviewer's, and the Host's of the events it is a guest in.
+The Worker of `Backend/review-codes` takes those addresses' mail and shows the newest code of one on a page at a secret address.
+
+1. Copy `Backend/review-codes/wrangler.example.jsonc` to `wrangler.jsonc` beside it (git ignores it), with a host of its own and the domain Clerk sends from, and deploy it from that folder with `npx wrangler deploy`.
+2. Give it a random secret on standard input: `npx wrangler secret put REVIEW_PAGE_SECRET`.
+   Whoever has it can sign in as the two Accounts, so it goes nowhere but the review notes' sign-in fields and the place the operator keeps secrets.
+3. In Cloudflare's Email Routing, route each of the two addresses to that Worker.
+4. Make both Accounts by signing up in the app with a code from `https://<its host>/<the secret>/<the part of the address before the @>`.
+5. As the Host, make an event named "Review album"; join it as the reviewer, add pictures with nobody in them from both, and reveal it:
+
+   ```sh
+   npx convex run --prod proofs:revealProofEvent '{"eventId": "<the event id>"}'
+   ```
+
+   Its album is deleted 12 months after the reveal, so make another before a review later than that.
+6. To end all of it, delete both Accounts in the app, then the Worker and the two routing rules.
 
 ### The open event for App Review
 

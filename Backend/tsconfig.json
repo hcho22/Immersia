@@ -1,5 +1,5 @@
 {
-  /* The tests, the local-backend run and the two Workers; convex/tsconfig.json covers the functions. */
+  /* The tests, the local-backend run and the Workers; convex/tsconfig.json covers the functions. */
   "compilerOptions": {
     "strict": true,
     "moduleResolution": "Bundler",
@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["tests/**/*", "local-backend/**/*", "worker/src/**/*", "relay/src/**/*", "vitest.config.ts", "vitest.local-backend.config.ts"]
+  "include": ["tests/**/*", "local-backend/**/*", "worker/src/**/*", "relay/src/**/*", "review-codes/src/**/*", "vitest.config.ts", "vitest.local-backend.config.ts"]
 }

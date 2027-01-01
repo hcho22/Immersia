@@ -21,3 +21,5 @@ Backend/worker/wrangler.public.jsonc
 Backend/worker/.wrangler/
 Backend/relay/wrangler.jsonc
 Backend/relay/.wrangler/
+Backend/review-codes/wrangler.jsonc
+Backend/review-codes/.wrangler/
