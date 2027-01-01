@@ -69,6 +69,7 @@ Findings on the way:
 - With several pictures held back, the same two sentences stood beside each of them. They are now said once, above the pictures.
 - A picture withdrawn while it is being checked was already left out of the held ones; a test now holds that.
 - A picture taken while another was being developed and checked waited up to half a minute, until the app next looked. Nothing was lost or sent unchecked. Development asked for during a pass now starts as soon as that pass ends, and a test holds it. A repeated run of the App Clip's screen test found it.
+- Sending had the same wait: a picture that passed its check while an earlier one was being sent waited up to half a minute, and the App Clip sends only while it is open. Sending asked for during a pass now starts again as soon as that pass ends, and a test holds it. A review found it.
 - The text-size test of landscape Settings opened the Subscription page in one of 36 repeated runs. A drag began on plain text 14 points above that row, and iOS 27.2 gave the finger to the row, which opened when it lifted. The test's drags in landscape now begin 30 points clear of every control where the list leaves that room. Whether a person's own drag can open a row this way is a question of its own, and this change does not answer it.
 - The note kept with the chosen model had the scores of its last two paintings under each other's names. The test's expected scores were right, and `Probes/PictureCheck/README.md` says which is which.
 

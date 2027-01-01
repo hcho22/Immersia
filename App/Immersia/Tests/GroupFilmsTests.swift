@@ -519,6 +519,17 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertEqual(groupFilms.sent[eventID], 2)
     }
 
+    /// A picture queued while an earlier one is being sent goes as soon as that one is there, not half a minute later.
+    func testAPictureQueuedDuringAPassIsSentRightAfterIt() async throws {
+        let (eventID, filmID) = try await sending(1)
+        try await shoot(filmID)
+        await groupFilms.developPending()
+        groupFilms.startUploads()
+        HeldStorage.letThrough()
+        try await waitUntil { groupFilms.sent[eventID] == 2 }
+        XCTAssertEqual(HeldStorage.sent, ["1": 1, "1-view": 1, "2": 1, "2-view": 1])
+    }
+
     /// V2-FR-55 (`Evidence/NativeApp/upload-pass-141.md`): a refusal that ends the event empties the queue in the middle
     /// of a pass, which then asks for none of the pictures that are gone.
     func testAnEventDeletedDuringAPassLeavesNothingAndAsksForNoOtherPicture() async throws {

@@ -135,6 +135,8 @@ final class GroupFilms {
     /// ends every Roll reads as finishing a save, and a save cut off mid-way is carried on.
     private var recovering: Task<Void, Never>?
     private var uploading: Task<Void, Never>?
+    /// A pass of the upload queue was asked for during one, which sends only what was queued as it began.
+    private var uploadAgain = false
     /// How often each picture failed to develop or to be checked since the app was opened, by event and exposure. After the third time it is
     /// left alone until the app is opened again.
     private var developmentFailures: [String: [Int: Int]] = [:]
@@ -1090,10 +1092,12 @@ final class GroupFilms {
 
     /// One pass of the upload queue, retried on its own until the album ends (V2-FR-35).
     func startUploads() {
-        guard uploading == nil else { return }
+        guard uploading == nil else { return uploadAgain = true }
+        uploadAgain = false
         uploading = Task { [weak self] in
             await self?.uploadPass()
             self?.uploading = nil
+            if self?.uploadAgain == true { self?.startUploads() }
         }
     }
 
