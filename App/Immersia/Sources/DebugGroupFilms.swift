@@ -287,6 +287,7 @@ final class DebugEventBackend: @unchecked Sendable {
                 guard var event = state.events[args["eventId"]?.string ?? ""] else { throw .refused(.notTheHost) }
                 if let startsAt = args["startsAt"] { event.startsAt = startsAt.number ?? Self.now }
                 event.endsAt = args["endsAt"]?.number ?? event.endsAt
+                if let opens = event.startsAt, event.endsAt <= opens || event.endsAt - opens > 7 * 86_400_000 { throw .refused(.invalid) }
                 event.revealDelayMs = args["revealDelayMs"]?.number ?? event.revealDelayMs
                 event.revealsAt = event.endsAt + event.revealDelayMs
                 state.events[event.id] = event

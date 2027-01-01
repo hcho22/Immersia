@@ -145,7 +145,8 @@ On 2026-12-21 he chose that bright light sets the Disposable's exposure, on ever
 His own sample shots, instrumental licenses, support/privacy wording, measured budgets and launch approval remain open.
 `Sources/Resources/MediaCatalog.json` configures rights-verified bundled Camera
 samples and instrumentals. It holds only the introduction's eight pictures, made from
-one CC0 photograph (`Evidence/NativeApp/introduction-089.md`), and the App Clip's own
+one CC0 photograph (`Evidence/NativeApp/introduction-089.md`), which a Group Film's
+Preview also shows until its Camera has samples (2026-12-31), and the App Clip's own
 `Clip/Resources/MediaCatalog.json` none, until he supplies his shots and a license
 allows a soundtrack inside exported Movies, so no synthetic sample or unlicensed
 music is exposed. See `Packages/MediaCatalog`

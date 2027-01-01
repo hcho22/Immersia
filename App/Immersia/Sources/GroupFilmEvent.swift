@@ -492,14 +492,20 @@ private struct GroupTimesEditor: View {
     @State private var endsAt = Date.now
     @State private var delayHours = 0
 
+    private var opens: Date { summary.phase == .scheduled ? startsAt : summary.opensAt }
+
     var body: some View {
         NavigationStack {
             Form {
                 if summary.phase == .scheduled {
                     DatePicker("Start Time", selection: $startsAt, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+                        .onChange(of: startsAt) { endsAt = EndTime.following(endsAt, opening: opens) }
+                        .accessibilityIdentifier("group-times-start")
                     Button("Open Now") { save(start: .now) }
                 }
-                DatePicker("End Time", selection: $endsAt, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+                DatePicker("End Time", selection: $endsAt, in: EndTime.offered(opening: opens),
+                           displayedComponents: [.date, .hourAndMinute])
+                    .accessibilityIdentifier("group-times-end")
                 Stepper("Reveal: \(GroupFilmsCopy.revealDelay(TimeInterval(delayHours) * 3600))", value: $delayHours, in: 0...24)
                 if let notice = groupFilms?.notice { Text(notice).foregroundStyle(.secondary) }
                 Button("Save") {

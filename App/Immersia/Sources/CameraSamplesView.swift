@@ -14,7 +14,7 @@ struct CameraSamplesView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 24) {
                     if let catalog = model.mediaCatalog {
-                        ForEach(catalog.assets(for: camera.id, purpose: .cameraSample)) { sample in
+                        ForEach(Self.pictures(of: camera.id, in: catalog)) { sample in
                             CatalogSampleView(catalog: catalog, sample: sample, allowsAudio: camera.recordsLiveSound == true)
                         }
                     }
@@ -29,6 +29,14 @@ struct CameraSamplesView: View {
                 .sharedBackgroundVisibility(.hidden)
             }
         }
+    }
+
+    /// The Camera's own samples, or the introduction's pictures from that Camera until the catalog holds any (DEC-05's
+    /// exception for a Group Film's Preview). The introduction's scene is left out: it is the photograph before any Camera.
+    static func pictures(of camera: CameraID, in catalog: BundleMediaCatalog) -> [CatalogMediaAsset] {
+        let samples = catalog.assets(for: camera, purpose: .cameraSample)
+        guard samples.isEmpty else { return samples }
+        return catalog.assets(for: camera, purpose: .introduction).filter { $0.id != IntroductionLook.scene }
     }
 }
 

@@ -104,8 +104,8 @@ Where: top, a circle with the number of exposures or minutes of film.
 What: shows how much the Film holds.
 
 ### Camera samples
-Where: under the Camera's details, only when the build contains samples for that Camera.
-What: opens example photos or clips.
+Where: under the Camera's details, only when the build contains samples for that Camera; for a Group Film, Preview beside each Camera.
+What: opens example photos or clips. Preview shows the introduction's pictures of a Camera that has no samples yet.
 Code: `CameraSamplesView.swift`
 
 ### Film Stock
