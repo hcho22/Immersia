@@ -54,12 +54,16 @@ public final class FilmRepository {
     private let fileManager: FileManager
 
     public init(rootURL: URL, fileManager: FileManager = .default) throws {
+        try fileManager.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        // One spelling for the store and all it holds: an iPhone gives the folder the app shares with its mini-app as
+        // /private/var/..., and Foundation drops the /private only from a path that exists, so an item already gone would
+        // read as outside the store.
+        let rootURL = rootURL.resolvingSymlinksInPath()
         self.rootURL = rootURL
         self.mediaRootURL = rootURL.appendingPathComponent("Media", isDirectory: true)
         self.tempURL = rootURL.appendingPathComponent("Temporary", isDirectory: true)
         self.fileManager = fileManager
 
-        try fileManager.createDirectory(at: rootURL, withIntermediateDirectories: true)
         try fileManager.createDirectory(at: mediaRootURL, withIntermediateDirectories: true)
         try fileManager.createDirectory(at: tempURL, withIntermediateDirectories: true)
         try Self.excludeFromBackup(tempURL)
@@ -750,7 +754,9 @@ public final class FilmRepository {
             .map { $0.resolvingSymlinksInPath().path + "/" }
         try attemptEach(database.pendingDeletionPaths(filmID: filmID)) { path in
             let url = rootURL.appendingPathComponent(path).standardizedFileURL
-            guard roots.contains(where: { url.resolvingSymlinksInPath().path.hasPrefix($0) }) else {
+            // Nothing there to remove is a finished deletion, whatever its path: earlier builds recorded a deleted Film's
+            // missing folder by its name alone, which is in none of the roots.
+            guard try roots.contains(where: { url.resolvingSymlinksInPath().path.hasPrefix($0) }) || !fileManager.itemExists(at: url) else {
                 throw PersistenceError.invalidAssetPath
             }
             // An uninspectable path keeps its tombstone; only a confirmed absence finishes it.
