@@ -257,6 +257,29 @@ final class PrivacyRecoveryTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: stuck.path))
     }
 
+    /// A removed picture whose deletion the store cannot record keeps its tombstone, and the store opens all the same. A
+    /// constraint that SQLite checks only at COMMIT stands in for a write the iPhone refuses there.
+    func testADeletionTheStoreCannotRecordLeavesItReadableAndIsTriedAgain() throws {
+        let root = makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = try FilmRepository(rootURL: root)
+        let kept = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic kept")
+        let path = "Media/\(UUID())"
+        try FileManager.default.createDirectory(at: root.appendingPathComponent(path), withIntermediateDirectories: true)
+        try repository.database.enqueueDeletion(filmID: UUID(), relativePath: path)
+        try repository.database.execute("CREATE TABLE refused (film_id TEXT REFERENCES films(id) DEFERRABLE INITIALLY DEFERRED);")
+        try repository.database.execute("""
+            CREATE TRIGGER refuse AFTER DELETE ON pending_deletions BEGIN INSERT INTO refused VALUES ('no Film'); END;
+            """)
+
+        XCTAssertNotNil(try repository.removeLeftovers())
+        XCTAssertEqual(try repository.database.pendingDeletionPaths(), [path])
+        XCTAssertEqual(try repository.allFilms().map(\.id), [kept.id])
+        try repository.database.execute("DROP TRIGGER refuse;")
+        XCTAssertNil(try repository.removeLeftovers())
+        XCTAssertEqual(try repository.database.pendingDeletionPaths(), [])
+    }
+
     func testOrphanSweepThatCannotReadAFilmFolderFailsInsteadOfReportingSuccess() throws {
         let root = makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }

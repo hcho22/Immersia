@@ -6,6 +6,7 @@ import FilmRuntime
 import MediaCatalog
 import NativeAdapters
 import Observation
+import OSLog
 import RenderCore
 import SwiftUI
 
@@ -121,7 +122,11 @@ final class JournalModel {
         // Only isolated tests observe Development; the app installs no observer.
         processor = try FilmProcessor(root: root, developmentObserver: developmentObserver)
         trial = try TrialCoordinator(root: root, store: trialStore)
-        try repository.recover()
+        // A deletion that cannot be finished now waits for the next launch, and keeps no Film from opening meanwhile.
+        if let failure = try repository.removeLeftovers() {
+            Logger(subsystem: Bundle.main.bundleIdentifier ?? "Immersia", category: "Journal")
+                .error("A deletion could not be finished and is tried again at the next launch: \(String(describing: failure), privacy: .public)")
+        }
         reloadFilms()
         self.preparation.start(for: self)
     }
@@ -147,6 +152,11 @@ final class JournalModel {
             for film in films {
                 do { if try repository.hasPendingCapture(filmID: film.id) { pending.insert(film.id) } }
                 catch PersistenceError.filmNotFound { films.removeAll { $0.id == film.id } }
+                catch {
+                    // Whether this Film has a save waiting is not known; the others' answers stand.
+                    pending.insert(film.id)
+                    report(error)
+                }
             }
             pendingFilms = pending
         } catch {
