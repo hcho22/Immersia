@@ -5212,3 +5212,63 @@ Load Film shows a balance other than Settings, says that Group Films could not o
 
 **Write down.**
 The build that was on the iPhone before, both balances, and, where it fails, the line of the category `GroupFilms` in the iPhone's log (Console on a Mac, with the iPhone attached).
+
+## Blocking a Person on Real iPhones and the Real Server
+
+These three scenarios carry what blocking a person from every Group Film (V2-FR-58) leaves for real iPhones and the real server.
+They are v2's, not v1's: the v1 candidate above needs none of them, and the pinned commit does not hold this change yet.
+Before them, do "Before you start" of [v2 Stage 2](#v2-stage-2-group-films-on-real-iphones-and-the-real-services), with this change's `Backend` deployed and the **Debug** configuration of the same commit on each iPhone.
+Run support's commands from step 5a of [Backend/SETUP.md](../../Backend/SETUP.md) against the development deployment only.
+All three read **UNTESTED: physical execution deferred**.
+
+### BL01 - A guest is blocked while shooting, and comes back
+
+**Steps.**
+
+1. Join two events on G1 as a guest who never signed in, and send two pictures to the first.
+2. Turn on Airplane Mode on G1, take one more picture, and close the camera.
+3. Find the place of G1's guest in the Convex dashboard (Data, `memberships`), run `npx convex run support:block '{"membershipId": "<id>"}'`, and write down the `reference`.
+4. Turn Airplane Mode off on G1, open the first event's page, then the second event's link, then try to open the first event's camera.
+5. On the Host's iPhone, open the first event's page.
+6. Run `npx convex run support:unblock` with the reference as G1 shows it, and open the first event on G1 again.
+
+**Expect.**
+
+- G1 shows "You are blocked from Group Films" with the reference from step 3 in both events, offers no camera and no joining, and keeps the picture from step 2, unsent.
+- The Host's page still counts G1's two pictures and says nothing of a block.
+- After step 6 G1 has both events again, and the waiting picture is sent without being asked.
+
+**It fails if.**
+G1 can take or send a picture, join, or open an album while blocked; a picture is lost; or the Host is told of the block.
+
+### BL02 - A Host's Account is closed, deleted and opened
+
+**Steps.**
+
+1. Sign in on the Host's iPhone with a test address of Clerk's, load a Group Film, and join it on G1.
+2. Run `npx convex run support:block` with `hostOfEventId`, and open Settings, **Host a Group Film** and the event's page on the Host's iPhone.
+3. On G1 take a picture and wait for it to be sent.
+4. On the Host's iPhone use **Delete Account**, sign in again with the same address, and open **Host a Group Film**.
+5. Look for the person under Users in Clerk's dashboard, run `npx convex run support:unblock` with the reference, and look again.
+
+**Expect.**
+
+- The Host's iPhone shows the blocked notice in each place of step 2, and G1 notices nothing.
+- After step 4 the same address is still blocked, with the same number.
+- The person is in Clerk's dashboard until the block is lifted, and gone within a minute after.
+
+**It fails if.**
+The same address can host again before step 5, or the person stays in Clerk's dashboard after it.
+
+### BL03 - A blocked person's own Films
+
+**Steps.**
+
+1. On the blocked iPhone of BL01, before its step 6, load a personal Film, take its captures, develop it and save a print to Photos.
+2. With VoiceOver on, read the blocked notice.
+
+**Expect.**
+The personal Film works as on any iPhone (V2-FR-07), and VoiceOver reads the block number one character at a time.
+
+**It fails if.**
+Any personal Film is refused or changed.

@@ -343,6 +343,10 @@ _Avoid_: Required signup, new participation
 The **Host** action that ends a **Guest**'s shooting and access to one **Group Film** for good and removes every picture they took in it, for everyone.
 _Avoid_: Remove Participant (the parked name), Discard (one picture), app-wide ban, Replace Join Code, Leave Film
 
+**Block**:
+Immersia's support ending a person's use of every **Group Film**, as a **Host** and as a **Guest**, until support lifts it; it closes their **Account**, outlives **Delete Account** and **Delete Guest Identity**, and removes no picture, event or Roll.
+_Avoid_: Remove Guest (one Group Film, by its Host), suspend, ban, Delete Account
+
 **Discarded Frame**:
 An empty numbered placeholder that preserves a Film's chronology after the underlying capture media has been permanently removed.
 _Avoid_: Hidden photo, recoverable capture
@@ -657,6 +661,7 @@ _Avoid_: Draft, incomplete album
 - After the Reveal a Guest may **Withdraw** any of their own pictures, one at a time, for everyone, with no exposure returned.
 - After the Reveal the Host may **Discard** any picture for everyone; the Host can never edit, crop, caption or reorder another person's picture.
 - The Host may **Remove Guest**, which ends that Guest's shooting and access to the Group Film for good and removes every picture they took in it, for everyone, including pictures still waiting on their phone and the Instant prints it keeps.
+- Immersia's support may **Block** a person from every Group Film: they cannot host, join, shoot or open an Event Album, while the events they host run on, their pictures stay, and their personal Films and Subscription are unaffected.
 - A Guest may **Leave Film**, which ends their shooting while their Roll stays used and their pictures stay; they still see the Event Album after the Reveal and may rejoin while the Group Film is open.
 - After the Reveal a Guest may **Report Capture**; the report reaches the Host and Immersia's support address and removes nothing by itself.
 - The Host may **Delete Event** after a warning, removing the whole Group Film and every picture in it for everyone.

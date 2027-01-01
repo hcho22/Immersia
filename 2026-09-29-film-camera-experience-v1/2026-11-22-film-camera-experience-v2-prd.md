@@ -1,6 +1,6 @@
 # Film Camera Experience - v2 Product Requirements Document: Group Films, Accounts and the backend
 
-**Document date:** November 22, 2026 · **Version:** 1.4 (version 1.3 with the Roll Packs, the free amount and the beta's sale settled on December 30, 2026) · **Release:** v2\
+**Document date:** November 22, 2026 · **Version:** 1.5 (version 1.4 with blocking a person, asked for on December 31, 2026) · **Release:** v2\
 **Platform:** iOS 26, iPhone only, for shooting; a web join page and a view-only web album for viewing\
 **Status:** Planning document; nothing in it is built until the captain approves it.\
 **Scope:** photo events modeled on the Once app, sign-in for Hosts, and the backend those need.\
@@ -15,6 +15,7 @@ Version 1.1 adds the captain's answers, given on 2026-11-22 after he read versio
 Version 1.2 adds his answer of 2026-11-23 to OQ-12, the one question version 1.1 left open: reports go to a configurable support address, and Immerse's operator answers support within 48 hours.
 Version 1.3 states his decision of 2026-12-03 ("immersia - make accounts 16+"): hosting and signing in require age 16 or over, where versions 1.0 to 1.2 said 13 or over (V2-FR-03).
 Version 1.4 states the captain's decisions of 2026-12-30 on buying Rolls: four Roll Packs, five free Rolls, provisional prices, and test purchases up to a limit for each Account (V2-FR-60, V2-FR-62, V2-FR-64, ADR 0039).
+Version 1.5 adds blocking an abusive person from every Group Film, which the captain asked for on 2026-12-31 (V2-FR-58).
 No open question remains.
 "v2" here is the product release after v1, with Group Films and Accounts.
 "Version 1.0" is the version of this document.
@@ -976,6 +977,34 @@ Acceptance criteria:
 
 - After Delete Guest Identity, none of that identity's pictures can be seen anywhere, each leaving a numbered gap, its waiting pictures never upload, and the phone deletes the Instant prints it keeps.
 
+#### V2-FR-58 - Blocking a person from every Group Film
+
+Support can block an abusive person from every Group Film, and can lift the block (App Store guideline 1.2; section 11.4).
+Removing a guest (V2-FR-53) reaches one event only.
+Support names the person by a picture they took, by their place in an event, or as an event's Host.
+The block is on the Account, with every guest identity claimed into it, or on the guest identity of someone who never signed in.
+
+A blocked person cannot host, join, take or send a picture, or open an album in the app.
+The app tells them they are blocked, wherever they would have done one of these, with a block number to quote to the support address.
+It never says who reported them or why.
+A blocked Account is closed: its Rolls cannot be used and no more are sold to it, while a purchase or refund that Apple reports is still recorded.
+
+A block removes nothing.
+Events the person hosts run on for their guests, as they do when a Host deletes their Account (V2-FR-06).
+Their pictures stay in each album until they, the Host or support remove them, and pictures still waiting on their phone wait there.
+Personal Films and the subscription are never affected (V2-FR-07).
+Lifting the block gives everything back.
+
+A blocked person can still sign out, and can still delete their Account or guest identity with its pictures.
+The block outlives the deletion, or it would end there: the server keeps the block, and Clerk keeps a blocked Account's sign-in until the block is lifted.
+
+Acceptance criteria:
+
+- Once support has blocked a person, the server refuses their every request to host, join, shoot or see an album, in every event.
+- After Delete Account or Delete Guest Identity, the same sign-in or guest identity is still blocked.
+- A block removes no picture, and a guest of an event the blocked person hosts sees no difference.
+- Once the block is lifted, the person has their places, albums and Rolls again, and pictures that waited on their phone are sent.
+
 ### 5.10 Paying
 
 #### V2-FR-60 - Rolls are bought through Apple's in-app purchase
@@ -1199,12 +1228,13 @@ A Host's Account deletion does not change these states (V2-FR-06); it removes th
 | Removed | Cannot shoot, upload or see the event; every picture of theirs in it is removed (V2-FR-53). | Never back in this event. |
 | Deleted | Delete Account or Delete Guest Identity removed every picture. | Never. |
 | Lost | An unsigned guest's phone was lost or replaced; uploaded pictures stay, nobody can act for them. | Never. |
+| Blocked | Support blocked the person from every Group Film; their place and pictures stay, and they cannot use them (V2-FR-58). | The state they were in, once support lifts the block, or Deleted. |
 
 ### 6.5 An Account and a purchase
 
 | Thing | States |
 | --- | --- |
-| Account | Signed out (none) → Signed in (age confirmed) → Deletion requested → Deleted. A deleted Account's events follow V2-FR-06. |
+| Account | Signed out (none) → Signed in (age confirmed) → Deletion requested → Deleted. A deleted Account's events follow V2-FR-06. Support can close a signed-in Account with a block and open it again (V2-FR-58). |
 | Subscription link | Not linked → Linked to one Account (after Apple's confirmation; its free Rolls credited once) → Lapsed or Refunded (no further subscriber Rolls; those already credited stay). Support alone can move the link to another Account. |
 | Roll purchase | Started → Pending (Ask to Buy) → Completed and verified (Rolls added once) → possibly Refunded (Rolls removed) → possibly Refund reversed (Rolls added back); or Failed or Cancelled (nothing added). |
 
@@ -1248,6 +1278,9 @@ A Host's Account deletion does not change these states (V2-FR-06); it removes th
 | The Host deletes the event while guests are offline and shooting | Their phones delete the event's waiting pictures and the Instant prints they keep when they come online, and say the event was deleted. | V2-FR-55 |
 | A guest withdraws before the reveal while offline | The phone deletes its waiting pictures at once and tells the server when online; nothing that was waiting ever uploads. | V2-FR-50 |
 | A picture is reported | It reaches the Host and support; nothing is removed until one of them removes it. | V2-FR-54 |
+| Support blocks a guest while they are shooting | Their phone shoots no more once it has asked the server; what it took waits there, unsent, until the block is lifted. | V2-FR-58 |
+| Support blocks a Host | The Account closes; their events run on, reveal, and take new guests through the link; the Host can change nothing. | V2-FR-58 |
+| A blocked person deletes their Account or guest identity and comes back | Their pictures are gone, and the same sign-in or identity is still blocked. | V2-FR-58 |
 | Someone opens the link on Android, a computer or iOS before 26 | The join page explains, and shows the web album when the Host has it on. | V2-FR-18 |
 | The mini-app is too large for Apple's cap | Guests install the full app from the join page. | V2-FR-19, open check OC-1 |
 | A guest declines the Camera permission | The shooting screen explains how to allow it, as in v1; the Roll stays theirs. | V2-FR-31 |
@@ -1268,7 +1301,7 @@ It never holds a personal Film, an original capture, a location, a contact list,
 
 | Record | Held | Kept until |
 | --- | --- | --- |
-| Account | Clerk's user id, the confirmation of age 16 or over and when it was given, the display name the Host chose, the creation time. Clerk itself holds the sign-in method and email or Apple or Google identity. | Delete Account. |
+| Account | Clerk's user id, the confirmation of age 16 or over and when it was given, the display name the Host chose, the creation time. Clerk itself holds the sign-in method and email or Apple or Google identity. | Delete Account; for a blocked person, Clerk's part also waits for the block to be lifted (V2-FR-58). |
 | Roll balance and ledger | Each purchase credit, free credit, set-aside, return, refund and reversal, with Apple's transaction id. | Delete Account, except purchase records needed for accounting and refunds, which are kept without the person's name or user id for as long as the law requires. |
 | Subscription link | Apple's original transaction id for a confirmed subscription, linked to one Account. | Delete Account. |
 | Push token | The device token for the alert, per signed-in or joined installation of the full app. | Sign-out, Delete Account, removal, or the token's rejection by Apple. |
@@ -1277,6 +1310,7 @@ It never holds a personal Film, an original capture, a location, a contact list,
 | Membership | Which guest identity or Account holds which Roll in which event, the Guest Name, exposures used, left or removed. | The event's end, as above. |
 | Picture | Event, shooter, exposure number, capture time, upload and seal state, size, checksum, storage key, removed or withdrawn. The picture itself is in Cloudflare R2, with a smaller viewing copy (section 9.4). | Its removal, withdrawal, the shooter's deletion, or the event's end; a removed picture leaves only its number. |
 | Report | The picture, the reason, when, and which member reported (never shown to the Host). | Ninety days after it is resolved, or the event's end if sooner (**Proposed**). |
+| Block | Clerk's user id or the guest identity's random id, when support blocked the person, and the block number shown to them (V2-FR-58). | Support lifts the block, also after Delete Account or Delete Guest Identity. |
 | Removal markers | That a picture or a guest's pictures were withdrawn or removed, so a late upload cannot bring them back. | The event's end. |
 | Operational logs | Requests and errors, without picture content, kept for running the service. | Thirty days (**Proposed**). |
 
@@ -1437,7 +1471,7 @@ Guideline 1.2 requires an app with user-generated content to include "A method f
 | --- | --- |
 | Filtering | Pictures are seen only by the event's members, and nothing is public unless the Host switches on the web album; the Host removes any picture and support removes reported ones. Whether App Review accepts this as filtering, or wants automatic screening before the reveal, is risk RK-V2-06; any automatic screening would have to keep V2-FR-73's no-tracking promise. |
 | Reporting and timely responses | Report a picture to the Host and support (V2-FR-54); Immerse's operator answers within 48 hours (OQ-12). |
-| Blocking abusive users | The Host removes a guest, permanently for that event and with every picture they took in it (V2-FR-53). |
+| Blocking abusive users | The Host removes a guest, permanently for that event and with every picture they took in it (V2-FR-53). Support blocks a person from every Group Film (V2-FR-58). |
 | Published contact information | The support address in the app, on the join page and in the App Store listing (V2-FR-54). |
 
 ### 11.5 Privacy
