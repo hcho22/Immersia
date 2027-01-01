@@ -39,6 +39,7 @@ final class MiniAppUITests: ScreenTestCase {
         XCTAssertTrue(text(app, containing: "Shooting ends").exists)
         XCTAssertTrue(text(app, containing: "The album reveals").exists)
         XCTAssertTrue(text(app, containing: "Every picture stays sealed until the reveal, yours included.").exists)
+        XCTAssertTrue(text(app, containing: "Each picture is checked on your iPhone for nudity before it is sent.").exists)
         XCTAssertFalse(text(app, containing: "Sign in").exists, "Nobody is asked to sign in")
         XCTAssertFalse(app.buttons["Cancel"].exists, "The confirmation is the whole screen")
         XCTAssertTrue(app.links["terms of use"].exists && app.links["privacy policy"].exists, "Joining links to what it agrees to")
@@ -144,6 +145,41 @@ final class MiniAppUITests: ScreenTestCase {
         }
         keep(app, "MiniApp-share-sheet")
         XCTAssertTrue(sheet.exists, "The system's share sheet takes the picture")
+    }
+
+    /// The mini-app checks pictures as the full app does (V2-FR-75, ADR 0041): of two taken one is held back, and its
+    /// page says so. The check's model asks for its license to be readable, and the mini-app has no Settings to hold it.
+    func testAPictureHeldBackIsToldToTheGuestAndTheModelsLicenseCanBeRead() throws {
+        let app = launchMiniApp("held", link: nil)
+        XCTAssertTrue(app.staticTexts["group-event-title"].exists(within: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["group-held-note"].exists(within: 30))
+        XCTAssertTrue(text(app, containing: "One picture was held back from the album.").exists)
+        XCTAssertFalse(app.images["group-held-picture"].exists, "Nobody sees a picture before the reveal")
+        keep(app, "MiniApp-held")
+        XCTAssertEqual(try audit(app, name: "mini-app-held", for: auditTypes), [])
+        let count = app.staticTexts["group-upload-count"]
+        scrollUp(app, until: count)
+        XCTAssertTrue(app.staticTexts["1 sent, 1 held back"].exists(within: 10), count.label)
+        let licenses = app.buttons["mini-app-licenses"]
+        scrollUpUntilWhole(app, licenses)
+        tapWhole(app, licenses)
+        let license = app.staticTexts["picture-check-license"]
+        XCTAssertTrue(license.exists(within: 5))
+        XCTAssertTrue(license.label.contains("Redistribution and use in source and binary forms"), license.label)
+        keep(app, "MiniApp-licenses")
+    }
+
+    /// After the reveal the guest sees a picture held back below the album and saves it through the share sheet.
+    func testAPictureHeldBackIsSavedThroughTheShareSheetAfterTheReveal() {
+        let app = launchMiniApp("revealed-held", link: nil)
+        XCTAssertTrue(app.images["group-held-picture"].exists(within: 30))
+        let save = app.buttons["group-held-save"]
+        scrollUpUntilWhole(app, save)
+        XCTAssertTrue(text(app, containing: "Only you can see this picture.").exists)
+        keep(app, "MiniApp-held-after-the-reveal")
+        tapWhole(app, save)
+        XCTAssertTrue(app.otherElements["ActivityListView"].exists(within: 15), "The system's share sheet takes the picture")
+        keep(app, "MiniApp-held-share-sheet")
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {

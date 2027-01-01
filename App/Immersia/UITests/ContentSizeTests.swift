@@ -206,6 +206,7 @@ final class ContentSizeTests: ScreenTestCase {
         Target(name: "Backup", type: .staticText, labelPrefix: "Films, sealed captures"),
         Target(name: "Photos row", type: .button, identifier: "settings-Saving to Photos"),
         Target(name: "Photos exports", type: .staticText, labelPrefix: "Exports are optional."),
+        Target(name: "Licenses row", type: .button, identifier: "settings-Licenses"),
         Target(name: "Introduction row", type: .button, identifier: "show-introduction", trailing: 80),
         Target(name: "Version", type: .staticText, label: "Immersia 1.0"),
     ]
@@ -762,8 +763,8 @@ final class ContentSizeTests: ScreenTestCase {
     /// of the height, and positive ones toward the start, from 25 percent. It runs
     /// in the left margin, outside the rows' controls and away from the scroll indicator: on the right edge a drag
     /// that starts while the indicator still shows from the previous one grabs it and scrubs the list back toward
-    /// its start (Evidence/NativeApp/scroll-indicator-drag-053.md). In landscape the margin includes the safe area
-    /// beside the Dynamic Island, where a drag 17 pt from the edge did not scroll, so it starts 44 pt in.
+    /// its start (Evidence/NativeApp/scroll-indicator-drag-053.md). In landscape the margin includes the Dynamic Island,
+    /// which reaches about 50 pt in and takes a finger put on it, so the list does not scroll: it starts 70 pt in.
     ///
     /// In landscape that margin holds Settings' full-width rows. The list follows the finger, so a drag that began on a row
     /// lifts on it, and on iOS 27.2 one begun on Subscription opened it, as one begun on Open iPhone Settings did. A drag
@@ -772,7 +773,7 @@ final class ContentSizeTests: ScreenTestCase {
     /// did not scroll.
     private func drag(_ app: XCUIApplication, by distance: CGFloat, landscape: Bool = false, clearOf rows: [CGRect] = [],
                       within list: ClosedRange<CGFloat> = -.infinity ... .infinity) {
-        let (dx, dy) = (landscape ? 0.05 : 0.02, distance < 0 ? 0.7 : 0.25)
+        let (dx, dy) = (landscape ? 0.08 : 0.02, distance < 0 ? 0.7 : 0.25)
         var start = app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
         var distance = distance
         if !rows.isEmpty {

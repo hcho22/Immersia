@@ -467,6 +467,11 @@ What: opens in place to explain iPhone backups.
 Where: fourth row under "Films".
 What: opens in place to explain what Photos receives.
 
+### Licenses
+Where: fifth row under "Films".
+What: opens in place to show the license of the model that checks Group Film pictures.
+Code: `HeldPictures.swift`
+
 ### Show the introduction again
 Where: last row under "Films".
 What: closes Settings and replays the introduction, changing no Film and no Trial.
@@ -569,6 +574,12 @@ Where: under the album; not in the App Clip.
 What: saves every picture to Photos.
 Code: `GroupAlbum.swift`
 
+### Held back
+Where: a note above "Your Roll" before the reveal, and a list under the album after it, for the person who took the picture.
+What: says that the check on the iPhone kept a picture out of the album, then shows it, with Save to Photos (Save in the App Clip) and Delete.
+Also called: the picture check, the nudity filter.
+Code: `HeldPictures.swift`, `PictureCheck.swift`
+
 ### Open Camera
 Where: under "Your Roll", the wide cream button, while shooting is open.
 What: opens the Shooting screen for your Roll.
@@ -635,6 +646,11 @@ Code: `App/Immersia/Clip/MiniAppRoot.swift`
 ### Group Films list
 Where: the App Clip's first screen when no single event opens by itself.
 What: opens one of your events.
+
+### Licenses
+Where: foot of a Group Film's page in the App Clip, a small text button.
+What: opens a sheet with the license of the model that checks pictures.
+Code: `HeldPictures.swift`
 
 ### Open Immersia
 Where: bottom, the cream button, once the full app is installed.

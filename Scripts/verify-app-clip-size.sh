@@ -35,6 +35,7 @@ if ! grep -rqaF GroupFilmEventView "$clip"; then
     echo "verify-app-clip-size: the App Clip lacks GroupFilmEventView; the search cannot be trusted" >&2; exit 1
 fi
 for marker in DebugGroupFilms DebugEventBackend DebugHosting ImmersiaDebugGroupFilm ImmersiaDebugHosting \
+    DebugPictureScorer ImmersiaDebugPictures \
     DevelopedPreviews TestingUnlock ClerkKit ClerkHostSignIn; do
     if grep -rqaF "$marker" "$clip"; then
         echo "verify-app-clip-size: the Release App Clip contains \"$marker\"" >&2; exit 1

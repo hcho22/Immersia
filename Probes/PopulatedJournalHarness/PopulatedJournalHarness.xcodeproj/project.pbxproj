@@ -46,12 +46,15 @@
 		697BEDA11F08198EEF25A6FC /* AccountSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBEFB67CCFC818D66C0A72AE /* AccountSettings.swift */; };
 		6AFFE8F4C9F144833B546A12 /* SoundtrackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40B39F0441AAE776E240DAF6 /* SoundtrackView.swift */; };
 		6CD8EC42521CB218F1B49E00 /* WorkflowHarnessApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A988703796E8A16B38EA1BF /* WorkflowHarnessApp.swift */; };
+		6E2A2A6F0B058754C2979567 /* PictureCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05DF465E7908B3AEB58DD962 /* PictureCheck.swift */; };
 		79E5BBCED74C2181BFFAD663 /* DebugGroupFilms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17E755767EA227292F96E91E /* DebugGroupFilms.swift */; };
 		7AAD05A5E2BBE16DE7F8A34F /* PrintZoomWorkflowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60D343CB78757F59AC84A1B /* PrintZoomWorkflowTests.swift */; };
 		7E10CBB3EF15C17916C9FCA3 /* MediaCatalog.json in Resources */ = {isa = PBXBuildFile; fileRef = 2FFCE9E01DB928F875296A0E /* MediaCatalog.json */; };
 		80D327ED1B9C8FE0F69C6942 /* CameraPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61B1F5C5D0D95284B9A7F60 /* CameraPicture.swift */; };
 		8132825A6E8823A102FF1D84 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00B81FCC70A05084325DA5A1 /* Assets.xcassets */; };
+		852A5FF28D824CA32FC3364C /* HeldPictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D4DFC5A6EC99C9743D4F41 /* HeldPictures.swift */; };
 		882E919F7B5D60CAE873678D /* GroupFilmEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D74433CBAA82CAB006E1D6 /* GroupFilmEvent.swift */; };
+		8A782EE387AB95662DFBBFBA /* LICENSE-open_nsfw.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5722F595C804C88D558780B9 /* LICENSE-open_nsfw.txt */; };
 		8C3ABA0ED38ECDD92C954C77 /* introduction-super-8.jpg in Resources */ = {isa = PBXBuildFile; fileRef = F8419782196A83E433695356 /* introduction-super-8.jpg */; };
 		8C5839A650D154CC75BBF6A5 /* CameraPermissionWorkflowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E171BDE7596CBEAA8375F111 /* CameraPermissionWorkflowTests.swift */; };
 		91CC9D2C368AC24FE2EC50B9 /* GroupFilmLoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C6812FC5D5167E94636875 /* GroupFilmLoad.swift */; };
@@ -89,6 +92,7 @@
 		E356F161029518C4A53542B1 /* JournalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8681BF5B8F679782806990D9 /* JournalModel.swift */; };
 		E8CCE62E1DCE40483CB154DA /* CameraDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 145BF379C0C16215BEB838BF /* CameraDrawing.swift */; };
 		E93C59AF5D9CDE8530C632B0 /* LowStorageWorkflowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AC11A292537AB06C773DD8D /* LowStorageWorkflowTests.swift */; };
+		E96B295A87508320009BE6D5 /* PictureCheck.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = E3E569EECC4E08DEF3499752 /* PictureCheck.mlpackage */; };
 		F060D2849F9DAF3275D5E6B6 /* Manrope-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CE12BA2F3118BFF0D9639EA0 /* Manrope-SemiBold.ttf */; };
 		F1712FD6166F62ECC9ACC8F0 /* RenderFixtures in Frameworks */ = {isa = PBXBuildFile; productRef = 27B793DD093A09187B9C988B /* RenderFixtures */; };
 		F2BB2E934519F5EDDFDD26F2 /* CaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2699FF56CFEB7EB021A8EF35 /* CaptureController.swift */; };
@@ -117,6 +121,7 @@
 		0332F53A63CDEC14E3B7A8E6 /* Manrope-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Manrope-Medium.ttf"; sourceTree = "<group>"; };
 		0353E472543323E10BB6D087 /* CaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureView.swift; sourceTree = "<group>"; };
 		04D74433CBAA82CAB006E1D6 /* GroupFilmEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupFilmEvent.swift; sourceTree = "<group>"; };
+		05DF465E7908B3AEB58DD962 /* PictureCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureCheck.swift; sourceTree = "<group>"; };
 		0FC09FB626E081F54F6995DD /* CameraCatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraCatalogView.swift; sourceTree = "<group>"; };
 		10738B4AA7B62814C792E8A6 /* ImmersiaServer */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ImmersiaServer; path = ../../Packages/ImmersiaServer; sourceTree = SOURCE_ROOT; };
 		145BF379C0C16215BEB838BF /* CameraDrawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDrawing.swift; sourceTree = "<group>"; };
@@ -144,7 +149,9 @@
 		414985E5E71950F46BE4CAF1 /* Manrope-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Manrope-Bold.ttf"; sourceTree = "<group>"; };
 		415DCBBD0A34E76C749E040D /* introduction-16mm-color.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "introduction-16mm-color.jpg"; sourceTree = "<group>"; };
 		521499A274626ADCFBF8A8A4 /* GroupAlbum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupAlbum.swift; sourceTree = "<group>"; };
+		53D4DFC5A6EC99C9743D4F41 /* HeldPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeldPictures.swift; sourceTree = "<group>"; };
 		55C65B072C83AFC8A3C38535 /* CropEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CropEditor.swift; sourceTree = "<group>"; };
+		5722F595C804C88D558780B9 /* LICENSE-open_nsfw.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-open_nsfw.txt"; sourceTree = "<group>"; };
 		57B79E2172776CA43E66CE4F /* introduction-16mm-black-and-white.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "introduction-16mm-black-and-white.jpg"; sourceTree = "<group>"; };
 		59C11CB7AA922A83DE14B4B0 /* introduction-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "introduction-license.txt"; sourceTree = "<group>"; };
 		5B0D3B06003BEBE581782FEC /* PhotosPermissionWorkflowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotosPermissionWorkflowTests.swift; sourceTree = "<group>"; };
@@ -201,6 +208,7 @@
 		DEC0A0DEAB08850170E2424A /* HostingSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostingSetup.swift; sourceTree = "<group>"; };
 		E07EEC7FE0CD8C34A72D0FDF /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		E171BDE7596CBEAA8375F111 /* CameraPermissionWorkflowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPermissionWorkflowTests.swift; sourceTree = "<group>"; };
+		E3E569EECC4E08DEF3499752 /* PictureCheck.mlpackage */ = {isa = PBXFileReference; path = PictureCheck.mlpackage; sourceTree = "<group>"; };
 		E41D46942323019637CC91E2 /* SubscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionView.swift; sourceTree = "<group>"; };
 		E57C31DA7A7E8B2AE2B91925 /* RollsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollsView.swift; sourceTree = "<group>"; };
 		EFFCDA08D7E56EC34CCFACB5 /* Manrope-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Manrope-Regular.ttf"; sourceTree = "<group>"; };
@@ -322,7 +330,9 @@
 		B0809EC777C54FB6ED215563 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				5722F595C804C88D558780B9 /* LICENSE-open_nsfw.txt */,
 				2FFCE9E01DB928F875296A0E /* MediaCatalog.json */,
+				E3E569EECC4E08DEF3499752 /* PictureCheck.mlpackage */,
 				5D527DE25042947A22DDC343 /* Fonts */,
 				9ABDC2BA83E34B93DB8DB4B0 /* Introduction */,
 			);
@@ -368,6 +378,7 @@
 				B0B53B1288E1A31833CD374C /* GroupFilms.swift */,
 				7E247FD874A4D3000662FF7A /* GroupFilmsCopy.swift */,
 				853CA1CC9E0BD354C5653B22 /* GroupFilmsSetup.swift */,
+				53D4DFC5A6EC99C9743D4F41 /* HeldPictures.swift */,
 				DAEB21EE5FE36EB4A2838392 /* HeldTurn.swift */,
 				832C8402D953CC52BEDB3929 /* HostingSession.swift */,
 				DEC0A0DEAB08850170E2424A /* HostingSetup.swift */,
@@ -382,6 +393,7 @@
 				C27F64167FBBB70172B8B3E3 /* Orbit.swift */,
 				760C1B7175CDD3C7BC80264C /* OrbitSheets.swift */,
 				D5530D7D3370ECEA6D6A5909 /* PhotoView.swift */,
+				05DF465E7908B3AEB58DD962 /* PictureCheck.swift */,
 				14E158D7C807FF4BAA60A83F /* PrintZoom.swift */,
 				9251E9408DC829598DAB183B /* PrivacyInfo.xcprivacy */,
 				A1997F9572618F5BC9E8FCB3 /* ReadyPrints.swift */,
@@ -505,6 +517,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8132825A6E8823A102FF1D84 /* Assets.xcassets in Resources */,
+				8A782EE387AB95662DFBBFBA /* LICENSE-open_nsfw.txt in Resources */,
 				4E16E81B14833448CC7E3E8B /* Manrope-Bold.ttf in Resources */,
 				9A6F99DAA482F5E7237530F8 /* Manrope-ExtraBold.ttf in Resources */,
 				C96781489842B2A83AE3C3A8 /* Manrope-Medium.ttf in Resources */,
@@ -558,6 +571,7 @@
 				FD41F1A0B91DB197C0EE2EAF /* GroupFilms.swift in Sources */,
 				B20B34E24E9FF4D053354FDB /* GroupFilmsCopy.swift in Sources */,
 				C6F2CDCADD409AF15DE40C44 /* GroupFilmsSetup.swift in Sources */,
+				852A5FF28D824CA32FC3364C /* HeldPictures.swift in Sources */,
 				A32284BF32746C94A6862C07 /* HeldTurn.swift in Sources */,
 				CA3A8B83A659D634406CF6D4 /* HostingSession.swift in Sources */,
 				66A38730719F388229BDAB6A /* HostingSetup.swift in Sources */,
@@ -572,6 +586,8 @@
 				1702689FE07CCDE505BA75A1 /* Orbit.swift in Sources */,
 				92271D4F69A3FF9E59FA62DD /* OrbitSheets.swift in Sources */,
 				FB1EC98DDBE88D13838E1468 /* PhotoView.swift in Sources */,
+				E96B295A87508320009BE6D5 /* PictureCheck.mlpackage in Sources */,
+				6E2A2A6F0B058754C2979567 /* PictureCheck.swift in Sources */,
 				F754B040EF8A2FF9BA038AE4 /* PrintZoom.swift in Sources */,
 				3957B05FECB7633C4E0C7D2C /* ReadyPrints.swift in Sources */,
 				3F1C2BD9A3731CB38F7B78B9 /* RollShop.swift in Sources */,
@@ -623,6 +639,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				COREML_CODEGEN_LANGUAGE = None;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Private Workflow Harness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture new photos and movie clips for your Films.";
@@ -798,6 +815,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				COREML_CODEGEN_LANGUAGE = None;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Private Workflow Harness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture new photos and movie clips for your Films.";

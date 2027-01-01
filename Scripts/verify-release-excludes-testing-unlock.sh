@@ -32,7 +32,7 @@ for configuration in Debug Release; do
         DebugFreeSpace ImmersiaDebugFreeSpace \
         DevelopedPreviews PreviewDevelopment ImmersiaDebugDevelopedPreview "Develop at once" "Debug preview" \
         develop-at-once-notice PhotoViewProbe DebugHosting ImmersiaDebugHosting ServerChecksView "Server checks" \
-        DebugGroupFilms DebugEventBackend ImmersiaDebugGroupFilm ImmersiaDebugJoinLink \
+        DebugGroupFilms DebugEventBackend ImmersiaDebugGroupFilm ImmersiaDebugJoinLink DebugPictureScorer ImmersiaDebugPictures \
         DebugRollStore DebugRollBackend ImmersiaDebugRollStore StandInCamera; do
         if grep -rqaF "$marker" "$bundle"; then found=yes; else found=no; fi
         case "$configuration:$found" in

@@ -60,6 +60,8 @@ targetTemplates:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.immersiacamera.FilmJournal
+        # The picture check loads its model itself (PictureCheck.swift), so Xcode writes no Swift class for it.
+        COREML_CODEGEN_LANGUAGE: None
         # The server's address and Clerk's publishable key, empty unless
         # Config/Server.local.xcconfig (Debug) or Config/Server.public.xcconfig (Release) sets them.
         INFOPLIST_FILE: Config/Info.plist
@@ -152,6 +154,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.immersiacamera.FilmJournal.Clip
+        COREML_CODEGEN_LANGUAGE: None
         INFOPLIST_FILE: Config/ClipInfo.plist
         CODE_SIGN_ENTITLEMENTS: $(IMMERSIA_CLIP_ENTITLEMENTS)
         DEVELOPMENT_TEAM: QH9S83CX4Y
