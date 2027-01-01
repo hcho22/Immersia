@@ -366,7 +366,11 @@ The bucket, the join host, the relay, the push key and every generated secret ar
    - Add the webhook to the production deployment's site address (item 9).
 
    Clerk shows Apple as **Setup required**; leave it, because those fields are for Apple's web sign-in, and the app's native one needs only the registration of item 3.
-   Google's consent screen must be **In production**, or only its listed test users can sign in.
+   For Google, make a Google Cloud project for Immersia alone, since a project has one consent screen, and give its client the one redirect URI `https://clerk.<the domain>/v1/oauth_callback`.
+   Google shows the client's secret only once, as the client is made.
+   The consent screen shows people its **User support email**, and Google offers there only the address of the signed-in Google account or of a Google Group it manages.
+   So that no person's address shows, give a Google account of Immersia's own the role **Editor** on the project, sign in as it and choose its address under **Branding**.
+   The screen must be **In production**, or only its listed test users can sign in; publish it only once the privacy policy is online and covers the name, email address and profile picture Google gives, with its address and the home page's under **Branding**.
 3. **Cloudflare.** Create the bucket `immersia-pictures-public` and a token for it alone (step 4).
    Copy `Backend/worker/wrangler.example.jsonc` to `Backend/worker/wrangler.public.jsonc` (git ignores it) with another `name`, the public join host, another rate limit `namespace_id`, the production deployment's site address and no `TESTFLIGHT_URL`, and deploy it with `npx wrangler deploy --config wrangler.public.jsonc`; pass the same `--config` to `wrangler secret put`.
    The public join host cannot be the beta's: a host serves one Worker, a Worker asks one deployment, and the beta's printed links must keep opening beta events.
