@@ -53,7 +53,9 @@ final class ContentSizeTests: ScreenTestCase {
         @MainActor func find(in root: XCUIElementSnapshot) -> XCUIElementSnapshot? {
             var matches: [XCUIElementSnapshot] = []
             func visit(_ element: XCUIElementSnapshot) {
-                if element.elementType == type, identifier.map({ element.identifier == $0 }) ?? true,
+                // XCTest calls a SwiftUI `Link` that stands alone a button on iOS 26.5 and a link on iOS 27.2.
+                let matchesType = element.elementType == type || type == .link && element.elementType == .button
+                if matchesType, identifier.map({ element.identifier == $0 }) ?? true,
                    label.map({ element.label == $0 }) ?? true, labelPrefix.map({ element.label.hasPrefix($0) }) ?? true {
                     matches.append(element)
                 }

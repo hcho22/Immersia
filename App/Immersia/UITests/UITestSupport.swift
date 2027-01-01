@@ -211,6 +211,14 @@ extension XCTestCase {
         return bottom
     }
 
+    /// The row that opens the web page `label`. XCTest calls a SwiftUI `Link` that stands alone a button on iOS 26.5 and
+    /// a link on iOS 27.2, so either type is the row; the row's own text, with the same label, is neither.
+    func pageLink(_ label: String, _ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "label == %@ AND (elementType == %lu OR elementType == %lu)", label,
+            XCUIElement.ElementType.link.rawValue, XCUIElement.ElementType.button.rawValue)).firstMatch
+    }
+
     /// Taps `element` once the whole of it is on screen, above the home indicator and any keyboard. `isHittable` holds
     /// while only a sliver of an element shows, and XCTest taps the middle of what shows: one CI run (38483188498) tapped
     /// the 16mm row at y 865.7 of 874, the top 17 points of a 168-point row, inside the home indicator's area, and the
