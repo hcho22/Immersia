@@ -238,6 +238,42 @@ npx convex run support:removePictureForSupport '{"pictureId": "<id>"}'
 npx convex run support:keepPicture '{"pictureId": "<id>"}'
 ```
 
+Support also blocks a person from every Group Film (V2-FR-58), for abuse that removing a picture does not end.
+Name them by one of these, and keep the `reference` the answer gives:
+
+```sh
+npx convex run support:block '{"pictureId": "<id>"}'         # whoever took the picture, from support:openReports
+npx convex run support:block '{"membershipId": "<id>"}'      # a guest or Host, by their place in an event
+npx convex run support:block '{"hostOfEventId": "<id>"}'     # the Host of an event, from support:openReports
+npx convex run support:block '{"clerkUserId": "user_..."}'   # an Account, by its id in Clerk's dashboard
+npx convex run support:blocks                                # everyone blocked now, with their names
+npx convex run support:unblock '{"reference": "K7MW-4QXD"}'  # the undo
+```
+
+- `{"blocked": false}` means there is nobody to block: no such picture, place, event or Account, or the person already deleted theirs.
+- A blocked person cannot host, join, take or send pictures, or open an album in the app, and the app shows them the reference to quote when they write to support.
+- A block removes nothing.
+  Remove a reported picture with `support:removePictureForSupport` as well; events the person hosts run on for their guests.
+- The block holds when the person deletes their Account or guest identity.
+  A blocked Account's Clerk user is then kept, so that the same sign-in cannot start again, and `support:unblock` then finishes the deletion.
+
+**Closing an Account** is blocking the person who has it:
+
+1. Find the Account.
+   From a report, take `eventId` (for the Host) or `pictureId` (for whoever took the picture) from `support:openReports`.
+   From an email address, search for it under Users in Clerk's dashboard and copy the user id, which begins with `user_`.
+2. Run `support:block` with `hostOfEventId`, `pictureId` or `clerkUserId`, and check that the answer says `"kind": "account"` and names the person you meant.
+   If it names someone else, run `support:unblock` with the `reference` it gave.
+   `"kind": "guest"` means the person never signed in, so there is no Account to close, and the block is on their guest identity.
+3. Remove each reported picture that breaks the terms with `support:removePictureForSupport`.
+4. Keep the `reference` with the report.
+   The person sees the same number in the app, and quotes it if they write to support.
+5. To open the Account again, run `support:unblock` with that `reference`.
+   Its events, pictures and Rolls are as they were.
+
+**Never close an Account by deleting the person in Clerk's dashboard.**
+That removes their Account, their Rolls and every picture they took, cannot be undone, and ends a block too: signing in again makes a new Clerk user with a new, open Account.
+
 ## 6. Push the functions
 
 ```sh

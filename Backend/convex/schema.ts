@@ -82,6 +82,19 @@ export default defineSchema({
     attempts: v.number(),
   }).index("by_clerk_user", ["clerkUserId"]),
 
+  // A person support blocked from every Group Film (lib/blocks.ts), until support lifts it: their Clerk user, or their
+  // guest identity's public id when they never signed in, never both. Kept through Delete Account and Delete Guest
+  // Identity, which would otherwise end the block.
+  blocks: defineTable({
+    reference: v.string(),
+    clerkUserId: v.optional(v.string()),
+    guestPublicId: v.optional(v.string()),
+    blockedAt: v.number(),
+  })
+    .index("by_reference", ["reference"])
+    .index("by_clerk_user", ["clerkUserId"])
+    .index("by_guest", ["guestPublicId"]),
+
   // Each purchase credit, free credit, set-aside, return, refund and reversal. A purchase's rows carry Apple's
   // transaction id, and their sum is what that purchase adds to the balance now. On Delete Account the purchase rows
   // stay for accounting without the Account; every other row goes.

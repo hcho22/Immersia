@@ -193,6 +193,29 @@ describe("a whole event on Convex's local backend with its real scheduler", () =
     expect(album.map((entry) => entry.number)).toEqual(Array.from({ length: taken }, (_, index) => index + 1));
   }, 120_000);
 
+  // V2-FR-58: support's command closes every Group Film to a guest, and its undo gives the album back.
+  test("support blocks the guest who took a picture, and lifts the block", async () => {
+    const startSams = () => anyone().mutation("guests:startSession", { ...guests.Sam, eventId });
+    const before = (await startSams()).value as { token: string };
+    const album = (await maya().action("reads:album", { eventId })).value as { entries: AlbumEntry[] };
+    const { pictureId } = album.entries.find((entry) => entry.shooterName === "Sam")!;
+    const block = (await api.admin.mutation("support:block", { pictureId })).value as { reference: string };
+    expect(block).toMatchObject({ blocked: true, kind: "guest", names: ["Sam"] });
+
+    expect((await anyone().action("reads:album", { eventId, guestToken: before.token })).ok).toBe(false);
+    expect(await startSams()).toMatchObject({ ok: false, code: "blocked" });
+    expect(await anyone().query("joining:preview", { code: joinCode, guest: guests.Sam })).toMatchObject({
+      ok: true,
+      value: { status: "blocked", blockReference: block.reference },
+    });
+    const during = (await maya().action("reads:album", { eventId })).value as { entries: AlbumEntry[] };
+    expect(during.entries.filter((entry) => !entry.removed)).toHaveLength(taken);
+
+    expect((await api.admin.mutation("support:unblock", { reference: block.reference })).value).toEqual({ unblocked: true });
+    const after = (await startSams()).value as { token: string };
+    expect((await anyone().action("reads:album", { eventId, guestToken: after.token })).ok).toBe(true);
+  }, 60_000);
+
   test("a report reaches the support relay; deleting the event removes its pictures from storage", async () => {
     const jo = (await anyone().mutation("guests:startSession", { ...guests.Jo, eventId })).value as { token: string };
     const album = (await maya().action("reads:album", { eventId })).value as { entries: AlbumEntry[] };

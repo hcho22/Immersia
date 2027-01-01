@@ -23,6 +23,7 @@ import type * as lib_apns from "../lib/apns.js";
 import type * as lib_appStoreApi from "../lib/appStoreApi.js";
 import type * as lib_appStoreConfig from "../lib/appStoreConfig.js";
 import type * as lib_appleSigned from "../lib/appleSigned.js";
+import type * as lib_blocks from "../lib/blocks.js";
 import type * as lib_callers from "../lib/callers.js";
 import type * as lib_config from "../lib/config.js";
 import type * as lib_crc32 from "../lib/crc32.js";
@@ -69,6 +70,7 @@ declare const fullApi: ApiFromModules<{
   "lib/appStoreApi": typeof lib_appStoreApi;
   "lib/appStoreConfig": typeof lib_appStoreConfig;
   "lib/appleSigned": typeof lib_appleSigned;
+  "lib/blocks": typeof lib_blocks;
   "lib/callers": typeof lib_callers;
   "lib/config": typeof lib_config;
   "lib/crc32": typeof lib_crc32;

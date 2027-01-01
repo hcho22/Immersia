@@ -144,6 +144,7 @@ export const linkSubscription = action({
   handler: async (ctx, { signedTransaction }): Promise<SubscriptionReply> => {
     const identity = await ctx.auth.getUserIdentity();
     if (identity === null) refuse("unauthenticated");
+    if (await ctx.runQuery(internal.clerk.isBlocked, { clerkUserId: identity.subject })) refuse("blocked");
     const accountId = await ctx.runQuery(internal.purchases.liveAccountFor, { tokenIdentifier: identity.tokenIdentifier });
     if (accountId === null) refuse("noAccount");
     const settings = appStoreSettings();
