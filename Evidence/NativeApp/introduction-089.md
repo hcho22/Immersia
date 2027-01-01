@@ -28,6 +28,12 @@ Since 2026-12-22 the Disposable's picture, here and on the product site, is deve
 DEC-05's rule is that the app ships only the captain's own material.
 The preview he approved said that its pictures came from a CC0 photograph and that his own can replace them later with no code change, so they are an exception for the introduction only.
 They have a purpose of their own in the Media Catalog, `introduction`, so they never show as Camera samples, which stay empty until he supplies his shots.
+
+Since 2026-12-31 they have one more place, by the captain's choice: each Camera's Preview on a Group Film's Load Film screen.
+It listed Camera samples only, so a TestFlight tester saw it open empty for every Camera (V2-FR-10).
+It now shows the introduction's pictures of that Camera, never the undeveloped scene, until the catalog holds a sample of that Camera, which then takes their place with no code change (`CameraSamplesView.pictures`).
+Load Film for a personal Film is as it was, with no samples button.
+
 To replace them, put the new files under the same names and update their hashes and rights in `MediaCatalog.json`.
 
 ## How it behaves

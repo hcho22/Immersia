@@ -24,7 +24,7 @@ public struct CatalogMediaAsset: Codable, Equatable, Identifiable, Sendable {
     public enum Purpose: String, Codable, Sendable {
         case cameraSample, instrumental
         /// A picture of the introduction a first launch shows. It is apart from `cameraSample`, since Load Film offers a
-        /// Camera's samples as soon as one is listed.
+        /// Camera's samples as soon as one is listed. A Group Film's Preview shows it only for a Camera without samples.
         case introduction
     }
     public enum Kind: String, Codable, Sendable { case photo, movie, audio }

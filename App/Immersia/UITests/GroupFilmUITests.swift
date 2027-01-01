@@ -70,6 +70,20 @@ final class GroupFilmUITests: ScreenTestCase {
         XCTAssertTrue(load.isEnabled, "Load Film stays on once the Start Time is after the End Time that was set")
     }
 
+    /// The same report: Preview opened an empty sheet for every Camera (V2-FR-10).
+    func testEachCamerasPreviewShowsItsPictures() {
+        let app = app(hosting: "signedIn")
+        openLoadFilm(app)
+        for (camera, pictures) in [("Disposable", ["Disposable"]), ("6×6", ["6×6 in color", "6×6 in black and white"]), ("Instant", ["Instant"])] {
+            app.buttons["Camera Preview of the \(camera)"].tap()
+            XCTAssertTrue(app.navigationBars[camera].exists(within: 10))
+            for picture in pictures { XCTAssertTrue(app.images[picture].exists(within: 10), "\(camera)'s Preview shows \(picture)") }
+            keep(app, "GroupFilm-preview-\(camera)")
+            app.buttons["Done"].tap()
+            XCTAssertTrue(app.navigationBars[camera].isGone(within: 5))
+        }
+    }
+
     /// The Times has Load Film's limit (V2-FR-12): it offers no End Time more than 7 days after the opening, which the
     /// server refuses.
     func testTheTimesOfferNoEndTimeMoreThan7DaysAfterTheOpening() {

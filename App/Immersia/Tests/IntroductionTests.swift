@@ -73,4 +73,27 @@ final class IntroductionTests: XCTestCase {
         XCTAssertNotNil(DisplayPhoto.image(try catalog.resolve(id: IntroductionLook.scene).data()))
         for camera in CameraCatalog.all { XCTAssertEqual(catalog.assets(for: camera.id, purpose: .cameraSample), []) }
     }
+
+    /// A Group Film's Preview (V2-FR-10; the captain's choice of 2026-12-31): the introduction's pictures of a Camera,
+    /// without the undeveloped scene, until the catalog holds a sample of that Camera.
+    func testAGroupFilmsPreviewShowsTheIntroductionsPicturesUntilACameraHasItsOwnSamples() throws {
+        let resources = try XCTUnwrap(Bundle.main.resourceURL)
+        let data = try Data(contentsOf: XCTUnwrap(Bundle.main.url(forResource: "MediaCatalog", withExtension: "json")))
+        let shipped = try BundleMediaCatalog(rootURL: resources, manifestData: data)
+        func shown(_ camera: CameraID, _ catalog: BundleMediaCatalog) -> [String] { CameraSamplesView.pictures(of: camera, in: catalog).map(\.id) }
+        XCTAssertEqual(shown(.disposable1990s, shipped), ["introduction-disposable"])
+        XCTAssertEqual(shown(.mediumFormat6x6, shipped), ["introduction-6x6-color", "introduction-6x6-black-and-white"])
+        XCTAssertEqual(shown(.instant1970s, shipped), ["introduction-instant"])
+
+        var manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var assets = try XCTUnwrap(manifest["assets"] as? [[String: Any]])
+        var sample = try XCTUnwrap(assets.first { $0["id"] as? String == "introduction-disposable" })
+        sample["id"] = "sample-disposable"
+        sample["purpose"] = "cameraSample"
+        assets.append(sample)
+        manifest["assets"] = assets
+        let supplied = try BundleMediaCatalog(rootURL: resources, manifestData: JSONSerialization.data(withJSONObject: manifest))
+        XCTAssertEqual(shown(.disposable1990s, supplied), ["sample-disposable"])
+        XCTAssertEqual(shown(.instant1970s, supplied), ["introduction-instant"])
+    }
 }
