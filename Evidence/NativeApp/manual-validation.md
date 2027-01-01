@@ -5215,11 +5215,12 @@ The build that was on the iPhone before, both balances, and, where it fails, the
 
 ## Blocking a Person on Real iPhones and the Real Server
 
-These three scenarios carry what blocking a person from every Group Film (V2-FR-58) leaves for real iPhones and the real server.
+These six scenarios carry what blocking a person from every Group Film (V2-FR-58) leaves for real iPhones and the real server.
 They are v2's, not v1's: the v1 candidate above needs none of them, and the pinned commit does not hold this change yet.
 Before them, do "Before you start" of [v2 Stage 2](#v2-stage-2-group-films-on-real-iphones-and-the-real-services), with this change's `Backend` deployed and the **Debug** configuration of the same commit on each iPhone.
 Run support's commands from step 5a of [Backend/SETUP.md](../../Backend/SETUP.md) against the development deployment only.
-All three read **UNTESTED: physical execution deferred**.
+BL04 to BL06 also need the DeviceCheck key of steps 1 and 5 there on that deployment; no simulator makes the code they depend on.
+All six read **UNTESTED: physical execution deferred**.
 
 ### BL01 - A guest is blocked while shooting, and comes back
 
@@ -5272,3 +5273,56 @@ The personal Film works as on any iPhone (V2-FR-07), and VoiceOver reads the blo
 
 **It fails if.**
 Any personal Film is refused or changed.
+
+### BL04 - A blocked guest starts over in the App Clip
+
+**Steps.**
+
+1. Join an event in the App Clip on G1 as a guest who never signed in, block them as in BL01, and open the event on G1 until it says they are blocked.
+2. Remove the App Clip: open its settings through iPhone Settings, Apps, App Clips, and remove the App Clips there.
+3. Open a second event's link on G1, and try to join with a name.
+4. Install the full app on G1, open the same link, and try again.
+5. Run `npx convex run support:blocks`.
+
+**Expect.**
+
+- Before step 3's join the page may offer the event; the join itself is refused with "You are blocked from Group Films", and takes no Roll from the second event.
+- The number shown is BL01's while the iPhone still holds it, and another one otherwise; write down which, in the App Clip and in the full app.
+- `support:blocks` lists the new identity with `"byPhone": true`.
+
+**It fails if.**
+G1 joins; or the deployment's log says "DeviceCheck answered" with an error, or "DeviceCheck is not configured".
+
+**Write down.** Whether the log shows `phones:check` called from the App Clip: Apple's list of what an App Clip cannot use does not name DeviceCheck, and nothing here has shown it on an iPhone yet.
+
+### BL05 - A new Account on a blocked iPhone
+
+**Steps.**
+
+1. On the iPhone of BL04, open **Host a Group Film**, sign in with a test address never used before, and confirm the age question.
+2. Sign in with the same address on another iPhone, and open **Host a Group Film**.
+
+**Expect.**
+
+- In step 1 no Account is made, no free Rolls are given, and the blocked notice shows.
+- In step 2 the address is let in again within moments: it was blocked only for the iPhone it was used on.
+
+**It fails if.**
+The address can host from the blocked iPhone, or stays blocked on the other one.
+
+### BL06 - Lifting a block frees the iPhone
+
+**Steps.**
+
+1. Run `npx convex run support:unblock` with the number the iPhone of BL04 shows.
+2. Open the second event's link there and join it with a name.
+3. Remove the App Clip and the app again, open the link of a third event, and join it.
+4. If the numbers of BL04 differed, run `npx convex run support:blocks`.
+
+**Expect.**
+
+- Step 2 joins, and so does step 3, which shows that the mark at Apple is gone and not only the block.
+- In step 4 the first person is still listed under the first number, until that is lifted too.
+
+**It fails if.**
+The iPhone is blocked again in step 3.

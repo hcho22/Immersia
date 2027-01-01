@@ -1,6 +1,6 @@
 # Film Camera Experience — V1 Architecture Decision Records
 
-**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0039 and its reconciliation note added December 30, 2026; ADR 0038 and its reconciliation note added December 26, 2026; ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
+**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0040 and its reconciliation note added December 31, 2026; ADR 0039 and its reconciliation note added December 30, 2026; ADR 0038 and its reconciliation note added December 26, 2026; ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
 **Status:** Existing recorded decisions, collected for local download.  
 **Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.4](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
 
@@ -57,6 +57,9 @@ It records the captain's decision that the app may prepare a Film's saved captur
 ADR 0039 was added on 2026-12-30.
 It records what the captain settled when they asked to implement buying Rolls: four Roll Packs at provisional prices, five free Rolls for every new Account, test purchases up to 200 Rolls for each Account, and no public sale until they confirm the prices.
 
+ADR 0040 was added on 2026-12-31.
+It records the captain's choice that a block from Group Films covers the iPhone the blocked person used, by a mark Apple keeps.
+
 PRD version 1.1 (2026-09-30) defers all Group functionality to v2, so v1 ships personal Films only. The original records below are unchanged; the applicability notes in the index and in the reconciliation section say which ADRs now apply only to v2 Groups and which apply partly to v1 personal Films. PRD version 1.2 (2026-09-30) also removes Accounts from v1 (ADR 0012), which adds v2-only notes for ADR 0003 and ADR 0011 and updates the personal-Film notes for ADR 0009.
 
 The PRD supplies the later detailed rules and explicitly labels open engineering choices. The short ADRs do not independently specify all edge cases. Reconciliation notes here are collection commentary, not edits to the original records.
@@ -102,6 +105,7 @@ The PRD supplies the later detailed rules and explicitly labels open engineering
 - [ADR 0037 - The Capture Zoom slides between the iPhone's lenses, on a dial and by a pinch, and while a clip records](adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md) - applies to v1; added on 2026-12-21
 - [ADR 0038 - Captures are prepared before Develop Film, and Development still begins and reveals only at the tap](adr/0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md) - applies to v1; added on 2026-12-26
 - [ADR 0039 - Rolls are sold in four packs, and free to testers until the prices are confirmed](adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md) - applies to v2; added on 2026-12-30
+- [ADR 0040 - A block covers the iPhone its person used](adr/0040-a-block-covers-the-iphone-its-person-used.md) - applies to v2; added on 2026-12-31
 
 ## Reconciliation with later requirements
 
@@ -185,6 +189,7 @@ Who answers the support address, and how fast, stays open in the v2 PRD.
 | 0037 | Applies to v1 personal Films and to a Group Film's Rolls on the 6×6, the Super 8 and the 16mm: a Zoom Dial and a pinch reach every zoom between and past the Zoom Steps, while a clip records too. Supersedes the steps-only, no-pinch and between-clips rules of ADRs 0017 and 0020. Added on 2026-12-21. |
 | 0038 | Applies to v1 personal Roll Films and Movie Films: saved captures are prepared before Develop Film, unseen, and Development begins and reveals only at the tap. The Instant and Group Films keep their own ways. Added on 2026-12-26. |
 | 0039 | Applies to v2: Rolls are sold in Roll Packs of 10, 25, 50 and 100 at provisional prices; every new Account is credited five free Rolls; test purchases add at most 200 Rolls to an Account; nothing is sold to the public until the captain confirms the prices, and then in the United States first. Settles the numbers ADR 0026 left open, except a subscriber's. Added on 2026-12-30. |
+| 0040 | Applies to v2: support's block on a person also covers the iPhone they used, which Apple's DeviceCheck marks; whoever joins or makes an Account on it is blocked under the same number until support lifts it. Added on 2026-12-31. |
 
 The per-ADR notes below reconcile later PRD scope and requirements; the original ADR text remains unchanged.
 
@@ -1601,4 +1606,50 @@ Decided by the captain on 2026-12-30.
 It settles the numbers ADR 0026 and the v2 PRD's V2-FR-64 left open (OC-5), except the subscriber's free amount and the subscription's own price (DEC-02), which stay open.
 ADR 0034's rule that Free Rolls are given once ever per Account stands, for five as it did for three.
 No price, pack size or free amount is written into the app: App Store Connect holds the prices, and the server's configuration holds the rest, the tester's limit included.
+No earlier ADR is superseded.
+
+---
+
+### ADR 0040
+
+Standalone source: [0040-a-block-covers-the-iphone-its-person-used.md](adr/0040-a-block-covers-the-iphone-its-person-used.md)
+
+# A block covers the iPhone its person used
+
+Apple asks an app that carries people's pictures for a way to block abusive users from the service.
+Until now a Host could only remove a guest from one Group Film.
+Support can now block a person from every Group Film (V2-FR-58), and the open question was how to recognize one who comes back.
+
+A Host has an Account, which a block closes.
+A guest has none: Immersia knows a guest by a random number the iPhone keeps, and removing the App Clip may be enough to get a new one.
+Blocking the number alone would stop only a person who does not try.
+
+**A block covers the iPhone too.**
+When support blocks someone, the iPhone they used is marked the next time it opens a Group Film.
+After that, whoever joins or makes an Account on that iPhone is blocked under the same block number, as a new guest and as a new Account.
+
+**Apple keeps the mark, and Immersia keeps nothing of the iPhone.**
+The mark is one yes or no that Apple's DeviceCheck service holds for the iPhone and this developer.
+It stays when the app is removed or the iPhone is erased, and it never says which iPhone it is.
+The app sends a one-time code from Apple when someone joins a Group Film or makes an Account, and the server passes it on and forgets it.
+
+**Lifting a block frees the iPhone at its next visit.**
+Only a request from that iPhone can change its mark, so support lifts the block at once, and the mark goes the next time the app there opens a Group Film.
+
+**When Apple does not answer, the person is let in.**
+A party's guests are never stopped by an outage at Apple, and a block on a person holds without the mark.
+
+The alternative considered was the guest number or the Account alone, which keeps nothing new anywhere and blocks nobody but that person, and which a new number gets past.
+Keeping an identifier of the iPhone on Immersia's server was ruled out: section 8 of the v2 PRD says a guest identity is never a device identifier.
+The accepted costs are that other people who use a blocked person's iPhone are blocked too, and so is its next owner, until they write to support; that the service needs one more key from Apple; and that a person with another iPhone and another sign-in is still a new person.
+
+Decided by the captain on 2026-12-31.
+
+---
+
+### Reconciliation note for ADR 0040
+
+ADR 0027's guest identity stands: it is still a random number, and the server still holds nothing of the iPhone.
+V2-FR-53's removal of a guest stays the Host's, for one Group Film.
+V2-FR-07 stands: personal Films and the subscription are never affected by a block.
 No earlier ADR is superseded.

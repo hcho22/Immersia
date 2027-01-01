@@ -21,7 +21,7 @@ It writes `Backend/worker/wrangler.jsonc`, `App/Immersia/Config/Server.local.xcc
 Secrets are read with hidden prompts or from the push key's own `.p8` file and go only to the Convex deployment's environment and the Worker's secrets, never to the terminal, a log or a file.
 Progress, stage marks and public values only, is kept outside the repository, in `~/.local/state/immersia/setup-v2-services.state` (or under `$XDG_STATE_HOME`): a run stopped anywhere resumes at the stage it stopped in, a finished stage is skipped, `--list` shows each stage and whether it is done, and `--redo <stage>` runs one again.
 It ends with a check: the deployment answers with the functions pushed and has every value of step 5, the configuration file sets every key of step 7 and the app's own rule (`ServerConfiguration` in `Packages/ImmersiaServer`, compiled from its source) accepts it, publishable key included, and the join host serves Apple's association file.
-Step 8 (after the Host signs up), step 9 (after a build of the **ImmersiaWithClip** scheme is uploaded) and step 10 (the Roll Packs) are left for later, and the script says so when it ends.
+Step 8 (after the Host signs up), step 9 (after a build of the **ImmersiaWithClip** scheme is uploaded) and step 10 (the Roll Packs) are left for later, and the script says so when it ends, as it does for the DeviceCheck key of steps 1 and 5.
 `Scripts/Tests/test_setup_v2_services.py` runs it end to end against stand-ins for the vendors' tools.
 
 ## Before you start
@@ -52,7 +52,11 @@ Step 8 (after the Host signs up), step 9 (after a build of the **ImmersiaWithCli
    It produces `APNS_KEY_ID` (the key's id), `APNS_PRIVATE_KEY` (the `.p8` file's text) and, from the membership page, `APNS_TEAM_ID`.
    `APNS_TOPIC` is the bundle identifier, `app.immersiacamera.FilmJournal`.
    Keep the `.p8` file out of the repository and every shared folder.
-3. Associated Domains carry a Group Film's link, `https://<join host>/j/<code>`, into the full app (V2-FR-15, V2-FR-19).
+3. Create a second key with **DeviceCheck** enabled, for recognizing a blocked person's iPhone (V2-FR-58, [ADR 0040](../2026-09-29-film-camera-experience-v1/adr/0040-a-block-covers-the-iphone-its-person-used.md)), and download its `.p8` file once.
+   It produces `DEVICECHECK_KEY_ID` and `DEVICECHECK_PRIVATE_KEY`; `DEVICECHECK_TEAM_ID` is the same team id.
+   DeviceCheck needs no capability on either App ID.
+   Apple keeps two yes-or-no marks for each iPhone and developer team, which every app of the team shares; Immersia uses the first, `bit0`, and leaves the second as it finds it, so no other app of the team may use the first.
+4. Associated Domains carry a Group Film's link, `https://<join host>/j/<code>`, into the full app (V2-FR-15, V2-FR-19).
    The entitlement claims `applinks:<join host>` from the build setting `IMMERSIA_JOIN_HOST` (step 7), and the join host serves Apple's association file (step 4, item 6).
 
 ## 1a. Apple Developer: the App Clip and the App Group (Stage 3)
@@ -161,6 +165,18 @@ npx convex env set APNS_TOPIC app.immersiacamera.FilmJournal
 npx convex env set -- APNS_PRIVATE_KEY "$(cat <path to the .p8 file>)"
 ```
 
+Blocking also by the iPhone needs the DeviceCheck key of step 1, which the guided script does not set:
+
+```sh
+npx convex env set DEVICECHECK_KEY_ID <key id>
+npx convex env set DEVICECHECK_TEAM_ID <team id>
+npx convex env set -- DEVICECHECK_PRIVATE_KEY "$(cat <path to the DeviceCheck key's .p8 file>)"
+```
+
+Until all three are set, a block holds on the person alone: someone blocked gets in again with a new guest identity or a new Account, and the deployment's log says "DeviceCheck is not configured" each time an iPhone asks.
+One deployment serves both of Apple's DeviceCheck services, since the app says which one knows its tokens: the development one for a build Xcode installs, the production one for TestFlight and the App Store.
+An iPhone's marks at the two are separate.
+
 Stage 2 adds the Join Code secret and, only to change it, everyone's free amount; the support relay's two values are set in step 5a:
 
 ```sh
@@ -206,7 +222,7 @@ The guided script generates `JOIN_CODE_SECRET` only while the deployment has non
 `JOIN_CODE_SECRET` derives every event's Join Code (`convex/lib/joinCode.ts`); the database keeps only each code's verifier.
 **Never change it once events exist**: every printed code and link would stop working.
 
-`CLERK_API_URL`, `APNS_ORIGIN`, `APNS_CA_PEM`, `APPLE_ROOT_CA_PEM` and `APP_STORE_API_ORIGIN` stay unset: only the tests set them, to point at stand-ins.
+`CLERK_API_URL`, `APNS_ORIGIN`, `APNS_CA_PEM`, `DEVICECHECK_ORIGIN`, `APPLE_ROOT_CA_PEM` and `APP_STORE_API_ORIGIN` stay unset: only the tests set them, to point at stand-ins.
 
 ## 5a. The support relay for reports (OQ-12)
 
@@ -256,6 +272,15 @@ npx convex run support:unblock '{"reference": "K7MW-4QXD"}'  # the undo
   Remove a reported picture with `support:removePictureForSupport` as well; events the person hosts run on for their guests.
 - The block holds when the person deletes their Account or guest identity.
   A blocked Account's Clerk user is then kept, so that the same sign-in cannot start again, and `support:unblock` then finishes the deletion.
+- The block covers the iPhone the person used, with the DeviceCheck key of step 5.
+  Apple marks that iPhone the next time the app on it opens a Group Film, its link or its hosting screens; until then the block is on the person alone.
+  After that, anyone who joins or makes an Account on that iPhone is blocked too, under the same reference.
+  `support:blocks` lists each of them with `"byPhone": true`.
+- `support:unblock` lifts the block for everyone under its reference.
+  The iPhone's own mark goes the next time the app on it opens a Group Film, since Apple takes a mark off only at a request from that iPhone.
+- An iPhone that was erased, or sold, keeps its mark but no longer holds the reference, so its next owner is blocked under a new one.
+  They see that number in the app and quote it to support; `support:unblock` with it clears them and the iPhone, and leaves the first person blocked.
+- Support cannot mark an iPhone that never comes back, and a blocked person with another iPhone and another sign-in is a new person.
 
 **Closing an Account** is blocking the person who has it:
 
@@ -541,3 +566,5 @@ From `Backend`, with that Account's Clerk user id from the production instance's
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Convex environment | Yes | Cloudflare, step 4 |
 | `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` | Convex environment | No | Apple, step 1 |
 | `APNS_PRIVATE_KEY` | Convex environment | Yes | Apple, step 1 |
+| `DEVICECHECK_KEY_ID`, `DEVICECHECK_TEAM_ID` | Convex environment | No | Apple, step 1 |
+| `DEVICECHECK_PRIVATE_KEY` | Convex environment | Yes | Apple, step 1 |

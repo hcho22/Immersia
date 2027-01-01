@@ -983,6 +983,7 @@ closing() {
   step "Step 8, the proof fixtures: after the Host signs up, when section V of Evidence/NativeApp/manual-validation.md says."
   step "Step 9, the App Clip experience: in App Store Connect, after an ImmersiaWithClip build is uploaded."
   step "Step 3.10: the 16-or-over rule for Accounts in the privacy policy, and a 13+ App Store age rating, before App Review."
+  step "Steps 1 and 5, the DeviceCheck key: until then a block holds on the person, and not on the iPhone they used."
   step "Step 10, the Roll Packs, the In-App Purchase key and the server notifications: until then the server sells no Rolls."
   say ""
 }

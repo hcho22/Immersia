@@ -15,7 +15,7 @@ Version 1.1 adds the captain's answers, given on 2026-11-22 after he read versio
 Version 1.2 adds his answer of 2026-11-23 to OQ-12, the one question version 1.1 left open: reports go to a configurable support address, and Immerse's operator answers support within 48 hours.
 Version 1.3 states his decision of 2026-12-03 ("immersia - make accounts 16+"): hosting and signing in require age 16 or over, where versions 1.0 to 1.2 said 13 or over (V2-FR-03).
 Version 1.4 states the captain's decisions of 2026-12-30 on buying Rolls: four Roll Packs, five free Rolls, provisional prices, and test purchases up to a limit for each Account (V2-FR-60, V2-FR-62, V2-FR-64, ADR 0039).
-Version 1.5 adds blocking an abusive person from every Group Film, which the captain asked for on 2026-12-31 (V2-FR-58).
+Version 1.5 adds blocking an abusive person from every Group Film, which the captain asked for on 2026-12-31, and his choice of the same day that a block covers the iPhone its person used (V2-FR-58, ADR 0040).
 No open question remains.
 "v2" here is the product release after v1, with Group Films and Accounts.
 "Version 1.0" is the version of this document.
@@ -998,10 +998,17 @@ Lifting the block gives everything back.
 A blocked person can still sign out, and can still delete their Account or guest identity with its pictures.
 The block outlives the deletion, or it would end there: the server keeps the block, and Clerk keeps a blocked Account's sign-in until the block is lifted.
 
+The block covers the iPhone the person used, so that a new guest identity or a new Account on it is no way back (the captain, 2026-12-31, ADR 0040).
+Apple keeps the mark, one yes or no, through its DeviceCheck service, and the server learns only whether the iPhone that asks carries it.
+Whoever joins or makes an Account on a marked iPhone is blocked under the same number, so others who use that iPhone are blocked too.
+The iPhone is marked when it first opens a Group Film after the block, and loses the mark when it first opens one after the block is lifted.
+An iPhone Apple cannot answer for is let in.
+
 Acceptance criteria:
 
 - Once support has blocked a person, the server refuses their every request to host, join, shoot or see an album, in every event.
 - After Delete Account or Delete Guest Identity, the same sign-in or guest identity is still blocked.
+- Once a blocked person's iPhone is marked, a new guest identity on it cannot join and a new Account cannot be made on it, also after the app or the App Clip was removed and installed again.
 - A block removes no picture, and a guest of an event the blocked person hosts sees no difference.
 - Once the block is lifted, the person has their places, albums and Rolls again, and pictures that waited on their phone are sent.
 
@@ -1281,6 +1288,9 @@ A Host's Account deletion does not change these states (V2-FR-06); it removes th
 | Support blocks a guest while they are shooting | Their phone shoots no more once it has asked the server; what it took waits there, unsent, until the block is lifted. | V2-FR-58 |
 | Support blocks a Host | The Account closes; their events run on, reveal, and take new guests through the link; the Host can change nothing. | V2-FR-58 |
 | A blocked person deletes their Account or guest identity and comes back | Their pictures are gone, and the same sign-in or identity is still blocked. | V2-FR-58 |
+| A blocked guest removes the App Clip, opens the link again and has a new guest identity | The iPhone carries the block's mark, so the new identity is blocked when it tries to join, and takes no Roll. | V2-FR-58 |
+| Someone else uses a blocked person's iPhone, or buys it | They are blocked too; support lifts the number they see, which clears the iPhone and leaves the first person blocked. | V2-FR-58 |
+| Apple's DeviceCheck does not answer | The person joins; a block on a person still holds. | V2-FR-58 |
 | Someone opens the link on Android, a computer or iOS before 26 | The join page explains, and shows the web album when the Host has it on. | V2-FR-18 |
 | The mini-app is too large for Apple's cap | Guests install the full app from the join page. | V2-FR-19, open check OC-1 |
 | A guest declines the Camera permission | The shooting screen explains how to allow it, as in v1; the Roll stays theirs. | V2-FR-31 |
@@ -1310,7 +1320,7 @@ It never holds a personal Film, an original capture, a location, a contact list,
 | Membership | Which guest identity or Account holds which Roll in which event, the Guest Name, exposures used, left or removed. | The event's end, as above. |
 | Picture | Event, shooter, exposure number, capture time, upload and seal state, size, checksum, storage key, removed or withdrawn. The picture itself is in Cloudflare R2, with a smaller viewing copy (section 9.4). | Its removal, withdrawal, the shooter's deletion, or the event's end; a removed picture leaves only its number. |
 | Report | The picture, the reason, when, and which member reported (never shown to the Host). | Ninety days after it is resolved, or the event's end if sooner (**Proposed**). |
-| Block | Clerk's user id or the guest identity's random id, when support blocked the person, and the block number shown to them (V2-FR-58). | Support lifts the block, also after Delete Account or Delete Guest Identity. |
+| Block | Clerk's user id or the guest identity's random id, when support blocked the person, and the block number shown to them, and whether the block is only for the iPhone they used (V2-FR-58). Never anything of the iPhone: Apple keeps its mark. | Support lifts the block, also after Delete Account or Delete Guest Identity. A lifted block's number stays, naming nobody, so that the iPhone's mark can be cleared. |
 | Removal markers | That a picture or a guest's pictures were withdrawn or removed, so a late upload cannot bring them back. | The event's end. |
 | Operational logs | Requests and errors, without picture content, kept for running the service. | Thirty days (**Proposed**). |
 
@@ -1471,7 +1481,7 @@ Guideline 1.2 requires an app with user-generated content to include "A method f
 | --- | --- |
 | Filtering | Pictures are seen only by the event's members, and nothing is public unless the Host switches on the web album; the Host removes any picture and support removes reported ones. Whether App Review accepts this as filtering, or wants automatic screening before the reveal, is risk RK-V2-06; any automatic screening would have to keep V2-FR-73's no-tracking promise. |
 | Reporting and timely responses | Report a picture to the Host and support (V2-FR-54); Immerse's operator answers within 48 hours (OQ-12). |
-| Blocking abusive users | The Host removes a guest, permanently for that event and with every picture they took in it (V2-FR-53). Support blocks a person from every Group Film (V2-FR-58). |
+| Blocking abusive users | The Host removes a guest, permanently for that event and with every picture they took in it (V2-FR-53). Support blocks a person from every Group Film, and the iPhone they used (V2-FR-58). |
 | Published contact information | The support address in the app, on the join page and in the App Store listing (V2-FR-54). |
 
 ### 11.5 Privacy

@@ -114,6 +114,10 @@
 > New terms: **Roll Pack** and **Test Purchase**.
 > **Roll Balance** now names the Roll Pack, and **Free Rolls**, which read "a very small number for every **Account**", now says five.
 > Two Relationships rules were added and one Flagged ambiguity on "pack".
+>
+> **2026-12-31 note (ADR 0040).**
+> The captain asked for a way to block an abusive person from every Group Film and chose that it also covers the iPhone they used ([ADR 0040](../adr/0040-a-block-covers-the-iphone-its-person-used.md)).
+> New term: **Block**, with one Relationships rule.
 
 An iOS camera experience built around completing and developing bounded films, rather than applying vintage filters to immediately reviewable captures.
 
@@ -344,7 +348,7 @@ The **Host** action that ends a **Guest**'s shooting and access to one **Group F
 _Avoid_: Remove Participant (the parked name), Discard (one picture), app-wide ban, Replace Join Code, Leave Film
 
 **Block**:
-Immersia's support ending a person's use of every **Group Film**, as a **Host** and as a **Guest**, until support lifts it; it closes their **Account**, outlives **Delete Account** and **Delete Guest Identity**, and removes no picture, event or Roll.
+Immersia's support ending a person's use of every **Group Film**, as a **Host** and as a **Guest**, until support lifts it; it closes their **Account**, outlives **Delete Account** and **Delete Guest Identity**, and removes no picture, event or Roll. It covers the iPhone they used: whoever joins or makes an **Account** there is under the same **Block**.
 _Avoid_: Remove Guest (one Group Film, by its Host), suspend, ban, Delete Account
 
 **Discarded Frame**:
