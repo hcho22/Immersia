@@ -127,14 +127,24 @@ public actor TrialCoordinator {
     private func reconcileLocked(filmID: UUID? = nil, recoverNativeStaging: Bool = false) async throws {
         try reconcileLegacyOutbox(filmID: filmID)
         let films = try filmID.map { [try repository.film(id: $0)] } ?? repository.allFilms()
+        guard recoverNativeStaging else {
+            for film in films { try await projectPending(filmID: film.id) }
+            return
+        }
+        // One Film's staged files, such as a saved capture's copy that cannot be removed, hold back no other Film's.
+        var failure: (any Error)?
         for film in films {
-            try await projectPending(filmID: film.id)
-            guard recoverNativeStaging else { continue }
-            let files = try CapturedMediaFiles(directory: repository.captureStagingDirectory(filmID: film.id))
-            for event in try await files.recoveryEvents() {
-                try await commitLocked(filmID: film.id, event: event)
-                try files.removeCommittedFile(for: event)
-            }
+            do { try await recoverStaging(filmID: film.id) } catch { failure = failure ?? error }
+        }
+        if let failure { throw failure }
+    }
+
+    private func recoverStaging(filmID: UUID) async throws {
+        try await projectPending(filmID: filmID)
+        let files = try CapturedMediaFiles(directory: repository.captureStagingDirectory(filmID: filmID))
+        for event in try await files.recoveryEvents() {
+            try await commitLocked(filmID: filmID, event: event)
+            try files.removeCommittedFile(for: event)
         }
     }
 

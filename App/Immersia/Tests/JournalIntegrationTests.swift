@@ -133,6 +133,66 @@ final class JournalIntegrationTests: XCTestCase {
         XCTAssertThrowsError(try JournalModel(root: blocker.appendingPathComponent("FilmJournal")))
     }
 
+    /// `Evidence/NativeApp/unfinished-deletion-170.md`: one picture that iOS will not remove kept the whole Journal from
+    /// opening, at every launch.
+    func testADeletionThatCannotBeFinishedKeepsNoOtherFilmFromOpening() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalUnfinishedDeletion-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try JournalModel(root: root)
+        await model.recoverAtLaunch()
+        let kept = try model.repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic kept roll")
+        let deleted = try model.repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic deleted roll")
+        for film in [kept, deleted] { try model.repository.savePhotoCapture(filmID: film.id, sourceData: try syntheticPhoto()) }
+        let folder = root.appendingPathComponent("Media/\(deleted.id)")
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        do { try await model.remove(deleted.id); XCTFail("The picture cannot be removed, which the person is told") } catch { }
+
+        for launch in 1...2 {
+            let launcher = JournalLauncher { try JournalModel(root: root) }
+            await launcher.open()
+            let opened = try XCTUnwrap(launcher.model, "Launch \(launch): \(launcher.failureDetail ?? "no detail")")
+            XCTAssertEqual(opened.films.map(\.id), [kept.id])
+            XCTAssertTrue(try opened.repository.assetExists(filmID: kept.id, sequenceNumber: 1, kind: .source))
+            XCTAssertNil(try opened.repository.mediaAsset(filmID: deleted.id, sequenceNumber: 1, kind: .source))
+            XCTAssertNil(opened.alert, opened.alert?.message ?? "")
+            XCTAssertTrue(try FileManager.default.itemExists(at: folder.appendingPathComponent("source-1.bin")), "Still to be removed")
+        }
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        let opened = try JournalModel(root: root)
+        XCTAssertFalse(try FileManager.default.itemExists(at: folder), "Tried again, and finished")
+        XCTAssertEqual(opened.films.map(\.id), [kept.id])
+    }
+
+    /// The staged copy of a capture already saved is a deletion too: where it cannot be finished, it holds back its own
+    /// Film's next save alone, and no other Film's.
+    func testAStagedCopyThatCannotBeRemovedHoldsBackNoOtherFilm() async throws {
+        for permissions in [0o500, 0o000] {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalStagedCopy-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let repository = try FilmRepository(rootURL: root)
+            let waiting = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic waiting roll")
+            let saved = try repository.createFilm(camera: CameraCatalog.disposable1990s, title: "Synthetic saved roll")
+            let photo = try syntheticPhoto()
+            _ = try CapturedMediaFiles(directory: repository.captureStagingDirectory(filmID: waiting.id)).savePhoto(photo, id: UUID())
+            let staging = try repository.captureStagingDirectory(filmID: saved.id)
+            let copy = try CapturedMediaFiles(directory: staging).savePhoto(photo, id: UUID())
+            // Saved last, so recovery comes to it first.
+            try repository.savePhotoCapture(filmID: saved.id, sourceData: photo, captureID: copy.lastPathComponent)
+            try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: staging.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: staging.path) }
+
+            let model = try JournalModel(root: root)
+            await model.recoverAtLaunch()
+            XCTAssertEqual(model.film(waiting.id)?.savedCaptureCount, 1, "The other Film's capture is saved")
+            XCTAssertFalse(model.hasPendingSave(waiting.id))
+            XCTAssertEqual(model.film(saved.id)?.savedCaptureCount, 1, "The copy is never saved twice")
+            XCTAssertTrue(model.hasPendingSave(saved.id))
+            XCTAssertNotNil(model.alert)
+        }
+    }
+
     func testTryAgainWhileTheJournalIsOpeningOpensOnlyOneJournal() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("JournalLauncher-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }
