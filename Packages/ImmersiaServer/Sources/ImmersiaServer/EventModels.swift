@@ -97,6 +97,8 @@ public struct JoinPreview: Decodable, Equatable, Sendable {
         case ended
         /// The Host removed this person from the event.
         case removed
+        /// Support blocked this person from every Group Film; `blockReference` is the number to quote.
+        case blocked
         /// The code was replaced; this link no longer works.
         case replaced
         /// The event was deleted, or its album has ended.
@@ -109,6 +111,7 @@ public struct JoinPreview: Decodable, Equatable, Sendable {
     public let event: EventSummary?
     public let place: EventPlace?
     public let isHost: Bool?
+    public let blockReference: String?
 }
 
 /// The reply to joining: what the phone needs to shoot offline (V2-FR-31), and a guest's token for the event.
@@ -133,6 +136,9 @@ public struct EventStanding: Decodable, Equatable, Sendable {
     private let revealsAt: Double?
     public let exposuresUsed: Int?
     public let withdrawnThrough: Int?
+    /// The number of the block on this person, where support blocked them. Their place stays as it was, so nothing that
+    /// waits on this phone is deleted for it.
+    public let blockReference: String?
 
     public var endsAtDate: Date? { endsAt.map(Date.init(milliseconds:)) }
     public var revealsAtDate: Date? { revealsAt.map(Date.init(milliseconds:)) }

@@ -371,12 +371,12 @@ describe("Delete Guest Identity (V2-FR-57)", () => {
     await newGuest(t, eventId, "Sam");
     await fillRolls(t, "Jo");
     await fillRolls(t, "Sam");
-    expect(await t.mutation(api.identities.deleteGuestIdentity, { guest })).toEqual({ deleted: true });
+    expect(await t.mutation(api.identities.deleteGuestIdentity, { guest })).toEqual({ deleted: true, blocked: false });
     // The Group Film joined last still waits for its step, and neither the token nor the secret works there any more.
     expect(await storedIn(t, eventId)).toBe(54);
     expect(await refusalCode(t.query(api.joining.memberView, { eventId, guestToken: token }))).toBe("guestTokenRefused");
     expect(await refusalCode(t.mutation(api.guests.startSession, { ...guest, eventId }))).toBe("guestTokenRefused");
-    expect(await t.mutation(api.identities.deleteGuestIdentity, { guest })).toEqual({ deleted: true });
+    expect(await t.mutation(api.identities.deleteGuestIdentity, { guest })).toEqual({ deleted: true, blocked: false });
     await t.finishAllScheduledFunctions(() => undefined, 1000);
     const rows = await everyRow(t);
     expect(JSON.stringify(rows)).not.toContain(publicId);

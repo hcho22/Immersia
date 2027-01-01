@@ -48,18 +48,15 @@ function base64Url(data: Buffer | string): string {
 // Apple refuses a provider token refreshed more often than every 20 minutes and one older than an hour, so a warm
 // action reuses its token for 40 minutes.
 const TOKEN_REUSE_SECONDS = 40 * 60;
-let cachedToken: { keyId: string; teamId: string; privateKey: string; issuedAt: number; token: string } | null = null;
+// By key, since DeviceCheck's requests carry the same kind of token from a key of their own (deviceCheck.ts).
+const cachedTokens = new Map<string, { issuedAt: number; token: string }>();
 
-export function providerToken(config: ApnsConfig, nowSeconds = Math.floor(Date.now() / 1000)): string {
-  if (
-    cachedToken !== null &&
-    cachedToken.keyId === config.keyId &&
-    cachedToken.teamId === config.teamId &&
-    cachedToken.privateKey === config.privateKey &&
-    nowSeconds - cachedToken.issuedAt < TOKEN_REUSE_SECONDS
-  ) {
-    return cachedToken.token;
-  }
+export type AppleKey = { keyId: string; teamId: string; privateKey: string };
+
+export function providerToken(config: AppleKey, nowSeconds = Math.floor(Date.now() / 1000)): string {
+  const key = JSON.stringify([config.keyId, config.teamId, config.privateKey]);
+  const cached = cachedTokens.get(key);
+  if (cached !== undefined && nowSeconds - cached.issuedAt < TOKEN_REUSE_SECONDS) return cached.token;
   const header = base64Url(JSON.stringify({ alg: "ES256", kid: config.keyId }));
   const claims = base64Url(JSON.stringify({ iss: config.teamId, iat: nowSeconds }));
   const signature = sign("sha256", Buffer.from(`${header}.${claims}`), {
@@ -67,7 +64,7 @@ export function providerToken(config: ApnsConfig, nowSeconds = Math.floor(Date.n
     dsaEncoding: "ieee-p1363",
   });
   const token = `${header}.${claims}.${base64Url(signature)}`;
-  cachedToken = { keyId: config.keyId, teamId: config.teamId, privateKey: config.privateKey, issuedAt: nowSeconds, token };
+  cachedTokens.set(key, { issuedAt: nowSeconds, token });
   return token;
 }
 

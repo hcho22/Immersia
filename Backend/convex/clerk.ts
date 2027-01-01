@@ -5,6 +5,7 @@
 // user that no longer exists with 404, which counts as done.
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import { blockOn } from "./lib/blocks";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 
 const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 3_600_000, 12 * 3_600_000];
@@ -50,12 +51,20 @@ export const recordFailedAttempt = internalMutation({
   },
 });
 
-// Deletes the Clerk user named in a pending deletion. Returns whether Clerk no longer has the user.
+// Whether support blocked this Clerk user, whose deletion at Clerk then waits for the block to be lifted.
+export const isBlocked = internalQuery({
+  args: { clerkUserId: v.string() },
+  handler: async (ctx, { clerkUserId }) => (await blockOn(ctx, { clerkUserId })) !== null,
+});
+
+// Deletes the Clerk user named in a pending deletion. Returns whether Clerk no longer has the user. A blocked person's
+// deletion stays pending, and lifting the block runs this again (support.ts).
 export const deleteUser = internalAction({
   args: { clerkUserId: v.string() },
-  handler: async (ctx, { clerkUserId }): Promise<{ deleted: boolean }> => {
+  handler: async (ctx, { clerkUserId }): Promise<{ deleted: boolean; keptForBlock?: boolean }> => {
     const pending = await ctx.runQuery(internal.clerk.pendingDeletion, { clerkUserId });
     if (pending === null) return { deleted: true };
+    if (await ctx.runQuery(internal.clerk.isBlocked, { clerkUserId })) return { deleted: false, keptForBlock: true };
     const secretKey = process.env.CLERK_SECRET_KEY;
     let deleted = false;
     if (secretKey) {

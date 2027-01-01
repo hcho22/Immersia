@@ -258,9 +258,10 @@ export const isRemoved = internalQuery({
   },
 });
 
-// Delete Account, for the signed-in person. Returns once the server holds nothing that names them and Clerk has
-// deleted the user. When Clerk cannot be reached it throws after the server's own removal; the server keeps
-// retrying Clerk's deletion, and the app may simply ask again.
+// Delete Account, for the signed-in person, blocked or not. Returns once the server holds nothing that names them and
+// Clerk has deleted the user. When Clerk cannot be reached it throws after the server's own removal; the server keeps
+// retrying Clerk's deletion, and the app may simply ask again. A blocked person's Clerk user stays until the block is
+// lifted, since signing in again would make a new one the block does not name.
 export const deleteAccount = action({
   args: {},
   handler: async (ctx): Promise<{ deleted: true }> => {
@@ -273,7 +274,7 @@ export const deleteAccount = action({
       done = await ctx.runQuery(internal.deletion.isRemoved, { clerkUserId });
     }
     const clerk = await ctx.runAction(internal.clerk.deleteUser, { clerkUserId });
-    if (!clerk.deleted) throw new Error("Clerk could not delete the user yet; the server will keep trying");
+    if (!clerk.deleted && !clerk.keptForBlock) throw new Error("Clerk could not delete the user yet; the server will keep trying");
     return { deleted: true };
   },
 });

@@ -258,7 +258,7 @@ private struct GroupFilmsSettingsSection: View {
                 }
             }
             .orbitConfirmation(isPresented: $confirmDelete, symbol: "person.crop.circle.badge.xmark", title: "Delete Guest Identity?",
-                               message: GroupFilmsCopy.deleteGuestIdentity, confirm: "Delete", identifier: "confirm-delete-guest-identity") {
+                               message: groupFilms.guestIsBlocked ? GroupFilmsCopy.deleteGuestIdentityBlocked : GroupFilmsCopy.deleteGuestIdentity, confirm: "Delete", identifier: "confirm-delete-guest-identity") {
                 Task { await groupFilms.deleteGuestIdentity() }
             }
         }

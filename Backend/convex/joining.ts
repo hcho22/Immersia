@@ -11,7 +11,9 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { ensureGuestIdentity, issueSession } from "./guests";
 import { removePicture } from "./deletion";
+import { blockOn } from "./lib/blocks";
 import {
+  blockOnGuest,
   guestCredentials,
   identityForCredentials,
   isHostOf,
@@ -99,6 +101,13 @@ async function opener(ctx: QueryCtx, guest: { publicId: string; secret: string }
   return { identity: undefined, accountId: account?.deletionRequestedAt === undefined ? account?._id : undefined };
 }
 
+// The block on whoever is opening the link, whether or not the server still holds their identity or Account.
+async function blockOnOpener(ctx: QueryCtx, guest: { publicId: string; secret: string } | undefined) {
+  if (guest !== undefined) return blockOnGuest(ctx, guest);
+  const signedIn = await ctx.auth.getUserIdentity();
+  return signedIn !== null ? blockOn(ctx, { clerkUserId: signedIn.subject }) : null;
+}
+
 async function placeOf(
   ctx: QueryCtx,
   eventId: Id<"events">,
@@ -138,6 +147,8 @@ export const preview = query({
     const phase = phaseOf(event, now);
     if (!isLive(phase)) return { status: "unavailable" as const };
     if (retired) return { status: "replaced" as const };
+    const block = await blockOnOpener(ctx, guest);
+    if (block !== null) return { status: "blocked" as const, blockReference: block.reference };
     const who = await opener(ctx, guest);
     const membership = await placeOf(ctx, event._id, who);
     const place = placeName(membership);
@@ -183,6 +194,7 @@ export const join = mutation({
     let identity: Doc<"guestIdentities"> | undefined;
     let accountId: Id<"accounts"> | undefined;
     if (guest !== undefined) {
+      if ((await blockOnGuest(ctx, guest)) !== null) refuse("blocked");
       identity = (await ctx.db.get(await ensureGuestIdentity(ctx, guest.publicId, guest.secret)))!;
     } else {
       accountId = (await requireAccount(ctx))._id;
@@ -218,7 +230,8 @@ export const join = mutation({
 
 // Where this person stands in an event, for the phone to act on whatever happened while it was offline: still in, left,
 // removed by the Host (its waiting pictures and kept Instant prints for the event are deleted, V2-FR-53), or the event
-// deleted or gone (the same, V2-FR-55). A removed guest learns only that, never why.
+// deleted or gone (the same, V2-FR-55). A removed guest learns only that, never why. A blocked person keeps the place
+// they have, so the phone deletes nothing of theirs, and is told the block's reference.
 export const standing = query({
   args: { eventId: v.id("events"), guest: v.optional(guestCredentials) },
   handler: async (ctx, { eventId, guest }) => {
@@ -228,8 +241,10 @@ export const standing = query({
     const phase = phaseOf(event, now);
     if (phase === "gone") return { event: "gone" as const, place: "none" as const };
     const who = await opener(ctx, guest);
+    const block = await blockOnOpener(ctx, guest);
+    const blockReference = block?.reference;
     if (who.identity === undefined && who.accountId === undefined) {
-      if (guest !== undefined) return { event: phase, place: "none" as const };
+      if (guest !== undefined || block !== null) return { event: phase, place: "none" as const, blockReference };
       await requireAccount(ctx);
     }
     const membership = await placeOf(ctx, eventId, who);
@@ -241,6 +256,7 @@ export const standing = query({
       revealsAt: event.revealsAt,
       exposuresUsed: membership?.exposuresUsed ?? 0,
       withdrawnThrough: membership?.withdrawnThrough ?? 0,
+      blockReference,
     };
   },
 });

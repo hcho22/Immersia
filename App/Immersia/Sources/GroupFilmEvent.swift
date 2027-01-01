@@ -34,6 +34,12 @@ struct GroupFilmEventView: View {
                     header(place)
                     if place.place == .removed {
                         OrbitNote(.info, "You can no longer take part in this event.", identifier: "group-removed")
+                    } else if let reference = place.blockReference {
+                        BlockedNotice(reference: reference, supportAddress: groupFilms.supportAddress)
+                        if let waiting = groupFilms.waiting[eventID], waiting > 0 {
+                            OrbitNote(.info, waiting == 1 ? "One picture waits on this iPhone. It is sent if the block is lifted."
+                                      : "\(waiting) pictures wait on this iPhone. They are sent if the block is lifted.", identifier: "blocked-waiting")
+                        }
                     } else {
                         timing(place)
                         if let notice = groupFilms.notice { OrbitNote(.info, notice, identifier: "group-notice") }
