@@ -23,7 +23,7 @@ The tables named here are the server's, in [`Backend/convex/schema.ts`](../Backe
 | Account number, age 16 confirmation with its time and method (`accounts`) | App | Convex | Know the Account, hold to the age rule | Delete Account |
 | Email address and sign-in method | App | Clerk | Find the Account, send a code to a Host who signs in by email | Delete Account |
 | Name from Apple or Google | App | Clerk | Make the display name | Delete Account |
-| Profile picture from Apple or Google | App | Clerk | Nothing: Immersia does not use or show it | Delete Account |
+| Profile picture from Apple or Google, and the address of Google's own copy | App | Clerk | Nothing: Immersia does not use or show it | Delete Account; a cached copy can last about 30 days longer |
 | Sign-in records: IP address, its rough area, iPhone model, app version | App | Clerk | Keep the Account safe | Delete Account |
 | Event: title, Host, Camera, times, settings (`events`) | App | Convex | Run the Group Film | 12 months after the reveal; its Roll records stay for the Host's balance, without the title |
 | Guest's name, exposures used, times of joining and leaving (`memberships`) | App, App Clip | Convex | Run the Group Film, show who took a picture | 12 months after the reveal |
@@ -38,6 +38,10 @@ The tables named here are the server's, in [`Backend/convex/schema.ts`](../Backe
 | Mail to support: address and message | Mail | Cloudflare forwards it, the support mailbox's provider keeps it | Answer it | No longer needed, or the writer asks |
 
 The app makes the display name itself when the Account is created, and has no screen to change it.
+Clerk stores its own copy of the profile picture, and Immersia's server receives neither the picture nor its address.
+In a test with a real Google sign-in, deleting the Account removed that copy within seconds.
+Clerk's image network still served a cached one afterwards, with headers that allow about 30 days, and when it ends has not been seen.
+The cached copy opens only at its exact address, which holds a random id and which Immersia never shows.
 A picture's file can hold the camera model and exposure that the iPhone writes into it, and never a location, since the app never asks for one.
 The website and a Group Film's web page set no cookie and run no analytics.
 Immersia has no advertising, no analytics and no tracking, and sells nothing it collects.
