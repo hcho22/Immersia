@@ -4,12 +4,11 @@
 // These are internal functions: they run only from the Convex dashboard or
 // `npx convex run` with the deployment's key, never from the app or a browser.
 import { v } from "convex/values";
-import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { removePicture } from "./deletion";
 import { resolveReportsFor } from "./hosting";
-import { type BlockedPerson, blockOn, personOfPlace, placeBlock, readReference } from "./lib/blocks";
+import { type BlockedPerson, blockOn, personOfPlace, placeBlock, readReference, removeBlock } from "./lib/blocks";
 import { SUPPORT_RESPONSE_MS } from "./lib/config";
 
 async function hostOf(ctx: QueryCtx, event: Doc<"events">): Promise<BlockedPerson | null> {
@@ -136,6 +135,8 @@ async function shown(ctx: QueryCtx, block: Doc<"blocks">) {
     reference: block.reference,
     kind: block.clerkUserId !== undefined ? ("account" as const) : ("guest" as const),
     names: await namesOf(ctx, block),
+    // Blocked only for using a blocked person's iPhone.
+    byPhone: block.byPhone === true,
     blockedAt: block.blockedAt,
   };
 }
@@ -157,20 +158,20 @@ export const block = internalMutation({
   },
 });
 
-// Lifts a block by its reference, as the person quotes it. Everything they had is theirs again at once. When they
-// deleted their Account while blocked, its Clerk user is deleted now.
+// Lifts a block by its reference, as the person quotes it, for everyone it names: the person, and whoever used their
+// iPhone. Everything they had is theirs again at once. The iPhone's mark at Apple goes the next time it opens a Group
+// Film (phoneBlocks.ts).
 export const unblock = internalMutation({
   args: { reference: v.string() },
   handler: async (ctx, { reference }) => {
+    const quoted = readReference(reference);
     const found = await ctx.db
       .query("blocks")
-      .withIndex("by_reference", (q) => q.eq("reference", readReference(reference)))
-      .unique();
-    if (found === null) return { unblocked: false };
-    await ctx.db.delete(found._id);
-    if (found.clerkUserId !== undefined) {
-      await ctx.scheduler.runAfter(0, internal.clerk.deleteUser, { clerkUserId: found.clerkUserId });
-    }
+      .withIndex("by_reference", (q) => q.eq("reference", quoted))
+      .collect();
+    if (found.length === 0) return { unblocked: false };
+    for (const row of found) await removeBlock(ctx, row);
+    await ctx.db.insert("liftedBlocks", { reference: quoted });
     return { unblocked: true };
   },
 });

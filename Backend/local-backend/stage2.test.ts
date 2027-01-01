@@ -13,6 +13,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest";
 import { startApnsDouble } from "../tests/support/apns-double";
+import { startDeviceCheckDouble } from "../tests/support/devicecheck-double";
 import { startSupportRelay } from "../tests/support/webhook-double";
 import { startCountingProxy } from "./support/counting-proxy";
 import { deployFunctions, httpApi, type LocalBackend, startClerkIssuer, startConvexBackend } from "./support/stack";
@@ -20,6 +21,7 @@ import { deployFunctions, httpApi, type LocalBackend, startClerkIssuer, startCon
 let backend: LocalBackend;
 let clerk: Awaited<ReturnType<typeof startClerkIssuer>>;
 let apns: Awaited<ReturnType<typeof startApnsDouble>>;
+let deviceCheck: Awaited<ReturnType<typeof startDeviceCheckDouble>>;
 let relay: Awaited<ReturnType<typeof startSupportRelay>>;
 let proxy: Awaited<ReturnType<typeof startCountingProxy>>;
 let api: ReturnType<typeof httpApi>;
@@ -42,6 +44,7 @@ beforeAll(async () => {
   proxy = await startCountingProxy(storage.endpoint);
   clerk = await startClerkIssuer();
   apns = await startApnsDouble();
+  deviceCheck = await startDeviceCheckDouble();
   relay = await startSupportRelay();
   backend = await startConvexBackend();
   deployFunctions(backend, {
@@ -57,6 +60,7 @@ beforeAll(async () => {
     SUPPORT_REPORT_WEBHOOK_URL: process.env.SUPPORT_REPORT_WEBHOOK_URL!,
     SUPPORT_REPORT_WEBHOOK_SECRET: process.env.SUPPORT_REPORT_WEBHOOK_SECRET!,
     ...apns.config,
+    ...deviceCheck.config,
   });
   api = httpApi(backend);
 }, 240_000);
@@ -65,6 +69,7 @@ afterAll(async () => {
   await backend?.stop();
   await clerk?.close();
   await apns?.close();
+  await deviceCheck?.close();
   await relay?.close();
   await proxy?.close();
 });
@@ -193,8 +198,9 @@ describe("a whole event on Convex's local backend with its real scheduler", () =
     expect(album.map((entry) => entry.number)).toEqual(Array.from({ length: taken }, (_, index) => index + 1));
   }, 120_000);
 
-  // V2-FR-58: support's command closes every Group Film to a guest, and its undo gives the album back.
-  test("support blocks the guest who took a picture, and lifts the block", async () => {
+  // V2-FR-58: support's command closes every Group Film to a guest and to the iPhone they used, and its undo gives both
+  // back.
+  test("support blocks the guest who took a picture, with their iPhone, and lifts the block", async () => {
     const startSams = () => anyone().mutation("guests:startSession", { ...guests.Sam, eventId });
     const before = (await startSams()).value as { token: string };
     const album = (await maya().action("reads:album", { eventId })).value as { entries: AlbumEntry[] };
@@ -210,8 +216,16 @@ describe("a whole event on Convex's local backend with its real scheduler", () =
     });
     const during = (await maya().action("reads:album", { eventId })).value as { entries: AlbumEntry[] };
     expect(during.entries.filter((entry) => !entry.removed)).toHaveLength(taken);
+    const fromSamsPhone = (guest: Guest, reference?: string) =>
+      anyone().action("phones:check", { token: deviceCheck.tokenFrom("Sam's iPhone"), environment: "production", guest, reference });
+    const marked = { blocked: true, marked: true, reference: block.reference };
+    expect(await fromSamsPhone(guests.Sam!)).toMatchObject({ ok: true, value: marked });
+    const another = newGuest();
+    expect(await fromSamsPhone(another, block.reference)).toMatchObject({ ok: true, value: marked });
+    expect(await anyone().mutation("guests:startSession", { ...another, eventId })).toMatchObject({ ok: false, code: "blocked" });
 
     expect((await api.admin.mutation("support:unblock", { reference: block.reference })).value).toEqual({ unblocked: true });
+    expect(await fromSamsPhone(another, block.reference)).toMatchObject({ ok: true, value: { blocked: false, marked: false } });
     const after = (await startSams()).value as { token: string };
     expect((await anyone().action("reads:album", { eventId, guestToken: after.token })).ok).toBe(true);
   }, 60_000);

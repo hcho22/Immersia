@@ -84,16 +84,22 @@ export default defineSchema({
 
   // A person support blocked from every Group Film (lib/blocks.ts), until support lifts it: their Clerk user, or their
   // guest identity's public id when they never signed in, never both. Kept through Delete Account and Delete Guest
-  // Identity, which would otherwise end the block.
+  // Identity, which would otherwise end the block. A row with `byPhone` is someone else who used a blocked person's
+  // iPhone (phoneBlocks.ts): its reference can be that person's, so that lifting one block frees the whole iPhone.
   blocks: defineTable({
     reference: v.string(),
     clerkUserId: v.optional(v.string()),
     guestPublicId: v.optional(v.string()),
     blockedAt: v.number(),
+    byPhone: v.optional(v.literal(true)),
   })
     .index("by_reference", ["reference"])
     .index("by_clerk_user", ["clerkUserId"])
     .index("by_guest", ["guestPublicId"]),
+
+  // The references of lifted blocks, and nothing about whose they were. Only the blocked iPhone can have Apple's mark
+  // taken off it, so it still shows its block's reference here the next time it opens a Group Film (phoneBlocks.ts).
+  liftedBlocks: defineTable({ reference: v.string() }).index("by_reference", ["reference"]),
 
   // Each purchase credit, free credit, set-aside, return, refund and reversal. A purchase's rows carry Apple's
   // transaction id, and their sum is what that purchase adds to the balance now. On Delete Account the purchase rows

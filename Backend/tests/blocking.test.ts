@@ -1,10 +1,12 @@
 // Blocking a person from every Group Film (v2 PRD V2-FR-58, for Apple's guideline 1.2): support blocks whoever took a
 // picture, holds a place or hosts an event; the person can no longer host, join, shoot or see an album, not even after
-// deleting their Account or guest identity; nothing of theirs is removed; and lifting the block gives everything back.
+// deleting their Account or guest identity, nor as someone new on the same iPhone; nothing of theirs is removed; and
+// lifting the block gives everything back.
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import type { Doc, Id } from "../convex/_generated/dataModel";
 import { startClerkDouble } from "./support/clerk-double";
+import { startDeviceCheckDouble } from "./support/devicecheck-double";
 import { type Backend, everyRow, newBackend, newHost, pictureFile, randomId, readAddresses, refusalCode, signedIn } from "./support/convex";
 import { credentials, joinAsGuest, loadFilm, storePicture } from "./support/events";
 
@@ -192,5 +194,106 @@ describe("support's commands", () => {
     expect(await t.mutation(internal.support.block, { clerkUserId: "user_mistyped" })).toEqual({ blocked: false });
     await expect(t.mutation(internal.support.block, {})).rejects.toThrow("Name one of");
     expect(await t.query(internal.support.blocks, {})).toEqual([]);
+  });
+});
+
+// The iPhone part (V2-FR-58): what Apple keeps is one bit, so the tests read it from the stand-in for Apple's service.
+describe("a blocked person's iPhone", () => {
+  let apple: Awaited<ReturnType<typeof startDeviceCheckDouble>>;
+  beforeEach(async () => {
+    apple = await startDeviceCheckDouble();
+    Object.assign(process.env, apple.config);
+  });
+  afterEach(async () => {
+    for (const name of Object.keys(apple.config)) delete process.env[name];
+    await apple.close();
+  });
+
+  type Asking = { guest?: ReturnType<typeof credentials>; reference?: string };
+  const from = (phone: string, t: { action: Backend["action"] }, asking: Asking) =>
+    t.action(api.phones.check, { token: apple.tokenFrom(phone), environment: "production", ...asking });
+
+  // Jo is blocked and their iPhone has asked once since, as it does when it learns of the block.
+  async function joBlockedOnTheirPhone() {
+    const event = await twoEvents();
+    const reference = await blockShooterOf(event.t, event.picture);
+    expect(await from("Jo's iPhone", event.t, { guest: event.jo.guest })).toEqual({ blocked: true, marked: true, reference });
+    return { ...event, reference };
+  }
+
+  test("someone who starts over on it, as a new guest or with a new Account, is blocked, and nobody else is", async () => {
+    const { t, second, reference } = await joBlockedOnTheirPhone();
+    const again = credentials();
+    const reply = await from("Jo's iPhone", t, { guest: again });
+    expect(reply).toMatchObject({ blocked: true, marked: true });
+    // A reinstalled App Clip has lost the first block's reference, so this one has its own.
+    expect(reply.reference).not.toBe(reference);
+    expect(await refusalCode(t.mutation(api.joining.join, { code: second.joinCode, guestName: "Jo", guest: again }))).toBe("blocked");
+
+    const account = signedIn(t, "user_new");
+    expect(await from("Jo's iPhone", account, { reference })).toEqual({ blocked: true, marked: true, reference });
+    expect(await refusalCode(account.mutation(api.accounts.createAccount, newAccount))).toBe("blocked");
+    expect(await t.query(internal.support.blocks, {})).toMatchObject([{ byPhone: true }, { byPhone: true }, { byPhone: false, reference }]);
+
+    const sam = credentials();
+    expect(await from("Sam's iPhone", t, { guest: sam })).toEqual({ blocked: false, marked: false });
+    expect((await joinAsGuest(t, second.joinCode, "Sam", sam)).guestName).toBe("Sam");
+    // The same new Account is free on an iPhone that is not blocked.
+    expect(await from("another iPhone", account, {})).toEqual({ blocked: false, marked: false });
+    expect(await account.mutation(api.accounts.createAccount, newAccount)).toEqual({ created: true });
+  });
+
+  test("is free again the next time it asks after the block is lifted, and leaves the other bit alone", async () => {
+    apple.setBits("Jo's iPhone", { bit0: false, bit1: true });
+    const { t, jo, reference } = await joBlockedOnTheirPhone();
+    const spouse = credentials();
+    await from("Jo's iPhone", t, { guest: spouse, reference });
+    expect(apple.bits("Jo's iPhone")).toEqual({ bit0: true, bit1: true });
+
+    await t.mutation(internal.support.unblock, { reference });
+    expect(await t.query(internal.support.blocks, {})).toEqual([]);
+    // Lifting leaves no word of whose block it was.
+    expect((await everyRow(t)).filter(({ table, row }) => table !== "guestIdentities" && JSON.stringify(row).includes(jo.guest.publicId))).toEqual([]);
+
+    // Apple does not take the mark off at once: the person is free all the same, and the iPhone asks again.
+    apple.failUpdates(true);
+    expect(await from("Jo's iPhone", t, { guest: spouse, reference })).toEqual({ blocked: false, marked: true, reference });
+    apple.failUpdates(false);
+    expect(await from("Jo's iPhone", t, { guest: spouse, reference })).toEqual({ blocked: false, marked: false });
+    expect(apple.bits("Jo's iPhone")).toEqual({ bit0: false, bit1: true });
+    expect(await from("Jo's iPhone", t, { guest: credentials() })).toEqual({ blocked: false, marked: false });
+  });
+
+  test("support's own block on someone who used it stands apart from the iPhone's", async () => {
+    const { t, first, second, reference } = await joBlockedOnTheirPhone();
+    const ben = signedIn(t, "user_ben");
+    expect(await from("Jo's iPhone", ben, { reference })).toEqual({ blocked: true, marked: true, reference });
+    const own = await t.mutation(internal.support.block, { hostOfEventId: second.eventId });
+    expect(own).toMatchObject({ blocked: true, byPhone: false });
+    expect((own as { reference: string }).reference).not.toBe(reference);
+    await t.mutation(internal.support.unblock, { reference });
+    expect((await ben.query(api.accounts.me, {})).state).toBe("blocked");
+    expect((await t.query(api.joining.preview, { code: first.joinCode })).status).toBe("open");
+  });
+
+  test("lets people in while Apple cannot answer, or with no key for it, and still holds a block on a person", async () => {
+    const { t, jo } = await joBlockedOnTheirPhone();
+    for (const outage of [() => apple.goDown(), () => delete process.env.DEVICECHECK_KEY_ID]) {
+      outage();
+      expect(await from("Jo's iPhone", t, { guest: credentials() })).toEqual({ blocked: false });
+      expect(await from("Jo's iPhone", t, { guest: jo.guest })).toEqual({ blocked: true });
+    }
+  });
+
+  test("blocks nobody in another's name, and asks Apple nothing for a caller it does not know", async () => {
+    const { t, first } = await joBlockedOnTheirPhone();
+    const sam = await joinAsGuest(t, first.joinCode, "Sam");
+    await from("Jo's iPhone", t, { guest: { publicId: sam.guest.publicId, secret: credentials().secret } });
+    expect((await t.query(api.joining.preview, { code: first.joinCode, guest: sam.guest })).status).toBe("member");
+
+    const asked = apple.requests.length;
+    expect(await refusalCode(from("Jo's iPhone", t, {}))).toBe("unauthenticated");
+    expect(await refusalCode(t.action(api.phones.check, { token: "not a token", environment: "production", guest: credentials() }))).toBe("invalid");
+    expect(apple.requests).toHaveLength(asked);
   });
 });

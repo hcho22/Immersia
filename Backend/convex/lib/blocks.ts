@@ -3,7 +3,9 @@
 // by the Account's or the identity's row, so it outlives Delete Account and Delete Guest Identity: a blocked person who
 // deletes either and returns with the same sign-in or the same guest identity is still blocked.
 //
-// A block deletes nothing and changes no event, picture or balance, so lifting it gives everything back.
+// A block deletes nothing and changes no event, picture or balance, so lifting it gives everything back. It also covers
+// the iPhone the person used (phoneBlocks.ts).
+import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
@@ -58,11 +60,25 @@ export async function personOfPlace(ctx: QueryCtx, place: Doc<"memberships">): P
 }
 
 // Blocks a person, or returns the block they already have. A guest's tokens end now; an Account is refused at its next
-// request, since every one reads its block (lib/callers.ts).
-export async function placeBlock(ctx: MutationCtx, person: BlockedPerson): Promise<Doc<"blocks">> {
+// request, since every one reads its block (lib/callers.ts). `phone` is for someone blocked only because they used a
+// blocked iPhone, with the reference that iPhone holds, if it holds one. Support's own block takes the place of such a
+// block, with a reference of its own, so that lifting one leaves the other.
+export async function placeBlock(
+  ctx: MutationCtx,
+  person: BlockedPerson,
+  phone?: { reference: string | undefined },
+): Promise<Doc<"blocks">> {
   const existing = await blockOn(ctx, person);
-  if (existing !== null) return existing;
-  const blockId = await ctx.db.insert("blocks", { reference: newReference(), blockedAt: Date.now(), ...person });
+  if (existing !== null) {
+    if (phone !== undefined || existing.byPhone === undefined) return existing;
+    await ctx.db.delete(existing._id);
+  }
+  const blockId = await ctx.db.insert("blocks", {
+    reference: phone?.reference ?? newReference(),
+    blockedAt: Date.now(),
+    byPhone: phone !== undefined ? true : undefined,
+    ...person,
+  });
   for (const identity of await identitiesOf(ctx, person)) {
     for (const session of await ctx.db
       .query("guestSessions")
@@ -72,6 +88,14 @@ export async function placeBlock(ctx: MutationCtx, person: BlockedPerson): Promi
     }
   }
   return (await ctx.db.get(blockId))!;
+}
+
+// Ends one person's block. When they deleted their Account while blocked, its Clerk user is deleted now.
+export async function removeBlock(ctx: MutationCtx, block: Doc<"blocks">): Promise<void> {
+  await ctx.db.delete(block._id);
+  if (block.clerkUserId !== undefined) {
+    await ctx.scheduler.runAfter(0, internal.clerk.deleteUser, { clerkUserId: block.clerkUserId });
+  }
 }
 
 async function identitiesOf(ctx: QueryCtx, person: BlockedPerson): Promise<Array<Doc<"guestIdentities">>> {
