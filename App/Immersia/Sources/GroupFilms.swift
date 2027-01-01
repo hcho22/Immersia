@@ -426,12 +426,20 @@ final class GroupFilms {
     func preview(code: String) async throws(ServerError) -> JoinPreview {
         let first: EventCaller
         do { first = try caller(forLink: code) } catch { throw .failed("The guest identity is unavailable") }
-        let preview = try await server.preview(code: code, as: first)
+        let preview = try await settledPreview(code: code, as: first)
         guard let eventID = preview.event?.eventId else { return preview }
         linkEvents[code] = eventID
         // The link names an event this phone already holds a place in, as someone else than first asked.
-        if let held = try? caller(forLink: code), held != first { return try await server.preview(code: code, as: held) }
+        if let held = try? caller(forLink: code), held != first { return try await settledPreview(code: code, as: held) }
         return preview
+    }
+
+    private func settledPreview(code: String, as caller: EventCaller) async throws(ServerError) -> JoinPreview {
+        let preview = try await server.preview(code: code, as: caller)
+        // A link to no event is answered before anyone asks who opened it.
+        guard let phone = hosting.phone, preview.event != nil || preview.status == .blocked,
+              await phone.settles(caller, told: preview.blockReference) else { return preview }
+        return try await server.preview(code: code, as: caller)
     }
 
     /// Opens an event the server says this person is in. Where its place is not on this iPhone, after a reinstall or once
@@ -449,6 +457,10 @@ final class GroupFilms {
     func join(code: String, guestName: String) async -> Bool {
         await run { [self] in
             let caller = try caller(forLink: code)
+            if let phone = hosting.phone, await !phone.letsIn(caller) {
+                if caller == .account { await hosting.refresh() }
+                throw ServerError.refused(.blocked)
+            }
             let joined = try await server.join(code: code, guestName: guestName, as: caller)
             let eventID = joined.event.eventId
             #if APPCLIP
@@ -777,9 +789,14 @@ final class GroupFilms {
         async let early = asksAsMember ? memberView(eventID, as: caller, after: session) : nil
         // A place whose standing has no answer, or says it is over, is waited for no longer than its standing.
         defer { session?.cancel() }
-        let standing: EventStanding
+        var standing: EventStanding
         do {
             standing = try await server.standing(eventID: eventID, as: caller)
+            // An event that is over is answered before anyone asks who wants to know.
+            if let phone = hosting.phone, standing.event != .deleted, standing.event != .gone,
+               await phone.settles(caller, told: standing.blockReference) {
+                standing = try await server.standing(eventID: eventID, as: caller)
+            }
         } catch {
             return error.isAnswer ? nil : error
         }

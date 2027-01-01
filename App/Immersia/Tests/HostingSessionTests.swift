@@ -59,6 +59,23 @@ final class HostingSessionTests: XCTestCase {
         XCTAssertEqual(create?.args["displayName"]?.string, "Maya")
     }
 
+    /// The block covers the iPhone its person used (V2-FR-58), so a new sign-in on it makes no Account.
+    func testSigningInOnABlockedIPhoneMakesNoAccount() async {
+        let server = ScriptedServer()
+        let url = FileManager.default.temporaryDirectory.appending(path: "HostingSessionTests-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let phone = PhoneCheck(functions: server, folder: GroupFilmsFolder(url: url, isShared: false), environment: .development) {
+            Data("token".utf8)
+        }
+        let session = HostingSession(signIn: StubSignIn(session: false), functions: server, phone: phone, defaults: defaults)
+        server.reply("accounts:me", ["state": "noAccount"])
+        server.reply("phones:check", ["blocked": true, "marked": true, "reference": "K7MW-4QXD"])
+        server.onCall("phones:check") { server.reply("accounts:me", ["state": "blocked", "reference": "K7MW-4QXD"]) }
+        await session.signInWithGoogle(confirmedBy: .birthMonthAndYear)
+        XCTAssertEqual(session.phase, .blocked(reference: "K7MW-4QXD"))
+        XCTAssertFalse(server.calls.contains { $0.path == "accounts:createAccount" })
+    }
+
     func testAnAccountDeletedElsewhereSignsThisIPhoneOut() async {
         let server = ScriptedServer()
         let signIn = StubSignIn(session: true)

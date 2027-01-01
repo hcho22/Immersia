@@ -79,13 +79,16 @@ final class HostingSession {
     let signIn: HostSignIn
     private let accounts: AccountServer
     let functions: any ServerFunctions
+    /// Whether this iPhone is a blocked person's (V2-FR-58); nil in tests and stand-ins that ask Apple nothing.
+    let phone: PhoneCheck?
     /// Where this session keeps its small records: the last Account seen, a recent age decline.
     let defaults: UserDefaults
     private static let displayNameKey = "ImmersiaHostDisplayName"
     private static let blockKey = "ImmersiaHostBlock"
 
-    init(signIn: HostSignIn, functions: any ServerFunctions, defaults: UserDefaults = .standard) {
+    init(signIn: HostSignIn, functions: any ServerFunctions, phone: PhoneCheck? = nil, defaults: UserDefaults = .standard) {
         self.signIn = signIn
+        self.phone = phone
         self.functions = functions
         self.accounts = AccountServer(functions: functions)
         self.defaults = defaults
@@ -121,7 +124,12 @@ final class HostingSession {
             return
         }
         do {
-            let state = try await accounts.state()
+            var state = try await accounts.state()
+            // The other two answers are about nobody the server knows, so they say nothing of a block.
+            if let phone, state != .signedOut, state != .accountDeleted,
+               await phone.settles(.account, told: state.blockReference) {
+                state = try await accounts.state()
+            }
             // Signed out while the server answered, as by an age decline: its answer is about a session that has gone.
             guard signIn.hasSession else { return }
             switch state {
@@ -144,6 +152,7 @@ final class HostingSession {
     /// Creates the Account once the person signed in and confirmed age 16 or over (V2-FR-03).
     func createAccount(confirmedBy method: AgeConfirmationMethod) async {
         await runUnlessDeclined {
+            if let phone = self.phone, await !phone.letsIn(.account) { return await self.refresh() }
             let name = HostingSession.displayName(from: self.signIn.suggestedDisplayName)
             try await self.accounts.createAccount(displayName: name, confirmedBy: method)
             await self.refresh()

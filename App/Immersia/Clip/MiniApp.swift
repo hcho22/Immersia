@@ -44,7 +44,7 @@ final class MiniApp {
             }
             // No session token: a guest never signs in (V2-FR-21), and the mini-app has no sign-in in it.
             let functions = ConvexHTTPClient(deploymentURL: configuration.convexURL) { nil }
-            let hosting = HostingSession(signIn: NoSignIn(), functions: functions)
+            let hosting = HostingSession(signIn: NoSignIn(), functions: functions, phone: .make(functions: functions))
             let groupFilms = try GroupFilmsSetup.make(hosting: hosting, folder: folder, identities: KeychainGuestIdentityStore.miniApp,
                                                       joinHost: configuration.joinHost,
                                                       supportAddress: configuration.supportAddress)

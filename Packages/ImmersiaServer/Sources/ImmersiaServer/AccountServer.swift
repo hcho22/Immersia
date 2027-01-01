@@ -23,6 +23,12 @@ public enum AccountState: Equatable, Sendable {
     /// they deleted the Account while blocked.
     case blocked(reference: String)
     case signedIn(Account)
+
+    /// The number of the block on this person, where there is one.
+    public var blockReference: String? {
+        if case .blocked(let reference) = self { return reference }
+        return nil
+    }
 }
 
 /// How the age 16-or-over confirmation was made (open check OC-9).
