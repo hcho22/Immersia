@@ -21,16 +21,19 @@ The tables named here are the server's, in [`Backend/convex/schema.ts`](../Backe
 | --- | --- | --- | --- | --- |
 | Display name (`accounts`): the first name from Apple or Google, or without one the part of the email address before the @ | App | Convex | Show who hosts, to everyone who opens the Group Film's link | Delete Account |
 | Account number, age 16 confirmation with its time and method (`accounts`) | App | Convex | Know the Account, hold to the age rule | Delete Account |
-| Email address and sign-in method | App | Clerk | Find the Account, send a code to a Host who signs in by email | Delete Account |
-| Name from Apple or Google | App | Clerk | Make the display name | Delete Account |
-| Profile picture from Apple or Google, and the address of Google's own copy | App | Clerk | Nothing: Immersia does not use or show it | Delete Account; a cached copy can last about 30 days longer |
-| Sign-in records: IP address, its rough area, iPhone model, app version | App | Clerk | Keep the Account safe | Delete Account |
+| Email address and sign-in method | App | Clerk | Find the Account, send a code to a Host who signs in by email; for a blocked person, keep the block | Delete Account; for a blocked person, when support lifts the block if that is later |
+| Name from Apple or Google | App | Clerk | Make the display name | Delete Account; for a blocked person, when support lifts the block if that is later |
+| Profile picture from Apple or Google, and the address of Google's own copy | App | Clerk | Nothing: Immersia does not use or show it | Delete Account; for a blocked person, when support lifts the block if that is later; a cached copy can last about 30 days longer |
+| Sign-in records: IP address, its rough area, iPhone model, app version | App | Clerk | Keep the Account safe | Delete Account; for a blocked person, when support lifts the block if that is later |
 | Event: title, Host, Camera, times, settings (`events`) | App | Convex | Run the Group Film | 12 months after the reveal; its Roll records stay for the Host's balance, without the title |
 | Guest's name, exposures used, times of joining and leaving (`memberships`) | App, App Clip | Convex | Run the Group Film, show who took a picture | 12 months after the reveal |
 | Developed picture, its smaller copy, number and capture time (`pictures`) | App, App Clip | Cloudflare R2, Convex | The shared album | Its shooter or the Host removes it, or 12 months after the reveal; a removed picture's number and time stay until then |
 | Guest identity: a random number and a secret's verifier (`guestIdentities`, `guestSessions`) | App, App Clip | Convex | Give a guest their place back | Delete Guest Identity, or 12 months after the last album ends |
 | Notification address and a random number for the installation (`pushTokens`) | App | Convex, Apple | Say that an album has revealed | Sign out, Delete Account, Delete Guest Identity, or Apple says the address no longer works |
 | Report: picture, reason from a fixed list, time, reporter (`reports`) | App, App Clip | Convex | Act on objectionable pictures | 90 days after it is settled, or the album's end if sooner |
+| Block: the sign-in's or the guest identity's number, the time, a block number, and whether it is only for the iPhone used (`blocks`, `liftedBlocks`) | Support | Convex | Keep an abusive person out of Group Films | Support lifts it, also after Delete Account or Delete Guest Identity; a lifted block's number stays and names nobody |
+| The mark of a blocked iPhone: one yes or no, in Apple's DeviceCheck | App, App Clip | Apple, which never says which iPhone it is | Recognize a blocked person's iPhone | The next time that iPhone opens a Group Film after the block is lifted |
+| One-time code from Apple for reading the mark | App, App Clip | Nobody: the server passes it to Apple | Recognize a blocked person's iPhone | Not kept |
 | The email about a report: Group Film title, reason, time and random numbers, with no picture and no guest's name | Convex | Cloudflare sends it, the support mailbox's provider keeps it | Tell support | No longer needed |
 | Roll purchase: Apple's transaction number, pack, time, refund (`purchases`, `rollLedger`) | App | Apple, Convex | Keep the Roll balance right | Kept for accounting; Delete Account removes the link to the Account |
 | Subscription's original transaction number, for an Account (`subscriptionLinks`) | App | Apple, Convex | Add a subscriber's Rolls once | Kept without the Account after Delete Account |
@@ -45,6 +48,7 @@ The cached copy opens only at its exact address, which holds a random id and whi
 A picture's file can hold the camera model and exposure that the iPhone writes into it, and never a location, since the app never asks for one.
 The website and a Group Film's web page set no cookie and run no analytics.
 Immersia has no advertising, no analytics and no tracking, and sells nothing it collects.
+The mark and the one-time code change no answer of the label below: Immersia learns only a yes or a no about the iPhone that asks, keeps neither, and lists the block itself under User ID.
 Google receives what a person gives it when they choose to sign in with Google.
 Apple gives crash reports and totals only for people who chose in iPhone Settings to share them, which is Apple's collection and not the app's.
 

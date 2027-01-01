@@ -63,6 +63,7 @@
 		9B2DB15E2A9CA3A3CA0B0B85 /* FilmPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = 6CDA3AAB98F34F05A92E201E /* FilmPersistence */; };
 		9C95F9735BF188AC7C8EE1D0 /* introduction-scene.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C59B19C34FA524FB839EB73E /* introduction-scene.jpg */; };
 		A14C98E14E3E879E6D7E0C5F /* StandInCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF830286933BEF39DD587758 /* StandInCamera.swift */; };
+		A258E10914C141382A07A67D /* BlockedNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B68A16DF4778A6C2A4B892FD /* BlockedNotice.swift */; };
 		A32284BF32746C94A6862C07 /* HeldTurn.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAEB21EE5FE36EB4A2838392 /* HeldTurn.swift */; };
 		A482B104BF52BAC4E5437BFC /* ClerkKit in Frameworks */ = {isa = PBXBuildFile; productRef = E279308DE55A1FD1CD317C31 /* ClerkKit */; };
 		A8745D718F6267AE8FF68268 /* MediaCatalog in Frameworks */ = {isa = PBXBuildFile; productRef = 12F2D9D75387D3F28C80CD90 /* MediaCatalog */; };
@@ -178,6 +179,7 @@
 		A61B1F5C5D0D95284B9A7F60 /* CameraPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPicture.swift; sourceTree = "<group>"; };
 		ADA6EFA023D2BD69D23DEA2A /* DevelopmentPreparation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentPreparation.swift; sourceTree = "<group>"; };
 		B0B53B1288E1A31833CD374C /* GroupFilms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupFilms.swift; sourceTree = "<group>"; };
+		B68A16DF4778A6C2A4B892FD /* BlockedNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockedNotice.swift; sourceTree = "<group>"; };
 		B777934620114D5D2553ED20 /* introduction-6x6-black-and-white.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "introduction-6x6-black-and-white.jpg"; sourceTree = "<group>"; };
 		BACA806F51C52F191067D24F /* SubscriptionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionController.swift; sourceTree = "<group>"; };
 		BBEFB67CCFC818D66C0A72AE /* AccountSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSettings.swift; sourceTree = "<group>"; };
@@ -341,6 +343,7 @@
 			children = (
 				BBEFB67CCFC818D66C0A72AE /* AccountSettings.swift */,
 				00B81FCC70A05084325DA5A1 /* Assets.xcassets */,
+				B68A16DF4778A6C2A4B892FD /* BlockedNotice.swift */,
 				0FC09FB626E081F54F6995DD /* CameraCatalogView.swift */,
 				145BF379C0C16215BEB838BF /* CameraDrawing.swift */,
 				A61B1F5C5D0D95284B9A7F60 /* CameraPicture.swift */,
@@ -530,6 +533,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				697BEDA11F08198EEF25A6FC /* AccountSettings.swift in Sources */,
+				A258E10914C141382A07A67D /* BlockedNotice.swift in Sources */,
 				F695F91CFCA23E101A79E450 /* CameraCatalogView.swift in Sources */,
 				E8CCE62E1DCE40483CB154DA /* CameraDrawing.swift in Sources */,
 				80D327ED1B9C8FE0F69C6942 /* CameraPicture.swift in Sources */,

@@ -11,7 +11,7 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx } from "./_generated/server";
 import { constantTimeEqual, randomToken, sha256Hex } from "./lib/crypto";
-import { identityForCredentials, liveEvent, maySendPictures, wellFormedCredentials } from "./lib/callers";
+import { blockOnGuest, identityForCredentials, liveEvent, maySendPictures, wellFormedCredentials } from "./lib/callers";
 import { refuse } from "./lib/errors";
 
 // A guest token lasts one hour; the app asks for a new one with the secret when it runs out.
@@ -63,6 +63,7 @@ export async function issueSession(
 export const startSession = mutation({
   args: { publicId: v.string(), secret: v.string(), eventId: v.id("events") },
   handler: async (ctx, { publicId, secret, eventId }) => {
+    if ((await blockOnGuest(ctx, { publicId, secret })) !== null) refuse("blocked");
     const identity = await identityForCredentials(ctx, { publicId, secret });
     if (identity === null) refuse("guestTokenRefused");
     await liveEvent(ctx, eventId);

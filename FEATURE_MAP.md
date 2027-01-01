@@ -426,12 +426,17 @@ Code: `ServerChecksView.swift`
 
 ### Account
 Where: above Privacy, when signed in (server builds only).
-What: shows who is signed in, with Rolls, Sign Out and Delete Account.
+What: shows who is signed in, with Rolls, Sign Out and Delete Account; a person support blocked sees the blocked notice in place of Rolls.
 Code: `AccountSettings.swift`
 
 ### Group Films
 Where: above Privacy, with the support address when the build has one (server builds only).
 What: says where reports go, and lets a guest use Delete Guest Identity.
+
+### Blocked notice
+Where: Settings, Host a Group Film, the page a join link opens and a Group Film's page, for a person support blocked, and anyone else who joins or makes an Account on their iPhone (server builds only).
+What: says what a blocked person cannot do and shows the block number to quote to support.
+Code: `BlockedNotice.swift`
 
 ### Privacy
 Where: middle, three circles for Camera, Photos and Microphone.

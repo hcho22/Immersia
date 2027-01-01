@@ -6,7 +6,7 @@ import { internal } from "./_generated/api";
 import { internalMutation, mutation } from "./_generated/server";
 import { endSessionsIn } from "./guests";
 import { BATCH, removeShooter } from "./deletion";
-import { guestCredentials, identityForCredentials, requireAccount } from "./lib/callers";
+import { blockOnGuest, guestCredentials, identityForCredentials, requireAccount } from "./lib/callers";
 import { refuse } from "./lib/errors";
 
 // Claim Guest Identity (V2-FR-04): the signed-in person takes over the phone's guest identity. Each place it holds moves
@@ -20,6 +20,7 @@ export const claim = mutation({
   handler: async (ctx, { guest }) => {
     const account = await requireAccount(ctx);
     const identity = await identityForCredentials(ctx, guest);
+    if ((await blockOnGuest(ctx, guest)) !== null) refuse("blocked");
     if (identity === null) refuse("guestTokenRefused");
     if (identity.accountId !== undefined && identity.accountId !== account._id) refuse("identityClaimed");
     const now = Date.now();
@@ -49,18 +50,20 @@ export const claim = mutation({
 // Delete Guest Identity (V2-FR-57): a guest who never signed in removes every picture of theirs from every event the
 // identity joined, each leaving a numbered gap, and the identity itself, its tokens and its push token. The phone
 // deletes what waits on it and the Instant prints it keeps. A claimed identity is deleted with its Account instead.
-// What one mutation cannot hold is removed right after the answer.
+// What one mutation cannot hold is removed right after the answer. A block on the guest stays (lib/blocks.ts), so the
+// answer says whether there is one: the phone then keeps the identity, which would otherwise come back as a new one.
 export const deleteGuestIdentity = mutation({
   args: { guest: guestCredentials },
   handler: async (ctx, { guest }) => {
     const identity = await identityForCredentials(ctx, guest);
-    if (identity === null) return { deleted: true };
+    const blocked = (await blockOnGuest(ctx, guest)) !== null;
+    if (identity === null) return { deleted: true, blocked };
     if (identity.accountId !== undefined) refuse("identityClaimed");
     // No secret matches an empty verifier, so the identity can no longer join, claim or start a session while the rest
     // of it is removed.
     await ctx.db.patch(identity._id, { secretVerifier: "" });
     await ctx.runMutation(internal.identities.removeGuestIdentity, { guestIdentityId: identity._id });
-    return { deleted: true };
+    return { deleted: true, blocked };
   },
 });
 

@@ -60,6 +60,14 @@ struct JoinConfirmationView: View {
         catch { failure = GroupFilmsCopy.words(for: error) }
     }
 
+    private func join() async {
+        guard let groupFilms else { return }
+        if await groupFilms.join(code: code, guestName: name) { return dismiss() }
+        // Joining is when a guest who starts over on a blocked iPhone first learns of it.
+        await load()
+        if preview?.status == .blocked { groupFilms.notice = nil }
+    }
+
     @ViewBuilder private func content(_ preview: JoinPreview) -> some View {
         if let event = preview.event {
             Text(event.title).orbitFont(.title).accessibilityAddTraits(.isHeader).accessibilityIdentifier("join-title")
@@ -77,7 +85,9 @@ struct JoinConfirmationView: View {
             Text(GroupFilmsCopy.sharingRule(instant: event.camera == .instant)).orbitFont(.body).foregroundStyle(Orbit.body)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        if let status = GroupFilmsCopy.joinStatus(preview) {
+        if preview.status == .blocked, let reference = preview.blockReference {
+            BlockedNotice(reference: reference, supportAddress: groupFilms?.supportAddress)
+        } else if let status = GroupFilmsCopy.joinStatus(preview) {
             OrbitNote(.info, status, identifier: "join-status")
             if preview.status == .ended, preview.place == .left, let event = preview.event {
                 openButton(event.eventId)
@@ -100,7 +110,7 @@ struct JoinConfirmationView: View {
             LegalAgreement(action: "joining")
             if let notice = groupFilms?.notice { OrbitNote(.error, notice, identifier: "join-notice") }
             Button(preview.place == .left ? "Rejoin" : "Take a Roll") {
-                Task { if await groupFilms?.join(code: code, guestName: name) == true { dismiss() } }
+                Task { await join() }
             }
             .primaryAction()
             .disabled(groupFilms?.busy == true || (preview.place != .left && name.trimmingCharacters(in: .whitespaces).isEmpty))

@@ -135,10 +135,16 @@ final class GroupFilmsTests: XCTestCase {
         let announced = Mutex<[String]>([])
         /// The Host deleted the event: every upload is refused and its standing says so.
         let eventDeleted = Mutex(false)
+        /// This iPhone is a blocked person's. Asked about it, the server blocks whoever asks, as `phones:check` does.
+        let phoneIsBlocked = Mutex(false)
         init(_ server: DebugHostingServer) { self.server = server }
         func call(_ kind: FunctionKind, _ path: String, _ args: [String: JSONValue]) async throws(ServerError) -> JSONValue {
             if offline.withLock({ $0 }) { throw .unreachable }
             paths.withLock { $0.append(path) }
+            if path == "phones:check" {
+                server.events?.guestsBlocked = true
+                return ["blocked": true, "marked": true, "reference": .string(DebugHostingServer.blockReference)]
+            }
             if path == "pictures:requestUpload" {
                 let number = Int(args["exposureNumber"]?.number ?? 0)
                 requested.withLock { $0.append(number) }
@@ -180,9 +186,14 @@ final class GroupFilmsTests: XCTestCase {
         server.events = backend
         network = Network(server)
         let signIn = DebugHostSignIn(server: server, signedIn: false)
-        let hosting = HostingSession(signIn: signIn, functions: network,
+        let folder = GroupFilmsFolder(url: base, isShared: false)
+        // An iPhone that is not blocked gives no token here, so that only the tests of a blocked one ask about it.
+        let phone = PhoneCheck(functions: network, folder: folder, environment: .development) { [network] in
+            network!.phoneIsBlocked.withLock { $0 } ? Data("token".utf8) : nil
+        }
+        let hosting = HostingSession(signIn: signIn, functions: network, phone: phone,
                                      defaults: UserDefaults(suiteName: "GroupFilmsTests-\(UUID().uuidString)")!)
-        groupFilms = try GroupFilmsSetup.make(hosting: hosting, folder: GroupFilmsFolder(url: base, isShared: false), identities: identities,
+        groupFilms = try GroupFilmsSetup.make(hosting: hosting, folder: folder, identities: identities,
                                               joinHost: DebugGroupFilms.joinHost, supportAddress: nil)
     }
 
@@ -330,6 +341,72 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertEqual(groupFilms.place(eventID)?.place, .removed)
         XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0)
         XCTAssertNil(try source(filmID, 1))
+    }
+
+    /// A block deletes nothing (V2-FR-58): what a blocked guest took waits on the phone, unsent, and goes once support has
+    /// lifted the block.
+    func testABlockedGuestsPicturesWaitUnsentAndGoOnceTheBlockIsLifted() async throws {
+        let (eventID, filmID) = try await joined()
+        network.offline.withLock { $0 = true }
+        try await shoot(filmID)
+        await groupFilms.developPending()
+        backend.guestsBlocked = true
+        network.offline.withLock { $0 = false }
+        await groupFilms.sync(eventID)
+        XCTAssertEqual(groupFilms.place(eventID)?.blockReference, "K7MW-4QXD")
+        XCTAssertEqual(groupFilms.place(eventID)?.place, .joined)
+        await groupFilms.uploadPass()
+        XCTAssertEqual(network.requested.withLock { $0 }, [])
+        XCTAssertEqual(groupFilms.waiting[eventID], 1)
+        XCTAssertNotNil(try source(filmID, 1))
+
+        backend.guestsBlocked = false
+        await groupFilms.sync(eventID)
+        XCTAssertNil(groupFilms.place(eventID)?.blockReference)
+        await groupFilms.uploadPass()
+        XCTAssertEqual(network.requested.withLock { $0 }, [1])
+        XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0)
+    }
+
+    /// Delete Guest Identity would otherwise give a blocked guest a new identity the block does not name (V2-FR-58).
+    func testABlockedGuestKeepsTheirIdentityWhenTheyDeleteTheirPictures() async throws {
+        let (eventID, _) = try await joined()
+        let identity = try identities.read()
+        XCTAssertNotNil(identity)
+        backend.guestsBlocked = true
+        await groupFilms.deleteGuestIdentity()
+        XCTAssertNil(groupFilms.place(eventID), "Their place and pictures go")
+        XCTAssertEqual(try identities.read(), identity)
+
+        backend.guestsBlocked = false
+        await groupFilms.deleteGuestIdentity()
+        XCTAssertNil(try identities.read(), "Without a block the identity goes too")
+    }
+
+    /// The block covers the iPhone its person used (V2-FR-58): a guest who starts over on it takes no Roll and is told why.
+    func testAGuestWhoStartsOverOnABlockedIPhoneTakesNoRoll() async throws {
+        let first = try await groupFilms.preview(code: DebugGroupFilms.openCode)
+        XCTAssertEqual(first.status, .open, "The iPhone is asked about only once someone joins")
+        network.phoneIsBlocked.withLock { $0 = true }
+        let joined = await groupFilms.join(code: DebugGroupFilms.openCode, guestName: "Jo")
+        XCTAssertFalse(joined)
+        XCTAssertFalse(network.paths.withLock { $0 }.contains("joining:join"))
+        XCTAssertEqual(groupFilms.places, [])
+        let now = try await groupFilms.preview(code: DebugGroupFilms.openCode)
+        XCTAssertEqual(now.status, .blocked)
+        XCTAssertEqual(now.blockReference, "K7MW-4QXD")
+    }
+
+    /// A guest already in an event, on an iPhone that someone else's block has marked since, is told at the next sync, and
+    /// nothing of theirs is deleted (V2-FR-58).
+    func testAGuestOnAnIPhoneMarkedSinceIsToldAtTheNextSync() async throws {
+        let (eventID, _) = try await joined()
+        network.phoneIsBlocked.withLock { $0 = true }
+        _ = await groupFilms.hosting.phone?.letsIn(.account)
+        backend.guestsBlocked = false
+        await groupFilms.sync(eventID)
+        XCTAssertEqual(groupFilms.place(eventID)?.blockReference, "K7MW-4QXD")
+        XCTAssertEqual(groupFilms.place(eventID)?.place, .joined)
     }
 
     // MARK: Leaving the app while pictures are sent

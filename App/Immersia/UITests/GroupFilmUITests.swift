@@ -21,6 +21,46 @@ final class GroupFilmUITests: ScreenTestCase {
         return app
     }
 
+    /// Support blocked this person (V2-FR-58): a link, an event they are in, hosting and the Account each say so, with the
+    /// number to quote, and the Account can still be left or deleted.
+    func testABlockedPersonIsToldWhereverTheyWouldHostJoinOrOpenAnEvent() {
+        let app = app(hosting: "blocked", scenario: "blocked", link: "https://join.immersia.test/j/OpenEventCodeForTests0")
+        app.launch()
+        let number = app.staticTexts["block-number"]
+        XCTAssertTrue(number.exists(within: 10), "The link says the person is blocked")
+        XCTAssertEqual(number.label, "Block number K 7 M W 4 Q X D")
+        XCTAssertFalse(app.buttons["join-take-roll"].exists)
+        keep(app, "Blocked-link")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(number.isGone(within: 5))
+
+        let event = app.buttons["journal-group-film"]
+        XCTAssertTrue(event.exists(within: 5), "The event stays in the Film Library")
+        tapWhole(app, event)
+        XCTAssertTrue(number.exists(within: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["blocked-waiting"].exists(within: 10), "What waits stays on the iPhone")
+        XCTAssertFalse(app.buttons["group-open-camera"].exists)
+        keep(app, "Blocked-event")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(number.isGone(within: 5))
+
+        openCameraCatalog(app)
+        tapWhole(app, app.buttons["group-film"])
+        XCTAssertTrue(number.exists(within: 10), "Hosting says so in place of Load Film")
+        XCTAssertFalse(app.textFields["group-title"].exists)
+        keep(app, "Blocked-hosting")
+        app.terminate()
+
+        app.launchArguments.removeLast(2)
+        app.launch()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(number.exists(within: 10), "Settings says the Account is closed")
+        XCTAssertTrue(app.buttons["delete-account"].exists)
+        XCTAssertFalse(app.buttons["account-rolls"].exists)
+        scrollUpUntilWhole(app, app.buttons["sign-out"])
+        keep(app, "Blocked-settings")
+    }
+
     func testAHostLoadsAGroupFilmAndGetsItsLinkAndQRCodeAtOnce() {
         let app = app(hosting: "signedIn")
         app.launch()

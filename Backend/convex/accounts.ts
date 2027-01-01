@@ -2,6 +2,7 @@
 // Film, and none of it is reached unless a person chooses to sign in.
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { blockOn } from "./lib/blocks";
 import { requireAccount, signedInIdentity } from "./lib/callers";
 import { randomUuid } from "./lib/crypto";
 import { refuse } from "./lib/errors";
@@ -22,6 +23,8 @@ export const me = query({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (identity === null) return { state: "signedOut" as const };
+    const block = await blockOn(ctx, { clerkUserId: identity.subject });
+    if (block !== null) return { state: "blocked" as const, reference: block.reference };
     const pendingClerkDeletion = await ctx.db
       .query("clerkDeletions")
       .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", identity.subject))
@@ -55,6 +58,7 @@ export const createAccount = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await signedInIdentity(ctx);
+    if ((await blockOn(ctx, { clerkUserId: identity.subject })) !== null) refuse("blocked");
     const existing = await ctx.db
       .query("accounts")
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
