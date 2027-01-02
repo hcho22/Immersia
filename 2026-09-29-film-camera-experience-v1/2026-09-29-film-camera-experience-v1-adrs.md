@@ -1,8 +1,8 @@
 # Film Camera Experience — V1 Architecture Decision Records
 
-**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0041 and its reconciliation note added December 31, 2026; ADR 0040 and its reconciliation note added December 31, 2026; ADR 0039 and its reconciliation note added December 30, 2026; ADR 0038 and its reconciliation note added December 26, 2026; ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
+**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0041 and its reconciliation note added December 31, 2026; ADR 0040 and its reconciliation note added December 31, 2026; ADR 0039's reconciliation note amended December 31, 2026; ADR 0039 and its reconciliation note added December 30, 2026; ADR 0038 and its reconciliation note added December 26, 2026; ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
 **Status:** Existing recorded decisions, collected for local download.  
-**Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.6](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
+**Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.7](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
 
 ## Reading this collection
 
@@ -57,6 +57,7 @@ It records the captain's decision that the app may prepare a Film's saved captur
 ADR 0039 was added on 2026-12-30.
 ADR 0041 was added on 2026-12-31.
 It records what the captain settled when they asked to implement buying Rolls: four Roll Packs at provisional prices, five free Rolls for every new Account, test purchases up to 200 Rolls for each Account, and no public sale until they confirm the prices.
+They confirmed them on 2026-12-31.
 
 ADR 0040 was added on 2026-12-31.
 It records the captain's choice that a block from Group Films covers the iPhone the blocked person used, by a mark Apple keeps.
@@ -190,7 +191,7 @@ Who answers the support address, and how fast, stays open in the v2 PRD.
 | 0036 | Applies to v1: the Disposable takes the phone's automatic exposure at EV 12 or brighter and holds its fixed exposure only in dimmer scenes, on every open Film; its look prints brighter for Films loaded with treatment version 6. Added on 2026-12-22. |
 | 0037 | Applies to v1 personal Films and to a Group Film's Rolls on the 6×6, the Super 8 and the 16mm: a Zoom Dial and a pinch reach every zoom between and past the Zoom Steps, while a clip records too. Supersedes the steps-only, no-pinch and between-clips rules of ADRs 0017 and 0020. Added on 2026-12-21. |
 | 0038 | Applies to v1 personal Roll Films and Movie Films: saved captures are prepared before Develop Film, unseen, and Development begins and reveals only at the tap. The Instant and Group Films keep their own ways. Added on 2026-12-26. |
-| 0039 | Applies to v2: Rolls are sold in Roll Packs of 10, 25, 50 and 100 at provisional prices; every new Account is credited five free Rolls; test purchases add at most 200 Rolls to an Account; nothing is sold to the public until the captain confirms the prices, and then in the United States first. Settles the numbers ADR 0026 left open, except a subscriber's. Added on 2026-12-30. |
+| 0039 | Applies to v2: Rolls are sold in Roll Packs of 10, 25, 50 and 100 at the prices the captain confirmed on 2026-12-31; every new Account is credited five free Rolls; test purchases add at most 200 Rolls to an Account; the public sale is not open yet, and opens in the United States first. Settles the numbers ADR 0026 left open, except a subscriber's. Added on 2026-12-30. |
 | 0040 | Applies to v2: support's block on a person also covers the iPhone they used, which Apple's DeviceCheck marks; whoever joins or makes an Account on it is blocked under the same number until support lifts it. Added on 2026-12-31. |
 | 0041 | Applies to v2: each Group Film picture is checked for nudity by a model on the iPhone that took it before it is sent; one at 0.5 or more is held back from the album, and only its shooter is told. Extends ADR 0029's moderation by people. Added on 2026-12-31. |
 
@@ -1609,6 +1610,8 @@ Decided by the captain on 2026-12-30.
 It settles the numbers ADR 0026 and the v2 PRD's V2-FR-64 left open (OC-5), except the subscriber's free amount and the subscription's own price (DEC-02), which stay open.
 ADR 0034's rule that Free Rolls are given once ever per Account stands, for five as it did for three.
 No price, pack size or free amount is written into the app: App Store Connect holds the prices, and the server's configuration holds the rest, the tester's limit included.
+On 2026-12-31 the captain confirmed the four prices unchanged, so the ADR's "held as provisional" is history.
+Confirming them opened nothing: the products are not submitted for App Review and the server still accepts Apple's sandbox alone, until each step of the public sale has the captain's own yes (`Backend/SETUP.md`, step 10).
 No earlier ADR is superseded.
 
 ---

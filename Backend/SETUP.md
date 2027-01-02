@@ -7,7 +7,7 @@ Every value below goes into the Convex deployment's environment or an untracked 
 `Backend/.env.example`, `App/Immersia/Config/Server.local.xcconfig.example`, `Backend/worker/wrangler.example.jsonc`, `Backend/relay/wrangler.example.jsonc` and `Backend/review-codes/wrangler.example.jsonc` hold no key or secret, only placeholders for them; the first also names the four Roll Packs and the server's defaults, commented out.
 Stage 3 adds steps 1a (the App Clip's identifiers), 4a (the join page's Worker), the Worker's secret in step 5, the mini-app's lines in step 7 and step 9 (the App Clip experience); Stages 1 and 2 can be proved without them.
 Stage 4 adds step 10 (App Store Connect: the Roll packs, the In-App Purchase key and the server notifications) and its values in step 5.
-**Step 10 is for the beta until the captain confirms the prices ([ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md))**: the four Roll Packs sell in TestFlight alone, where Apple charges nothing, and what the public sale changes is at the end of the step.
+**Step 10 is for the beta until the public sale opens ([ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md))**: the four Roll Packs sell in TestFlight alone, where Apple charges nothing, and what the public sale changes is at the end of the step.
 A subscriber's free Rolls wait for the v1 subscription's price (DEC-02).
 
 Each step names the values it produces and where they go.
@@ -33,7 +33,7 @@ Step 8 (after the Host signs up), step 9 (after a build of the **ImmersiaWithCli
    The lifetime is a setting of the Clerk instance, not of the app or the server: the app never assumes it, and Clerk's SDK keeps refreshing the session while the app is in use.
    Moving to Clerk Pro later ($25 a month, or $20 billed yearly, as read on 2026-11-22), which sets a native session lifetime from 5 minutes to 10 years, is a change in Clerk's dashboard alone, with no code change; a lifetime of 30 days would cover every event.
    Manual check V03 shows the free plan's behavior at eight days.
-2. **What Stage 4 sells is decided, and its prices are provisional (OC-5, [ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)).**
+2. **What Stage 4 sells is decided, and the captain confirmed its prices on 2026-12-31 (OC-5, [ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)).**
    There are four Roll Packs, of 10, 25, 50 and 100 Rolls, and everyone gets five free Rolls once, the server's default.
    One Account can add at most 200 Rolls through test purchases.
    A subscriber's larger free amount is still open with the subscription's price (DEC-02), so the server gives none.
@@ -362,7 +362,7 @@ An App Clip opens from a link or a QR code only once a version of the app that h
 
 Rolls are consumable in-app purchases bought in the full app into the Host's balance on the server (V2-FR-60, V2-FR-61).
 The app holds no product, size, price or free amount: it asks the server what is on sale (`purchases:catalog`) and the App Store for each pack's price (V2-FR-64).
-**Everything here is for the beta until the captain confirms the prices; "At the public sale" below says what changes then.**
+**Everything here is for the beta until the public sale opens; "At the public sale" below says what changes then.**
 
 1. **The Roll packs.** Under the app's In-App Purchases, create one **Consumable** for each of the four packs, with a reference name, its price, and a display name and description that say how many Rolls it adds (for example "10 Rolls", one Roll for each guest):
 
@@ -401,11 +401,15 @@ The app holds no product, size, price or free amount: it asks the server what is
 
 ### At the public sale
 
-Only once the captain has confirmed the prices:
+The captain confirmed the prices on 2026-12-31.
+Each step here still needs their own yes, and none is done.
 
 1. Set `APPLE_APP_APPLE_ID` on the production deployment, then `APPLE_ENVIRONMENTS` to `Production,Sandbox`: App Review and TestFlight still buy in the sandbox, and the limit on test purchases still holds for them.
+   Leave the beta's development deployment on `Sandbox` alone: a deployment that also accepts `Production` offers every pack to an Account at its limit on test purchases, and such a purchase then adds no Rolls.
 2. Cut the four products' availability to the United States, the first country they are sold in.
-3. Submit the four products for review with a build and its review notes (item 7).
+   This also stops testers elsewhere from buying.
+3. Submit the four products for review with a new version of the app and its review notes (item 7), in one submission: Apple reviews an app's first consumables [only with a new app version](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase).
+   That build must know the production deployment, not the beta's, or its buyers' purchases are refused.
 
 ## 11. The public services (the App Store release)
 

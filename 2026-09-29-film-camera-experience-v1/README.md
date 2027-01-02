@@ -37,6 +37,7 @@ No v1 requirement, FR or section number, task ID or v1 decision changed, no task
 On 2026-12-30 the captain settled how Rolls are bought: the v2 PRD's version 1.4 and ADR 0039 give the four Roll Packs, their provisional prices, five free Rolls for every new Account and the limit on test purchases.
 On 2026-12-31 the captain asked for a way to block an abusive person from every Group Film, and chose that a block also covers the iPhone they used: the v2 PRD's version 1.5 (V2-FR-58) and ADR 0040 give it.
 On 2026-12-31 the captain approved the picture check: the v2 PRD's version 1.6 (V2-FR-75) and ADR 0041 say how each Group Film picture is checked for nudity on the iPhone that took it before it is sent.
+On 2026-12-31 the captain confirmed the Roll Packs' prices unchanged (the v2 PRD's version 1.7); no pack is on public sale yet.
 PRD 2.0 (apart from the 2026-10-07 contrast amendment, the 2026-10-16 viewfinder amendment, and the 2026-10-26 and 2026-10-29 amendment paragraphs and notes above) and ADRs 0013 to 0015 are the captain's text and are copied unchanged; PRD version 1.5 and ADRs 0001 to 0012 stay byte for byte as they were.
 The tracker gained fourteen tasks and the evidence map and acceptance companion gained matching rows, all untested, because no app code changed.
 PRD 2.0's document guide says ADRs 0013 to 0015 are "not yet in this collection"; they are now.

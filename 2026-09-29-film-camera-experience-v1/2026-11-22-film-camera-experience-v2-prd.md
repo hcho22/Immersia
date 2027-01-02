@@ -1,6 +1,6 @@
 # Film Camera Experience - v2 Product Requirements Document: Group Films, Accounts and the backend
 
-**Document date:** November 22, 2026 · **Version:** 1.6 (version 1.5 with the picture check settled on December 31, 2026) · **Release:** v2\
+**Document date:** November 22, 2026 · **Version:** 1.7 (version 1.6 with the Roll Packs' prices confirmed on December 31, 2026) · **Release:** v2\
 **Platform:** iOS 26, iPhone only, for shooting; a web join page and a view-only web album for viewing\
 **Status:** Planning document; nothing in it is built until the captain approves it.\
 **Scope:** photo events modeled on the Once app, sign-in for Hosts, and the backend those need.\
@@ -17,6 +17,7 @@ Version 1.3 states his decision of 2026-12-03 ("immersia - make accounts 16+"): 
 Version 1.4 states the captain's decisions of 2026-12-30 on buying Rolls: four Roll Packs, five free Rolls, provisional prices, and test purchases up to a limit for each Account (V2-FR-60, V2-FR-62, V2-FR-64, ADR 0039).
 Version 1.5 adds blocking an abusive person from every Group Film, which the captain asked for on 2026-12-31, and his choice of the same day that a block covers the iPhone its person used (V2-FR-58, ADR 0040).
 Version 1.6 states the captain's decision of 2026-12-31 that each picture is checked for nudity on the iPhone that took it before it is sent, and that one the check holds back never reaches the album (V2-FR-75, ADR 0041).
+Version 1.7 states that the captain confirmed the Roll Packs' prices, unchanged, on 2026-12-31 (V2-FR-64).
 No open question remains.
 "v2" here is the product release after v1, with Group Films and Accounts.
 "Version 1.0" is the version of this document.
@@ -85,7 +86,7 @@ Section 2 onward is the detail.
 | Paying | A roll is used only when a guest takes it. Unclaimed rolls return to the Host's balance. | V2-FR-28 |
 | Paying | Everyone gets a very small free event (5 Rolls). Subscribers get a clearly larger free size. | V2-FR-62 |
 | Paying | Rolls are bought through Apple's in-app purchase into the Host's signed-in balance. A subscriber's free rolls are credited once the server has confirmed the subscription with Apple. One subscription feeds one account. | V2-FR-60, V2-FR-61, V2-FR-63 |
-| Paying | The PRD fixes the structure, the Roll Packs and everyone's free Rolls. The prices are provisional, and a subscriber's free amount waits for the v1 subscription's price. | V2-FR-64, OC-5 |
+| Paying | The PRD fixes the structure, the Roll Packs, their prices and everyone's free Rolls. A subscriber's free amount waits for the v1 subscription's price. | V2-FR-64, OC-5 |
 | Alerts and privacy | One alert only: "Your Film is ready" at the reveal, for people with the full app. Mini-app guests come back through the same link and are invited to install. | V2-FR-70, V2-FR-71 |
 | Alerts and privacy | Personal Films never leave the iPhone. Event pictures are stored on Immerse's server. No advertising or tracking. | V2-FR-72, V2-FR-73 |
 | Backend | Convex for the data, server logic and the timed reveal. Cloudflare for picture storage, the join page and the web album. Clerk for sign-in, linked to Convex. Apple's service for the alert, sent from Convex. | V2-FR-80, section 9 |
@@ -1072,11 +1073,12 @@ Acceptance criteria:
 - A second Account presenting the same subscription receives no subscriber free Rolls.
 - A subscription that lapses or is refunded credits no further subscriber Rolls, and the subscriber Rolls already credited stay in the balance.
 
-#### V2-FR-64 - The structure and the packs are fixed; the prices are provisional
+#### V2-FR-64 - The structure, the packs and their prices are fixed
 
 This PRD fixes the structure: Rolls sold by exposure count through in-app purchase, one Roll per guest, a free amount for everyone and a larger one for subscribers.
 Rolls are sold in Roll Packs of 10, 25, 50 and 100, at $3.99, $8.99, $16.99 and $29.99 in the United States.
-The prices are provisional: the captain confirms them after the beta, and nothing is sold to the public before then.
+The captain confirmed these prices on 2026-12-31.
+Nothing is sold to the public until the public sale opens, in the United States first (ADR 0039).
 A subscriber's larger free amount is decided with the subscription's price (DEC-02).
 
 Acceptance criteria:
@@ -1627,7 +1629,7 @@ None is settled by this document.
 | OC-2 | Convex's current price for downloads and file storage against Cloudflare's, with storage and download cost per event size. Section 10 gives the prices read on 2026-11-22 and an estimate on assumed file sizes. | Measure real developed file sizes per Camera, viewing-copy sizes and download behavior in stage 2's events, and Convex's own data and function costs per event; recompute section 10. | Prices are set (OC-5). |
 | OC-3 | The iPhone upload path: the app asks Convex for a one-time upload address and sends the finished picture straight to Cloudflare. No official iPhone example was found. | Build the path of section 9.3 in stage 1: sign an R2 presigned PUT in a Convex action with an S3 signer, upload from URLSession on an iPhone over a poor connection, confirm by size and checksum, and test expiry, a wrong content type, a repeated upload and a killed app. | Stage 2. |
 | OC-4 | How a guest with no account is identified to Convex and Cloudflare, and how sealed pictures stay unreadable before the reveal. | Build the guest token of section 9.2 and the read grants of section 9.4 in stage 1; try every way to read a sealed picture (direct R2 addresses, expired or reused grants, the Worker, a removed guest's token); decide whether encryption with a reveal-released key is needed. | Stage 2. |
-| OC-5 | The actual prices, Roll pack sizes and free amounts, for everyone and for subscribers. | Settled on 2026-12-30 but for the subscriber's free amount: ADR 0039. The prices are confirmed after the beta. | Stage 4. |
+| OC-5 | The actual prices, Roll pack sizes and free amounts, for everyone and for subscribers. | Settled on 2026-12-30 but for the subscriber's free amount: ADR 0039. The captain confirmed the prices on 2026-12-31. | Stage 4. |
 | OC-6 | What the mini-app can save to Photos, since PhotoKit gives no functionality in an App Clip. | Test, in an App Clip on iOS 26, saving one picture through the share sheet and saving many; if it cannot, the mini-app sends the guest to the full app or the web album to save. | Stage 3. |
 | OC-7 | Whether a Convex action can send to Apple's push service, which needs HTTP/2 and token-based authentication. | Send a test alert from a Convex action in stage 1; if it cannot, add the smallest relay that can, on Cloudflare. | Stage 2. |
 | OC-8 | How a Host stays signed in for an event of 7 days plus a 24-hour delay, when Clerk's free plan fixes sessions at 7 days. | Test the Clerk iOS SDK's session refresh over eight days without opening the app; if the session ends, use Clerk Pro's custom session lifetime. | Stage 1 ends. |

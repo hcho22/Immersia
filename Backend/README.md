@@ -6,7 +6,7 @@ v1 has no server, and nothing here is reached by personal Films, the Trial or th
 
 Nothing here is provisioned.
 Every test runs against local stand-ins, and no account, deployment, bucket or key exists for it yet.
-[SETUP.md](SETUP.md) lists what the captain creates, in order, before Stages 1 to 4 can be proved on iPhones and the real services; Stage 4 sells to TestFlight's testers alone until the captain confirms the prices ([ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)).
+[SETUP.md](SETUP.md) lists what the captain creates, in order, before Stages 1 to 4 can be proved on iPhones and the real services; Stage 4 sells to TestFlight's testers alone until the public sale opens ([ADR 0039](../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)).
 Stage 1 is not proved until the checks in section V of [the manual validation plan](../Evidence/NativeApp/manual-validation.md) pass, Stage 2 until its section S passes, Stage 3 until its section J passes, and **Stage 4 is not proved until its section K passes**.
 
 ## What is here
