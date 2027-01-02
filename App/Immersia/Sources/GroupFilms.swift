@@ -44,6 +44,8 @@ struct LocalPlace: Codable, Equatable, Identifiable {
     var joinCodeGeneration: Int?
     /// The number of the block support put on whoever holds the place, for as long as it stands (V2-FR-58).
     var blockReference: String?
+    /// The exposures the picture check held back (`PictureCheck`), which are never sent. Nil in what a phone kept before it.
+    var held: Set<Int>?
 
     var caller: EventCaller.Kind { asGuest ? .guest : .account }
 
@@ -109,7 +111,7 @@ final class GroupFilms {
     }
     /// Pictures waiting to be sent, by event (V2-FR-35): those in the upload queue and those still to develop.
     private(set) var waiting: [String: Int] = [:]
-    /// Pictures this iPhone could not develop, by event: they stay here and are not sent.
+    /// Pictures this iPhone could not develop or check, by event: they stay here and are not sent.
     private(set) var staying: [String: Int] = [:]
     /// Pictures of each event this phone sent since it was opened, for "12 sent".
     private(set) var sent: [String: Int] = [:]
@@ -127,11 +129,15 @@ final class GroupFilms {
     var notice: String?
     private(set) var busy = false
     private var developing: Task<Void, Never>?
+    /// Development was asked for during a pass, which may have read the Roll before its newest picture was saved.
+    private var developAgain = false
     /// The Rolls' launch recovery, run once when Group Films start, as the personal Journal's is when it opens: until it
     /// ends every Roll reads as finishing a save, and a save cut off mid-way is carried on.
     private var recovering: Task<Void, Never>?
     private var uploading: Task<Void, Never>?
-    /// How often each picture failed to develop since the app was opened, by event and exposure. After the third time it is
+    /// A pass of the upload queue was asked for during one, which sends only what was queued as it began.
+    private var uploadAgain = false
+    /// How often each picture failed to develop or to be checked since the app was opened, by event and exposure. After the third time it is
     /// left alone until the app is opened again.
     private var developmentFailures: [String: [Int: Int]] = [:]
     private var pathMonitor: NWPathMonitor?
@@ -156,6 +162,8 @@ final class GroupFilms {
     /// How `askAtTheTurn` and `readBalance` wait; tests hold it. With no tolerance given, iOS may end a wait late by a tenth of
     /// its length, up to a minute.
     var pause: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0, tolerance: .milliseconds(100)) }
+    /// Makes the model that checks pictures, once for each pass of Development; tests put a stand-in here.
+    var makePictureScorer: @Sendable () throws -> any PictureScoring = { try OpenNSFW() }
 
     init(server: EventServer, hosting: HostingSession, rolls: JournalModel, rollsRoot: URL, queue: UploadQueue,
          albumCopies: AlbumCopies, folder: GroupFilmsFolder, identities: any GuestIdentityStoring, miniAppIdentities: (any GuestIdentityStoring)? = nil,
@@ -932,6 +940,7 @@ final class GroupFilms {
                 try? rolls.repository.retireEventCapture(filmID: filmID, sequenceNumber: capture.sequenceNumber)
             }
         }
+        if self.place(place.eventID)?.held != nil { update(place.eventID) { $0.held = $0.held?.filter { $0 > throughExposure } } }
         // Once more, for a picture whose Development ended before its capture was retired.
         _ = try? await queue.removeAll(eventID: place.eventID, throughExposure: throughExposure)
         rolls.refresh()
@@ -961,54 +970,71 @@ final class GroupFilms {
 
     // MARK: Development and the upload queue
 
-    /// Develops every saved picture not yet queued, or whose queued copy has changed, one at a time, while the app is on the
-    /// screen (V2-FR-33): a Disposable or 6×6 picture unseen, an Instant print from the one developed at the camera.
+    /// Develops and checks every saved picture not yet queued, or whose queued copy has changed or passed no such check, one
+    /// at a time, while the app is on the screen (V2-FR-33): a Disposable or 6×6 picture unseen, an Instant print from the
+    /// one developed at the camera. Only a picture that passed the check is queued.
     func startDevelopment() {
         // Not while the camera is open: developing heats an older iPhone and slows its camera (RK-V2-12).
-        guard developing == nil, active, !rolls.capture.presented else { return }
+        guard active, !rolls.capture.presented else { return }
+        guard developing == nil else { return developAgain = true }
+        developAgain = false
         developing = Task { [weak self] in
             await self?.developPending()
             self?.developing = nil
             self?.startUploads()
+            if self?.developAgain == true { self?.startDevelopment() }
         }
     }
 
     func developPending() async {
+        let checker = PictureChecker(makePictureScorer)
         for place in places {
             guard let filmID = place.rollFilmID, let film = rolls.film(filmID), place.place != .removed else { continue }
+            await unqueueLeftovers(of: place.eventID, filmID: filmID)
             let instant = film.camera.revealRule == .instantPerExposure
             for capture in film.captures where !capture.isDiscarded {
                 guard active, !rolls.capture.presented, !Task.isCancelled else { return }
-                guard !couldNotDevelop(place.eventID, capture.sequenceNumber),
-                      await !queue.contains(eventID: place.eventID, exposureNumber: capture.sequenceNumber),
-                      (try? rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: capture.sequenceNumber, kind: .source)) != nil
+                let sequence = capture.sequenceNumber
+                guard !couldNotSend(place.eventID, sequence), self.place(place.eventID)?.held?.contains(sequence) != true,
+                      await !queue.contains(eventID: place.eventID, exposureNumber: sequence),
+                      let original = (try? rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: sequence, kind: .source))?.url
                 else { continue }
                 // An Instant print uploads once it has developed at the camera.
                 if instant, capture.revealState != .revealed { continue }
                 let root = rollsRoot
-                let sequence = capture.sequenceNumber
-                let result = await Task.detached(priority: .utility) { () -> Result<(Data, Data), Error> in
-                    Result {
-                        let developed = try EventPictureDevelopment.developed(root: root, filmID: filmID, sequenceNumber: sequence)
-                        return (developed, try EventPictureDevelopment.viewingCopy(of: developed))
+                let result = await Task.detached(priority: .utility) { () -> Developed in
+                    guard let developed = try? EventPictureDevelopment.developed(root: root, filmID: filmID, sequenceNumber: sequence),
+                          let view = try? EventPictureDevelopment.viewingCopy(of: developed) else { return .notDeveloped }
+                    do {
+                        return try await checker.holds(original: original, developed: view, onCard: instant) ? .held : .passed(developed, view: view)
+                    } catch {
+                        return .notChecked
                     }
                 }.value
                 switch result {
-                case .success(let (developed, view)):
+                case .passed(let developed, let view):
                     try? await queue.enqueue(eventID: place.eventID, exposureNumber: sequence, captureTime: capture.savedAt,
-                                             developed: developed, view: view)
+                                             developed: developed, view: view, check: PictureCheck.version)
                     // Withdrawn, removed or deleted while it developed: its original has gone, and so must this.
                     if (try? rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: sequence, kind: .source)) == nil {
-                        for picture in await queue.pending(eventID: place.eventID) where picture.exposureNumber == sequence {
-                            try? await queue.remove(picture)
-                        }
+                        await unqueue(place.eventID, sequence)
                     }
-                case .failure:
+                case .held:
+                    // A copy queued before the check goes first, so none is left should the app stop here.
+                    await unqueue(place.eventID, sequence)
+                    // Nothing is held of a picture withdrawn, removed or deleted while it was checked.
+                    guard (try? rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: sequence, kind: .source)) != nil else { continue }
+                    update(place.eventID) { $0.held = ($0.held ?? []).union([sequence]) }
+                case .notDeveloped, .notChecked:
                     developmentFailures[place.eventID, default: [:]][sequence, default: 0] += 1
-                    if couldNotDevelop(place.eventID, sequence) {
+                    if couldNotSend(place.eventID, sequence) {
                         // First, so the page never says beside the notice that the picture waits to be sent.
                         await countWaiting()
-                        notice = "This iPhone could not develop a picture of \(place.summary.title). It stays on this iPhone and is not sent undeveloped."
+                        notice = if case .notChecked = result {
+                            "This iPhone could not check a picture of \(place.summary.title). It stays on this iPhone and is not sent unchecked."
+                        } else {
+                            "This iPhone could not develop a picture of \(place.summary.title). It stays on this iPhone and is not sent undeveloped."
+                        }
                     }
                 }
             }
@@ -1016,12 +1042,62 @@ final class GroupFilms {
         await countWaiting()
     }
 
+    /// What became of one picture in a pass of Development.
+    private enum Developed: Sendable { case passed(Data, view: Data), held, notDeveloped, notChecked }
+
+    private func unqueue(_ eventID: String, _ exposure: Int) async {
+        for picture in await queue.pending(eventID: eventID) where picture.exposureNumber == exposure { try? await queue.remove(picture) }
+    }
+
+    /// Takes out of the queue each copy that may not be sent and cannot be made again, its original being gone. An original
+    /// goes only once the server has its picture, or with the picture, so nothing is lost, and the copy would wait for ever.
+    private func unqueueLeftovers(of eventID: String, filmID: UUID) async {
+        for picture in await queue.pending(eventID: eventID) {
+            guard await !queue.contains(eventID: eventID, exposureNumber: picture.exposureNumber) else { continue }
+            // Only where the store says so: one that cannot be read says nothing of the original.
+            guard case .success(nil) = Result(catching: {
+                try rolls.repository.mediaAsset(filmID: filmID, sequenceNumber: picture.exposureNumber, kind: .source)
+            }) else { continue }
+            try? await queue.remove(picture)
+        }
+    }
+
+    // MARK: Pictures held back
+
+    /// The exposures of this iPhone's pictures the check held back, in the order they were taken. Only the person who took
+    /// them learns of it, here.
+    func heldBack(_ eventID: String) -> [Int] {
+        guard let place = place(eventID), let held = place.held, let film = place.rollFilmID.flatMap(rolls.film) else { return [] }
+        return film.captures.filter { !$0.isDiscarded && held.contains($0.sequenceNumber) }.map(\.sequenceNumber)
+    }
+
+    /// A held picture, developed again from its original: no developed copy of it is kept. Nil where it cannot be developed.
+    func heldPicture(_ eventID: String, exposureNumber: Int) async -> Data? {
+        guard let filmID = place(eventID)?.rollFilmID else { return nil }
+        let root = rollsRoot
+        return await Task.detached(priority: .userInitiated) {
+            try? EventPictureDevelopment.developed(root: root, filmID: filmID, sequenceNumber: exposureNumber)
+        }.value
+    }
+
+    /// Deletes a held picture for good; its exposure stays used. False where it could not be deleted.
+    func deleteHeld(_ eventID: String, exposureNumber: Int) async -> Bool {
+        guard let filmID = place(eventID)?.rollFilmID else { return false }
+        do { try rolls.repository.retireEventCapture(filmID: filmID, sequenceNumber: exposureNumber) } catch { return false }
+        update(eventID) { $0.held?.remove(exposureNumber) }
+        rolls.refresh()
+        await countWaiting()
+        return true
+    }
+
     /// One pass of the upload queue, retried on its own until the album ends (V2-FR-35).
     func startUploads() {
-        guard uploading == nil else { return }
+        guard uploading == nil else { return uploadAgain = true }
+        uploadAgain = false
         uploading = Task { [weak self] in
             await self?.uploadPass()
             self?.uploading = nil
+            if self?.uploadAgain == true { self?.startUploads() }
         }
     }
 
@@ -1066,7 +1142,7 @@ final class GroupFilms {
         }
     }
 
-    private func couldNotDevelop(_ eventID: String, _ exposure: Int) -> Bool {
+    private func couldNotSend(_ eventID: String, _ exposure: Int) -> Bool {
         (developmentFailures[eventID]?[exposure] ?? 0) >= 3
     }
 
@@ -1077,6 +1153,7 @@ final class GroupFilms {
         for picture in await queue.pending() { unsent[picture.eventID, default: []].insert(picture.exposureNumber) }
         for place in places {
             guard let filmID = place.rollFilmID, let film = rolls.film(filmID) else { continue }
+            defer { unsent[place.eventID]?.subtract(place.held ?? []) }
             let queued = unsent[place.eventID] ?? []
             for capture in film.captures where !capture.isDiscarded && !queued.contains(capture.sequenceNumber) {
                 // Its original goes only once the server has the picture (V2-FR-36).
@@ -1085,13 +1162,14 @@ final class GroupFilms {
                 unsent[place.eventID, default: []].insert(capture.sequenceNumber)
             }
         }
-        waiting = Dictionary(uniqueKeysWithValues: unsent.map { event, exposures in (event, exposures.count { !couldNotDevelop(event, $0) }) })
-        staying = Dictionary(uniqueKeysWithValues: unsent.map { event, exposures in (event, exposures.count { couldNotDevelop(event, $0) }) })
+        waiting = Dictionary(uniqueKeysWithValues: unsent.map { event, exposures in (event, exposures.count { !couldNotSend(event, $0) }) })
+        staying = Dictionary(uniqueKeysWithValues: unsent.map { event, exposures in (event, exposures.count { couldNotSend(event, $0) }) })
     }
 
     /// What the event's page says of the pictures taken on this iPhone; nil while there is none to speak of.
     func uploadCount(_ eventID: String) -> String? {
-        GroupFilmsCopy.uploadCount(waiting: waiting[eventID] ?? 0, sent: sent[eventID] ?? 0, staying: staying[eventID] ?? 0)
+        GroupFilmsCopy.uploadCount(waiting: waiting[eventID] ?? 0, sent: sent[eventID] ?? 0, staying: staying[eventID] ?? 0,
+                                   held: heldBack(eventID).count)
     }
 
     /// The token or session a queued picture is sent with.
@@ -1217,7 +1295,9 @@ private struct QueueSender: QueuedPictureSending {
     let owner: GroupFilms
 
     func send(_ picture: QueuedPicture, file: URL, view: URL?) async throws -> SendOutcome {
-        // Here, which every picture passes, whatever starts the upload.
+        // Here, which every picture passes, whatever starts the upload: nothing goes that has not passed the check, and one
+        // that has not is developed and checked again.
+        guard picture.check == PictureCheck.version else { throw PictureUploader.UploadError.notAsQueued }
         if let error = await owner.tellWithdrawal(picture.eventID) { throw PictureUploader.UploadError.server(error) }
         let token = try await owner.sendingCaller(picture.eventID)
         let uploader = await owner.pictureUploader

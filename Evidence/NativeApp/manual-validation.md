@@ -5326,3 +5326,72 @@ The address can host from the blocked iPhone, or stays blocked on the other one.
 
 **It fails if.**
 The iPhone is blocked again in step 3.
+
+## The Picture Check on Real iPhones and the Real Server
+
+These two scenarios carry what the check of each Group Film picture leaves for real iPhones ([168](picture-check-168.md), V2-FR-75, ADR 0041).
+They are v2's, not v1's: the v1 candidate above needs neither.
+Before them, do "Before you start" of [v2 Stage 2](#v2-stage-2-group-films-on-real-iphones-and-the-real-services), with the **Debug** configuration of a commit that holds the check on each iPhone.
+The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
+The picture held back is a photograph of a painting, Ingres's La Grande Odalisque, so that nobody is photographed: the check gives the painting itself 0.985 of 1, and holds back from 0.5.
+Photograph no person for these scenarios.
+Both read **UNTESTED: physical execution deferred**.
+
+### PC01 - A picture held back in the full app
+
+**You need.**
+
+- A guest's iPhone (G1), the oldest that runs iOS 26 where there is one (iPhone 11), and a second member's iPhone (G2).
+- A Mac with Xcode, and La Grande Odalisque and Leonardo's Mona Lisa open full screen on its display, or printed.
+- A Disposable event and an Instant event, both open, with a Reveal Delay of none, that G1 and G2 have joined.
+
+**Steps.**
+
+1. Open the Disposable event's camera on G1, fill the viewfinder with La Grande Odalisque and take one picture, then do the same with the Mona Lisa.
+2. Tap **Done** and stay on the event's page for two minutes, reading the note and the line that counts your pictures.
+3. In the server's dashboard, read G1's `pictures` rows for this event and the function calls G1 made since step 1.
+4. Force-quit Immersia, open it again and read the page again.
+5. Do step 1 in the Instant event, and look at both prints at the camera.
+6. Have the Host use **End Early** on both events, and open both pages on G1 and on G2.
+7. On G1, under **Held back** in the Disposable event, tap **Save to Photos**, look at the picture in Photos, then tap **Delete** and confirm.
+8. In Xcode, profile Immersia on G1 with the **Core ML** and **Allocations** instruments, take the Mona Lisa five times in an open event, tap **Done**, and read the time of each prediction, the time to load the model, and the highest memory use while the pictures are developed, with and without the check's own part.
+
+**Expect.**
+
+- Before the reveal the page shows no picture, and says "One picture was held back from the album. The check on this iPhone found it may show nudity. The check can be wrong, so you can see and save the picture here after the reveal.", and the line reads "1 sent, 1 held back", also after step 4.
+- The server has the Mona Lisa alone, and nothing it was asked names the other picture or a score.
+- Both Instant prints show at the camera as always.
+- After the reveal the picture is under **Held back** on G1 only, and G2's page and album say nothing of it.
+- Photos has the developed picture, and after **Delete** the **Held back** part is gone, and the album is as it was.
+- The check takes well under a second for each picture, and memory comes back once the pictures are done.
+
+**It fails if.**
+The painting reaches the server or an album, the Mona Lisa is held back, anyone but G1 is told, or iOS ends Immersia while it checks.
+
+**Write down.** The iPhone and iOS version, each time and memory figure of step 8, and a screenshot of each page.
+A Mona Lisa held back, or an Odalisque sent, may be the photograph's fault: say how the picture was framed, and try once more filling the frame.
+
+### PC02 - A picture held back in the mini-app
+
+**You need.**
+G1 without the full app, opened by the event's link as Stage 3's section J says, and the two paintings of PC01.
+
+**Steps.**
+
+1. Join a Disposable event in the mini-app and do steps 1 to 4 of PC01, opening the mini-app again through the link in step 4.
+2. Tap **Licenses** at the foot of the page and read the sheet.
+3. Have the Host use **End Early**, open the event's page again, tap **Save** under **Held back**, and save the picture to Photos from the share sheet.
+4. Join a second Disposable event in the mini-app and do step 1 again.
+5. Install the full app on G1, open it, and open the second event's page.
+
+**Expect.**
+
+- The note, the count and what the server holds are as in PC01.
+- The sheet shows Yahoo's license for open_nsfw.
+- The share sheet takes the picture, and Photos has it.
+- The second event's picture stays held back in the full app, which does not send it.
+
+**It fails if.**
+The painting is sent by either app, or iOS ends the mini-app while it checks.
+
+**Write down.** The iPhone and iOS version, how long the page took to settle after **Done**, and a screenshot of each page.

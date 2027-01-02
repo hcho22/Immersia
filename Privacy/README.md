@@ -85,4 +85,5 @@ Those that may look as if they apply:
 - Precise Location: the app never asks for it.
 - Payment Info: Apple takes every payment.
 - Customer Support: mail to support is written outside the app.
+- Sensitive Info: each Group Film picture is checked for nudity on the iPhone, and neither the result nor a picture held back is sent.
 - Crash Data and Product Interaction: the app sends neither.

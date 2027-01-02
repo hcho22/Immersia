@@ -1,6 +1,6 @@
 # Film Camera Experience - v2 Product Requirements Document: Group Films, Accounts and the backend
 
-**Document date:** November 22, 2026 · **Version:** 1.5 (version 1.4 with blocking a person, asked for on December 31, 2026) · **Release:** v2\
+**Document date:** November 22, 2026 · **Version:** 1.6 (version 1.5 with the picture check settled on December 31, 2026) · **Release:** v2\
 **Platform:** iOS 26, iPhone only, for shooting; a web join page and a view-only web album for viewing\
 **Status:** Planning document; nothing in it is built until the captain approves it.\
 **Scope:** photo events modeled on the Once app, sign-in for Hosts, and the backend those need.\
@@ -16,6 +16,7 @@ Version 1.2 adds his answer of 2026-11-23 to OQ-12, the one question version 1.1
 Version 1.3 states his decision of 2026-12-03 ("immersia - make accounts 16+"): hosting and signing in require age 16 or over, where versions 1.0 to 1.2 said 13 or over (V2-FR-03).
 Version 1.4 states the captain's decisions of 2026-12-30 on buying Rolls: four Roll Packs, five free Rolls, provisional prices, and test purchases up to a limit for each Account (V2-FR-60, V2-FR-62, V2-FR-64, ADR 0039).
 Version 1.5 adds blocking an abusive person from every Group Film, which the captain asked for on 2026-12-31, and his choice of the same day that a block covers the iPhone its person used (V2-FR-58, ADR 0040).
+Version 1.6 states the captain's decision of 2026-12-31 that each picture is checked for nudity on the iPhone that took it before it is sent, and that one the check holds back never reaches the album (V2-FR-75, ADR 0041).
 No open question remains.
 "v2" here is the product release after v1, with Group Films and Accounts.
 "Version 1.0" is the version of this document.
@@ -434,7 +435,7 @@ Acceptance criteria:
 
 #### V2-FR-13 - Load Film fixes the event and issues its Join Code
 
-The Host's Load Film confirmation shows the title, Camera, Film Stock where there is one, rolls, Start Time where one is set, End Time, Reveal Delay, and the sharing rule (sealed until the reveal, then seen by every member), and fixes the Camera and Film Stock for good (**Camera Lock**).
+The Host's Load Film confirmation shows the title, Camera, Film Stock where there is one, rolls, Start Time where one is set, End Time, Reveal Delay, and the sharing rule (sealed until the reveal, then seen by every member, and each picture checked on the iPhone before it is sent, V2-FR-75), and fixes the Camera and Film Stock for good (**Camera Lock**).
 Load Film issues the event's Join Code, link and QR code at once, also for an event that opens later at its Start Time (V2-FR-12).
 Load Film needs a connection, because the event exists on the server.
 
@@ -547,6 +548,7 @@ Acceptance criteria:
 #### V2-FR-21 - The Join Confirmation, with no sign-in
 
 Opening a valid link shows a **Join Confirmation** before anyone joins: the Film Title, the Host's display name, the Camera and its exposures per roll, the Film Stock where there is one, when shooting ends, when the album reveals, and the sharing rule: every picture stays sealed until the reveal, a guest's own included (an Instant guest sees their own prints at once), and after the reveal everyone who joined sees every picture.
+The sharing rule ends: "Each picture is checked on your iPhone for nudity before it is sent." (V2-FR-75).
 Joining needs only a name (V2-FR-22) and the tap that takes a roll.
 No guest is asked to sign in, give an email or create anything.
 **Carried from the parked design:** opening the link alone joins nobody, the Host does not approve each guest, and the confirmation never shows a picture.
@@ -692,6 +694,7 @@ Acceptance criteria:
 #### V2-FR-33 - Pictures are developed on the phone that took them
 
 Each picture is developed on the phone that took it, by the same Development as a personal Film, with that phone's own Camera package and Developed Treatment.
+Each picture is checked right after it is developed and before it can be sent (V2-FR-75).
 A Disposable or 6×6 picture is developed soon after it is saved, without being shown to anyone, its shooter included, until the reveal (**Proposed engineering approach**: developing each picture early lets it upload before the End Time and keeps the reveal on time; the reveal ritual is the same for everyone at the reveal).
 There is no server-side Development and no render worker.
 
@@ -707,21 +710,23 @@ A picture is never lost between the phone and the album.
 Its original stays on the phone until its developed picture is developed, and its developed picture stays on the phone until the server confirms it has received and stored it whole.
 Only then does the phone delete its copy (V2-FR-36).
 The one exception is an Instant print, whose developed copy stays on its shooter's phone until the reveal (V2-FR-32); its original is deleted on confirmation like any other.
+A picture the check holds back is never sent, so its original stays on the phone until its shooter deletes it or the album ends (V2-FR-75).
 A crash, a closed app, a restart, a full phone or a lost connection never loses a saved picture.
 
 Acceptance criteria:
 
 - Killing the app at any moment during capture, Development or upload loses no saved picture; each finishes on the next launch.
-- A picture the server has not confirmed is never deleted from the phone, except by Withdraw Before Reveal, Delete Account, Delete Guest Identity, the Host's Delete Event, or its refusal by the server (a capture time after the server's End Time, or the event gone; V2-FR-31).
+- A picture the server has not confirmed is never deleted from the phone, except by Withdraw Before Reveal, Delete Account, Delete Guest Identity, the Host's Delete Event, its shooter's Delete of a picture the check held back (V2-FR-75), or its refusal by the server (a capture time after the server's End Time, or the event gone; V2-FR-31).
 - The server confirms a picture only after checking its size and checksum against what the phone sent.
 
 #### V2-FR-35 - The upload queue
 
-Each developed picture waits in the phone's upload queue until it is sent.
+Each developed picture that passed the check (V2-FR-75) waits in the phone's upload queue until it is sent.
 The full app uploads in the background where iOS allows it.
 The mini-app cannot upload in the background (Apple's rule for App Clips; section 11), so it uploads while it is open, shows how many pictures are waiting and sent, and asks the guest to keep it open or come back through the link until all are sent.
 Uploads retry on their own, without the guest doing anything, until the album ends.
 The event's page shows each guest how many of their pictures are waiting, without showing the pictures.
+A picture held back is counted apart, as "1 held back", and is not waiting.
 
 Acceptance criteria:
 
@@ -1150,6 +1155,32 @@ Acceptance criteria:
 - No text in v2 says Immerse has no server or no Accounts.
 - The privacy label matches section 8's data.
 
+#### V2-FR-75 - Each picture is checked on the iPhone before it is sent
+
+Each Group Film picture, from the full app and from the mini-app, is checked for nudity on the iPhone that took it, right after it is developed and before it can be sent (ADR 0041).
+The check is a model inside the app, Yahoo's open_nsfw, so it needs no connection and asks no other company.
+It scores the original and the developed picture from 0 to 1, and a picture whose average is 0.5 or more is **held back**.
+A picture held back never enters the upload queue and never reaches the album, the server or anyone else.
+Only the person who took it is told: a note and a count on the event's page before the reveal, and after the reveal the picture itself under "Held back", to save to Photos or to delete.
+A Disposable or 6×6 picture stays unseen by its shooter until the reveal, and an Instant print stays visible to its shooter, held back or not.
+The exposure stays used, and there is no way to send the picture anyway.
+The Host's own pictures pass the same check.
+Nobody else learns that a picture was held back, and no score, count or mark of it goes to the server, the Host, support or a log.
+A picture held back leaves the phone when its shooter deletes it, withdraws their pictures, is removed or deletes their identity, or when the event is deleted or its album ends.
+
+The check finds nudity and sexual scenes alone.
+It does not look for violence, hate, text or anyone's age, and it does not recognize known illegal pictures.
+It can be wrong both ways: measured before it was chosen, it found 72 of 100 pictures of nudity or sex, and wrongly held back 3 in 1,000 party pictures and 7 in 100 of swimwear and beaches.
+It does not reach a picture already in an album, or one sent by a version of the app from before the check.
+
+Acceptance criteria:
+
+- No picture is sent that the check of this version of the app has not passed, one queued by an earlier version included, which is developed and checked first.
+- A picture held back stays held back after the app is closed, updated or opened as the full app after the mini-app.
+- Where the check itself fails, the phone tries again as it does for Development; after three failures the picture stays on the phone, its shooter is told, and it is never sent unchecked.
+- No request to the server differs because a picture was held back, except that the picture is never sent.
+- The notice the model's license asks for can be opened in the full app and in the mini-app.
+
 ### 5.12 The services
 
 #### V2-FR-80 - Convex, Cloudflare, Clerk and Apple's push service
@@ -1214,7 +1245,8 @@ A Host's Account deletion does not change these states (V2-FR-06); it removes th
 | State | Where | Means | Next |
 | --- | --- | --- | --- |
 | Captured | Phone | The original is saved on the phone; an exposure is used. | Developing. |
-| Developing | Phone | The phone is developing it (paused while the app is in the background). | Developed. |
+| Developing | Phone | The phone is developing and checking it (paused while the app is in the background). | Developed, or Held back (V2-FR-75). |
+| Held back | Phone | The check found that it may show nudity; it is never sent, and only its shooter is told, and sees it after the reveal (an Instant print at once). | Never in the album; deleted by its shooter, or with the event's other pictures on the phone at the album's end. |
 | Developed, waiting | Phone | The developed picture is in the upload queue; an Instant shooter can see their own print; nobody else can. | Uploading, or Withdrawn (Withdraw Before Reveal, the guest removed, Delete Account, Delete Guest Identity, or the event deleted). |
 | Uploading | Phone and server | It is being sent; the phone keeps its copy. | Sealed (the server confirms it whole), or back to Developed, waiting (failed; retried). |
 | Sealed | Server | Stored, unseen by anyone through the server; the phone deletes its original and developed copy, except that an Instant print's developed copy stays on its shooter's phone, seen only by its shooter, until the reveal. | Revealed (at the reveal), Withdrawn, or Removed (its guest removed, or deletion). |
@@ -1252,6 +1284,10 @@ A Host's Account deletion does not change these states (V2-FR-06); it removes th
 | A guest shoots with no signal after joining | Every picture is saved and developed on the phone and waits; uploads run when the phone is online and the app (or mini-app) is open. | V2-FR-31, V2-FR-35 |
 | A guest closes the mini-app with pictures waiting | Nothing uploads until they open the link again; the mini-app warned them; the pictures stay on the phone. | V2-FR-35; open check OC-10 |
 | iOS removes the mini-app's data before its pictures upload | Those pictures are lost; the mini-app's warnings, the full app's background upload and open check OC-10 exist to make this rare. | V2-FR-35, risk RK-V2-04 |
+| The check holds a picture back | It never leaves the phone; its shooter alone is told, sees it after the reveal and can save or delete it; the exposure stays used. | V2-FR-75 |
+| The check holds back an Instant print | The print stays visible to its shooter, as any Instant print does, and never reaches the album. | V2-FR-32, V2-FR-75 |
+| The check cannot run on a picture | The phone tries again; after three failures the picture stays on the phone unsent, and its shooter is told. | V2-FR-75 |
+| Pictures are waiting when an app version with a new check is installed | Each is developed and checked again before it is sent. | V2-FR-75 |
 | A picture arrives after the reveal | It joins the album in capture order. | V2-FR-41 |
 | A picture taken after the End Time on a phone that did not know the End Time moved earlier | The server refuses it and the guest is told. | V2-FR-31 |
 | A guest's phone clock is wrong | Shooting stops by the server's End Time once the phone has been online since joining; the capture time a phone reports is accepted as it is. | V2-FR-31, risk RK-V2-09 |
@@ -1479,7 +1515,7 @@ Guideline 1.2 requires an app with user-generated content to include "A method f
 
 | Requirement | v2 |
 | --- | --- |
-| Filtering | Pictures are seen only by the event's members, and nothing is public unless the Host switches on the web album; the Host removes any picture and support removes reported ones. Whether App Review accepts this as filtering, or wants automatic screening before the reveal, is risk RK-V2-06; any automatic screening would have to keep V2-FR-73's no-tracking promise. |
+| Filtering | Pictures are seen only by the event's members, and nothing is public unless the Host switches on the web album; the Host removes any picture and support removes reported ones. Each picture is checked for nudity on the iPhone that took it before it is sent, and one held back never reaches the album (V2-FR-75). The check covers nudity and sexual scenes alone; anything else objectionable is left to reporting and removal. Whether App Review accepts this as filtering is risk RK-V2-06. |
 | Reporting and timely responses | Report a picture to the Host and support (V2-FR-54); Immerse's operator answers within 48 hours (OQ-12). |
 | Blocking abusive users | The Host removes a guest, permanently for that event and with every picture they took in it (V2-FR-53). Support blocks a person from every Group Film, and the iPhone they used (V2-FR-58). |
 | Published contact information | The support address in the app, on the join page and in the App Store listing (V2-FR-54). |
@@ -1572,7 +1608,7 @@ These measures come from the server's own aggregate counts, App Store Connect, A
 | RK-V2-03 | Clerk's free plan fixes sessions at 7 days, shorter than an event of 7 days plus 24 hours. | Hosts signed out mid-event, the complaint Once's reviewers make. | Open check OC-8: Clerk Pro's custom session lifetime, or the SDK refreshing the session while the app is used. |
 | RK-V2-04 | iOS removes a mini-app's data before its pictures upload, or a guest never reopens it. | Lost pictures. | The mini-app's warnings and counts, prompting the full app, measuring when iOS removes App Clip data (OC-10). |
 | RK-V2-05 | A phone cannot develop a picture (for example the color stocks' table reader without Metal). | A picture that never reaches the album. | The original stays on the phone and Development retries; the same rule as v1 (V2-FR-33). |
-| RK-V2-06 | App Review asks for automatic filtering of user-generated content. | A rejection, or a moderation service that conflicts with no tracking. | Explain the sealed, members-only design in review notes; any screening must run without tracking. |
+| RK-V2-06 | App Review asks for more automatic filtering of user-generated content than the check for nudity on the iPhone gives (V2-FR-75). | A rejection, or a moderation service that conflicts with no tracking. | Explain in the review notes the check, what it does not look for, and the sealed, members-only design; any further screening must run without tracking. |
 | RK-V2-07 | Sealing leaks: a read address or a cached copy shows a picture before the reveal. | The product's central promise broken. | No read address before the reveal, a private bucket, tests that try direct reads (OC-4), and encryption if the check says so. |
 | RK-V2-08 | Apple's push service needs HTTP/2, which a Convex action may not offer. | No "Your Film is ready". | Open check OC-7; a small relay if needed. |
 | RK-V2-09 | A guest's phone clock is wrong, so pictures carry wrong times or a guest shoots past the End Time while offline. | Odd order in the album; a few pictures after the end. | The server's End Time is applied whenever the phone has been online; pictures stamped after it are refused; the remaining error is accepted. |

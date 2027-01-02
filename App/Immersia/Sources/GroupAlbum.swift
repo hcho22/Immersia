@@ -239,18 +239,9 @@ struct GroupAlbumSection: View {
     private func share(_ picture: AlbumPicture) async -> Bool {
         guard let data = await download(picture) else { return false }
         let name = String(format: "Immersia %03d.%@", picture.number, picture.contentType == "image/heic" ? "heic" : "jpg")
-        let folder = FileManager.default.temporaryDirectory.appending(path: "Shared", directoryHint: .isDirectory)
-        let file = folder.appending(path: name)
-        do {
-            try? FileManager.default.removeItem(at: folder)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try data.write(to: file, options: .atomic)
-        } catch {
-            groupFilms?.notice = "Immersia could not get the picture ready. Free space and try again."
-            return false
-        }
-        ShareSheet.present([file])
-        return true
+        let presented = ShareSheet.present(data, named: name)
+        if !presented { groupFilms?.notice = GroupFilmsCopy.notReadyToShare }
+        return presented
     }
     #else
     /// Saves every picture visible now that is not saved yet, resuming where an interrupted save stopped, and fetching
@@ -279,17 +270,14 @@ struct GroupAlbumSection: View {
     @discardableResult
     private func save(_ pictures: [AlbumPicture]) async -> Bool {
         guard let groupFilms else { return false }
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else {
-            groupFilms.notice = "Saving needs permission to add to Photos. Allow it for Immersia in iPhone Settings."
+        guard await PhotosAlbum.isAllowed() else {
+            groupFilms.notice = GroupFilmsCopy.photosRefused
             return false
         }
         for picture in pictures {
             do {
                 guard let data = await download(picture) else { return false }
-                try await PHPhotoLibrary.shared().performChanges {
-                    PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
-                }
+                try await PhotosAlbum.add(data)
                 groupFilms.markSaved(eventID, pictureID: picture.pictureId)
             } catch {
                 groupFilms.notice = "Saving stopped. Check the connection, then save the rest."
@@ -301,10 +289,41 @@ struct GroupAlbumSection: View {
     #endif
 }
 
+#if !APPCLIP
+/// Adding a picture to Photos, which is all the app ever asks of it.
+enum PhotosAlbum {
+    static func isAllowed() async -> Bool {
+        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        return status == .authorized || status == .limited
+    }
+
+    static func add(_ picture: Data) async throws {
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetCreationRequest.forAsset().addResource(with: .photo, data: picture, options: nil)
+        }
+    }
+}
+#endif
+
 #if APPCLIP
 /// The system's share sheet over whatever is on the screen, the picture's full view included.
 @MainActor
 enum ShareSheet {
+    /// A picture as a file of that name, which the sheet saves or sends. False where the file could not be written.
+    static func present(_ picture: Data, named name: String) -> Bool {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "Shared", directoryHint: .isDirectory)
+        let file = folder.appending(path: name)
+        do {
+            try? FileManager.default.removeItem(at: folder)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try picture.write(to: file, options: .atomic)
+        } catch {
+            return false
+        }
+        present([file])
+        return true
+    }
+
     static func present(_ items: [Any]) {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
         guard var top = scene?.keyWindow?.rootViewController else { return }

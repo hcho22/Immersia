@@ -103,7 +103,8 @@ enum GroupFilmsSetup {
                      freeSpace: any FreeSpaceReading = VolumeFreeSpaceReader(url: .cachesDirectory)) throws -> GroupFilms {
         let rollsRoot = folder.url.appending(path: "Rolls", directoryHint: .isDirectory)
         let rolls = try JournalModel(root: rollsRoot, trialStore: NoTrialStore(), subscriptions: nil)
-        let queue = try UploadQueue(directory: folder.url.appending(path: "Uploads", directoryHint: .isDirectory))
+        let queue = try UploadQueue(directory: folder.url.appending(path: "Uploads", directoryHint: .isDirectory),
+                                    check: PictureCheck.version)
         // Where the low-storage warning would show (DEC-12) nothing is kept, so a copy never takes the room a capture needs.
         // A reading that fails counts as low, which only means downloading again.
         let copies = AlbumCopies(directory: albumCopies) {

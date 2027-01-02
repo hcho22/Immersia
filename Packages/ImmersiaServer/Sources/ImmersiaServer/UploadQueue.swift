@@ -10,6 +10,8 @@ public struct QueuedPicture: Codable, Equatable, Sendable, Identifiable {
     public let queuedAt: Date
     /// What its files held as the queue took them; nil for one queued by a build that did not keep this.
     public let checksums: PictureChecksums?
+    /// The version of the picture check it passed on this phone; nil for one queued by a build that did not check.
+    public let check: String?
 
     public var id: String { Self.id(eventID: eventID, exposureNumber: exposureNumber) }
 
@@ -43,9 +45,11 @@ public protocol QueuedPictureSending: Sendable {
 /// `remove`, which Withdraw Before Reveal, a removal, a deleted event or a server refusal calls.
 ///
 /// The server confirms whatever arrives whole, and on its word the original goes, so a copy that is no longer what was
-/// queued is never sent: the picture is developed again from its original and queued in its place.
+/// queued is never sent: the picture is developed again from its original and queued in its place. The same goes for a
+/// picture that has not passed the check the queue asks for (`init`), such as one queued before the app was updated.
 public actor UploadQueue {
     private let directory: URL
+    private let check: String?
     private let fileManager = FileManager.default
     private let now: @Sendable () -> ContinuousClock.Instant
     /// The pictures that passes have on their way: since when, and in how many copies.
@@ -60,12 +64,15 @@ public actor UploadQueue {
     /// How long the last picture the server confirmed was on its way.
     private var lastTook: Duration = .zero
 
-    public init(directory: URL) throws {
-        try self.init(directory: directory, now: { .now })
+    /// - Parameter check: the version of the picture check every picture must have passed to be sent. Without one the queue
+    ///   asks for none.
+    public init(directory: URL, check: String? = nil) throws {
+        try self.init(directory: directory, check: check, now: { .now })
     }
 
-    init(directory: URL, now: @escaping @Sendable () -> ContinuousClock.Instant) throws {
+    init(directory: URL, check: String? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant) throws {
         self.directory = directory
+        self.check = check
         self.now = now
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
     }
@@ -75,10 +82,10 @@ public actor UploadQueue {
     private func file(_ id: String) -> URL { folder(id).appending(path: "developed.jpg") }
     private func view(_ id: String) -> URL { folder(id).appending(path: "view.jpg") }
 
-    /// Queues a developed picture and its viewing copy, copying both in. Queuing the same exposure again keeps the first,
-    /// unless that has changed since.
+    /// Queues a developed picture and its viewing copy, copying both in, with the version of the check it passed. Queuing
+    /// the same exposure again keeps the first, unless that has changed since or did not pass the check asked for.
     public func enqueue(eventID: String, exposureNumber: Int, captureTime: Date, developed: Data, view viewData: Data?,
-                        contentType: String = "image/jpeg") throws {
+                        contentType: String = "image/jpeg", check: String? = nil) throws {
         let id = QueuedPicture.id(eventID: eventID, exposureNumber: exposureNumber)
         if contains(eventID: eventID, exposureNumber: exposureNumber) { return }
         let staging = directory.appending(path: ".staging-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -89,7 +96,8 @@ public actor UploadQueue {
             let picture = QueuedPicture(eventID: eventID, exposureNumber: exposureNumber, captureTime: captureTime,
                                         contentType: contentType, queuedAt: .now,
                                         checksums: PictureChecksums(developed: PictureUploader.sha256(of: developed),
-                                                                    view: viewData.map(PictureUploader.sha256(of:))))
+                                                                    view: viewData.map(PictureUploader.sha256(of:))),
+                                        check: check)
             try JSONEncoder().encode(picture).write(to: staging.appending(path: "picture.json"), options: .atomic)
             // The folder appears whole or not at all.
             try? fileManager.removeItem(at: folder(id))
@@ -101,10 +109,16 @@ public actor UploadQueue {
         }
     }
 
-    /// Whether an exposure is queued, with a copy not known to have changed.
+    /// Whether an exposure is queued, with a copy not known to have changed and that passed the check asked for.
     public func contains(eventID: String, exposureNumber: Int) -> Bool {
         let id = QueuedPicture.id(eventID: eventID, exposureNumber: exposureNumber)
-        return fileManager.fileExists(atPath: manifest(id).path) && !changed.contains(id)
+        guard isUnchanged(id) else { return false }
+        return check == nil || read(id)?.check == check
+    }
+
+    private func isUnchanged(_ id: String) -> Bool { fileManager.fileExists(atPath: manifest(id).path) && !changed.contains(id) }
+    private func read(_ id: String) -> QueuedPicture? {
+        (try? Data(contentsOf: manifest(id))).flatMap { try? JSONDecoder().decode(QueuedPicture.self, from: $0) }
     }
 
     /// Every picture that waits to be sent, or one event's, in capture order.
@@ -168,7 +182,7 @@ public actor UploadQueue {
         var results: [UploadResult] = []
         var left = pending(eventID: eventID)
         while !Task.isCancelled {
-            left.removeAll { answered.contains($0.id) || !contains(eventID: $0.eventID, exposureNumber: $0.exposureNumber) }
+            left.removeAll { answered.contains($0.id) || !isUnchanged($0.id) || (check != nil && $0.check != check) }
             guard !left.isEmpty else { break }
             guard let index = next(of: left) else {
                 try? await Task.sleep(for: .milliseconds(100))

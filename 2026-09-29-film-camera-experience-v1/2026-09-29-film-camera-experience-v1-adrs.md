@@ -1,8 +1,8 @@
 # Film Camera Experience — V1 Architecture Decision Records
 
-**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0040 and its reconciliation note added December 31, 2026; ADR 0039 and its reconciliation note added December 30, 2026; ADR 0038 and its reconciliation note added December 26, 2026; ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
+**Collection date:** September 29, 2026 · **Version:** 2.1 (ADR 0041 and its reconciliation note added December 31, 2026; ADR 0040 and its reconciliation note added December 31, 2026; ADR 0039 and its reconciliation note added December 30, 2026; ADR 0038 and its reconciliation note added December 26, 2026; ADR 0036 and its reconciliation note added December 22, 2026; ADR 0037 and its reconciliation note added December 21, 2026; ADR 0028's reconciliation note amended December 3, 2026; ADR 0035 and its reconciliation note added December 1, 2026; ADRs 0025 to 0033 and their reconciliation notes added November 22, 2026 with the v2 PRD, and ADR 0034 and its reconciliation note the same day with its version 1.1; ADR 0024 and its reconciliation note added October 29, 2026; ADRs 0018 to 0023 and their reconciliation notes added October 26, 2026; ADR 0017 and its reconciliation note added October 16, 2026; ADR 0016 and its reconciliation note added October 10, 2026 and extended through October 13, 2026; version 2.0 added ADRs 0013 to 0015 and their reconciliation notes on October 6, 2026; version 1.2 added ADR 0012 on September 30, 2026)\
 **Status:** Existing recorded decisions, collected for local download.  
-**Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.4](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
+**Companion:** [Detailed PRD, version 2.1](2026-10-06-film-camera-experience-v1-prd-version-2.0.md) · [PRD amendment of 2026-10-26](2026-10-26-film-camera-experience-v1-prd-phone-feedback.md) · [PRD amendment of 2026-10-29](2026-10-29-film-camera-experience-v1-prd-phone-feedback.md) · [v2 PRD, version 1.6](2026-11-22-film-camera-experience-v2-prd.md) · [Task tracker](2026-09-29-film-camera-experience-v1-task-tracker.md)
 
 ## Reading this collection
 
@@ -55,6 +55,7 @@ ADR 0038 was added on 2026-12-26.
 It records the captain's decision that the app may prepare a Film's saved captures before Develop Film, with nothing shown before the tap.
 
 ADR 0039 was added on 2026-12-30.
+ADR 0041 was added on 2026-12-31.
 It records what the captain settled when they asked to implement buying Rolls: four Roll Packs at provisional prices, five free Rolls for every new Account, test purchases up to 200 Rolls for each Account, and no public sale until they confirm the prices.
 
 ADR 0040 was added on 2026-12-31.
@@ -106,6 +107,7 @@ The PRD supplies the later detailed rules and explicitly labels open engineering
 - [ADR 0038 - Captures are prepared before Develop Film, and Development still begins and reveals only at the tap](adr/0038-captures-are-prepared-before-develop-film-and-revealed-only-at-the-tap.md) - applies to v1; added on 2026-12-26
 - [ADR 0039 - Rolls are sold in four packs, and free to testers until the prices are confirmed](adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md) - applies to v2; added on 2026-12-30
 - [ADR 0040 - A block covers the iPhone its person used](adr/0040-a-block-covers-the-iphone-its-person-used.md) - applies to v2; added on 2026-12-31
+- [ADR 0041 - Each Group Film picture is checked on the iPhone before it is sent](adr/0041-each-group-film-picture-is-checked-on-the-iphone-before-it-is-sent.md) - applies to v2; added on 2026-12-31
 
 ## Reconciliation with later requirements
 
@@ -190,6 +192,7 @@ Who answers the support address, and how fast, stays open in the v2 PRD.
 | 0038 | Applies to v1 personal Roll Films and Movie Films: saved captures are prepared before Develop Film, unseen, and Development begins and reveals only at the tap. The Instant and Group Films keep their own ways. Added on 2026-12-26. |
 | 0039 | Applies to v2: Rolls are sold in Roll Packs of 10, 25, 50 and 100 at provisional prices; every new Account is credited five free Rolls; test purchases add at most 200 Rolls to an Account; nothing is sold to the public until the captain confirms the prices, and then in the United States first. Settles the numbers ADR 0026 left open, except a subscriber's. Added on 2026-12-30. |
 | 0040 | Applies to v2: support's block on a person also covers the iPhone they used, which Apple's DeviceCheck marks; whoever joins or makes an Account on it is blocked under the same number until support lifts it. Added on 2026-12-31. |
+| 0041 | Applies to v2: each Group Film picture is checked for nudity by a model on the iPhone that took it before it is sent; one at 0.5 or more is held back from the album, and only its shooter is told. Extends ADR 0029's moderation by people. Added on 2026-12-31. |
 
 The per-ADR notes below reconcile later PRD scope and requirements; the original ADR text remains unchanged.
 
@@ -1652,4 +1655,58 @@ Decided by the captain on 2026-12-31.
 ADR 0027's guest identity stands: it is still a random number, and the server still holds nothing of the iPhone.
 V2-FR-53's removal of a guest stays the Host's, for one Group Film.
 V2-FR-07 stands: personal Films and the subscription are never affected by a block.
+
+---
+
+### ADR 0041
+
+Standalone source: [0041-each-group-film-picture-is-checked-on-the-iphone-before-it-is-sent.md](adr/0041-each-group-film-picture-is-checked-on-the-iphone-before-it-is-sent.md)
+
+# Each Group Film picture is checked on the iPhone before it is sent
+
+ADR 0030 keeps every Group Film picture sealed until the reveal, its shooter's included, so nobody can look at a picture before everyone who joined sees it.
+ADR 0029 left objectionable pictures to people: a report, the Host and support.
+Apple's guideline 1.2 asks an app with user-generated content for a method of filtering objectionable material from being posted, and the app had none that runs by itself.
+On 2026-12-31 the captain approved a check on the iPhone, and chose how strict it is.
+
+**The check runs on the iPhone that took the picture.**
+It runs right after Development and before the picture can be sent, in the full app and in the mini-app alike.
+It needs no connection, costs nothing for each picture, and sends no picture, score or count to the server or to another company.
+So the promise of no tracking stands, and nothing new is collected.
+
+**The model is Yahoo's open_nsfw.**
+It takes 6 MB, which fits the mini-app within the project's own limit of 12 MB, and its license, BSD 2-Clause, allows its use and asks only that its notice is shown.
+It finds nudity and sexual scenes, and nothing else.
+
+**A picture that leans to nudity is held back.**
+The model gives a number from 0 to 1, and the check takes the average of the original's and the developed picture's.
+At 0.5 or more the picture is held back.
+Measured at that cutoff, it finds 72 of 100 pictures of nudity or sex.
+It wrongly holds back 3 in 1,000 party pictures, about 4 at an event of 50 guests with full Disposable Rolls, and 7 in 100 pictures of swimwear and beaches.
+
+**Only the person who took it is told.**
+The Host, the other members and support learn nothing, since a wrong hold would otherwise accuse a guest.
+The note says that the check can be wrong.
+After the reveal the person sees the picture, and can save or delete it.
+
+**Nobody can send it anyway.**
+A way around the check would leave it without effect.
+The exposure stays used, as it does for a picture that is withdrawn, and the Host's own pictures pass the same check.
+
+**A picture that could not be checked is not sent.**
+The iPhone tries three times, then keeps the picture and says so.
+Each picture waiting to be sent carries the version of the check it passed, and a picture from before the check, or from an older one, is checked first.
+
+The alternatives considered were cutoffs of 0.7, which finds fewer, and 0.2, which wrongly holds 22 in 100 swimwear pictures; other open models, which were too large for the mini-app, could not clearly be used in a paid app or held back more innocent pictures; and no check, with the sealed design explained to App Review.
+The accepted costs are that some innocent pictures never reach an album; that more than a quarter of the pictures of nudity or sex pass; that violence, hate, text, age and known illegal pictures are not looked for; that a picture already in an album, or sent by an older version of the app, is not checked; and that the app and the mini-app each grow by 6 MB.
+
+Decided by the captain on 2026-12-31.
+
+### Reconciliation note for ADR 0041
+
+It settles the part of the v2 PRD's RK-V2-06 that asked whether anything screens pictures before the reveal.
+ADR 0029's reporting and removal and ADR 0030's sealing stand unchanged beside it.
+V2-FR-75 states the rule, and `Probes/PictureCheck` keeps where the model came from and the scores it is held to.
+A picture held back stays held back when a later version of the app checks differently, since its shooter was told that it is not in the album.
+The Host's event page already shows each guest's exposures used beside the pictures that arrived, and it says nothing of a picture held back: to the Host it looks like one that has not arrived.
 No earlier ADR is superseded.
