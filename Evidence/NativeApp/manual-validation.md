@@ -4668,7 +4668,7 @@ The software and what it showed against local stand-ins, local StoreKit testing 
 Each scenario reads **UNTESTED: physical execution deferred**; no sandbox tester is made yet, and K07 and K08 also wait for a subscriber's free amount (DEC-02).
 
 **What is decided.**
-The four Roll Packs, everyone's five free Rolls and the limit of 200 Rolls through test purchases for each Account are [ADR 0039](../../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)'s, and their prices are provisional.
+The four Roll Packs, everyone's five free Rolls and the limit of 200 Rolls through test purchases for each Account are [ADR 0039](../../2026-09-29-film-camera-experience-v1/adr/0039-rolls-are-sold-in-four-packs-and-free-to-testers-until-the-prices-are-confirmed.md)'s, and the captain confirmed their prices on 2026-12-31.
 A subscriber's larger amount is still open with the v1 subscription's price (DEC-02).
 
 **What is on sale.**
