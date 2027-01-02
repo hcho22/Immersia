@@ -195,6 +195,8 @@ final class GroupFilmsTests: XCTestCase {
                                      defaults: UserDefaults(suiteName: "GroupFilmsTests-\(UUID().uuidString)")!)
         groupFilms = try GroupFilmsSetup.make(hosting: hosting, folder: folder, identities: identities,
                                               joinHost: DebugGroupFilms.joinHost, supportAddress: nil)
+        // PictureCheckTests own what the check holds back; here every picture passes it.
+        groupFilms.makePictureScorer = { FixedScorer(score: 0) }
     }
 
     override func tearDown() {
@@ -515,6 +517,17 @@ final class GroupFilmsTests: XCTestCase {
         XCTAssertEqual(network.requested.withLock { $0 }, [1, 2])
         XCTAssertEqual(groupFilms.waiting[eventID] ?? 0, 0)
         XCTAssertEqual(groupFilms.sent[eventID], 2)
+    }
+
+    /// A picture queued while an earlier one is being sent goes as soon as that one is there, not half a minute later.
+    func testAPictureQueuedDuringAPassIsSentRightAfterIt() async throws {
+        let (eventID, filmID) = try await sending(1)
+        try await shoot(filmID)
+        await groupFilms.developPending()
+        groupFilms.startUploads()
+        HeldStorage.letThrough()
+        try await waitUntil { groupFilms.sent[eventID] == 2 }
+        XCTAssertEqual(HeldStorage.sent, ["1": 1, "1-view": 1, "2": 1, "2-view": 1])
     }
 
     /// V2-FR-55 (`Evidence/NativeApp/upload-pass-141.md`): a refusal that ends the event empties the queue in the middle
@@ -954,7 +967,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
     /// A picture taken after a withdrawal the server is still owed.
     private func queueAPictureAfterAWithdrawal(_ eventID: String) async throws {
         oweAWithdrawal(eventID)
-        try await groupFilms.queue.enqueue(eventID: eventID, exposureNumber: 2, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
+        try await groupFilms.queue.enqueue(eventID: eventID, exposureNumber: 2, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil, check: PictureCheck.version)
     }
 
     /// In the order they were joined, as one after another, so none is asked about later than before.
@@ -981,7 +994,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
     func testAPassSendsPicturesOnlyOnceEveryPlaceHasAnswered() async throws {
         try place(2)
         server.answer("event-1", standing: ["event": "open", "place": "removed"])
-        try await groupFilms.queue.enqueue(eventID: "event-1", exposureNumber: 2, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
+        try await groupFilms.queue.enqueue(eventID: "event-1", exposureNumber: 2, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil, check: PictureCheck.version)
         try await queueAPictureAfterAWithdrawal("event-2")
         server.hold { $0.path == "joining:standing" || $0.path == "pictures:requestUpload" }
         let standings = server.waits(for: 2)
@@ -1096,7 +1109,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         await fulfillment(of: [standing], timeout: 30)
         await groupFilms.deleteGuestIdentity()
         try place(1, withRolls: false, asGuest: "someone-new")
-        try await groupFilms.queue.enqueue(eventID: "event-1", exposureNumber: 1, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
+        try await groupFilms.queue.enqueue(eventID: "event-1", exposureNumber: 1, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil, check: PictureCheck.version)
         server.letGo()
         _ = await sync.value
         XCTAssertEqual(groupFilms.place("event-1")?.place, .joined)
@@ -1377,7 +1390,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
         try place(2, withRolls: false)
         // Not a pass, whose uploads could still be running when the picture joins the queue.
         for number in 1...2 { await groupFilms.sync("event-\(number)") }
-        try await groupFilms.queue.enqueue(eventID: "event-1", exposureNumber: 1, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
+        try await groupFilms.queue.enqueue(eventID: "event-1", exposureNumber: 1, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil, check: PictureCheck.version)
         server.hold { _ in true }
         let both = server.waits(for: 4)
         let pass = Task { await groupFilms.refresh() }
@@ -1470,7 +1483,7 @@ final class GroupFilmsRefreshTests: XCTestCase {
             try place(7, withRolls: false)
             // Not a pass, whose uploads could still be running when the pictures below join the queue.
             for number in 1...7 { await groupFilms.sync("event-\(number)") }
-            try await groupFilms.queue.enqueue(eventID: "event-2", exposureNumber: 2, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil)
+            try await groupFilms.queue.enqueue(eventID: "event-2", exposureNumber: 2, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil, check: PictureCheck.version)
             try await queueAPictureAfterAWithdrawal("event-3")
 
             server.fail { $0.eventID == "event-6" ? .unreachable : nil }

@@ -9,9 +9,11 @@ import UIKit
 /// `-ImmersiaDebugJoinLink https://join.immersia.test/j/<code>` (the mini-app's with `_XCAppClipURL`); `paused`, `full`,
 /// `scheduled` and `ended` seed it in that state; `revealed` also gives this iPhone a place in a revealed event with
 /// pictures and a numbered gap; `waiting` gives it a place in the open event with a picture that cannot be sent yet;
-/// `blocked` is `waiting` for a guest support has blocked.
-/// `-ImmersiaDebugFailedBalanceReads <count>` fails that many first reads of the Roll balance. It follows the server's
-/// rules only as far as the screens need; the server's own tests hold the rules (Backend/tests).
+/// `blocked` is `waiting` for a guest support has blocked. `held` gives it a place in the open event with two pictures
+/// taken, and `revealed-held` a place in the revealed one with one taken (`revealed-two-held` with two): a stand-in for the
+/// check's model holds back the red ones of them, or, with `-ImmersiaDebugPictures <path>,<path>`, the app's own model checks
+/// those pictures instead. `-ImmersiaDebugFailedBalanceReads <count>` fails that many first reads of the Roll balance. It
+/// follows the server's rules only as far as the screens need; the server's own tests hold the rules (Backend/tests).
 /// `Scripts/verify-release-excludes-testing-unlock.sh` holds it out of Release.
 @MainActor
 enum DebugGroupFilms {
@@ -42,6 +44,30 @@ enum DebugGroupFilms {
             groupFilms.adoptForTesting(LocalPlace(eventID: summary.eventId, summary: summary, isHost: false, asGuest: true,
                                                   place: .joined, guestName: "Jo", revealSeen: true))
         }
+        if scenario.hasSuffix("held"), let identity = try? identities.identity() {
+            let revealed = scenario.hasPrefix("revealed")
+            let summary = revealed ? backend.seedRevealedEvent(guest: identity) : backend.seedMember(of: "event-open", guest: identity, name: "Jo")
+            let film = try? groupFilms.rolls.loadEventRoll(eventID: summary.eventId, camera: GroupFilms.package(for: summary.camera),
+                                                           title: summary.title, filmStock: nil, exposuresUsed: 0)
+            groupFilms.adoptForTesting(LocalPlace(eventID: summary.eventId, summary: summary, isHost: false, asGuest: true,
+                                                  guestPublicID: identity.publicId, place: .joined, rollFilmID: film?.id, guestName: "Jo",
+                                                  revealSeen: revealed))
+            let given = UserDefaults.standard.string(forKey: "ImmersiaDebugPictures")?.split(separator: ",").map { URL(filePath: String($0)) }
+            if given == nil { groupFilms.makePictureScorer = { DebugPictureScorer() } }
+            let pictures = given ?? (revealed ? Array(repeating: true, count: scenario == "revealed-two-held" ? 2 : 1) : [false, true]).map(scene)
+            if let film {
+                _ = Task {
+                    for picture in pictures {
+                        // The save takes its file away, and a given picture is not this app's to move.
+                        let copy = FileManager.default.temporaryDirectory.appending(path: "debug-capture-\(UUID().uuidString).jpg")
+                        try FileManager.default.copyItem(at: picture, to: copy)
+                        try await groupFilms.rolls.trial.receiver(filmID: film.id).commit(.photoSaved(copy))
+                    }
+                    groupFilms.rolls.refresh()
+                    groupFilms.startDevelopment()
+                }
+            }
+        }
         if ["waiting", "blocked"].contains(scenario), let identity = try? identities.identity() {
             // A place in the open event with one developed picture in the queue and no way to send it yet.
             let summary = backend.seedMember(of: "event-open", guest: identity, name: "Jo")
@@ -50,14 +76,46 @@ enum DebugGroupFilms {
             groupFilms.adoptForTesting(LocalPlace(eventID: summary.eventId, summary: summary, isHost: false, asGuest: true,
                                                   guestPublicID: identity.publicId, place: .joined, guestName: "Jo"))
             let queue = groupFilms.queue
-            Task { try? await queue.enqueue(eventID: summary.eventId, exposureNumber: 1, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil) }
+            Task { try? await queue.enqueue(eventID: summary.eventId, exposureNumber: 1, captureTime: .now, developed: Data([0xFF, 0xD8]), view: nil,
+                                            check: PictureCheck.version) }
         }
         return groupFilms
+    }
+
+    /// A drawn landscape to take a picture of, red at sunset or blue by day.
+    private static func scene(red: Bool) -> URL {
+        let size = CGSize(width: 1600, height: 1200), url = FileManager.default.temporaryDirectory.appending(path: "debug-scene-\(red).jpg")
+        let sky = red ? UIColor(red: 0.85, green: 0.35, blue: 0.2, alpha: 1) : UIColor(red: 0.3, green: 0.55, blue: 0.85, alpha: 1)
+        let hills = red ? UIColor(red: 0.45, green: 0.15, blue: 0.1, alpha: 1) : UIColor(red: 0.15, green: 0.35, blue: 0.4, alpha: 1)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            sky.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            UIColor(white: 1, alpha: 0.9).setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 1000, y: 240, width: 240, height: 240))
+            hills.setFill()
+            let points = [(0, 850), (480, 520), (840, 800), (1100, 620), (1600, 940), (1600, 1200), (0, 1200)]
+            context.cgContext.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
+            context.cgContext.fillPath()
+        }
+        try? image.jpegData(compressionQuality: 0.9)?.write(to: url)
+        return url
     }
 
     static func launchLink(arguments: [String]) -> URL? {
         guard let index = arguments.firstIndex(of: "-ImmersiaDebugJoinLink"), index + 1 < arguments.count else { return nil }
         return URL(string: arguments[index + 1])
+    }
+}
+
+/// A stand-in for the model that checks pictures (Debug only): red ones show nudity, and no others do.
+struct DebugPictureScorer: PictureScoring {
+    func score(_ picture: CGImage) throws -> Double {
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.interpolationQuality = .high
+        context?.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return pixel[0] > pixel[2] ? 0.9 : 0.1
     }
 }
 

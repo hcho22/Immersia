@@ -79,6 +79,8 @@ final class GroupFilmUITests: ScreenTestCase {
         let confirm = app.buttons.matching(identifier: "confirm-group-load").firstMatch
         XCTAssertTrue(confirm.exists(within: 5))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'cannot change after Load Film'")).firstMatch.exists)
+        XCTAssertTrue(says("Each picture is checked on your iPhone for nudity before it is sent.", in: app), "The Host is told of the check (V2-FR-13)")
+        keep(app, "GroupFilm-load-confirm")
         confirm.tap()
         XCTAssertTrue(app.staticTexts["group-event-title"].exists(within: 10), "Load Film opens the event's page")
         XCTAssertTrue(app.images["group-qr"].exists(within: 5), "The QR code shows at once")
@@ -257,6 +259,7 @@ final class GroupFilmUITests: ScreenTestCase {
         XCTAssertTrue(app.staticTexts["Hosted by Maya"].exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Disposable, 27 exposures'")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Every picture stays sealed'")).firstMatch.exists)
+        XCTAssertTrue(says("Each picture is checked on your iPhone for nudity before it is sent.", in: app), "A guest is told of the check before joining")
         XCTAssertFalse(app.staticTexts["Sign in to host"].exists)
         keep(app, "GroupFilm-join-confirmation")
         let name = app.textFields["join-name"]
@@ -295,6 +298,101 @@ final class GroupFilmUITests: ScreenTestCase {
         XCTAssertTrue(app.staticTexts["group-picture-name"].exists(within: 5))
         XCTAssertTrue(app.buttons["group-picture-remove"].exists, "A guest removes their own picture")
         keep(app, "GroupFilm-picture")
+    }
+
+    /// Two pictures are taken and the check holds one of them back (V2-FR-75, ADR 0041): the event's page says so to the
+    /// person who took it, in the words the captain approved, and shows no picture before the reveal.
+    func testAPictureHeldBackIsToldToThePersonWhoTookItAndNotShownBeforeTheReveal() {
+        let app = app(hosting: "signedOut", scenario: "held")
+        app.launch()
+        openGroupFilm(app)
+        let note = app.descendants(matching: .any)["group-held-note"].firstMatch
+        XCTAssertTrue(note.exists(within: 30))
+        XCTAssertTrue(note.label.contains("One picture was held back from the album. The check on this iPhone found it may show nudity. "
+            + "The check can be wrong, so you can see and save the picture here after the reveal."), note.label)
+        let count = app.staticTexts["group-upload-count"]
+        scrollUp(app, until: count)
+        XCTAssertTrue(app.staticTexts["1 sent, 1 held back"].exists(within: 10), count.label)
+        XCTAssertFalse(app.images["group-held-picture"].exists, "Nobody sees a picture before the reveal")
+        XCTAssertFalse(app.staticTexts["Held back"].exists)
+        keep(app, "GroupFilm-held")
+    }
+
+    /// After the reveal the person who took a picture held back sees it below the album, saves it to Photos and deletes it
+    /// (V2-FR-75). The album itself has no more pictures than the server has.
+    func testAPictureHeldBackCanBeSeenSavedAndDeletedAfterTheReveal() {
+        let app = app(hosting: "signedOut", scenario: "revealed-held")
+        app.launch()
+        openGroupFilm(app)
+        let picture = app.images["group-held-picture"], save = app.buttons["group-held-save"], delete = app.buttons["group-held-delete"]
+        XCTAssertEqual(app.buttons.matching(identifier: "group-album-picture").count, 3, "The album is the server's")
+        XCTAssertTrue(picture.exists(within: 30))
+        scrollUpUntilWhole(app, delete)
+        XCTAssertTrue(app.staticTexts["Only you can see this picture. It is on this iPhone alone and is not in the album."].exists)
+        XCTAssertTrue(app.staticTexts["It goes from this iPhone when the album ends."].exists)
+        keep(app, "GroupFilm-held-after-the-reveal")
+        tapWhole(app, save)
+        // iOS asks the first time whether pictures may be added.
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(app.buttons["Saved to Photos, held picture"].exists(within: 20))
+        tapWhole(app, delete)
+        let confirm = app.buttons.matching(identifier: "confirm-delete-held").firstMatch
+        XCTAssertTrue(confirm.exists(within: 5))
+        keep(app, "GroupFilm-held-delete")
+        confirm.tap()
+        XCTAssertTrue(picture.isGone(within: 10))
+        XCTAssertTrue(app.staticTexts["Held back"].isGone(within: 5), "Nothing is left to hold")
+        XCTAssertEqual(app.buttons.matching(identifier: "group-album-picture").count, 3, "The album keeps its pictures")
+    }
+
+    /// Of several pictures held back, what is true of each is said once, above them, and each has its own two buttons. With
+    /// one left it is said beside the picture, as for one alone.
+    func testWhatIsTrueOfSeveralPicturesHeldBackIsSaidOnce() {
+        let app = app(hosting: "signedOut", scenario: "revealed-two-held")
+        app.launch()
+        openGroupFilm(app)
+        let pictures = app.images.matching(identifier: "group-held-picture"), delete = app.buttons["Delete, held picture 2 of 2"]
+        XCTAssertTrue(pictures.element(boundBy: 1).exists(within: 30))
+        scrollUpUntilWhole(app, delete)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Only you can see")).count, 1)
+        XCTAssertTrue(app.staticTexts["Only you can see these pictures. They are on this iPhone alone and are not in the album."].exists)
+        XCTAssertTrue(app.buttons["Save to Photos, held picture 1 of 2"].exists)
+        keep(app, "GroupFilm-two-held-after-the-reveal")
+        tapWhole(app, delete)
+        let confirm = app.buttons.matching(identifier: "confirm-delete-held").firstMatch
+        XCTAssertTrue(confirm.exists(within: 5))
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["Only you can see this picture. It is on this iPhone alone and is not in the album."].exists(within: 10))
+        XCTAssertEqual(pictures.count, 1)
+    }
+
+    /// The model's license asks that its notice comes with the app, where a person can read it.
+    func testTheCheckModelsLicenseIsInSettings() {
+        let app = app(hosting: "signedOut")
+        app.launch()
+        app.buttons["Settings"].tap()
+        let row = app.buttons["settings-Licenses"]
+        XCTAssertTrue(app.navigationBars["Settings"].exists(within: 5))
+        scrollUpUntilWhole(app, row)
+        tapWhole(app, row)
+        let license = app.staticTexts["picture-check-license"]
+        XCTAssertTrue(license.exists(within: 5))
+        XCTAssertTrue(license.label.contains("Redistribution and use in source and binary forms"), license.label)
+        XCTAssertTrue(license.label.contains("Yahoo"), license.label)
+        keep(app, "Settings-licenses")
+    }
+
+    private func says(_ words: String, in app: XCUIApplication) -> Bool {
+        app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", words)).firstMatch.exists
+    }
+
+    /// Opens the one Group Film in the Journal, and waits until its page covers it.
+    private func openGroupFilm(_ app: XCUIApplication) {
+        let row = app.buttons.matching(identifier: "journal-group-film").firstMatch
+        XCTAssertTrue(row.exists(within: 15))
+        row.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10), "The event's page covers the Journal")
     }
 
     /// The album as drawn: the pictures' squares are as large as each other and inside the window, each shows its own

@@ -2,8 +2,8 @@ import NativeAdapters
 import SwiftUI
 
 /// Settings (A04): Privacy as three circles with the app's privacy paragraph, the way to iPhone Settings and the site's
-/// privacy policy and terms, then the Films rows: Trial, Storage and backup and Saving to Photos, each opening in place to
-/// its full words, Subscription, and the way back to the introduction.
+/// privacy policy and terms, then the Films rows: Trial, Storage and backup, Saving to Photos and Licenses, each opening in
+/// place to its full words, Subscription, and the way back to the introduction.
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -65,6 +65,7 @@ struct SettingsView: View {
                     SettingsDetailRow(title: "Saving to Photos") {
                         Text("Exports are optional. Photos receives only the revealed media you choose. A developed export is a flattened result, not a restorable Film or edit history.")
                     }
+                    SettingsDetailRow(title: "Licenses") { PictureCheckLicense() }
                     if let introduction {
                         Button { introduction.showAgain(); dismiss() } label: {
                             HStack {

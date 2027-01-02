@@ -41,6 +41,7 @@ struct GroupFilmEventView: View {
                                       : "\(waiting) pictures wait on this iPhone. They are sent if the block is lifted.", identifier: "blocked-waiting")
                         }
                     } else {
+                        let held = groupFilms.heldBack(eventID)
                         timing(place)
                         if let notice = groupFilms.notice { OrbitNote(.info, notice, identifier: "group-notice") }
                         if let warning = groupFilms.rolls.storage.warning(for: .capture), place.place == .joined {
@@ -51,6 +52,9 @@ struct GroupFilmEventView: View {
                             #if APPCLIP
                             OrbitNote(.info, GroupFilmsCopy.miniAppInstall, identifier: "group-get-immersia")
                             #endif
+                            if !held.isEmpty { HeldPicturesSection(eventID: eventID, exposures: held) }
+                        } else if !held.isEmpty {
+                            OrbitNote(.info, GroupFilmsCopy.heldBack(held.count), identifier: "group-held-note")
                         }
                         if place.place == .joined || place.place == .left { roll(place, groupFilms) }
                         #if !APPCLIP
@@ -60,6 +64,9 @@ struct GroupFilmEventView: View {
                         }
                         #endif
                     }
+                    #if APPCLIP
+                    MiniAppLicenses()
+                    #endif
                 }
                 // A column narrower than the screen is centred, and would move to the margin once the album fills the width.
                 .frame(maxWidth: .infinity, alignment: .leading)

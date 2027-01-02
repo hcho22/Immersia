@@ -119,6 +119,11 @@
 > The captain asked for a way to block an abusive person from every Group Film and chose that it also covers the iPhone they used ([ADR 0040](../adr/0040-a-block-covers-the-iphone-its-person-used.md)).
 > New term: **Block**, with one Relationships rule.
 
+> **2026-12-31 note (ADR 0041).**
+> The captain approved that each Group Film picture is checked for nudity on the iPhone that took it before it is sent ([ADR 0041](../adr/0041-each-group-film-picture-is-checked-on-the-iphone-before-it-is-sent.md)).
+> New terms: **Picture Check** and **Held Back**.
+> Two Relationships rules were added, and the rule on what is uploaded now says that a picture passes the check first.
+
 An iOS camera experience built around completing and developing bounded films, rather than applying vintage filters to immediately reviewable captures.
 
 ## Language
@@ -290,6 +295,14 @@ _Avoid_: Delete Film, leave Group Film, media backup, shared closure
 **Report Capture**:
 A **Guest**'s report of a revealed **Group Film** picture they consider inappropriate or unsafe, sent to the **Host** and to Immersia's support address.
 _Avoid_: Automatic Discard, Withdraw, editing another contributor's work
+
+**Picture Check**:
+The check for nudity that every **Group Film** picture passes on the iPhone that took it, after **Development** and before it is sent; it finds nothing else, can be wrong, and tells the server nothing.
+_Avoid_: Moderation, content scan, AI filter, server-side review
+
+**Held Back**:
+The state of a **Group Film** picture the **Picture Check** did not pass: it stays on its shooter's iPhone, never reaches the **Event Album**, and only its shooter is told.
+_Avoid_: Rejected, flagged, blocked, **Discarded Frame**, **Sealed**
 
 **Withdraw**:
 The **Guest** action that permanently removes one of their own revealed **Group Film** pictures for everyone without returning any **Exposure**.
@@ -647,7 +660,9 @@ _Avoid_: Draft, incomplete album
 - Every Group Film picture is newly captured in the Mini-app or the full app with the event's Camera; nothing is imported.
 - A Guest can shoot with no connection after joining; shooting stops at the End Time.
 - Each picture is developed on the phone that took it, by the same **Development** as a personal Film; there is no server-side Development.
-- Only the finished, developed picture is uploaded, and it stays **Sealed** until the **Reveal**; the original never leaves the phone, and there is no **Save Originals to Photos** for Group Film pictures.
+- Only the finished, developed picture is uploaded, once it has passed the **Picture Check**, and it stays **Sealed** until the **Reveal**; the original never leaves the phone, and there is no **Save Originals to Photos** for Group Film pictures.
+- A picture **Held Back** uses its Exposure and is never sent, by any choice of its shooter or the **Host**, whose own pictures pass the same **Picture Check**; its shooter sees it after the **Reveal**, or at once as an Instant print, and can save it to Photos or delete it.
+- A picture Held Back leaves its phone when its shooter deletes it, and with the shooter's other pictures of that Group Film on **Withdraw Before Reveal**, **Remove Guest**, deletion or the Event Album's end.
 - A picture stays on its phone until the server confirms it has it whole; an Instant print's developed copy stays on its shooter's phone until the Reveal, while its original is deleted on confirmation like any other.
 - A Disposable or 6×6 picture is Sealed even from its shooter; an Instant print develops for its shooter at once, as in a personal **Instant Film**, stays viewable on the shooter's phone until the Reveal, and others see it at the Reveal; the server returns nothing to anyone before the Reveal.
 - At the **End Time** plus the **Reveal Delay**, or at once on **End Early**, the Group Film reveals itself automatically: nobody, the Host included, sees a picture before it, and nobody starts or holds it back.

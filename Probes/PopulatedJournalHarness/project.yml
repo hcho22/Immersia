@@ -49,6 +49,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.immersiacamera.PopulatedJournalHarness
+        COREML_CODEGEN_LANGUAGE: None
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "Private Workflow Harness"
         # Only so the app can ask, and a test can decline, the actual Camera and Microphone requests; the simulator has no

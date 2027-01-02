@@ -328,6 +328,25 @@ final class UploadQueueTests: XCTestCase {
         }
     }
 
+    /// The approved plan of 2026-12-31: nothing leaves the phone that has not passed the picture check the app asks for, a
+    /// picture queued by the version before the app was updated included. It still waits, and goes once queued again.
+    func testAPictureThatDidNotPassTheCheckAskedForIsNotSentUntilItHas() async throws {
+        for earlier in [nil, "the check before"] {
+            let old = try UploadQueue(directory: directory, check: earlier)
+            try await old.enqueue(eventID: "e1", exposureNumber: 1, captureTime: .now, developed: Data("old".utf8), view: Data("view".utf8), check: earlier)
+            let queue = try UploadQueue(directory: directory, check: "the check now"), sender = ScriptedSender([:])
+            let results = await queue.run(using: sender), pending = await queue.pending()
+            XCTAssertEqual(results, [])
+            XCTAssertEqual(sender.sent.withLock { $0 }, [])
+            XCTAssertEqual(pending.map(\.exposureNumber), [1])
+            let contained = await queue.contains(eventID: "e1", exposureNumber: 1)
+            XCTAssertFalse(contained, "Development has to take the picture up again")
+            try await queue.enqueue(eventID: "e1", exposureNumber: 1, captureTime: .now, developed: Data("new".utf8), view: Data("view".utf8), check: "the check now")
+            _ = await queue.run(using: sender)
+            XCTAssertEqual(sender.sent.withLock { $0 }, [1])
+        }
+    }
+
     func testAHalfWrittenFolderLeftByACrashIsCleared() async throws {
         let queue = try await queue(1)
         let staging = directory.appending(path: ".staging-crashed")

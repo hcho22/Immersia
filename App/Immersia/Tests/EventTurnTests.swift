@@ -140,7 +140,7 @@ final class EventTurnTests: XCTestCase {
         let rolls = try JournalModel(root: rollsRoot, trialStore: NoTrialStore(), cameraAuthorizer: SyntheticCamera(granted: false),
                                      subscriptions: nil)
         groupFilms = GroupFilms(server: EventServer(functions: connection), hosting: hosting, rolls: rolls, rollsRoot: rollsRoot,
-                                queue: try UploadQueue(directory: folder.appending(path: "Uploads")),
+                                queue: try UploadQueue(directory: folder.appending(path: "Uploads"), check: PictureCheck.version),
                                 albumCopies: AlbumCopies(directory: folder.appending(path: "Album")) { true },
                                 folder: GroupFilmsFolder(url: folder, isShared: false), identities: MemoryGuestIdentityStore(),
                                 joinHost: DebugGroupFilms.joinHost, supportAddress: nil, functions: connection)

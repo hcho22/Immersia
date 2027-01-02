@@ -61,6 +61,8 @@ final class MiniAppHandOffTests: XCTestCase {
     private var server: DebugHostingServer!
     private var miniAppIdentities: MemoryGuestIdentityStore!
     private var appIdentities: MemoryGuestIdentityStore!
+    /// What the picture check scores every picture in the mini-app.
+    private var score = 0.0
 
     override func setUp() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "MiniAppHandOff-\(UUID().uuidString)")
@@ -85,16 +87,20 @@ final class MiniAppHandOffTests: XCTestCase {
 
     /// The mini-app: Group Films on the shared folder with the mini-app's own identity and nothing else.
     private func miniApp() throws -> GroupFilms {
-        try GroupFilmsSetup.make(hosting: hosting(), folder: shared, identities: miniAppIdentities,
-                                 joinHost: DebugGroupFilms.joinHost, supportAddress: nil)
+        let miniApp = try GroupFilmsSetup.make(hosting: hosting(), folder: shared, identities: miniAppIdentities,
+                                               joinHost: DebugGroupFilms.joinHost, supportAddress: nil)
+        miniApp.makePictureScorer = { [score] in FixedScorer(score: score) }
+        return miniApp
     }
 
     /// The full app, installed afterwards: the same folder, marked as its own, its own identity store and the mini-app's.
     private func fullApp() throws -> GroupFilms {
         try shared.markTakenOverByFullApp()
-        return try GroupFilmsSetup.make(hosting: hosting(), folder: shared, identities: appIdentities,
-                                        miniAppIdentities: miniAppIdentities, joinHost: DebugGroupFilms.joinHost,
-                                        supportAddress: nil)
+        let app = try GroupFilmsSetup.make(hosting: hosting(), folder: shared, identities: appIdentities,
+                                           miniAppIdentities: miniAppIdentities, joinHost: DebugGroupFilms.joinHost,
+                                           supportAddress: nil)
+        app.makePictureScorer = { FixedScorer(score: 0) }
+        return app
     }
 
     private func shoot(_ groupFilms: GroupFilms, _ filmID: UUID) async throws {
@@ -129,6 +135,28 @@ final class MiniAppHandOffTests: XCTestCase {
         // the mini-app's, so it is not asked for here).
         network.confirmLimit.withLock { $0 = nil }
         return (place.eventID, filmID, try XCTUnwrap(try miniAppIdentities.read()))
+    }
+
+    /// The approved plan of 2026-12-31: a picture held back in the mini-app is nowhere but on this iPhone, so the full app,
+    /// which would pass it here, neither checks it again nor sends it, and still shows it to its guest.
+    func testAPictureHeldBackInTheMiniAppStaysHeldBackInTheFullApp() async throws {
+        score = 1
+        let miniApp = try miniApp()
+        let ok = await miniApp.join(code: DebugGroupFilms.openCode, guestName: "Jo")
+        XCTAssertTrue(ok, miniApp.notice ?? "")
+        let place = try XCTUnwrap(miniApp.places.first)
+        try await shoot(miniApp, try XCTUnwrap(place.rollFilmID))
+        await miniApp.developPending()
+        await miniApp.uploadPass()
+        XCTAssertEqual(miniApp.uploadCount(place.eventID), "1 held back")
+
+        let app = try fullApp()
+        await app.developPending()
+        await app.uploadPass()
+        XCTAssertEqual(network.uploads(), [])
+        XCTAssertEqual(app.uploadCount(place.eventID), "1 held back")
+        let picture = await app.heldPicture(place.eventID, exposureNumber: 1)
+        XCTAssertNotNil(picture.flatMap(UIImage.init(data:)))
     }
 
     func testAMiniAppGuestsPlaceRollPicturesAndQueueAreThereInTheFullAppAndNothingIsSentTwice() async throws {

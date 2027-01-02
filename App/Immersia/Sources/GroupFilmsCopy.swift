@@ -9,7 +9,7 @@ enum GroupFilmsCopy {
     static func sharingRule(instant: Bool) -> String {
         let own = instant ? "Each Instant print shows to the person who took it at once; everyone else sees it at the reveal."
             : "Every picture stays sealed until the reveal, yours included."
-        return "\(own) After the reveal, everyone who joined sees every picture."
+        return "\(own) After the reveal, everyone who joined sees every picture. Each picture is checked on your iPhone for nudity before it is sent."
     }
 
     /// What a Join Code's link shows when the person cannot join now (V2-FR-18's rows), or nil when they can.
@@ -102,15 +102,38 @@ enum GroupFilmsCopy {
         }
     }
 
-    /// The count of a person's pictures on the event's page (V2-FR-35). Those that stay on the iPhone could not be developed.
-    static func uploadCount(waiting: Int, sent: Int, staying: Int) -> String? {
-        if waiting == 0, staying == 0 { return sent > 0 ? "All your pictures are sent" : nil }
+    /// The count of a person's pictures on the event's page (V2-FR-35). Those that stay on the iPhone could not be developed
+    /// or checked; those held back did not pass the check.
+    static func uploadCount(waiting: Int, sent: Int, staying: Int, held: Int = 0) -> String? {
+        if waiting == 0, staying == 0, held == 0 { return sent > 0 ? "All your pictures are sent" : nil }
         var parts: [String] = []
         if waiting > 0 { parts.append("\(waiting) waiting to send") }
         if waiting > 0 || sent > 0 { parts.append("\(sent) sent") }
         if staying > 0 { parts.append("\(staying) \(staying == 1 ? "stays" : "stay") on this iPhone") }
+        if held > 0 { parts.append("\(held) held back") }
         return parts.joined(separator: ", ")
     }
+
+    /// Pictures the check held back (V2-FR-75), told only to the person who took them.
+    static func heldBack(_ count: Int) -> String {
+        count == 1
+            ? "One picture was held back from the album. The check on this iPhone found it may show nudity. The check can be wrong, so you can see and save the picture here after the reveal."
+            : "\(count) pictures were held back from the album. The check on this iPhone found they may show nudity. The check can be wrong, so you can see and save the pictures here after the reveal."
+    }
+    static func heldPicture(_ count: Int) -> String {
+        count == 1 ? "Only you can see this picture. It is on this iPhone alone and is not in the album."
+            : "Only you can see these pictures. They are on this iPhone alone and are not in the album."
+    }
+    static func heldUntil(_ count: Int) -> String {
+        count == 1 ? "It goes from this iPhone when the album ends." : "They go from this iPhone when the album ends."
+    }
+    static let heldNotDeveloped = "This iPhone could not develop this picture. Try again later."
+    static let heldNotSaved = "The picture could not be saved to Photos. Try again."
+    static let notReadyToShare = "Immersia could not get the picture ready. Free space and try again."
+    static let heldNotDeleted = "The picture could not be deleted. Try again."
+    static let deleteHeld = "This picture is only on this iPhone, so nobody can bring it back. No exposure comes back."
+    static let photosRefused = "Saving needs permission to add to Photos. Allow it for Immersia in iPhone Settings."
+    static let pictureCheckLicense = "Immersia checks Group Film pictures on this iPhone with open_nsfw, a model by Yahoo. Yahoo asks for its license to be shown."
 
     static let savedCopiesNote = "A saved picture is your own copy, outside Immersia. Removing it from the album later cannot recall it."
     static let withdraw = "Every picture you took in this event is removed for good, unseen, including any still waiting on this iPhone. Nobody can bring them back, and no exposures come back. You can keep shooting with what is left of your Roll until shooting ends."
