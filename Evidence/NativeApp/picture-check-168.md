@@ -61,7 +61,7 @@ After the changes that a review asked for, on top of the merged privacy pages:
 - The six screen tests of the held pictures, their section and actions, the license, Load Film and the Join Confirmation passed in the app, and all nine of the App Clip's passed.
   One of the nine has the App Clip's own model check two paintings at launch: it holds back the nude and sends the portrait.
 
-On top of the change that lets a person block another:
+On top of the change that lets support block a person from every Group Film:
 
 - The App Clip is 11,017,895 bytes uncompressed in each of its three variants, still under both limits.
 - The hosted tests of the Group Films passed in ten rounds of 93, and the screen tests of the Group Film and of the App Clip in three rounds each, with no failure.
