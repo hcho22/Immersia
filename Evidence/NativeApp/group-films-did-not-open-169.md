@@ -33,7 +33,7 @@ A guest is held the same way once an event they shot in is gone, and so is the m
 | The same with the fix | Group Films open at every launch, with and without a picture |
 
 The refusal itself was never read on that iPhone: build 5 writes it nowhere, and reading the store there needs the Host's yes.
-[GF07](manual-validation.md#gf07---group-films-after-a-deleted-event) is what would confirm it there.
+[GF07](manual-validation.md#gf07---group-films-after-a-deleted-event) confirmed the fix there on 2027-01-01: TestFlight build 6, installed over build 5, opened the Group Films again with the event and its 19 Rolls.
 
 Ruled out on the way: a missing sign-in token, two readings that ask for a token at the same moment, an app that talks to the other server, and the changes that came with build 5.
 
