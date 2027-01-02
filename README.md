@@ -104,7 +104,7 @@ These are reversible engineering defaults in the code, not approved decisions:
   By the captain's decision of 2026-10-13 (DEC-05) it gains no Camera sample until he supplies his own shots, one for each Camera and Film Stock, and until a license allows a soundtrack inside exported Movies.
   Draft review material is in [`Evidence/AssetReview`](Evidence/AssetReview/README.md) and is not production clearance.
 - **Pricing.** The v1 subscription has no price or live product ID pending DEC-02.
-  The four Roll Packs for Group Films exist at Apple at provisional prices, on sale in Apple's sandbox alone ([`Evidence/NativeApp/roll-packs-at-apple-166.md`](Evidence/NativeApp/roll-packs-at-apple-166.md)).
+  The four Roll Packs for Group Films exist at Apple at the prices the captain confirmed on 2026-12-31, and stay on sale in Apple's sandbox alone until the public sale opens ([`Evidence/NativeApp/roll-packs-at-apple-166.md`](Evidence/NativeApp/roll-packs-at-apple-166.md)).
 - **Lapsed subscribers.** A lapsed subscriber who never used the Trial is currently granted it, a provisional default for PRD open question 7.
 - **Native stack.** SwiftUI, raw SQLite and the local package boundaries follow the architecture baseline defaults; DEC-03 sign-off is still open.
 
