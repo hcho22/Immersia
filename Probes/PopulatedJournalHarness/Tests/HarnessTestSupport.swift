@@ -84,8 +84,7 @@ class HarnessTestCase: XCTestCase {
                 break
             }
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.7))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -100)),
-                        withVelocity: .slow, thenHoldForDuration: 0.3)
+            start.scrollDrag(by: CGVector(dx: 0, dy: -100))
         }
         element.tap()
     }
@@ -120,6 +119,16 @@ class HarnessTestCase: XCTestCase {
 }
 
 extension XCUICoordinate {
+    /// Drags from here by `offset` points, slowly and ending held, so the list follows the finger and never coasts, and starting
+    /// so soon that no control near the finger is pressed: the app's `UITestSupport.swift` has the same function and its reasons.
+    func scrollDrag(by offset: CGVector, holding hold: TimeInterval = 0.3) {
+        let length = hypot(offset.dx, offset.dy), short = length < 60
+        let reach = short ? 1 : (length + 5) / length
+        press(forDuration: short ? 0.05 : 0.01,
+              thenDragTo: withOffset(CGVector(dx: offset.dx * reach, dy: offset.dy * reach)),
+              withVelocity: .slow, thenHoldForDuration: hold)
+    }
+
     /// Presses a slider's thumb and drags it to `end`, then keeps the finger down for 1.5 s before lifting it, where a
     /// bare `press(forDuration:thenDragTo:)` lifts it while it is still moving. The finger's whole path reaches the app
     /// on time, but when the app's main thread stops for about a second in the middle of the drag, as it did once on

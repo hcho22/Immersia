@@ -883,8 +883,7 @@ final class PopulatedWorkflowTests: HarnessTestCase {
             let up = frame.maxY > visible.maxY
             let start = band.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0))
                 .withOffset(CGVector(dx: 0, dy: up ? visible.height * 0.85 : visible.height * 0.15))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: up ? -distance : distance)),
-                        withVelocity: .slow, thenHoldForDuration: 0.3)
+            start.scrollDrag(by: CGVector(dx: 0, dy: up ? -distance : distance))
         }
     }
 

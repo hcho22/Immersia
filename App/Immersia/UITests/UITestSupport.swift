@@ -143,6 +143,26 @@ extension XCUIElement {
     }
 }
 
+extension XCUICoordinate {
+    /// Drags from here by `offset` points, slowly and ending held, so the list follows the finger and never coasts.
+    ///
+    /// The finger rests for 0.01 s, not the usual 0.05. iOS hands a resting finger to the control near it after 0.15 s, in the
+    /// left margin too, and a list that begins to scroll just then leaves that control pressed, so it acts when the finger
+    /// lifts: after 0.05 s these drags began to scroll at 0.13 to 0.15 s, and one opened iPhone Settings on CI. After 0.01 s
+    /// they begin at about 0.09 s and no control gets the finger. iOS then takes the finger to have landed about 5 points along
+    /// its way, so the drag goes 5 points further and the list ends within 3 points of where it did. With no rest at all a drag
+    /// of 100 points still hands the finger over.
+    /// A drag under 60 points keeps the 0.05 s: it begins to scroll by 0.14 s, and after 0.01 s it is over so soon that an app
+    /// that stalls flings the list (Evidence/NativeApp/scroll-drag-rest-171.md).
+    func scrollDrag(by offset: CGVector, holding hold: TimeInterval = 0.3) {
+        let length = hypot(offset.dx, offset.dy), short = length < 60
+        let reach = short ? 1 : (length + 5) / length
+        press(forDuration: short ? 0.05 : 0.01,
+              thenDragTo: withOffset(CGVector(dx: offset.dx * reach, dy: offset.dy * reach)),
+              withVelocity: .slow, thenHoldForDuration: hold)
+    }
+}
+
 @MainActor
 extension XCTestCase {
     /// Scrolls up in equal, slow drags that end held, so the list never coasts, until `element` can be tapped.
@@ -173,8 +193,7 @@ extension XCTestCase {
             let start = origin ?? app.coordinate(withNormalizedOffset: CGVector(
                 dx: 0.02, dy: min(0.7, (wholeBottom(app) - 24) / app.frame.height)))
             origin = start
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
-                        withVelocity: .slow, thenHoldForDuration: hold)
+            start.scrollDrag(by: CGVector(dx: 0, dy: -distance), holding: hold)
         }
     }
 

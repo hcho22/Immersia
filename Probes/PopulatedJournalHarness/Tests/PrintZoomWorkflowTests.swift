@@ -474,8 +474,7 @@ final class PrintZoomWorkflowTests: HarnessTestCase {
             if vertical(visible).contains(frame.minY), vertical(visible).contains(frame.maxY) { return }
             let start = app.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: visible.minX + 8, dy: visible.maxY - 16))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow,
-                        thenHoldForDuration: 0.3)
+            start.scrollDrag(by: CGVector(dx: 0, dy: -60))
         }
     }
 
@@ -486,8 +485,7 @@ final class PrintZoomWorkflowTests: HarnessTestCase {
             if rowFrame.insetBy(dx: -0.5, dy: -0.5).contains(frame) { return }
             let toLeft = frame.midX > rowFrame.midX
             let start = row.coordinate(withNormalizedOffset: CGVector(dx: toLeft ? 0.8 : 0.2, dy: 0.5))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: toLeft ? -120 : 120, dy: 0)),
-                        withVelocity: .slow, thenHoldForDuration: 0.3)
+            start.scrollDrag(by: CGVector(dx: toLeft ? -120 : 120, dy: 0))
         }
     }
 

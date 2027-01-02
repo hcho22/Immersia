@@ -801,7 +801,8 @@ final class ContentSizeTests: ScreenTestCase {
             start = start.withOffset(CGVector(dx: 0, dy: y - usual))
             distance = max(list.lowerBound - y, min(list.upperBound - y, distance))
         }
-        start.press(forDuration: landscape ? 0 : 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+        guard landscape else { return start.scrollDrag(by: CGVector(dx: 0, dy: distance), holding: 0.2) }
+        start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                     withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
