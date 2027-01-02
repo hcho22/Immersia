@@ -1,17 +1,20 @@
 # Physical v1 Validation Handoff
 
-Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons, re-pinned on 2026-12-16 to the build that also holds the camera that stays on after a first answer to the camera or microphone question on iOS 27, re-pinned on 2026-12-17 to the build that also holds the Darkroom's tool names kept apart at every text size, and re-pinned on 2026-12-18 to the build that also holds all five of Adjust's crop shapes whole in their row, re-pinned on 2026-12-21 to the build whose Group Film page no longer promises guests nothing to install unless the app came from the App Store, re-pinned on 2026-12-22 to the build that also holds the build number and export-compliance answer TestFlight needs, which are build settings only, re-pinned on 2026-12-23 to the build that also holds the Disposable's exposure for bright light and its brighter print, re-pinned on 2026-12-24 to the build that also holds the Zoom Dial, the pinch and zooming while a clip records on the 6×6, the Super 8 and the 16mm, with build number 2, re-pinned on 2026-12-25 to the build that also holds the drawn Cameras on Choose a Camera, Development of a Movie Film of 73 or more clips, and Development that holds less memory, and re-pinned on 2026-12-31 to the build that also holds the 10x win hunt's speed changes, the Group Film page and album fixes found beside them, the limit on test purchases with 5 free Rolls, and build number 3, and re-pinned on 2026-12-31 again to the build that also holds build number 4, which TestFlight build 4 is made from, and re-pinned on 2026-12-31 a third time to the build that also holds the Group Film fixes to **Load Film** and **Preview**, which TestFlight build 5 is made from.
+Prepared 2026-10-01 for Firstmate instruction 029, reconciled on 2026-10-02 after checkpoint 049, re-pinned on 2026-10-13 to the build that holds all of PRD 2.1, re-pinned on 2026-10-14 to the build that also holds the four changes merged that day, re-pinned on 2026-10-15 to the build that also holds the Darkroom side by side in landscape, and re-pinned on 2026-10-17 to the build that also holds the Instant's camera staying on and the shooting screen held upright, re-pinned on 2026-10-18 to the build that also holds two changes that touch no screen: the screen tests' fixes and the clip reader's error, re-pinned on 2026-10-19 to the build that also holds the hosted tests' wait for the app's window scene, re-pinned on 2026-10-19 again to the build that also holds the slider drags' held lift and the app's one launch per screen-test class, re-pinned on 2026-10-20 to the build that also holds the shooting-screen tests' quicker waits, re-pinned on 2026-10-28 to the build that also holds the screen tests' warm-up of a freshly booted simulator, the Debug build's Develop at once and the 2026-10-26 phone-feedback amendment, re-pinned on 2026-10-29 to the build that also holds a failed clip read's named error and the photo Roll Cameras' **Finish & Develop Early**, re-pinned on 2026-10-30 to the build that also holds the 2026-10-29 phone-feedback amendment's three changes: the 16mm Development fix, Print Zoom with Adjust's crop box, and the shooting screen's control strip with its sideways top bar, re-pinned on 2026-11-01 to the build that also holds the Instant's flash and the flash look on its prints, re-pinned on 2026-12-02 to the build that also holds the app icon, the Orbit design, v2 Stages 1 to 4 and the rename to Immersia, re-pinned on 2026-12-04 to the build that also holds Accounts for people 16 or over, re-pinned on 2026-12-14 to the build that also holds the introduction and Start a Film opening the catalog when the finger lifts from the Large Content Viewer, re-pinned on 2026-12-15 to the build that also holds the same lift on the Darkroom's and the shooting screen's buttons, re-pinned on 2026-12-16 to the build that also holds the camera that stays on after a first answer to the camera or microphone question on iOS 27, re-pinned on 2026-12-17 to the build that also holds the Darkroom's tool names kept apart at every text size, and re-pinned on 2026-12-18 to the build that also holds all five of Adjust's crop shapes whole in their row, re-pinned on 2026-12-21 to the build whose Group Film page no longer promises guests nothing to install unless the app came from the App Store, re-pinned on 2026-12-22 to the build that also holds the build number and export-compliance answer TestFlight needs, which are build settings only, re-pinned on 2026-12-23 to the build that also holds the Disposable's exposure for bright light and its brighter print, re-pinned on 2026-12-24 to the build that also holds the Zoom Dial, the pinch and zooming while a clip records on the 6×6, the Super 8 and the 16mm, with build number 2, re-pinned on 2026-12-25 to the build that also holds the drawn Cameras on Choose a Camera, Development of a Movie Film of 73 or more clips, and Development that holds less memory, and re-pinned on 2026-12-31 to the build that also holds the 10x win hunt's speed changes, the Group Film page and album fixes found beside them, the limit on test purchases with 5 free Rolls, and build number 3, and re-pinned on 2026-12-31 again to the build that also holds build number 4, which TestFlight build 4 is made from, and re-pinned on 2026-12-31 a third time to the build that also holds the Group Film fixes to **Load Film** and **Preview**, which TestFlight build 5 is made from, and re-pinned on 2027-01-01 to the build that also opens Group Films after a deleted event, which TestFlight build 6 is made from.
 Text in history keeps the product's earlier name, Immerse ([ADR 0035](../../2026-09-29-film-camera-experience-v1/adr/0035-the-product-is-named-immersia-and-every-identifier-takes-the-name-before-launch.md)).
-**Plan only; every physical scenario below is deferred and unaccepted. v1 is not ready for manual sign-off.**
-Nothing in this plan has been run on a phone.
+**Plan only, but for the two v2 results below; every other physical scenario is deferred and unaccepted. v1 is not ready for manual sign-off.**
+Only two parts of this plan have been run on a phone, both on 2027-01-01 with TestFlight build 6: [GF07](#gf07---group-films-after-a-deleted-event) on an iPhone its fault already held, and the alert of [S06](#s06---a-whole-event-the-reveal-on-time-with-every-phone-off-the-alert-and-late-arrivals-m-1-m-3) on one iPhone.
 
 ## The Candidate
 
-The software candidate is commit `4f3ad966c947ca46623efcce95cc328405094453` on `main`, the squash of https://github.com/hcho22/Immersia/pull/189, which keeps **Load Film** on while a Host sets the times of a Group Film and fills each Camera's **Preview**, and is the commit TestFlight build 5 of version 1.0 is made from.
-Build 5's number was given to the archive (`CURRENT_PROJECT_VERSION=5`), so this commit's `project.yml` still says 4; `main` says 5 since the change that made this pin, so the next upload takes 6 or higher.
-Build 5 uses the beta's development server, as builds 2 to 4 do.
-https://github.com/hcho22/Immersia/pull/190, the change after this pin, makes Release builds use the public server alone, where the beta's testers would not find their Group Films and Rolls, so no build for the beta's testers is made with the Release configuration of a commit that holds it.
-The pin before this one, `7262fd9`, the squash of https://github.com/hcho22/Immersia/pull/186, is the commit TestFlight build 4 is made from, and the build number is all that differs in its code from the pin before it, `e34336a`; both were made earlier the same day.
+The software candidate is commit `fce1e00531ac973ce29384eed601a2f10ed50757`, kept under the tag `testflight-build-6`, and is the commit TestFlight build 6 of version 1.0 is made from.
+It is not on `main`: it is `4f3ad96`, the pin before it, with two commits on top, the fix that opens Group Films after a deleted event (`8641ee0` on `main`, from https://github.com/hcho22/Immersia/pull/193) and the build number, 6.
+Since https://github.com/hcho22/Immersia/pull/190 a Release build of `main` uses the public server alone and keeps its Group Films in a folder of their own, where the beta's testers would not find their events and Rolls.
+So a build for the beta's testers starts from this tag, and the build for App Review from `main`.
+`main` also says 6 since the change that made this pin, so the next upload, App Review's included, takes 7 or higher.
+Build 6 uses the beta's development server, as builds 2 to 5 do.
+The pin before this one, `4f3ad96`, the squash of https://github.com/hcho22/Immersia/pull/189, keeps **Load Film** on while a Host sets the times of a Group Film and fills each Camera's **Preview**, and is the commit TestFlight build 5 is made from; that build's number was given to its archive, so the commit's own `project.yml` says 4.
+The pin before that, `7262fd9`, the squash of https://github.com/hcho22/Immersia/pull/186, is the commit TestFlight build 4 is made from, and the build number is all that differs in its code from the pin before it, `e34336a`; both were made earlier the same day.
 The development deployment the beta uses runs the same server code, deployed from `79b01e1c` ([166](roll-packs-at-apple-166.md)).
 `e34336a` was the first pin that holds the changes of the 10x win hunt, so the first that can run [SP01 to SP07](#the-speed-changes-on-a-real-iphone) and [GF01 to GF06](#the-group-film-changes-on-real-iphones-and-the-real-server).
 TestFlight build 3 of version 1.0 is made from an earlier commit, `ae6bd579` (https://github.com/hcho22/Immersia/pull/178), and holds nothing that https://github.com/hcho22/Immersia/pull/179, https://github.com/hcho22/Immersia/pull/180, https://github.com/hcho22/Immersia/pull/181, https://github.com/hcho22/Immersia/pull/182 or https://github.com/hcho22/Immersia/pull/183 changed.
@@ -43,6 +46,7 @@ This candidate holds everything `92e8671`, the pin until 2026-12-31, did, and th
 | https://github.com/hcho22/Immersia/pull/133, https://github.com/hcho22/Immersia/pull/137, https://github.com/hcho22/Immersia/pull/141, https://github.com/hcho22/Immersia/pull/161, https://github.com/hcho22/Immersia/pull/163, https://github.com/hcho22/Immersia/pull/170, https://github.com/hcho22/Immersia/pull/184, https://github.com/hcho22/Immersia/pull/185, https://github.com/hcho22/Immersia/pull/187 | Documents, tests, CI and the product site, the record of the Roll Packs at Apple and the last three re-pins included | No app source | [166](roll-packs-at-apple-166.md) for the Roll Packs |
 | https://github.com/hcho22/Immersia/pull/186 | The build number the app and its App Clip share goes from 3 to 4. `e34336a` does not hold this change | `App`'s project settings; no app source | - |
 | https://github.com/hcho22/Immersia/pull/189 | **Load Film** of a Group Film stays on when the Host turns Open later on and off or moves the Start Time, and The Times offers no End Time the server would refuse. **Preview** shows the introduction's pictures of each Camera, where it was empty. `e34336a` and `7262fd9` do not hold this change | `App` and `Packages` | [089](introduction-089.md) for the pictures |
+| https://github.com/hcho22/Immersia/pull/193, as a commit of this candidate's own | Group Films open again after a Host or a guest loses an event they had a Roll in, also on an iPhone already held by it. **Load Film** never shows a balance it has not read as 0 Rolls, and reads it again by itself. `4f3ad96` and the pins before it do not hold this change | `App` and `Packages` | [169](group-films-did-not-open-169.md) |
 
 Their device checks are named in "What changed between `92e8671` and this pin" below.
 The pin before `e34336a`, `92e8671`, the squash of https://github.com/hcho22/Immersia/pull/131, which releases each photo's working memory while a Roll develops, was the first that held the captain's drawings of the five Cameras on Choose a Camera, from https://github.com/hcho22/Immersia/pull/127, so the first that could run [DC01 and DC02](#the-drawn-cameras-on-a-real-iphone), and the first that could develop a Movie Film of 73 or more clips, from https://github.com/hcho22/Immersia/pull/132.
@@ -260,8 +264,8 @@ The four changes of 2026-10-14, which the pin of that day was made for, are thes
 To check it out and confirm it:
 
 ```sh
-git fetch origin
-git checkout --detach 4f3ad966c947ca46623efcce95cc328405094453
+git fetch origin tag testflight-build-6
+git checkout --detach fce1e00531ac973ce29384eed601a2f10ed50757
 git rev-parse HEAD     # must print the hash above
 git status --short     # must print nothing
 ```
@@ -269,21 +273,24 @@ git status --short     # must print nothing
 Re-pin before any manual run if the app has changed since this commit.
 The app is built from `App/Immersia`, the local packages under `Packages` and Clerk's iOS SDK 1.7.3 (`App/Immersia/project.yml`).
 The v2 scenarios also need the server in `Backend`.
-To tell whether any of it has changed, run `git diff --stat 4f3ad966c947ca46623efcce95cc328405094453 origin/main -- App Packages Backend`.
-No output means the software is the same and this pin stands.
-When this pin was chosen `4f3ad96` was the newest commit on `main`, so that command printed nothing.
-It has printed since: the build number 5 in `App/Immersia`'s project settings, which changes nothing else, and, once it merges, https://github.com/hcho22/Immersia/pull/190's services for Release builds, which the build for App Review is pinned for and not this one.
-Any output in `App` or `Packages` means the candidate has changed: write the new commit's full hash here, and reassess every scenario the change touches before running it.
+To tell whether any of it has changed, run `git diff --stat fce1e00531ac973ce29384eed601a2f10ed50757 origin/main -- App Packages Backend`.
+It prints what `main` held when this pin was chosen and this candidate leaves out on purpose: https://github.com/hcho22/Immersia/pull/190's public services for Release builds, https://github.com/hcho22/Immersia/pull/191's privacy answers and links, and https://github.com/hcho22/Immersia/pull/194's blocking of a person.
+It also prints https://github.com/hcho22/Immersia/pull/195, merged after build 6 was made, which opens every other Film when one deletion cannot be finished.
+Those are for the build for App Review, which needs a pin of its own.
+Any other output in `App` or `Packages` means the candidate has changed: write the new commit's full hash here, and reassess every scenario the change touches before running it.
 A change to tests or to a README only, under `App`, changes no app, but the plan names the commit that was built, so a test change in that build moves the pin too.
 Output in `Backend` alone leaves the app as it is: deploy the changed server and reassess the V, S, J, K, N and GF scenarios it touches.
+The beta's development server has run the server functions of https://github.com/hcho22/Immersia/pull/194's merge, `2c2c4d8`, since 2027-01-01, blocking included, so this candidate runs against a newer server than its own `Backend` folder.
 Record the exact eventual tested revision and configuration;
 reassess affected scenarios after any production, asset, signing or OS change.
 
 The earlier pins are history; do not test any of them as the candidate.
 Their hashes, paths and commands are as they were at that commit, under the earlier name.
 
+- `4f3ad966c947ca46623efcce95cc328405094453` on `main` (https://github.com/hcho22/Immersia/pull/189), the pin from 2026-12-31 to 2027-01-01, which TestFlight build 5 is made from.
+  Its app is this candidate's without the fix from https://github.com/hcho22/Immersia/pull/193: once an event with a Roll in it is deleted, Group Films no longer open and **Load Film** says 0 Rolls, so it cannot pass GF07.
 - `7262fd937ad6ba26a347d1b3f81f25a9d0a09381` on `main` (https://github.com/hcho22/Immersia/pull/186), the pin for part of 2026-12-31, which TestFlight build 4 is made from.
-  Its app is this candidate's without https://github.com/hcho22/Immersia/pull/189: **Load Film** can stay off after the Host changes a Group Film's times, and **Preview** is empty for every Camera.
+  Its app is that of `4f3ad96` without https://github.com/hcho22/Immersia/pull/189: **Load Film** can stay off after the Host changes a Group Film's times, and **Preview** is empty for every Camera.
 - `e34336a5571b0ac7dff1b2a0546359b34ab27fe1` on `main` (https://github.com/hcho22/Immersia/pull/184), the pin for part of 2026-12-31.
   Its app and server are those of `7262fd9` but for the build number, 3, which App Store Connect already has for an earlier commit, so no TestFlight build is made from it.
 - `92e86711af6a47548170f732654e5f55ec6de3bb` on `main` (https://github.com/hcho22/Immersia/pull/131), the pin from 2026-12-25 to 2026-12-31.
@@ -366,7 +373,8 @@ Each line names the record to read and the scenarios below that carry its device
 | The web album | [134](web-album-return-134.md), [146](web-album-download-146.md), [150](web-album-kept-pictures-150.md), [155](web-picture-page-155.md) | J07 |
 | Rolls: the balance, 5 free ones, the limit on test purchases, and the line that says Apple charges nothing | [149](roll-balance-149.md), [087](v2-stage4-rolls-087.md) | K01, K02, K09 |
 | A Group Film's **Load Film** stays on as its times change, and **Preview** shows pictures of each Camera | [089](introduction-089.md) for the pictures | Stage 2's S01, by turning Open later on and off and opening each Preview before **Load Film** |
-| TestFlight build 4 and build 5 have those build numbers in the app and its App Clip | None | None: Settings shows the version, 1.0, and not the build number |
+| Group Films open after a deleted event, and **Load Film** never shows a balance it has not read as 0 | [169](group-films-did-not-open-169.md) | [GF07](#gf07---group-films-after-a-deleted-event) |
+| TestFlight builds 4, 5 and 6 have those build numbers in the app and its App Clip | None | None: Settings shows the version, 1.0, and not the build number |
 
 Scenarios for Group Films also need this commit's `Backend` deployed.
 The rest of the difference between the two commits is tests, tools, documents and the product site.
@@ -674,7 +682,8 @@ The rows after it were recorded at the earlier candidates they name and keep the
 
 | Observed software gate | Bound evidence and limit |
 | --- | --- |
-| Gates at the pinned candidate `4f3ad96` | https://github.com/hcho22/Immersia/pull/189's pull request check passed all eight checks (scope, documents, packages, app, harness, ui-text, ui-flows and local-native) in run 53073885573, and `main`'s own check of the merged commit, run 53085430173, passed too, leaving out each part already passed for the same files. The signed archive of `4f3ad96` that became TestFlight build 5 held version 1.0, build 5, the beta's server and valid distribution signatures in both the app and the App Clip, and neither named the public server. A Mac and simulators only: no iPhone ran anything. |
+| Gates at the pinned candidate `fce1e00` | No check on GitHub runs for this commit, since it is on no pull request; its two parts were each checked there, `4f3ad96` as below and the fix in https://github.com/hcho22/Immersia/pull/193's run 53181654096. On the commit itself, on a Mac on 2027-01-01, these passed: 50 FilmPersistence tests, 131 FilmRuntime tests, 316 hosted tests and the 15 screen tests of `RollsUITests` and `GroupFilmUITests`, the last two on an iOS 27.2 iPhone 17 simulator. The hosted tests left out `RollShopStoreKitTests` and `StoreKitSubscriptionTests`, which need iOS 26.2; they passed in run 53181654096, whose purchase code is the same. The signed export of `fce1e00` that became TestFlight build 6 held version 1.0, build 6, the beta's server, the fix and valid distribution signatures in both the app and the App Clip, and neither named the public server. Those are a Mac and simulators; on an iPhone only GF07 and the alert of S06 have run, as each records. |
+| Gates at the earlier candidate `4f3ad96` | https://github.com/hcho22/Immersia/pull/189's pull request check passed all eight checks (scope, documents, packages, app, harness, ui-text, ui-flows and local-native) in run 53073885573, and `main`'s own check of the merged commit, run 53085430173, passed too, leaving out each part already passed for the same files. The signed archive of `4f3ad96` that became TestFlight build 5 held version 1.0, build 5, the beta's server and valid distribution signatures in both the app and the App Clip, and neither named the public server. A Mac and simulators only: no iPhone ran anything. |
 | Gates at the earlier candidate `7262fd9` | https://github.com/hcho22/Immersia/pull/186 changes the build number only. Its pull request check passed all eight checks (scope, documents, packages, app, harness, ui-text, ui-flows and local-native) at its head `b118ae7`, whose tree is the same as `7262fd9`'s, on the fourth attempt of run 52982285811; in the earlier attempts the parts that did not pass were cancelled before they got a hosted Mac, and no part that ran failed. `main`'s own check of `7262fd9`, run 53017170144, had not finished when this was written. The signed archive of `7262fd9` that became TestFlight build 4 held version 1.0, build 4, the beta's server and valid distribution signatures in both the app and the App Clip. A Mac and simulators only: no iPhone ran anything. |
 | Gates at the earlier candidate `e34336a` | https://github.com/hcho22/Immersia/pull/184 changes documents only, so the app is the one https://github.com/hcho22/Immersia/pull/183 merged as `f45e0e0b`. https://github.com/hcho22/Immersia/pull/183 passed all eight checks (scope, documents, packages, app, harness, ui-text, ui-flows and local-native) on the first attempt of run 52897180707, at its head `0e404bc3`, whose files are the same as `f45e0e0b`'s. `main`'s own checks of `f45e0e0b`, run 52906754348, and of `e34336a`, run 52911586632, passed too, leaving out each part already passed for the same files. Every other pull request in the first table of The Candidate that changes the app or the server passed all its checks before it merged, several only on a later attempt; the reasons for those attempts were not looked up for this plan. A Mac and simulators only: no iPhone ran anything. |
 | Gates at the earlier candidate `92e8671` | Its three changes to the app were checked apart, each on its own pull request, where all seven checks passed (scope, packages, app, harness, ui-text, ui-flows and local-native); they touch no file in common. https://github.com/hcho22/Immersia/pull/131 passed at its head `4367247` on the fourth attempt of run 51713282230, after its harness part three times got no hosted Mac; that head's `App`, `Packages` and `Backend` differ from `92e8671`'s only by the other two. https://github.com/hcho22/Immersia/pull/127 passed at its head `8df153f` on the third attempt of run 51691529494: in the first the app, harness and ui-flows parts never got a hosted Mac, and in the second the harness part failed on one test, in which a tap on Back from a Film to the Journal did nothing, on a screen that change does not touch, and it passed when it ran again. https://github.com/hcho22/Immersia/pull/132 passed at its head `8b45c1d` on the second attempt of run 51721469854, after its app part first got no hosted Mac. `main`'s own check of `92e8671` (run 51814238959), the first of the three together, had not run when this pin was chosen. A Mac and simulators only: no iPhone ran anything. |
@@ -2664,7 +2673,7 @@ Among what stays provisional are the Movie capture's native 4:3 format size (DEC
 A board approval is specification review, not hardware acceptance, which is what L05 is for.
 
 The candidate is no longer on an isolated branch: it is on `main` of the repository, whose source is public.
-Containment is that the app is not on the App Store: its only builds for anyone else are the TestFlight beta's, build 2 of which is made from an earlier pin, `68d4f83`, build 3 from `ae6bd579`, a commit between the pins `92e8671` and `e34336a`, build 4 from `7262fd9`, and build 5 from this candidate. This plan authorizes no distribution, and the only installs it describes are the captain's own onto his own phone.
+Containment is that the app is not on the App Store: its only builds for anyone else are the TestFlight beta's, build 2 of which is made from an earlier pin, `68d4f83`, build 3 from `ae6bd579`, a commit between the pins `92e8671` and `e34336a`, build 4 from `7262fd9`, build 5 from `4f3ad96`, and build 6 from this candidate. This plan authorizes no distribution, and the only installs it describes are the captain's own onto his own phone.
 A code rollback
 cannot undo consumed Trial, restore deleted private source media or recall Photos
 exports; old device backups may restore removed app data. Recovery acceptance
@@ -3708,7 +3717,7 @@ The iPhone, its iOS version, a screen recording of steps 2 to 9, and what each s
 Adjust's row of crop shapes (Original, Freeform, Square, 4:3 and 3:2) did not fit a 375-point iPhone since the Orbit design: 3:2 was off the row at the default text size on every iPhone narrower than the Pro Max, and 4:3 was cut at the row's edge on an iPhone SE.
 The build moves the crop orientation button into the heading, before Rotate left, and narrows the shapes' side padding evenly from 12 points to no less than 8 where all five would not otherwise fit (https://github.com/hcho22/Immersia/pull/107).
 The simulator holds each shape inside its own row on an iPhone SE, an iPhone 17 Pro and an iPhone 17 Pro Max at the default text size (`PopulatedWorkflowTests`) and the row scrolling at the largest size; only a phone shows how the row looks and feels at its real width.
-The candidate pinned on 2026-12-18, `d4a4a71`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, on 2026-12-24, `68d4f83`, on 2026-12-25, `92e8671`, and on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, hold it too (The Candidate, above).
+The candidate pinned on 2026-12-18, `d4a4a71`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, on 2026-12-24, `68d4f83`, on 2026-12-25, `92e8671`, on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, and on 2027-01-01, `fce1e00`, hold it too (The Candidate, above).
 Run by hand with the candidate installed on an iPhone SE (3rd generation) or another 375-point iPhone; a wider iPhone is a second run and need not be at hand.
 The scenario's letters are two because every single letter A to Z already begins another scenario's ID.
 It reads **UNTESTED: physical execution deferred**.
@@ -3746,7 +3755,7 @@ The iPhone, its iOS version and the text size, a screenshot of Adjust at the def
 
 The 6×6, the Super 8 and the 16mm zoom through every value between and past the iPhone's lenses: a slide along the Zoom Steps, a hold on one or a pinch on the viewfinder opens a dial across the control strip ([100](zoom-dial-100.md), [ADR 0037](../../2026-09-29-film-camera-experience-v1/adr/0037-the-capture-zoom-slides-between-the-iphones-lenses-on-a-dial-and-by-a-pinch.md)).
 The simulator has no camera, so it shows the dial over a stand-in for one; every change of lens, every pause, the recorded clips and the feel in the hand need a phone.
-The candidate pinned on 2026-12-24, `68d4f83`, is the first pin that holds it, and the candidates pinned on 2026-12-25, `92e8671`, and on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, hold it too (The Candidate, above); run none of these on an earlier one.
+The candidate pinned on 2026-12-24, `68d4f83`, is the first pin that holds it, and the candidates pinned on 2026-12-25, `92e8671`, on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, and on 2027-01-01, `fce1e00`, hold it too (The Candidate, above); run none of these on an earlier one.
 Use an iPhone with two or more rear lenses, an iPhone 13 Pro where one is at hand; ZD09 alone needs an iPhone with one.
 Before starting, write down the steps and the largest zoom the iPhone's own Camera app shows for photos and for video.
 The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
@@ -3875,7 +3884,7 @@ Sideways the dial stays where it is and its numbers read upright.
 
 Since the captain's decision of 2026-12-24 the five Cameras on Choose a Camera are his own drawings, and the chosen one acts once in the middle of the dial ([103](drawn-cameras-103.md)).
 The simulator showed every drawing, action and text size; how the colors and the thin light edge read on a real screen, and how the action feels under a finger, need a phone.
-The candidate pinned on 2026-12-25, `92e8671`, is the first pin that holds them, and the candidates pinned on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, hold them too (The Candidate, above); run neither of these on an earlier one.
+The candidate pinned on 2026-12-25, `92e8671`, is the first pin that holds them, and the candidates pinned on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, and on 2027-01-01, `fce1e00`, hold them too (The Candidate, above); run neither of these on an earlier one.
 The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
 Both read **UNTESTED: physical execution deferred**.
 
@@ -4205,7 +4214,7 @@ Screenshots of both screens at the largest and default sizes.
 These are the proofs the v2 PRD's Stage 2 ends with (section 12): a whole event on real iPhones, with a Host and several guests, some shooting offline, one joining late and one coming online two days after the reveal, in which every picture taken reaches the album (M-1), the reveal happens on time with every phone off (M-3) and nobody sees a picture before it; every case of section 7 that needs neither the mini-app nor purchases; and the measured cost of an event against section 10 (OC-2).
 They are v2's, not v1's: the v1 candidate above needs none of them.
 The software and what it showed against local stand-ins are in [085](v2-stage2-events-085.md); compile-only or simulator evidence is not a pass, so **Stage 2 is not proved until S01 to S12 pass**.
-Each scenario reads **UNTESTED: physical execution deferred, no real service provisioned**.
+Each scenario reads **UNTESTED: physical execution deferred, no real service provisioned**, but for the alert of S06, which records its own result.
 
 **Before you start.**
 
@@ -4303,6 +4312,14 @@ A phone that has been online keeps shooting past the server's End Time, its shut
 
 **It fails if.**
 The reveal waits for anyone or runs more than a minute late, a picture taken is missing, the alert reaches a removed guest or arrives twice, or anyone saw a picture before the reveal.
+
+**Result so far.**
+The alert: **PASS on one iPhone**, 2027-01-01, HC_iPhone13, iOS 27.2.1, TestFlight build 6 (`fce1e00`), every Focus off and the iPhone locked before the End Time.
+"Your Film is ready" arrived once, within two minutes of the End Time, and tapping it opened the event with its reveal and then the album.
+The server's log agrees: the event was revealed in the second of its End Time, and one alert was sent and accepted a second later.
+The day before, with build 4, the server had sent the alert and Apple had accepted it, but the iPhone showed none; a Focus was probably on, which was not proven.
+The Host was the event's only member, with one picture.
+The rest is **UNTESTED**: guests, a late join, pictures sent after the reveal, iPhones switched off, Rolls returned to the Host, and M-1's count.
 
 ### S07 - The album and saving
 
@@ -4590,7 +4607,7 @@ The mini-app's words promise more than this shows: bring the days observed to th
 The Disposable held one exposure for every scene, and in full sun it was about three stops too bright, so the sky was white in the saved picture.
 Since the captain's decision of 2026-12-21 a scene at EV 12 or brighter takes the phone's automatic exposure and only a dimmer one holds the fixed exposure ([098](disposable-daylight-098.md), ADR 0036).
 The simulator has no camera, so no picture has been taken by this rule: the tests hold which light holds the exposure and how long the shutter waits, and the pictures the captain saw were iPhone raw files developed with the app's own code.
-The candidate pinned on 2026-12-23, `6938841`, is the first pin that holds it, and the candidates pinned on 2026-12-24, `68d4f83`, on 2026-12-25, `92e8671`, and on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, hold it too (The Candidate, above).
+The candidate pinned on 2026-12-23, `6938841`, is the first pin that holds it, and the candidates pinned on 2026-12-24, `68d4f83`, on 2026-12-25, `92e8671`, on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, and on 2027-01-01, `fce1e00`, hold it too (The Candidate, above).
 The captain accepted merging before this check, which stays his to run.
 It reads **UNTESTED: physical execution deferred**.
 
@@ -4630,7 +4647,7 @@ An App Clip card shows for a scan or a link only once a version is released on t
 With the Worker's `TESTFLIGHT_URL` set and `APP_STORE_ID` empty (Backend/SETUP.md, step 4a), the join page tells a guest on an iPhone to install TestFlight and the beta and links the beta; the app drops "with nothing to install" under the QR code unless StoreKit's app transaction reports an App Store install.
 Both are v2's, not v1's: the v1 candidate above needs neither.
 The Worker's tests (`Backend/tests/join-page.test.ts`) and the app's hosted test (`JoinCodeCardTests`) hold the words; the simulator showed the beta sentence for an Xcode install.
-The candidate pinned on 2026-12-21, `0bae013`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, on 2026-12-24, `68d4f83`, on 2026-12-25, `92e8671`, and on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, hold it too (The Candidate, above).
+The candidate pinned on 2026-12-21, `0bae013`, is the first pin that holds it, and the candidates pinned on 2026-12-23, `6938841`, on 2026-12-24, `68d4f83`, on 2026-12-25, `92e8671`, on 2026-12-31, `e34336a`, `7262fd9` and `4f3ad96`, and on 2027-01-01, `fce1e00`, hold it too (The Candidate, above).
 Each scenario reads **UNTESTED: physical execution deferred**; each needs a TestFlight build, and TB01 its public link.
 
 ### TB01 - A guest without the beta opens the link
@@ -4856,7 +4873,7 @@ App Review rejects the build for any of the five; a rejection for something else
 The 10x win hunt of December 2026 made several waits on personal Films shorter.
 Every number so far is from a Mac or the simulator, which say nothing about an iPhone's processor, memory, heat or video decoder.
 These seven scenarios record what a phone shows; the times are for information, and a scenario passes or fails only on what its "It fails if" names.
-The first candidate pinned on 2026-12-31, `e34336a`, is the first pin that holds these changes, and the two pinned later that day, `7262fd9` and `4f3ad96`, hold them too (The Candidate, above).
+The first candidate pinned on 2026-12-31, `e34336a`, is the first pin that holds these changes, and the two pinned later that day, `7262fd9` and `4f3ad96`, and the one pinned on 2027-01-01, `fce1e00`, hold them too (The Candidate, above).
 The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
 All seven read **UNTESTED: physical execution deferred**.
 
@@ -5033,13 +5050,13 @@ A print shows under another print's number, an edit is missing, or Immersia clos
 ## The Group Film Changes on Real iPhones and the Real Server
 
 The first six scenarios carry what the Group Film changes merged from 2026-12-26 to 2026-12-30 leave for real iPhones, a real phone network and the real server.
-GF07, added on 2027-01-01, is for the fault that kept Group Films from opening ([169](group-films-did-not-open-169.md)); the commit pinned above still has that fault, so it needs a later one that holds the fix.
+GF07, added on 2027-01-01, is for the fault that kept Group Films from opening ([169](group-films-did-not-open-169.md)); the candidate pinned that day, `fce1e00`, is the first pin that holds the fix.
 They are v2's, not v1's: the v1 candidate above needs none of them.
 Before them, do "Before you start" of [v2 Stage 2](#v2-stage-2-group-films-on-real-iphones-and-the-real-services), with this commit's `Backend` deployed and the **Debug** configuration of the pinned commit on each iPhone.
-The first candidate pinned on 2026-12-31, `e34336a`, is the first pin that holds these changes, and the two pinned later that day, `7262fd9` and `4f3ad96`, hold them too (The Candidate, above).
+The first candidate pinned on 2026-12-31, `e34336a`, is the first pin that holds these changes, and the two pinned later that day, `7262fd9` and `4f3ad96`, and the one pinned on 2027-01-01, `fce1e00`, hold them too (The Candidate, above).
 Stage 2's S04 and S05 and Stage 3's J07 already carry the upload queue, the End Time and the web album.
 The scenarios' letters are two because every single letter A to Z already begins another scenario's ID.
-All seven read **UNTESTED: physical execution deferred**.
+GF01 to GF06 read **UNTESTED: physical execution deferred**; GF07 records its own result.
 
 ### GF01 - One picture sent and one that could not be developed
 
@@ -5212,6 +5229,12 @@ Load Film shows a balance other than Settings, says that Group Films could not o
 
 **Write down.**
 The build that was on the iPhone before, both balances, and, where it fails, the line of the category `GroupFilms` in the iPhone's log (Console on a Mac, with the iPhone attached).
+
+**Result so far.**
+An iPhone already held, steps 1, 5 and 6: **PASS**, 2027-01-01, HC_iPhone13, iOS 27.2.1, TestFlight build 6 (`fce1e00`) installed over build 5, which had shown 0 Rolls since an event was deleted.
+The event from before was in the Film Journal and opened with its picture, Load Film and Settings both said 19 Rolls, as the server did, and a new Film loaded.
+The server's log shows the app asking for its Group Films and its balance at each opening, which build 5 no longer did.
+Steps 2 to 4, two events deleted in the fixed build itself, are **UNTESTED**.
 
 ## Blocking a Person on Real iPhones and the Real Server
 
